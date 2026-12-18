@@ -107,7 +107,7 @@ Every table below marks its source:
 
 ### 3.5 Components
 
-**List row.** Every list is a dynamic list over an `eco_ui_*` array, with one entry container per list. The entry's value is `v`, as in the state screen's `building_container`: localisation reads `[?sector_revenue@var:v]`, and triggers set `industry_token = v` before calling a getter. Click effects receive `v` too, so one container serves every row.
+**List row.** Lists of like entries (sectors, states, industries, companies) are dynamic lists over an `eco_ui_*` array, with one entry container per list. The entry's value is `v`, as in the state screen's `building_container`: localisation reads `[?sector_revenue@var:v]`, and triggers set `industry_token = v` before calling a getter. Click effects receive `v` too, so one container serves every row. **The budget's rows are hand-built instead** (Strat, 2026-11-25): its rows differ in size and contents, and only a gridbox gives evenly sized entries.
 
 **Sortable columns.** Each sortable column's header is a button. Clicking it sorts the list by that column, largest first; clicking the sorted column again reverses it. The sorted column's header shows ▼ or ▲. The click sets `eco_ui_<list>_sort` (the column's number in that list's table) and `eco_ui_<list>_sort_asc`, then calls the list's refresh. `eco_ui_sort` sorts `eco_ui_sort_in` into `eco_ui_sort_out` by selection sort, with the key worked out per entry by the caller's branch for that column. About 30 sectors or 60 states makes under 4,000 comparisons, run on a click.
 
@@ -124,7 +124,7 @@ Every table below marks its source:
 - **Buttons:** current (`GFX_budget_<level>_button_large`), available (`GFX_budget_inactive_button_large`), and greyed while the line's mechanic isn't built (`GFX_budget_empty_button`, with a large version made if the size differs).
 - **Tooltips:** each button gives the level's value, the line's amount at that value (estimated from this month's base), and the line's effects at that level.
 - **Read-only rows** use the same row with the buttons hidden: `global.budget_line_adjustable@token:<line> = 0`.
-- **Pickers.** Some lines also choose what they apply to (the budget prompts' notes): sales tax chooses the goods it's charged on, industrial subsidies the sectors it subsidises (UQ20), and the development fund the sectors it favours. A small button at the row's end opens a picker popup with a checkbox per good or sector. Each picker is greyed until its milestone.
+- **Pickers.** Some lines also choose what they apply to (the budget prompts' notes): sales tax chooses the goods it's charged on (built, 2026-11-25: `sales_tax_exempt@`, `sales_tax_goods_menu_update`), and industrial subsidies the sectors it subsidises (UQ20). A small button at the row's end opens a picker popup with a checkbox per good or sector. Each picker is greyed until its milestone. The development fund has no picker: its controls leave the budget (UQ27).
 - **Deleted with the sliders** (Q4): the `change_*` effects, `*_percentage`, `*_percentage_actual`, `*_slider_pos`, and the slider GUI. `ai_budget` (in `_economy_main.txt`) is the only script that calls `change_*` outside the old window.
 
 **Line graph.** Reuse the TNO-style renderer behind `econ_rerender_country_gdp_graph` and `econ_rerender_country_budget_graph`, which turns a history array into line-segment frames in a dynamic list. Make it one effect, `eco_ui_render_graph`: it reads `eco_ui_graph_in` and writes the min, the max and the frames into `eco_ui_graph_out`. Each graph copies the result into its own frames array, since a dynamic list binds one array name. The graphs: Budget debt-to-GDP and net budget, the Macro indicators, the selected state's GDP, and world GDP.
@@ -180,16 +180,16 @@ Reuse what `economy_window.gui` already uses:
 
 **Height at 1080p:** 858 px of content. The debt and net budget panels take 250, leaving 608 for each section: 120 header, 26 column header, and 462 for rows, about 14 at 32 px. Revenue's 8 rows fit. Expenditure's 27 rows scroll, and each group heading folds its group on a click (`eco_ui_budget_collapsed@`), showing only the group total.
 
-**Rows.** Revenue and expenditure are each one dynamic list (§3.5). Expenditure's group headings are rows too: the entry container holds a heading layout and a line layout, switched by `global.budget_line_is_heading@var:v`. `eco_ui_refresh_budget` builds the row arrays (`eco_ui_revenue_rows`, `eco_ui_expenditure_rows`) from the global line lists, skipping the lines of folded groups. Every line is listed from U1, built or not; an unbuilt line is greyed (UQ8, UQ14).
+**Rows** are hand-built in the `.gui`, one per line, with a variable per line (`income_tax_level`, `asset_tax_level`, …) and its own buttons in `budget_window` (Strat, 2026-11-25, UQ28). Group headings fold their group with `eco_ui_budget_collapsed@`, which hides the group's rows and moves the groups below up. Every line is listed from U1, built or not; an unbuilt line is greyed (UQ8, UQ14).
 
 ### 4.1 Revenue
 
 | Row | Control | Binds to | Amount shown | Status |
 |---|---|---|---|---|
-| Personal tax | 5 levels (UQ5: one row) | One level sets all three income tax brackets, upper, middle and lower, each from its own band and weights (`income_tax_*_strata_min` and `_max`) | `income_tax_revenue`; the tooltip gives each bracket's rate and revenue (`income_tax_*_strata_revenue`) and corruption | Exists |
+| Personal tax | 5 levels (UQ5: one row) | One level sets all three income brackets, low, middle and high, each from its own band and weights. The brackets are set by the country's mean income, not by class (UQ29), and are applied to each state-class's income: M13's slices (`tax_low_base@`, `tax_middle_base@`, `tax_high_base@` around `tax_average_income` and `income_band_multiple`) | `income_tax_revenue`; the tooltip gives each bracket's rate and revenue, and corruption | Exists |
 | Asset tax | 5 levels | the asset taxation law (politics rework) | — | M13 |
 | Corporate tax | 5 levels | the corporate tax rate, charged on the sectors' positive profit (Q86) | `corporate_tax_revenue` | Exists |
-| Sales tax | 5 levels, and a goods picker | the sales tax rate; the picker chooses the goods it's charged on | `sales_tax_revenue` | Exists; the picker M13 |
+| Sales tax | 5 levels, and a goods picker | the sales tax rate; the picker chooses the goods it's charged on | `sales_tax_revenue` | Exists, with the picker |
 | Tariffs | read-only | import and export duties, set on the trade screen by the market leader (UQ6, UQ19) | `import_tariffs` + `export_tariffs`, split in the tooltip | Exists |
 | State enterprises | read-only | — | dividends on state-owned capacity (Q37, M10). `public_enterprise_revenue`, the government buildings' revenue, went with them in M08 | M10 |
 | Seigniorage | read-only; minting is set on Financial System (UQ7) | — | the minted amount ÷ P (Q49) | M11 |
@@ -222,7 +222,7 @@ The header shows `revenue` and the pie (`create_pie_chart_revenue`, with its slo
 | Research | 5 levels | the research share | `research_spending` | Exists |
 | Infrastructure | 5 levels | government investment in railways and ports | — | M09 |
 | Industrial | 5 levels, and a sector picker (UQ20) | the subsidy rate; the picker chooses the sectors subsidised. There are no sector taxes (UQ20) | the sum of sector subsidies | M13 (Q51) |
-| Development fund | 5 levels, and a sector picker | the government's inflow to the general investment pool | — | M09 (Q51's government investment) |
+| Development fund | read-only | the month's payments to the active development programmes; they're set on Macro → Sectors (UQ27) | the sum of the programmes' monthly payments | M18 |
 | Trade subsidies | read-only | set with the tariffs on the trade screen | `trade_subsidy` | Exists |
 | **Debt** | | | | |
 | Interest | read-only | — | `national_debt_interest` (0 while `global.eco_debt_enabled = 0`) | Exists |
@@ -302,6 +302,7 @@ U1 changes a mechanic as well as the window: the levels replace the sliders (UQ1
 - **Rows the mockup lacks,** because the code has them: Factory contracts (M08), Trade subsidies, and Other spending.
 - **The revenue pie** moves from its own block into the section header, beside the title and total, and the expenditure section gets one too.
 - "Bureaucracy" is labelled Administration, as in the code.
+- **The development fund** becomes a read-only line; its programmes are set on Macro → Sectors (UQ27, M18), so it can't be confused with industrial subsidies.
 
 ## 5. Macro tab
 
@@ -397,6 +398,8 @@ The category filter applies to all three lists. Each filter button shows its cat
 | Sector list | `eco_ui_sectors_list`, from the country's `sectors`, filtered and sorted | Refresh |
 | Investment opportunities | sector icon, state, ROI tier (Exceptional, Good, Fair, Marginal), cost, and the pool that funds it; sorted by tier | M09 |
 | Construction and retooling | every controlled state-industry with `construction@` above 0 or a retool under way: industry, state, progress, months left (`construction_time_left@`, `retooling_time_left@`), cost and payer. Built by looping the player's states, so it costs the AI nothing | Refresh |
+| Development programmes | the active programmes (general or sector, objective, sum, months left, monthly payment, money unspent), a button to set one up, and the objective's warnings and recommendations (UQ27). Where it fits in the layout is still to place | M18 |
+| Subsidy toggle | per sector, in the sector list and the detail's controls: the same setting as the budget's industrial subsidies picker (UQ30) | M13 |
 
 **Sector list columns,** each sortable (revenue is the default):
 
@@ -422,7 +425,7 @@ The category filter applies to all three lists. Each filter button shows its cat
 8. **Biggest states:** `sector_states@<sector>`, five rows of state, size, trailing `margin@` and utilisation (`get_industry_utilisation`). Clicking a row opens that state on States → Industries with this industry selected.
 9. **Sector-specific:** RGOs show known and potential deposits (`sector_known_deposits@`, which include the worked deposit, and `sector_potential_deposits@`; the worked deposit is the size). Railways and ports show their capacity and transport revenue (`sector_industrial_capacity@`, `sector_shipping_capacity@`, `sector_transport_revenue@`). Every sector shows its transport demand (`sector_transport_demand@`).
 10. **National modifiers:** `industry_throughput_factor@`, `industry_output_factor@`, `industry_input_factor@`.
-11. **Controls:** whether the sector is subsidised, the same setting as the budget's picker (M13, UQ20); fund expansion (M09); a target utilisation override (planned economies only, M13).
+11. **Controls:** whether the sector is subsidised, the same setting as the budget's picker (M13, UQ20, UQ30); a development programme for this sector (M18, UQ27), in place of the old fund expansion button; a target utilisation override (planned economies only, M13).
 
 **Done when:** every sector the country has is listed; filters and column sorts work; the construction list matches the state screens; the detail panel's accounts add up to the sector record; the figures match `read_save.py` on a month-1 save.
 
@@ -738,6 +741,18 @@ The companies work after M10 has its own milestone now, M15 (UQ23).
 **UQ24. Placeholders with no system.** **Decided:** keep them greyed (§8.1). Strat doesn't know yet what industrial expertise should be, but does want know-how modelled, so the placeholder is labelled know-how and the backlog carries its design.
 
 **UQ25. The General and Sectors split.** **Decided:** as laid out. General is the economy's health; Sectors is industry and the investment flowing into it.
+
+### Decided 2026-11-25
+
+**UQ27. The development fund.** **Decided:** it leaves the budget's controls, so it isn't confused with industrial subsidies, and the budget shows it as a read-only line. Its controls go on Macro → Sectors. A player sets up programmes on the model of Geoplanetical's projects: a sum over a number of months, for the general pool (economic growth only) or for chosen sectors (jobs, economic growth or onshoring), with advice by objective. The mechanics are [M18](milestones/M18_development_fund.md); it replaces Q122's development fund level.
+
+**UQ28. Budget rows.** **Decided:** hand-built, not a shared dynamic list: rows differ in size, and only a gridbox gives even entries.
+
+**UQ29. Personal tax brackets.** **Decided:** brackets set by the country's mean income, applied to each state-class's income. M13's slices already do this.
+
+**UQ30. Subsidies on Sectors.** **Decided:** Sectors also has a subsidy toggle per sector, the same setting as the budget's picker, for convenience.
+
+Welfare keeps its five levels (§4.2).
 
 ### Open
 
