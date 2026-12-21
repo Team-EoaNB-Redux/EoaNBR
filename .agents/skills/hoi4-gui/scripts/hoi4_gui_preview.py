@@ -136,8 +136,10 @@ def parse_color_tuple(block):
                 pass
     if len(nums) >= 3:
         if max(nums[:3]) <= 1.0:
-            return (int(nums[0] * 255), int(nums[1] * 255), int(nums[2] * 255))
-        return (int(nums[0]), int(nums[1]), int(nums[2]))
+            a = int(round((nums[3] if len(nums) >= 4 else 1.0) * 255))
+            return (int(round(nums[0] * 255)), int(round(nums[1] * 255)), int(round(nums[2] * 255)), a)
+        a = int(round(nums[3])) if len(nums) >= 4 else 255
+        return (int(nums[0]), int(nums[1]), int(nums[2]), a)
     return None
 
 
@@ -433,7 +435,7 @@ class BMFont:
         crop = page.crop((ch["x"], ch["y"], ch["x"] + ch["width"], ch["y"] + ch["height"]))
         if rgb != (255, 255, 255):
             r_band, g_band, b_band, a_band = crop.split()
-            tr, tg, tb = rgb
+            tr, tg, tb = rgb[:3]
             r_band = r_band.point(lambda p: (p * tr) // 255)
             g_band = g_band.point(lambda p: (p * tg) // 255)
             b_band = b_band.point(lambda p: (p * tb) // 255)
@@ -853,14 +855,18 @@ def main():
             bg = im2.resize((bw, bh)) if im2.size != (bw, bh) else im2
             out.alpha_composite(bg, (0, 0))
         elif info["colortwo"]:
-            ImageDraw.Draw(out).rectangle([0, 0, bw - 1, bh - 1], fill=info["colortwo"] + (255,))
+            c2 = info["colortwo"] if len(info["colortwo"]) == 4 else info["colortwo"] + (255,)
+            if c2[3] > 0:
+                ImageDraw.Draw(out).rectangle([0, 0, bw - 1, bh - 1], fill=c2)
         fw = int(round(bw * ratio))
         if fw > 0:
             if im1 is not None:
                 fg = im1.resize((bw, bh)) if im1.size != (bw, bh) else im1
                 out.alpha_composite(fg.crop((0, 0, fw, bh)), (0, 0))
             elif info["color"]:
-                ImageDraw.Draw(out).rectangle([0, 0, fw - 1, bh - 1], fill=info["color"] + (255,))
+                c1 = info["color"] if len(info["color"]) == 4 else info["color"] + (255,)
+                if c1[3] > 0:
+                    ImageDraw.Draw(out).rectangle([0, 0, fw - 1, bh - 1], fill=c1)
         return out
 
     def draw_scrollbar_widget(dst, sb_name, ax, ay, cw, ch, ml, mt, mr, mb, horizontal, clip_rect):
@@ -1040,6 +1046,8 @@ def main():
                     im, info = t
                     if info["type"] == "corneredtilespritetype":
                         bx, by = info["border"]
+                        if (cw < 2 * bx or ch < 2 * by) and "gold_line" not in (sp or "").lower() and "transparent" not in (sp or "").lower():
+                            warnings.append(f"9-SLICE TOO SMALL in {nm} ({sp}): size={cw}x{ch} < 2*borderSize={2*bx}x{2*by}")
                         rendered = render_9slice(im, bx, by, cw, ch)
                     else:
                         rendered = im
@@ -1119,6 +1127,9 @@ def main():
                 cnm = get_prop(v, "name", "")
                 if cnm in hidden:
                     continue
+                if local_overrides and cnm in local_overrides and isinstance(local_overrides[cnm], dict):
+                    if local_overrides[cnm].get("visible") is False:
+                        continue
                 sp = get_prop(v, "quadTextureSprite") or get_prop(v, "spriteType")
                 if local_overrides and cnm in local_overrides and isinstance(local_overrides[cnm], dict):
                     sp = local_overrides[cnm].get("sprite", sp)
@@ -1127,8 +1138,12 @@ def main():
                 p2 = get_prop(v, "position") or []
                 bx = cx + int(float(get_prop(p2, "x", 0)) * eff_scale)
                 by = cy + int(float(get_prop(p2, "y", 0)) * eff_scale)
-                sc = float(get_prop(v, "scale", 1.0)) * eff_scale
+                raw_sc = float(get_prop(v, "scale", 1.0))
+                if abs(raw_sc - 1.0) > 1e-4:
+                    warnings.append(f"BUTTONTYPE SCALE IGNORED BY HOI4 in {cnm}: scale={raw_sc} (buttonType renders at native sprite size in-game)")
+                sc = eff_scale
                 fr = int(float(get_prop(v, "frame", 1)))
+                bsz = get_prop(v, "size") or []
                 t = load_tex(sp)
                 bw, bh = 0, 0
                 if t and t[1]["type"] != "progressbartype":
@@ -1137,7 +1152,15 @@ def main():
                     fw = im.size[0] // nof
                     fr = max(1, min(nof, fr))
                     crop = im.crop(((fr - 1) * fw, 0, fr * fw, im.size[1]))
-                    if abs(sc - 1.0) > 1e-4:
+                    if info["type"] == "corneredtilespritetype" and bsz:
+                        tw_b = int(float(get_prop(bsz, "x", get_prop(bsz, "width", crop.size[0]))) * eff_scale)
+                        th_b = int(float(get_prop(bsz, "y", get_prop(bsz, "height", crop.size[1]))) * eff_scale)
+                        if tw_b > 0 and th_b > 0:
+                            b_x, b_y = info["border"]
+                            if (tw_b < 2 * b_x or th_b < 2 * b_y) and "transparent" not in (sp or "").lower():
+                                warnings.append(f"9-SLICE TOO SMALL in button {cnm} ({sp}): size={tw_b}x{th_b} < 2*borderSize={2*b_x}x{2*b_y}")
+                            crop = render_9slice(crop, b_x, b_y, tw_b, th_b)
+                    elif abs(sc - 1.0) > 1e-4:
                         crop = crop.resize((max(1, int(crop.size[0] * sc)), max(1, int(crop.size[1] * sc))), Image.LANCZOS)
                     composite_clipped(dst, crop, (bx, by), child_clip)
                     bw, bh = crop.size

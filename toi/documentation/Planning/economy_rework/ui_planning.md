@@ -398,7 +398,7 @@ The category filter applies to all three lists. Each filter button shows its cat
 | Sector list | `eco_ui_sectors_list`, from the country's `sectors`, filtered and sorted | Refresh |
 | Investment opportunities | sector icon, state, ROI tier (Exceptional, Good, Fair, Marginal), cost, and the pool that funds it; sorted by tier | M09 |
 | Construction and retooling | every controlled state-industry with `construction@` above 0 or a retool under way: industry, state, progress, months left (`construction_time_left@`, `retooling_time_left@`), cost and payer. Built by looping the player's states, so it costs the AI nothing | Refresh |
-| Development programmes | the active programmes (general or sector, objective, sum, months left, monthly payment, money unspent), a button to set one up, and the objective's warnings and recommendations (UQ27). Where it fits in the layout is still to place | M18 |
+| Development programmes | the active programmes (general or sector, objective, sum, months left, monthly payment, money unspent), a button to set one up, and the objective's warnings and recommendations (UQ27). Right-clicking any sector row in the list opens creating a sector program pre-targeted to that sector | M18 |
 | Subsidy toggle | per sector, in the sector list and the detail's controls: the same setting as the budget's industrial subsidies picker (UQ30) | M13 |
 
 **Sector list columns,** each sortable (revenue is the default):

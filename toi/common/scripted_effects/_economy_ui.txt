@@ -1,253 +1,16 @@
 # Economy UI refresh, sort, and detail precomputation effects (player-only; never run for AI).
 # Only writes eco_ui_* variables and arrays on the player's country so it cannot alter simulation state.
-
-eco_ui_refresh_sectors = {
-	# Country scope (player). Rebuilds headline totals, category output shares, filtered/sorted sector list,
-	# active construction/retooling list, and (if open) the selected sector detail panel.
-	if = {
-		limit = { NOT = { has_variable = eco_ui_sectors_sort } }
-		set_variable = { eco_ui_sectors_sort = 4 } # Revenue (default)
-		set_variable = { eco_ui_sectors_sort_asc = 0 }
-	}
-	if = {
-		limit = { NOT = { has_variable = eco_ui_sectors_active_only_init } }
-		set_variable = { eco_ui_sectors_active_only_init = 1 }
-		set_variable = { eco_ui_sectors_active_only = 1 } # Active Only defaults ON
-	}
-
-	# 1. National & category totals across all active country sectors
-	set_variable = { eco_ui_sec_total_rev = 0 }
-	set_variable = { eco_ui_sec_total_profit = 0 }
-	set_variable = { eco_ui_sec_total_capital = 0 }
-	set_variable = { eco_ui_sec_total_reserve = 0 }
-	set_variable = { eco_ui_sec_total_debt = 0 }
-	set_variable = { eco_ui_sec_total_emp = 0 }
-	set_variable = { eco_ui_sec_total_build = 0 }
-	set_variable = { eco_ui_sec_total_retool = 0 }
-	set_variable = { eco_ui_sec_paused_count = 0 }
-	set_variable = { eco_ui_cat_rev_2 = 0 } # Transport
-	set_variable = { eco_ui_cat_rev_3 = 0 } # Resource
-	set_variable = { eco_ui_cat_rev_4 = 0 } # Farming
-	set_variable = { eco_ui_cat_rev_5 = 0 } # Factories
-	set_variable = { eco_ui_cat_rev_6 = 0 } # Urban
-
-	for_each_loop = {
-		array = sectors
-		value = sec_tok
-		index = sec_loop_idx
-
-		add_to_variable = { eco_ui_sec_total_rev = sector_revenue@var:sec_tok }
-		add_to_variable = { eco_ui_sec_total_profit = sector_profit@var:sec_tok }
-		add_to_variable = { eco_ui_sec_total_capital = sector_capital@var:sec_tok }
-		add_to_variable = { eco_ui_sec_total_reserve = sector_construction_reserve@var:sec_tok }
-		add_to_variable = { eco_ui_sec_total_debt = sector_debt@var:sec_tok }
-		add_to_variable = { eco_ui_sec_total_emp = sector_working_employed@var:sec_tok }
-		add_to_variable = { eco_ui_sec_total_emp = sector_middle_employed@var:sec_tok }
-		add_to_variable = { eco_ui_sec_total_build = sector_construction@var:sec_tok }
-		add_to_variable = { eco_ui_sec_total_retool = sector_retooling@var:sec_tok }
-		if = {
-			limit = { check_variable = { sector_construction_paused@var:sec_tok = 1 } }
-			add_to_variable = { eco_ui_sec_paused_count = 1 }
-		}
-
-		set_temp_variable = { sec_cat_t = global.building_type@var:sec_tok }
-		if = { limit = { check_variable = { sec_cat_t = 2 } } add_to_variable = { eco_ui_cat_rev_2 = sector_revenue@var:sec_tok } }
-		else_if = { limit = { check_variable = { sec_cat_t = 3 } } add_to_variable = { eco_ui_cat_rev_3 = sector_revenue@var:sec_tok } }
-		else_if = { limit = { check_variable = { sec_cat_t = 4 } } add_to_variable = { eco_ui_cat_rev_4 = sector_revenue@var:sec_tok } }
-		else_if = { limit = { check_variable = { sec_cat_t = 5 } } add_to_variable = { eco_ui_cat_rev_5 = sector_revenue@var:sec_tok } }
-		else_if = { limit = { check_variable = { sec_cat_t = 6 } } add_to_variable = { eco_ui_cat_rev_6 = sector_revenue@var:sec_tok } }
-	}
-
-	if = {
-		limit = { check_variable = { eco_ui_sec_total_rev > 0.001 } }
-		set_variable = { eco_ui_cat_share_2 = { value = eco_ui_cat_rev_2 divide = eco_ui_sec_total_rev multiply = 100 } }
-		set_variable = { eco_ui_cat_share_3 = { value = eco_ui_cat_rev_3 divide = eco_ui_sec_total_rev multiply = 100 } }
-		set_variable = { eco_ui_cat_share_4 = { value = eco_ui_cat_rev_4 divide = eco_ui_sec_total_rev multiply = 100 } }
-		set_variable = { eco_ui_cat_share_5 = { value = eco_ui_cat_rev_5 divide = eco_ui_sec_total_rev multiply = 100 } }
-		set_variable = { eco_ui_cat_share_6 = { value = eco_ui_cat_rev_6 divide = eco_ui_sec_total_rev multiply = 100 } }
-	}
-	else = {
-		set_variable = { eco_ui_cat_share_2 = 0 }
-		set_variable = { eco_ui_cat_share_3 = 0 }
-		set_variable = { eco_ui_cat_share_4 = 0 }
-		set_variable = { eco_ui_cat_share_5 = 0 }
-		set_variable = { eco_ui_cat_share_6 = 0 }
-	}
-
-	# 2. Gather filtered sector candidates and sort keys
-	clear_temp_array = eco_ui_sort_in
-	clear_temp_array = eco_ui_sort_key
-	clear_array = eco_ui_sectors_list
-
-	if = {
-		limit = { check_variable = { eco_ui_sectors_active_only = 1 } }
-		for_each_loop = {
-			array = sectors
-			value = sec_tok
-			index = sec_loop_idx
-
-			if = {
-				limit = {
-					OR = {
-						check_variable = { sector_size@var:sec_tok > 0.001 }
-						check_variable = { sector_construction@var:sec_tok > 0.001 }
-						check_variable = { sector_retooling@var:sec_tok > 0.001 }
-					}
-					OR = {
-						check_variable = { eco_ui_sectors_filter = 0 }
-						check_variable = { global.building_type@var:sec_tok = eco_ui_sectors_filter }
-					}
-				}
-				eco_ui_calc_sector_market_signal = yes
-				eco_ui_push_sector_sort_entry = yes
-			}
-		}
-	}
-	else = {
-		for_each_loop = {
-			array = global.industry_token_array
-			value = sec_tok
-			index = sec_loop_idx
-
-			if = {
-				limit = {
-					NOT = { check_variable = { sec_tok = token:subsistence_farm } }
-					NOT = { check_variable = { global.building_special@var:sec_tok = 1 } }
-					OR = {
-						check_variable = { eco_ui_sectors_filter = 0 }
-						check_variable = { global.building_type@var:sec_tok = eco_ui_sectors_filter }
-					}
-				}
-				eco_ui_calc_sector_market_signal = yes
-				eco_ui_push_sector_sort_entry = yes
-			}
-		}
-	}
-
-	# Selection sort eco_ui_sort_in into eco_ui_sectors_list
-	while_loop_effect = {
-		limit = { check_variable = { eco_ui_sort_in^num > 0 } }
-		set_temp_variable = { best_idx = 0 }
-		set_temp_variable = { best_key = eco_ui_sort_key^0 }
-
-		for_each_loop = {
-			array = eco_ui_sort_key
-			value = cand_key
-			index = cand_idx
-
-			if = {
-				limit = { check_variable = { eco_ui_sectors_sort_asc = 1 } }
-				if = {
-					limit = { check_variable = { cand_key < best_key } }
-					set_temp_variable = { best_key = cand_key }
-					set_temp_variable = { best_idx = cand_idx }
-				}
-			}
-			else = {
-				if = {
-					limit = { check_variable = { cand_key > best_key } }
-					set_temp_variable = { best_key = cand_key }
-					set_temp_variable = { best_idx = cand_idx }
-				}
-			}
-		}
-
-		set_temp_variable = { picked_tok = eco_ui_sort_in^best_idx }
-		add_to_array = { eco_ui_sectors_list = picked_tok }
-		remove_from_array = { array = eco_ui_sort_in index = best_idx }
-		remove_from_array = { array = eco_ui_sort_key index = best_idx }
-	}
-
-	# 3. Active construction, retooling, and prospecting across player-controlled states
-	clear_array = eco_ui_build_states
-	clear_array = eco_ui_build_industries
-	clear_array = eco_ui_build_type
-	clear_array = eco_ui_build_amount
-	clear_array = eco_ui_build_months
-	clear_array = eco_ui_build_paused
-	clear_array = eco_ui_build_financier
-
-	every_controlled_state = {
-		for_each_loop = {
-			array = industries
-			value = b_tok
-			index = bi_idx
-
-			if = {
-				limit = {
-					NOT = { check_variable = { b_tok = token:subsistence_farm } }
-					OR = {
-						check_variable = { ROOT.eco_ui_sectors_filter = 0 }
-						check_variable = { global.building_type@var:b_tok = ROOT.eco_ui_sectors_filter }
-					}
-				}
-				if = {
-					limit = { check_variable = { construction@var:b_tok > 0.001 } }
-					add_to_array = { ROOT.eco_ui_build_states = THIS }
-					add_to_array = { ROOT.eco_ui_build_industries = b_tok }
-					add_to_array = { ROOT.eco_ui_build_type = 1 }
-					add_to_array = { ROOT.eco_ui_build_amount = construction@var:b_tok }
-					add_to_array = { ROOT.eco_ui_build_months = construction_time_left@var:b_tok }
-					set_temp_variable = { b_fin = construction_financier@var:b_tok }
-					set_temp_variable = { b_p = 0 }
-					if = {
-						limit = {
-							check_variable = { b_fin = 0 }
-							check_variable = { ROOT.sector_construction_paused@var:b_tok = 1 }
-						}
-						set_temp_variable = { b_p = 1 }
-					}
-					else_if = {
-						limit = {
-							check_variable = { b_fin > 0 }
-							check_variable = { b_fin < 10500 }
-							check_variable = { global.company_construction_paused@var:b_fin = 1 }
-						}
-						set_temp_variable = { b_p = 1 }
-					}
-					add_to_array = { ROOT.eco_ui_build_paused = b_p }
-					add_to_array = { ROOT.eco_ui_build_financier = b_fin }
-				}
-				if = {
-					limit = { check_variable = { retooling_time_left@var:b_tok > 0 } }
-					add_to_array = { ROOT.eco_ui_build_states = THIS }
-					add_to_array = { ROOT.eco_ui_build_industries = b_tok }
-					add_to_array = { ROOT.eco_ui_build_type = 2 }
-					add_to_array = { ROOT.eco_ui_build_amount = size@var:b_tok }
-					add_to_array = { ROOT.eco_ui_build_months = retooling_time_left@var:b_tok }
-					add_to_array = { ROOT.eco_ui_build_paused = 0 }
-					add_to_array = { ROOT.eco_ui_build_financier = retooling_financier@var:b_tok }
-				}
-				if = {
-					limit = { check_variable = { prospecting@var:b_tok > 0 } }
-					add_to_array = { ROOT.eco_ui_build_states = THIS }
-					add_to_array = { ROOT.eco_ui_build_industries = b_tok }
-					add_to_array = { ROOT.eco_ui_build_type = 3 }
-					add_to_array = { ROOT.eco_ui_build_amount = 0 }
-					add_to_array = { ROOT.eco_ui_build_months = 1 }
-					add_to_array = { ROOT.eco_ui_build_paused = 0 }
-					add_to_array = { ROOT.eco_ui_build_financier = prospecting_financier@var:b_tok }
-				}
-			}
-		}
-	}
-
-	# 4. Refresh side panel if open
-	if = {
-		limit = {
-			check_variable = { eco_ui_detail = 1 }
-			has_variable = eco_ui_sector
-		}
-		eco_ui_refresh_sector_detail = yes
-	}
-}
+# IMPORTANT: HOI4 parses scripted effects sequentially without forward references, so helpers are defined
+# BEFORE the effects that call them.
 
 eco_ui_calc_sector_market_signal = {
 	# Helper called per candidate sector (temp input: sec_tok).
-	# Computes eco_ui_sec_price_diff@ (value-weighted % vs base price) and eco_ui_sec_good_bal@ (primary good balance).
+	# Computes eco_ui_sec_price_diff@ (value-weighted % vs base price), eco_ui_sec_good_bal@ (primary good balance),
+	# and eco_ui_sec_lead_good@ (primary output good token, or 0 for transport/no good).
 	set_variable = { eco_ui_sec_price_diff@var:sec_tok = 0 }
 	set_variable = { eco_ui_sec_good_bal@var:sec_tok = 0 }
 	set_variable = { eco_ui_sec_has_mkt@var:sec_tok = 0 }
+	set_variable = { eco_ui_sec_lead_good@var:sec_tok = 0 }
 
 	if = {
 		limit = {
@@ -274,6 +37,7 @@ eco_ui_calc_sector_market_signal = {
 			if = {
 				limit = { check_variable = { mg_idx = 0 } }
 				set_variable = { eco_ui_sec_good_bal@var:sec_tok = balance@var:mg_tok }
+				set_variable = { eco_ui_sec_lead_good@var:sec_tok = mg_tok }
 			}
 		}
 		if = {
@@ -320,7 +84,11 @@ eco_ui_push_sector_sort_entry = {
 	}
 	else_if = {
 		limit = { check_variable = { eco_ui_sectors_sort = 8 } }
-		set_temp_variable = { s_key = sector_construction@var:sec_tok }
+		set_temp_variable = { s_key = { value = sector_construction@var:sec_tok add = sector_retooling@var:sec_tok } }
+		if = {
+			limit = { check_variable = { sector_construction_paused@var:sec_tok = 1 } }
+			add_to_temp_variable = { s_key = 1000 }
+		}
 	}
 	else_if = {
 		limit = { check_variable = { eco_ui_sectors_sort = 9 } }
@@ -338,29 +106,52 @@ eco_ui_push_sector_sort_entry = {
 	add_to_temp_array = { eco_ui_sort_key = s_key }
 }
 
-eco_ui_set_sectors_sort = {
-	# Input (temp): sort_col_temp (1..8). Toggles asc/desc if clicking active column, else sets desc.
-	if = {
-		limit = { check_variable = { eco_ui_sectors_sort = sort_col_temp } }
-		set_variable = { eco_ui_sectors_sort_asc = { value = 1 subtract = eco_ui_sectors_sort_asc } }
-	}
-	else = {
-		set_variable = { eco_ui_sectors_sort = sort_col_temp }
-		set_variable = { eco_ui_sectors_sort_asc = 0 }
-	}
-	eco_ui_refresh_sectors = yes
-}
-
 eco_ui_refresh_sector_detail = {
-	# Country scope (player). Precomputes detail panel figures, top states, and per-sector opportunities for eco_ui_sector.
+	# Country scope (player). Precomputes detail panel figures, stacked income bar, PM/AM upgrade availability,
+	# top states, and per-sector opportunities for eco_ui_sector.
+	if = {
+		limit = { NOT = { has_variable = eco_ui_detail_tab } }
+		set_variable = { eco_ui_detail_tab = 1 } # 1 = Overview, 2 = Expansion & States
+	}
 	if = {
 		limit = { has_variable = eco_ui_sector }
 		set_temp_variable = { det_sec = eco_ui_sector }
+		set_temp_variable = { sec_tok = eco_ui_sector }
+		eco_ui_calc_sector_market_signal = yes
 
 		# Accounts & Debt diagnostics
 		set_variable = { eco_ui_det_goods_rev = { value = sector_revenue@var:det_sec subtract = sector_transport_revenue@var:det_sec } }
 		set_variable = { eco_ui_det_expenses = { value = sector_inputs@var:det_sec add = sector_payroll@var:det_sec add = sector_maintenance@var:det_sec } }
 		set_variable = { eco_ui_det_debt_limit = { value = sector_asset_value@var:det_sec multiply = global.sector_debt_limit } }
+
+		# Stacked Income Statement bar frames (0..100; layered bottom-to-top: Profit bg -> Maint -> Payroll -> Inputs)
+		set_temp_variable = { bar_den = sector_revenue@var:det_sec }
+		if = {
+			limit = { check_variable = { eco_ui_det_expenses > bar_den } }
+			set_temp_variable = { bar_den = eco_ui_det_expenses }
+		}
+		if = {
+			limit = { check_variable = { bar_den > 0.0001 } }
+			set_variable = { eco_ui_det_bar_inputs = { value = sector_inputs@var:det_sec divide = bar_den multiply = 100 clamp = { min = 0 max = 100 } } }
+			set_variable = { eco_ui_det_bar_payroll = { value = sector_inputs@var:det_sec add = sector_payroll@var:det_sec divide = bar_den multiply = 100 clamp = { min = 0 max = 100 } } }
+			set_variable = { eco_ui_det_bar_maint = { value = eco_ui_det_expenses divide = bar_den multiply = 100 clamp = { min = 0 max = 100 } } }
+			round_variable = eco_ui_det_bar_inputs
+			round_variable = eco_ui_det_bar_payroll
+			round_variable = eco_ui_det_bar_maint
+			if = {
+				limit = { check_variable = { sector_profit@var:det_sec > 0.0001 } }
+				set_variable = { eco_ui_det_bar_profit = 100 }
+			}
+			else = {
+				set_variable = { eco_ui_det_bar_profit = 0 }
+			}
+		}
+		else = {
+			set_variable = { eco_ui_det_bar_inputs = 0 }
+			set_variable = { eco_ui_det_bar_payroll = 0 }
+			set_variable = { eco_ui_det_bar_maint = 0 }
+			set_variable = { eco_ui_det_bar_profit = 0 }
+		}
 
 		# Employment & Average Pay
 		set_variable = { eco_ui_det_emp_total = { value = sector_working_employed@var:det_sec add = sector_middle_employed@var:det_sec } }
@@ -429,6 +220,118 @@ eco_ui_refresh_sector_detail = {
 		if = {
 			limit = { check_variable = { sector_size@var:det_sec > 0.001 } }
 			set_variable = { eco_ui_det_lead_am_share = { value = max_am_sz divide = sector_size@var:det_sec multiply = 100 clamp = { min = 0 max = 100 } } }
+		}
+
+		# Direct PM & AM Upgrade availability, projected profitability, and total retooling cost across controlled states
+		set_variable = { eco_ui_det_pm_upg_states = 0 }
+		set_variable = { eco_ui_det_pm_upg_prof = 0 }
+		set_variable = { eco_ui_det_pm_upg_size = 0 }
+		set_variable = { eco_ui_det_pm_upg_cost = 0 }
+		set_variable = { eco_ui_det_pm_upg_months = 0 }
+		set_variable = { eco_ui_det_am_upg_states = 0 }
+		set_variable = { eco_ui_det_am_upg_prof = 0 }
+		set_variable = { eco_ui_det_am_upg_size = 0 }
+		set_variable = { eco_ui_det_am_upg_cost = 0 }
+		set_variable = { eco_ui_det_am_upg_months = 0 }
+
+		set_temp_variable = { lat_pm = latest_production_method@var:det_sec }
+		set_temp_variable = { lat_am = latest_automation_method@var:det_sec }
+		if = {
+			limit = { NOT = { check_variable = { lat_pm = 0 } } }
+			set_variable = { eco_ui_det_pm_upg_months = global.pm_construction_duration@var:lat_pm }
+		}
+		if = {
+			limit = { NOT = { check_variable = { lat_am = 0 } } }
+			set_variable = { eco_ui_det_am_upg_months = global.pm_construction_duration@var:lat_am }
+		}
+
+		if = {
+			limit = {
+				check_variable = { sector_size@var:det_sec > 0.001 }
+				OR = {
+					NOT = { check_variable = { lat_pm = 0 } }
+					NOT = { check_variable = { lat_am = 0 } }
+				}
+			}
+			# Ensure latest method costs are cached for profit comparison
+			set_temp_variable = { det_out_val = market_output_value@var:det_sec }
+			set_temp_variable = { lat_pm_net = 0 }
+			if = {
+				limit = { NOT = { check_variable = { lat_pm = 0 } } }
+				set_temp_variable = { lat_pm_net = { value = global.pm_output_amount@var:lat_pm multiply = det_out_val subtract = method_input_cost@var:lat_pm } }
+			}
+			set_temp_variable = { lat_am_in = 0 }
+			set_temp_variable = { lat_am_wk = 0 }
+			set_temp_variable = { lat_am_md = 0 }
+			if = {
+				limit = { NOT = { check_variable = { lat_am = 0 } } }
+				set_temp_variable = { lat_am_in = method_input_cost@var:lat_am }
+				set_temp_variable = { lat_am_wk = global.pm_workforce_working@var:lat_am }
+				set_temp_variable = { lat_am_md = global.pm_workforce_middle@var:lat_am }
+			}
+
+			every_controlled_state = {
+				if = {
+					limit = {
+						check_variable = { size@var:det_sec > 0.001 }
+						check_variable = { retooling_pm@var:det_sec = 0 }
+					}
+					if = {
+						limit = {
+							NOT = { check_variable = { lat_pm = 0 } }
+							NOT = { check_variable = { production_method@var:det_sec = lat_pm } }
+						}
+						add_to_variable = { ROOT.eco_ui_det_pm_upg_states = 1 }
+						add_to_variable = { ROOT.eco_ui_det_pm_upg_size = size@var:det_sec }
+						set_temp_variable = { pm_temp = lat_pm }
+						set_temp_variable = { industry_token = det_sec }
+						if = {
+							limit = { get_retooling_cost = yes }
+							add_to_variable = { ROOT.eco_ui_det_pm_upg_cost = { value = total_retooling_cost_temp multiply = size@var:det_sec } }
+						}
+						set_temp_variable = { cur_pm = production_method@var:det_sec }
+						set_temp_variable = { cur_pm_net = { value = global.pm_output_amount@var:cur_pm multiply = det_out_val subtract = ROOT.method_input_cost@var:cur_pm } }
+						if = {
+							limit = {
+								OR = {
+									check_variable = { opportunity_type@var:det_sec = 2 }
+									check_variable = { lat_pm_net > cur_pm_net }
+								}
+							}
+							add_to_variable = { ROOT.eco_ui_det_pm_upg_prof = 1 }
+						}
+					}
+					if = {
+						limit = {
+							NOT = { check_variable = { lat_am = 0 } }
+							NOT = { check_variable = { automation_method@var:det_sec = lat_am } }
+						}
+						add_to_variable = { ROOT.eco_ui_det_am_upg_states = 1 }
+						add_to_variable = { ROOT.eco_ui_det_am_upg_size = size@var:det_sec }
+						set_temp_variable = { pm_temp = lat_am }
+						set_temp_variable = { industry_token = det_sec }
+						if = {
+							limit = { get_retooling_cost = yes }
+							add_to_variable = { ROOT.eco_ui_det_am_upg_cost = { value = total_retooling_cost_temp multiply = size@var:det_sec } }
+						}
+						set_temp_variable = { cur_am = automation_method@var:det_sec }
+						set_temp_variable = { cur_am_in = ROOT.method_input_cost@var:cur_am }
+						set_temp_variable = { am_wk_save = { value = global.pm_workforce_working@var:cur_am subtract = lat_am_wk multiply = global.wage_multiplier@token:working_class } }
+						set_temp_variable = { am_md_save = { value = global.pm_workforce_middle@var:cur_am subtract = lat_am_md multiply = global.wage_multiplier@token:middle_class } }
+						set_temp_variable = { am_wage_save = { value = am_wk_save add = am_md_save multiply = base_wage } }
+						set_temp_variable = { am_net_delta = { value = am_wage_save add = cur_am_in subtract = lat_am_in } }
+						if = {
+							limit = {
+								OR = {
+									check_variable = { opportunity_type@var:det_sec = 3 }
+									check_variable = { am_net_delta > 0 }
+								}
+							}
+							add_to_variable = { ROOT.eco_ui_det_am_upg_prof = 1 }
+						}
+					}
+				}
+			}
 		}
 
 		# Output goods list (per good: output amount, market balance, price diff vs base, market price)
@@ -564,6 +467,396 @@ eco_ui_refresh_sector_detail = {
 					}
 				}
 			}
+		}
+	}
+}
+
+# Selects sector `v` from sectors_grid and opens/updates the Sector Detail side panel.
+# Expects: v = sector token.
+eco_ui_select_sector = {
+	set_variable = { eco_ui_sector = v }
+	set_variable = { eco_ui_detail = 1 }
+	eco_ui_refresh_sector_detail = yes
+}
+
+eco_ui_refresh_sectors = {
+	# Country scope (player). Rebuilds headline totals, category output shares, filtered/sorted sector list,
+	# active construction/retooling list, and (if open) the selected sector detail panel.
+	if = {
+		limit = { NOT = { has_variable = eco_ui_sectors_sort } }
+		set_variable = { eco_ui_sectors_sort = 4 } # Revenue (default)
+		set_variable = { eco_ui_sectors_sort_asc = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = eco_ui_sectors_active_only_init } }
+		set_variable = { eco_ui_sectors_active_only_init = 1 }
+		set_variable = { eco_ui_sectors_active_only = 1 } # Active Only defaults ON
+	}
+
+	# 1. National & category totals across all active country sectors
+	set_variable = { eco_ui_sec_total_rev = 0 }
+	set_variable = { eco_ui_sec_total_profit = 0 }
+	set_variable = { eco_ui_sec_total_capital = 0 }
+	set_variable = { eco_ui_sec_total_reserve = 0 }
+	set_variable = { eco_ui_sec_total_debt = 0 }
+	set_variable = { eco_ui_sec_total_emp = 0 }
+	set_variable = { eco_ui_sec_total_build = 0 }
+	set_variable = { eco_ui_sec_total_retool = 0 }
+	set_variable = { eco_ui_sec_paused_count = 0 }
+	set_variable = { eco_ui_cat_rev_2 = 0 } # Transport
+	set_variable = { eco_ui_cat_rev_3 = 0 } # Resource
+	set_variable = { eco_ui_cat_rev_4 = 0 } # Farming
+	set_variable = { eco_ui_cat_rev_5 = 0 } # Factories
+	set_variable = { eco_ui_cat_rev_6 = 0 } # Urban
+
+	for_each_loop = {
+		array = sectors
+		value = sec_tok
+		index = sec_loop_idx
+
+		add_to_variable = { eco_ui_sec_total_rev = sector_revenue@var:sec_tok }
+		add_to_variable = { eco_ui_sec_total_profit = sector_profit@var:sec_tok }
+		add_to_variable = { eco_ui_sec_total_capital = sector_capital@var:sec_tok }
+		add_to_variable = { eco_ui_sec_total_reserve = sector_construction_reserve@var:sec_tok }
+		add_to_variable = { eco_ui_sec_total_debt = sector_debt@var:sec_tok }
+		add_to_variable = { eco_ui_sec_total_emp = sector_working_employed@var:sec_tok }
+		add_to_variable = { eco_ui_sec_total_emp = sector_middle_employed@var:sec_tok }
+		add_to_variable = { eco_ui_sec_total_build = sector_construction@var:sec_tok }
+		add_to_variable = { eco_ui_sec_total_retool = sector_retooling@var:sec_tok }
+		if = {
+			limit = { check_variable = { sector_construction_paused@var:sec_tok = 1 } }
+			add_to_variable = { eco_ui_sec_paused_count = 1 }
+		}
+
+		set_temp_variable = { sec_cat_t = global.building_type@var:sec_tok }
+		if = { limit = { check_variable = { sec_cat_t = 2 } } add_to_variable = { eco_ui_cat_rev_2 = sector_revenue@var:sec_tok } }
+		else_if = { limit = { check_variable = { sec_cat_t = 3 } } add_to_variable = { eco_ui_cat_rev_3 = sector_revenue@var:sec_tok } }
+		else_if = { limit = { check_variable = { sec_cat_t = 4 } } add_to_variable = { eco_ui_cat_rev_4 = sector_revenue@var:sec_tok } }
+		else_if = { limit = { check_variable = { sec_cat_t = 5 } } add_to_variable = { eco_ui_cat_rev_5 = sector_revenue@var:sec_tok } }
+		else_if = { limit = { check_variable = { sec_cat_t = 6 } } add_to_variable = { eco_ui_cat_rev_6 = sector_revenue@var:sec_tok } }
+	}
+
+	if = {
+		limit = { check_variable = { eco_ui_sec_total_rev > 0.001 } }
+		set_variable = { eco_ui_cat_share_2 = { value = eco_ui_cat_rev_2 divide = eco_ui_sec_total_rev multiply = 100 } }
+		set_variable = { eco_ui_cat_share_3 = { value = eco_ui_cat_rev_3 divide = eco_ui_sec_total_rev multiply = 100 } }
+		set_variable = { eco_ui_cat_share_4 = { value = eco_ui_cat_rev_4 divide = eco_ui_sec_total_rev multiply = 100 } }
+		set_variable = { eco_ui_cat_share_5 = { value = eco_ui_cat_rev_5 divide = eco_ui_sec_total_rev multiply = 100 } }
+		set_variable = { eco_ui_cat_share_6 = { value = eco_ui_cat_rev_6 divide = eco_ui_sec_total_rev multiply = 100 } }
+	}
+	else = {
+		set_variable = { eco_ui_cat_share_2 = 0 }
+		set_variable = { eco_ui_cat_share_3 = 0 }
+		set_variable = { eco_ui_cat_share_4 = 0 }
+		set_variable = { eco_ui_cat_share_5 = 0 }
+		set_variable = { eco_ui_cat_share_6 = 0 }
+	}
+
+	# 2. Gather filtered sector candidates and sort keys
+	clear_temp_array = eco_ui_sort_in
+	clear_temp_array = eco_ui_sort_key
+	clear_array = eco_ui_sectors_list
+	clear_array = eco_ui_sectors_emp_bar
+
+	if = {
+		limit = { check_variable = { eco_ui_sectors_active_only = 1 } }
+		for_each_loop = {
+			array = sectors
+			value = sec_tok
+			index = sec_loop_idx
+
+			if = {
+				limit = {
+					OR = {
+						check_variable = { sector_size@var:sec_tok > 0.001 }
+						check_variable = { sector_construction@var:sec_tok > 0.001 }
+						check_variable = { sector_retooling@var:sec_tok > 0.001 }
+					}
+					OR = {
+						check_variable = { eco_ui_sectors_filter = 0 }
+						check_variable = { global.building_type@var:sec_tok = eco_ui_sectors_filter }
+					}
+					OR = {
+						check_variable = { eco_ui_sectors_issues_only = 0 }
+						check_variable = { sector_construction_paused@var:sec_tok = 1 }
+						check_variable = { sector_margin@var:sec_tok < 0 }
+					}
+				}
+				eco_ui_calc_sector_market_signal = yes
+				eco_ui_push_sector_sort_entry = yes
+			}
+		}
+	}
+	else = {
+		for_each_loop = {
+			array = global.industry_token_array
+			value = sec_tok
+			index = sec_loop_idx
+
+			if = {
+				limit = {
+					NOT = { check_variable = { sec_tok = token:subsistence_farm } }
+					NOT = { check_variable = { global.building_special@var:sec_tok = 1 } }
+					OR = {
+						check_variable = { eco_ui_sectors_filter = 0 }
+						check_variable = { global.building_type@var:sec_tok = eco_ui_sectors_filter }
+					}
+					OR = {
+						check_variable = { eco_ui_sectors_issues_only = 0 }
+						check_variable = { sector_construction_paused@var:sec_tok = 1 }
+						check_variable = { sector_margin@var:sec_tok < 0 }
+					}
+				}
+				eco_ui_calc_sector_market_signal = yes
+				eco_ui_push_sector_sort_entry = yes
+			}
+		}
+	}
+
+	# Selection sort eco_ui_sort_in into eco_ui_sectors_list (+ parallel staffing bar 0..100)
+	while_loop_effect = {
+		limit = { check_variable = { eco_ui_sort_in^num > 0 } }
+		set_temp_variable = { best_idx = 0 }
+		set_temp_variable = { best_key = eco_ui_sort_key^0 }
+
+		for_each_loop = {
+			array = eco_ui_sort_key
+			value = cand_key
+			index = cand_idx
+
+			if = {
+				limit = { check_variable = { eco_ui_sectors_sort_asc = 1 } }
+				if = {
+					limit = { check_variable = { cand_key < best_key } }
+					set_temp_variable = { best_key = cand_key }
+					set_temp_variable = { best_idx = cand_idx }
+				}
+			}
+			else = {
+				if = {
+					limit = { check_variable = { cand_key > best_key } }
+					set_temp_variable = { best_key = cand_key }
+					set_temp_variable = { best_idx = cand_idx }
+				}
+			}
+		}
+
+		set_temp_variable = { picked_tok = eco_ui_sort_in^best_idx }
+		add_to_array = { eco_ui_sectors_list = picked_tok }
+		set_temp_variable = { p_jobs = { value = sector_working_jobs@var:picked_tok add = sector_middle_jobs@var:picked_tok } }
+		if = {
+			limit = { check_variable = { p_jobs > 0.001 } }
+			set_temp_variable = { p_emp_bar = { value = sector_working_employed@var:picked_tok add = sector_middle_employed@var:picked_tok divide = p_jobs multiply = 100 clamp = { min = 0 max = 100 } } }
+			round_temp_variable = p_emp_bar
+			add_to_array = { eco_ui_sectors_emp_bar = p_emp_bar }
+		}
+		else = {
+			add_to_array = { eco_ui_sectors_emp_bar = 0 }
+		}
+		remove_from_temp_array = { array = eco_ui_sort_in index = best_idx }
+		remove_from_temp_array = { array = eco_ui_sort_key index = best_idx }
+	}
+
+	# 3. Active construction, retooling, and prospecting across player-controlled states
+	clear_array = eco_ui_build_states
+	clear_array = eco_ui_build_industries
+	clear_array = eco_ui_build_type
+	clear_array = eco_ui_build_amount
+	clear_array = eco_ui_build_months
+	clear_array = eco_ui_build_paused
+	clear_array = eco_ui_build_financier
+
+	every_controlled_state = {
+		for_each_loop = {
+			array = industries
+			value = b_tok
+			index = bi_idx
+
+			if = {
+				limit = {
+					NOT = { check_variable = { b_tok = token:subsistence_farm } }
+					OR = {
+						check_variable = { ROOT.eco_ui_sectors_filter = 0 }
+						check_variable = { global.building_type@var:b_tok = ROOT.eco_ui_sectors_filter }
+					}
+				}
+				if = {
+					limit = { check_variable = { construction@var:b_tok > 0.001 } }
+					add_to_array = { ROOT.eco_ui_build_states = THIS }
+					add_to_array = { ROOT.eco_ui_build_industries = b_tok }
+					add_to_array = { ROOT.eco_ui_build_type = 1 }
+					add_to_array = { ROOT.eco_ui_build_amount = construction@var:b_tok }
+					add_to_array = { ROOT.eco_ui_build_months = construction_time_left@var:b_tok }
+					set_temp_variable = { b_fin = construction_financier@var:b_tok }
+					set_temp_variable = { b_p = 0 }
+					if = {
+						limit = {
+							check_variable = { b_fin = 0 }
+							check_variable = { ROOT.sector_construction_paused@var:b_tok = 1 }
+						}
+						set_temp_variable = { b_p = 1 }
+					}
+					else_if = {
+						limit = {
+							check_variable = { b_fin > 0 }
+							check_variable = { b_fin < 10500 }
+							check_variable = { global.company_construction_paused@var:b_fin = 1 }
+						}
+						set_temp_variable = { b_p = 1 }
+					}
+					add_to_array = { ROOT.eco_ui_build_paused = b_p }
+					add_to_array = { ROOT.eco_ui_build_financier = b_fin }
+				}
+				if = {
+					limit = { check_variable = { retooling_time_left@var:b_tok > 0 } }
+					add_to_array = { ROOT.eco_ui_build_states = THIS }
+					add_to_array = { ROOT.eco_ui_build_industries = b_tok }
+					add_to_array = { ROOT.eco_ui_build_type = 2 }
+					add_to_array = { ROOT.eco_ui_build_amount = size@var:b_tok }
+					add_to_array = { ROOT.eco_ui_build_months = retooling_time_left@var:b_tok }
+					add_to_array = { ROOT.eco_ui_build_paused = 0 }
+					add_to_array = { ROOT.eco_ui_build_financier = retooling_financier@var:b_tok }
+				}
+				if = {
+					limit = { check_variable = { prospecting@var:b_tok > 0 } }
+					add_to_array = { ROOT.eco_ui_build_states = THIS }
+					add_to_array = { ROOT.eco_ui_build_industries = b_tok }
+					add_to_array = { ROOT.eco_ui_build_type = 3 }
+					add_to_array = { ROOT.eco_ui_build_amount = 0 }
+					add_to_array = { ROOT.eco_ui_build_months = 1 }
+					add_to_array = { ROOT.eco_ui_build_paused = 0 }
+					add_to_array = { ROOT.eco_ui_build_financier = prospecting_financier@var:b_tok }
+				}
+			}
+		}
+	}
+
+	# 4. Refresh side panel if open
+	if = {
+		limit = {
+			check_variable = { eco_ui_detail = 1 }
+			has_variable = eco_ui_sector
+		}
+		eco_ui_refresh_sector_detail = yes
+	}
+}
+
+eco_ui_set_sectors_sort = {
+	# Input (temp): sort_col_temp (1..9). Toggles asc/desc if clicking active column, else sets desc.
+	if = {
+		limit = { check_variable = { eco_ui_sectors_sort = sort_col_temp } }
+		set_variable = { eco_ui_sectors_sort_asc = { value = 1 subtract = eco_ui_sectors_sort_asc } }
+	}
+	else = {
+		set_variable = { eco_ui_sectors_sort = sort_col_temp }
+		set_variable = { eco_ui_sectors_sort_asc = 0 }
+	}
+	eco_ui_refresh_sectors = yes
+}
+
+# Command-economy inline row target steppers (expects v = sector token from sectors_grid).
+eco_ui_step_row_target_down = {
+	if = {
+		limit = {
+			check_variable = { modifier@eco_utilisation_control_disabled = 0 }
+			check_variable = { sector_size@var:v > 0.001 }
+		}
+		set_temp_variable = { sector_temp = v }
+		set_temp_variable = { x_temp = sector_utilisation@var:v }
+		if = {
+			limit = { has_variable = sector_target@var:v }
+			set_temp_variable = { x_temp = sector_target@var:v }
+		}
+		add_to_temp_variable = { x_temp = -5 }
+		clamp_temp_variable = { var = x_temp min = 0 max = 100 }
+		set_sector_target = yes
+		eco_ui_refresh_sectors = yes
+	}
+}
+
+eco_ui_step_row_target_up = {
+	if = {
+		limit = {
+			check_variable = { modifier@eco_utilisation_control_disabled = 0 }
+			check_variable = { sector_size@var:v > 0.001 }
+		}
+		set_temp_variable = { sector_temp = v }
+		set_temp_variable = { x_temp = sector_utilisation@var:v }
+		if = {
+			limit = { has_variable = sector_target@var:v }
+			set_temp_variable = { x_temp = sector_target@var:v }
+		}
+		add_to_temp_variable = { x_temp = 5 }
+		clamp_temp_variable = { var = x_temp min = 0 max = 100 }
+		set_sector_target = yes
+		eco_ui_refresh_sectors = yes
+	}
+}
+
+# Government-funded sector-wide PM upgrade: starts retooling all eligible controlled state plants to latest_production_method.
+eco_ui_upgrade_sector_pm = {
+	if = {
+		limit = {
+			has_variable = eco_ui_sector
+			check_variable = { modifier@eco_government_investment_disabled = 0 }
+		}
+		set_temp_variable = { upg_sec = eco_ui_sector }
+		set_temp_variable = { upg_pm = latest_production_method@var:upg_sec }
+		if = {
+			limit = { NOT = { check_variable = { upg_pm = 0 } } }
+			every_controlled_state = {
+				if = {
+					limit = {
+						check_variable = { size@var:upg_sec > 0.001 }
+						check_variable = { retooling_pm@var:upg_sec = 0 }
+						NOT = { check_variable = { production_method@var:upg_sec = upg_pm } }
+					}
+					set_temp_variable = { financer_temp = ROOT }
+					set_temp_variable = { industry_token = upg_sec }
+					set_temp_variable = { production_method_temp = upg_pm }
+					set_temp_variable = { automation_method_temp = 0 }
+					set_temp_variable = { no_cost_temp = 1 }
+					retool_industry_no_update = yes
+					set_temp_variable = { no_cost_temp = 0 }
+				}
+			}
+			sectors_update = yes
+			budget_update = yes
+			eco_ui_refresh_sectors = yes
+		}
+	}
+}
+
+# Government-funded sector-wide AM upgrade: starts retooling all eligible controlled state plants to latest_automation_method.
+eco_ui_upgrade_sector_am = {
+	if = {
+		limit = {
+			has_variable = eco_ui_sector
+			check_variable = { modifier@eco_government_investment_disabled = 0 }
+		}
+		set_temp_variable = { upg_sec = eco_ui_sector }
+		set_temp_variable = { upg_am = latest_automation_method@var:upg_sec }
+		if = {
+			limit = { NOT = { check_variable = { upg_am = 0 } } }
+			every_controlled_state = {
+				if = {
+					limit = {
+						check_variable = { size@var:upg_sec > 0.001 }
+						check_variable = { retooling_pm@var:upg_sec = 0 }
+						NOT = { check_variable = { automation_method@var:upg_sec = upg_am } }
+					}
+					set_temp_variable = { financer_temp = ROOT }
+					set_temp_variable = { industry_token = upg_sec }
+					set_temp_variable = { production_method_temp = 0 }
+					set_temp_variable = { automation_method_temp = upg_am }
+					set_temp_variable = { no_cost_temp = 1 }
+					retool_industry_no_update = yes
+					set_temp_variable = { no_cost_temp = 0 }
+				}
+			}
+			sectors_update = yes
+			budget_update = yes
+			eco_ui_refresh_sectors = yes
 		}
 	}
 }

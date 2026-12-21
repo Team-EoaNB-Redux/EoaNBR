@@ -46,6 +46,7 @@ Use this skill for any work touching `interface/*.gui`, `interface/*.gfx`, `comm
    - `fixedsize = no` word-wraps at `maxWidth`.
    - `buttonType` centers `buttonText` vertically and horizontally inside its frame dimensions `(frame_w, frame_h)` using `buttonFont`.
    - In HOI4 localisation, `£` starts a texticon escape; use `££` for a literal pound sign or `[GetCurrencyTextIcon]` for EoaNBR's currency icon.
+   - **Never put `\n` immediately after a texticon** (including getters that end in `[GetCurrencyTextIcon]`): Clausewitz eats the following character (destroying the newline!). Always insert a space before `\n` (e.g. `[GetSecDetRetained] \n`), and close `§!` before `[GetCurrencyTextIcon]`.
 
 ## 2. Standard Workflow for Building or Editing a HOI4 UI
 
