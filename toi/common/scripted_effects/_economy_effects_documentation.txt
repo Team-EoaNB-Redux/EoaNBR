@@ -1211,16 +1211,61 @@ mint_base_money = {
     if = {
         limit = { check_variable = { modifier@eco_minting_disabled = 0 } check_variable = { market_leader = THIS } check_variable = { x_temp > 0 } check_variable = { price_level > 0 } }
         currency_policy_update = yes
-        set_temp_variable = { minted_temp = { value = x_temp multiply = currency_mint_effectiveness } }
-        if = {
-            limit = { check_variable = { currency_backing > 0 } }
-            set_temp_variable = { mint_headroom = { value = currency_reserves multiply = price@token:valuables divide = currency_backing subtract = { value = base_money divide = price_level } max = 0 } }
-            set_temp_variable = { minted_temp = { value = minted_temp divide = price_level min = mint_headroom multiply = price_level } }
-        }
+        currency_mint_headroom_update = yes
+        set_temp_variable = { minted_temp = { value = x_temp multiply = currency_mint_effectiveness divide = price_level min = mint_headroom multiply = price_level } }
         add_to_variable = { base_money = minted_temp }
         add_to_variable = { treasury = { value = minted_temp divide = price_level } }
         money_shares_update = yes
     }
+}
+set_minting_level = {
+	# x_temp: 0-4 (global.currency_minting_rates). The market leader mints that share of its coins every month until it changes.
+	if = {
+		limit = { check_variable = { modifier@eco_minting_disabled = 0 } check_variable = { market_leader = THIS } }
+		set_variable = { currency_minting_level = { value = x_temp clamp = { min = 0 max = 4 } } }
+		round_variable = currency_minting_level
+	}
+}
+currency_print_money = {
+	# The panic button. The market leader prints a tenth of its coins at once and its currency loses a tenth of its strength.
+	# Under a gold or silver law this suspends gold payments: for a year its money needs no gold and minting is worth its full
+	# amount, but people lose more trust in the banks, the more gold the law asks for. A pegged currency loses twice the strength.
+	# Not again until those months are over. Output: minted_temp (nominal).
+	set_temp_variable = { minted_temp = 0 }
+	if = {
+		limit = { can_print_money = yes }
+		set_variable = { currency_suspended = 0 }
+		currency_policy_update = yes
+		set_temp_variable = { print_panic_temp = { value = currency_backing multiply = 50 add = 10 } }
+		set_temp_variable = { print_fall_temp = global.currency_print_devaluation }
+		if = { limit = { has_idea = law_pegged_currency } multiply_temp_variable = { print_fall_temp = 2 } }
+		set_temp_variable = { minted_temp = { value = base_money multiply = global.currency_print_share } }
+		add_to_variable = { base_money = minted_temp }
+		add_to_variable = { treasury = { value = minted_temp divide = price_level } }
+		set_variable = { exchange_rate = { value = 1 subtract = print_fall_temp multiply = exchange_rate clamp = { min = 0.25 max = 4 } } }
+		set_variable = { currency_suspended = global.currency_suspension_months }
+		for_each_scope_loop = {
+			array = market_countries
+			subtract_from_variable = { bank_confidence_panic = print_panic_temp }
+		}
+		currency_policy_update = yes
+		money_shares_update = yes
+		currency_foreign_update = yes
+	}
+}
+buy_gold_reserves = {
+	# x_temp: real money, capped by the treasury. The market leader buys gold abroad, which goes into the currency's reserve.
+	# Output: gold_spent_temp.
+	set_temp_variable = { gold_spent_temp = 0 }
+	if = {
+		limit = { check_variable = { market_leader = THIS } check_variable = { price@token:valuables > 0 } }
+		set_temp_variable = { gold_spent_temp = { value = treasury max = 0 min = { value = x_temp max = 0 } } }
+		subtract_from_variable = { treasury = gold_spent_temp }
+		add_to_variable = { currency_reserves = { value = gold_spent_temp divide = price@token:valuables } }
+		currency_policy_update = yes
+		currency_reserves_update = yes
+		money_shares_update = yes
+	}
 }
 set_policy_rate = {
 	# x_temp: annual percent, 0 to 30. Lending rates refresh on the next monthly tick.
@@ -1232,6 +1277,16 @@ recapitalize_bank = {
 	subtract_from_variable = { treasury = recap_temp }
 	add_to_variable = { bank_capital = recap_temp }
 	bank_credit_update = yes
+}
+bail_out_bank = {
+	# recapitalize_bank with what the banks lack: enough capital for every loan they have made, and half as much again. The treasury
+	# pays what it can. Works under an independent central bank too.
+	bank_bailout_update = yes
+	set_temp_variable = { x_temp = bank_bailout_cost }
+	recapitalize_bank = yes
+}
+bank_bailout_update = {
+	set_variable = { bank_bailout_cost = { value = bank_loans add = bank_credit_committed multiply = bank_capital_requirement multiply = global.bank_bailout_margin subtract = bank_capital max = 0 } }
 }
 lend_emergency_liquidity = {
 	# x_temp: real money requested by this country's bank, against performing assets, only while solvent.

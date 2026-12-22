@@ -2,7 +2,7 @@
 
 A plain-English briefing for an AI assistant (ChatGPT, Claude or similar) that can't see the code. It explains what the economy simulates, how the parts affect each other, what is switched on, and what limits any new idea has to live within. It describes behaviour, not syntax.
 
-Last checked against the code: 2026-11-18 (M13 implemented and simulator-tested; M13 in-game validation and universal AI solvency remain outstanding).
+Last checked against the code: 2026-12-21 for the audit fixes (budget AI, transport investment, prospecting, maintenance), otherwise 2026-11-18 (M13 implemented and simulator-tested; M13 in-game validation and universal AI solvency remain outstanding).
 
 ## How to use this briefing
 
@@ -27,7 +27,7 @@ Every state has a population split into five classes, and a set of industries. I
 - **States** hold everything physical: population, industries, arable land, resource deposits, infrastructure and the local wage.
 - **Countries** hold technology, laws, modifiers, the budget, the treasury and debt. A country runs the economy of the states it *controls*, so occupation moves a state's economy to the occupier.
 - Tribal countries are left out of the economy.
-- Countries are processed in order of industrial power, biggest first. That matters wherever there is a shared pool or first pick, such as investment.
+- Countries are processed in rank order (the score ranking, not industrial power), highest first. That matters wherever there is a shared pool or first pick, such as investment.
 
 ### Pops [LIVE]
 Population comes from HOI4's state population, counted in thousands. A fixed 35% of everyone is workforce; the rest are dependants. Each class in each state tracks its workforce, employment, earnings, spending, debt, wealth and consumer confidence. Unemployment is a class's workforce minus its employed, not a separate pop.
@@ -78,7 +78,7 @@ Industries unlock with technology. Every industry runs one production method and
 - **Crop eligibility** (M05): one yes or no per farm per state (`crop_eligible@<farm>`). Crop farms and livestock ranches grow everywhere unless history forbids them. Rice paddies and the cotton, luxuries and rubber plantations grow only where history allows them. Farms can't be built where their crop doesn't grow. No history sets eligibility or land quality yet, so the uncommon crops can't be built anywhere.
 - **Subsistence** (M05): the land left has a **carrying capacity** = land × land quality × subsistence yield technology × 10 thousand peasants per unit. Peasants up to it make the full yield, and those past it farm marginal land at half the yield, so nobody is stranded without work. Technology raises the capacity, never the yield, while ideas and laws (`subsistence_farm_output_factor`) scale the yield. Infrastructure doesn't matter. The upper class takes 20% of the output as rent (`global.subsistence_rent_share`). Commercial farms pay no rent.
 - **Deposits** (M06) are state data, set in history per good: *potential* (`potential_deposits@`, not found yet), *known* (`known_deposits@`, found, worked or not) and *worked*, which is the RGO's size. An RGO can't be bigger than its known deposit, and building one opens up known deposits nobody works yet. Nothing depletes. **Deposit quality** (`deposit_quality@`, 1 unless history sets it) scales the RGO's output from the same inputs and workers, so an RGO makes size × utilisation × its methods' productivity × quality × the infrastructure effect. HOI4's state resources play no part: the army gets its goods from the economy through `resource_trade`.
-- **Prospecting** (M06) finds only what history put there. The state screen's Prospect button starts a government-paid search that resolves the next month: a normal find moves 10–30% of the remaining potential into known deposits (times prospecting ability), and a major find, rarer as more of the deposit is found, moves 50–100% and tells the player. Investors prospect too from M09.
+- **Prospecting** (M06) finds only what history put there. The state screen's Prospect button starts a government-paid search, whose whole cost is charged up front (cancelling refunds it), and it resolves the next month: a normal find moves 10–30% of the remaining potential into known deposits (times prospecting ability), and a major find, rarer as more of the deposit is found, moves 50–100% and tells the player. Investors prospect too from M09.
 
 ### Markets and prices [LIVE]
 - Every independent country leads its own market. Subjects join their overlord's market, and other countries can be placed in another's market, like a customs union.
@@ -105,7 +105,7 @@ Infrastructure Efficiency replaced an older system, in which transport was a pri
 - Their ratio sets the state's **Infrastructure Efficiency.** A shortage cuts throughput, down to a floor of 25%. Spare capacity gives a small bonus, up to +20%.
 - It scales inputs and outputs, never jobs. Poor infrastructure makes workers less productive rather than unemployed, which suits poor, labour-heavy economies.
 - Sectors depend on it to different degrees: farms 30%, resource extraction 60%, factories 100%, urban 50%. Subsistence doesn't depend on it at all.
-- Railways and ports earn a fee per unit of transport, which is higher when the state is congested. Nobody pays the fee: the money appears and counts toward GDP (Q31). Ports also earn the shipping price on their shipping capacity. Railways and ports are national sectors like any other, with target utilisation.
+- Railways and ports earn a fee per unit of transport, which is higher when the state is congested. Nobody pays the fee: the money appears and counts toward GDP (Q31). Ports also earn the shipping price on their shipping capacity. Railways and ports are national sectors like any other, except that a railway runs at what its own state needs to cover its transport shortage (`railway_utilisation`, 10–100%), not at the national target. A government-set sector target still overrides that.
 
 ## 4. The monthly loop
 
@@ -129,7 +129,7 @@ Banks then move reserves toward their confidence-based targets and fix the month
 6. Investment (M09): retained earnings, pops' investment and the government's lines come in, construction bills are paid, companies' earnings, losses and bills go through their treasuries and debt, and the month's opportunities are funded, best tier first, companies first in each tier, with the month's new company if there is one. What's funded starts at once.
 7. Market leaders recompute supply, demand and target prices for their whole market from the members' totals, the market screen's statistics, and GDP.
 8. The budget is recomputed: taxes, spending, debt and interest.
-9. Statistics and graphs. The boom and recession check would run here from the second year, but it's switched off during the rework.
+9. Statistics and graphs, including each country's yearly inflation, and every three months its GDP per head, unemployment, inflation and income inequality (a Gini over the five classes) for Macro → General. None of these feed back into the economy. The boom and recession check would run here from the second year, but it's switched off during the rework.
 
 After all countries have settled, banks retain interest received, pay dividends when sufficiently capitalised, and repay emergency loans. This keeps foreign interest independent of country processing order. GDP money shares refresh.
 
@@ -164,6 +164,7 @@ Weekly: markets recompute supply, demand and target prices with current trade an
 ### Manufacturing Base and HOI4 factories [LIVE, M08]
 - **The Manufacturing Base** is the total size of a country's manufacturing industries (the Factories category), plus what focuses, decisions and events have added. Idle plants count: the state contracts factories that exist.
 - **Contracts:** the state contracts a share of the base, set by its economic mobilisation law: 5% under either isolation law, 10% in a civilian economy, then 20%, 30% and 40%, up to 50% under total mobilisation. The AI follows its law like the player. Idle factories cost nothing.
+- **Market leaders get a duplicate of their market's military resources** on top of their own production, by design (as in Victoria II): a market that makes 500 steel gives its leader another 500. Members keep their own.
 - **The split:** the contracted factories divide 20% civilian, 50% military and 30% naval to start. Only the player changes it, in a popup opened from the production screen. A country without a coast gives the naval share to the military.
 - **HOI4's factories** are those contracts, held offmap. The contracts are targets, and the factories move toward them gradually, so a law change can't swing a war overnight: each month civilian and military factories close a tenth of the gap, dockyards a twenty-fifth, and cuts a quarter, by at least one factory. A switch to War Economy gets half way in about 7 months. Startup puts the factories at their targets. Nobody can build a factory on the map, and history has none.
 - **Cost:** each contracted factory in use costs £0.1M a month, a mandatory military budget line. The money goes to no one, since contracts don't take output from the factories yet; the planned option (b) would have the state buy that output.
@@ -201,10 +202,10 @@ Built in M03. Pops hold no savings.
 ### Government budget [LIVE]
 - **Revenue:** the taxes above, corporate tax on positive generic-sector/company profit, per-good import/export tariffs, public-enterprise dividends and trade income. Taxation-level laws multiply tax rates independently of budget adjustments. Tax efficiency and administrative capacity scale collection. Tax bases are cached nationally; the detailed M13 section below explains settlement.
 - **Spending:** administration (the bureaucrats' pay, plus per-head and per-GDP costs), military payroll (manpower × average earnings), factory contracts (M08), military procurement (goods for equipment), research, construction (builds the government pays for), projects, subsidies, order and intelligence, and social spending.
-- **Adjustments have daily PP upkeep.** VL/L/M/H/VH uses −.02/−.01/0/.02/.05 with different weights for taxes, expenditure and per-good tariffs. Spending buys law-bounded benefits such as organisation, morale, reliability, research, education, population growth, stability and construction speed. The former slider-based tax stability/war-support/incentive penalties are replaced by this system.
+- **Adjustments have daily PP upkeep.** VL/L/M/H/VH uses −.02/−.01/0/.02/.05 with different weights for taxes, expenditure and per-good tariffs. Spending buys law-bounded benefits such as organisation, morale, reliability (HOI4 has no country-wide reliability modifier, so maintenance changes attrition and air accidents by the same amount), research, education, population growth, stability and construction speed. The former slider-based tax stability/war-support/incentive penalties are replaced by this system.
 - **Debt:** a negative treasury becomes debt, domestic or foreign. Interest starts around 8%, is cheaper for great and secondary powers, and rises when the lending pool is scarce. The *debt level* tracks debt against annual GDP. Passing roughly 200% fires **bankruptcy**: debt is wiped and spending is cut, but stability takes a heavy hit. Lower stability means lower productivity and consumer confidence, so pops spend less.
 - **Debt switch:** while the rework runs, `global.eco_debt_enabled = 0` skips every starting debt, sets both interest rates to 0 and stops bankruptcy. Deficits still borrow up to the lending cap (24 months of GDP). Past it, the treasury goes negative with no consequence. M14 turns the switch back on.
-- AI countries raise taxes and cut optional spending in a deficit, while preserving recruitment when bureaucracy is short. Universal solvency is not yet achieved on the stripped test map; see the M13 audit.
+- AI countries raise taxes and cut optional spending in a deficit, while preserving recruitment when bureaucracy is short. A deficit under 10% of revenue (`global.ai_budget_ease_margin`) that the treasury can cover for a year is left alone. With money in the treasury and a surplus over 10% of revenue, the AI eases one line a month back toward normal: public services first, then taxes, then the rest. Universal solvency is not yet achieved on the stripped test map; see the M13 audit.
 
 ### GDP [LIVE]
 - A state's GDP is value added: each industry's revenue minus the goods it bought (M04). That counts subsistence food peasants eat themselves at base price and transport fees. Government buildings' output counted until M08 removed them. A market's GDP, added up when its leader ticks, values each member's last month at that month's prices.
@@ -224,7 +225,7 @@ All of it is in `_economy_investment.txt`, whose header explains the flow.
 - **A first plant in a new state** for each sector that looks for one. That's sectors that want to grow, and, when the general pool can afford it, the best sectors new to the country. The search is shorter for small countries, and each sector opens at most one new establishment a month.
 - **An upgrade** to the sector's newest PM or AM, priced as the plant would be against the plant as it is. A plant that could also expand offers whichever pays better.
 - **Prospecting,** by an RGO that wants to grow but works all its known deposits.
-- **Infrastructure,** from the infrastructure fund.
+- **Railways and ports** (Strat, 2026-12-21), by private investors like any other industry. Their ROI also counts what the state's other industries would gain from the relieved shortage (`investment_transport_benefit`, scaled by `global.investment_transport_benefit`), so transport gets built where it's worth it even when its own fees wouldn't pay. New railways need a state short of transport, and new ports a coastal state and a shipping price above base. Existing ones can expand and upgrade. The infrastructure fund then builds only what private investors leave.
 
 Each opportunity is ranked in an **ROI tier**, a year's operating profit over a level's full cost: Exceptional over 20%, Good 10–20%, Fair 5–10%, Marginal −5% to 5%, and anything lower is ignored. A sector's tiers show how much each can absorb, at capital cost.
 
@@ -264,10 +265,18 @@ Each opportunity is ranked in an **ROI tier**, a year's operating profit over a 
 - **Base money** is one nominal stock per market. Startup seeds 12 months of real GDP at price level 1, with no treasury grant. A country's GDP share, times its own banking confidence /100, is the target for bank reserves. Reserves recover by 10% of the gap each month, but a run drains 50% of the gap. There are no explicit deposits or pop savings.
 - **Credit capacity** is the smaller of reserves / reserve requirement and capital / capital requirement. The reserve requirement defaults to 20%, capital to 8%. Existing loans and approved household spending consume capacity. The initial bank capital is two months of country GDP. These are provisional coefficients for M14 balancing, not historical estimates.
 - **Interest** starts with a 4% policy rate, adds a 4-point lending spread and up to 2 points for scarcity. Sector and company interest is in their accounts; pops pay from income. Actual interest received adds to bank capital; half goes to the capital state's upper class as dividends if the capital requirement is covered. All banks close after every country settles, so a creditor processed before its debtor still receives the same payment.
-- **Investment credit:** the general pool has its own debt and interest. After companies, retained capital and cash have funded a tier, it may borrow for Good or Exceptional opportunities whose ROI clears the lending rate. It repays unused advances immediately. Debt is limited to six months of pool contributions; 25% of monthly contributions services principal before fresh investment.
+- **Investment credit:** the general pool has its own debt and interest. After companies, retained capital and cash have funded a tier, it may borrow for Good or Exceptional opportunities whose ROI clears the lending rate. It repays unused advances immediately. Debt is limited to six months of pool contributions; 25% of monthly contributions services principal before fresh investment. Investor confidence sets how much of that limit it uses (below).
+- **Investor confidence** (`investment_confidence_modifier`, 100 is normal) decides what investors do with the money they have, where incentives decide how much they put in. It works on the general pool, sector capital and company treasuries alike.
+  - Above 100 they borrow. The pool may use its debt limit in proportion, all of it from 120. Sectors and companies start projects with only part of the bills in hand and borrow the rest, down to the 25% investment cost at 120.
+  - At 100 or below, nobody borrows to start anything: a project starts only when its investment cost and all of its bills are in hand.
+  - Below 100 they also hold back a share of their money each month (90% at 50 or lower), keep a bigger reserve from dividends (from 10% of plant value up to 30%), and the pool repays its debt faster (from 25% of its income up to all of it). The money piles up, less gets built, and the savings are spent when confidence recovers.
+  - Debt from operating losses, and bills for projects already under way, don't depend on it. The government's infrastructure fund doesn't either.
 - **Defaults:** write-offs reduce performing loans and bank capital together. Companies liquidate through the existing insolvency process; sectors with debt above collateral restructure to half that collateral; a pool that loses contributions writes off debt above its limit; households default on debt above 24 months of after-tax income after an income collapse. These coefficients are provisional. Existing plants survive financial write-offs. Capital at or below zero triggers a banking crisis and stops new lending.
+- **Bank status** (`bank_status`): Sound (4), Strained (3) once 75% of credit capacity is used, Distressed (2) at 90%, Critical (1) with nothing left to lend, Insolvent (0) with no capital. A run, where depositors want well over what the reserves hold taken out, also makes a bank Strained or Distressed.
 - **Foreign government loans** are assets of the creditor country's bank. They use that bank's lending rate plus the borrower's debt/GDP risk premium (2-10 points). Interest reaches the creditor once per month; bankruptcy writes principal off against its capital. National interest and bankruptcy still respect the rework's debt switch, currently off until M14.
 - **Central-bank basics:** content can change the policy rate, mint base money, lend repayable emergency liquidity to a solvent bank, or recapitalise it from positive treasury cash. Minting is leader-only and gives the treasury the minted quantity / price level. Emergency lending creates base money without a treasury grant, and repayment retires it; it cannot repair insolvency. M12 adds monetary-law coefficients; M13 adds player controls and other financial laws.
+- **Rescues:** the government can order an Emergency Loan (reserves) unless the central bank is independent, and can always Bail Out Banks from the treasury (capital, up to 1.5 times what current lending needs).
+- **Independent central bank** (`law_independent_central_bank`): sets the base rate itself, heading for 4 plus yearly inflation in %, by at most 0.25 points a month. It lends to its banks when they turn Critical, and doesn't mint for the government or let it print.
 - **Market changes:** a member carries its GDP share of base money and physical valuables. A whole market brings its entire stock. Joining converts base money at the destination/source price-level ratio; leaving inherits the old price level. Each country keeps its own bank and loans. M12 preserves monetary pressure when markets split or merge; see below.
 
 ### Money and currency [LIVE, M12; currency settlement checked in-game]
@@ -278,10 +287,13 @@ Each opportunity is ranked in an **ROI tier**, a year's operating profit over a 
 - **Reserves:** last month's mined valuables automatically add physical reserves, without a treasury bill or minting revenue. Valuables remain ordinary goods too; this is an intentional abstraction. Their former fixed price and trade ban are removed. Export receipts minus import payments, at actual external prices before tariffs and shipping, also settle into reserves at the actual valuables price. Reserves stop at zero; any shortfall is recorded, without inventing another debt system.
 - **Exchange rates:** higher means stronger. Reserve adequacy is reserves' actual value / three months of market GDP. The target is 1 + law sensitivity × (adequacy − 1) / (adequacy + 1), with adequacy capped at 10. Rates start at 1 and close 10% of the gap monthly. Trade converts actual and target world prices by eligible foreign markets' GDP-weighted exchange rate / own rate; no inflation multiplier is applied to goods prices.
 - **Laws:** the issuer's monetary law sets backing, issuance effectiveness and exchange sensitivity. Absent/no-standard defaults are 0, 1 and 0.25; hard commodity laws require backing and permit less issuance, fiat has no backing requirement and sensitivity 0.10. Exact provisional values are in the M12 milestone. A pegged law currently supplies coefficients, not a bilateral peg control. Emergency liquidity retains M11's collateral rules.
-- **Stability:** monthly inflation above 1% gives a reversible penalty of twice the excess, capped at 20 percentage points; no permanent monthly subtraction. Deflation adds no penalty.
+- **Minting:** five levels, 0/1/3/5/10% of the market's coins a year (`global.currency_minting_rates`), paid monthly to the market leader's treasury and counted in Other Revenue. The law's effectiveness and gold backing still limit it.
+- **Print Money / Suspend Gold / Devalue** (one button, named after the monetary law): once a year, prints a tenth of the coins at once. The currency loses 10% of its strength (20% if pegged) and every bank in the market 10 points of confidence, up to 60 under a full gold standard. For 12 months minting needs no gold and the law doesn't scale it.
+- **Buying gold:** the market leader can spend treasury money on reserves, which strengthens the currency.
+- **Stability:** each 1% of yearly inflation above 4% costs 1 percentage point, capped at 20; it goes away as inflation falls. Deflation adds no penalty.
 - **Market changes:** a leaver inherits P and the exchange rate. Joining converts nominal base money at the price-level ratio; physical reserves move unchanged. Real cash is not haircut by membership itself. D is rebased to preserve the real-money-weighted monetary pressure of the old currencies. Foreign liabilities are revalued at the new relative exchange rates.
 
-### Projects [LIVE]
+### Projects [OFF: nothing starts one]
 Projects are country-level works, such as work programmes, with a goods bill and a build speed. Each month a project buys as many goods as it can toward its bill, and when it finishes it fires an effect. Content uses them for reforms and public works.
 
 ### Economic cycle [built, OFF]
@@ -292,7 +304,7 @@ From the second year, every month, each state's GDP is compared with its 3-year 
 - **Price-employment swing (destabilising, much reduced by M01).** A shortage squares into a price spike, the producers' margins jump, they hire up to 20 points in one month, supply overshoots, the price crashes, and they fire. Revenue uses last month's price and hiring uses last month's profit, so the delays amplify the swing. On the test bed, most of the swing turned out to come from the trade AI toggling routes on and off every other week, which M01 fixed. Gradual prices damp the rest. Over 60 simulated months, ENG's GDP now settles instead of swinging ±5% a month, although on the stripped map many goods also sit still at their price cap. M04's target utilisation moves at most 5 points a month, where the old per-industry targets jumped up to 20: on the test bed the largest monthly swing in London's consumer goods output fell from 11 to 4 points.
 - **Wage-labour loop (stabilising).** Tight labour raises wages, which squeezes margins, which slows hiring. Wages are sticky downward, so a slump shows up as unemployment first, and wages fall later.
 - **Bankruptcy spiral.** Debt grows faster than GDP, bankruptcy follows, stability crashes, which cuts productivity and confidence, pops cut their spending, real incomes fall, and GDP falls further.
-- **Infrastructure loop.** Growth raises transport demand, Infrastructure Efficiency falls, and railways and ports earn more. Where they still lose money, the government's infrastructure line builds them where states are short.
+- **Infrastructure loop.** Growth raises transport demand, Infrastructure Efficiency falls, and railways and ports earn more. Railways in a state that's short run harder, and investors build more where the state's industries gain enough from it. The infrastructure fund covers what they leave.
 - **Investment loop (stabilising, M09).** A sector working above 80% of its capacity, at a good return, builds more. The new capacity lowers its price and margins, its utilisation falls, and it stops building. Sector debt can make a sector overbuild for a while, until its borrowing limit pauses it. Since M10, building also stops once the market's headroom is used up, before the new capacity pushes the price below base.
 
 ## 7. Current state (November 2026)
@@ -387,6 +399,7 @@ If you're unsure whether something exists or is switched on, say so and ask, rat
 | Base wage | A state's reference wage. Classes earn multiples of it |
 | Wealth | 1–200, called standard of living (SoL) until M03. It sets the size and contents of a pop's basket |
 | Consumer confidence | Sets a pop's target spending as a multiple of its income after investment. Above 1, pops borrow |
+| Investor confidence | Whether investors borrow to build (above 100) or repay debt and save (below) |
 | Incentives | The long-term property-rights mood that drives investment appetite |
 | Market leader | The country whose market others belong to. It sets prices for all of them |
 | Infrastructure Efficiency | A state's transport supply against demand. It scales throughput |
@@ -416,6 +429,10 @@ The [M13 milestone](Planning/economy_rework/milestones/M13_government_and_laws.m
 # M13 AI follow-up (2026-11-18)
 
 Deficit responses raise all four tax adjustments, including asset tax, within their existing law bounds. Asset taxation still yields zero without a nonzero law/modifier rate. The 60-month M13 release runs predate this small controller correction; universal AI solvency and in-game validation remain outstanding.
+
+# Audit fixes (2026-12-21)
+
+Simulator-tested; the in-game check is outstanding. Besides the changes described above: the trade AI's military minimum now adds to imports instead of being skipped, tariff corruption comes out of revenue, a state's yearly GDP growth reads the month 12 ago, the world's GDP is the sum of its markets', a sector with a government target of 0 really idles, and empty pop classes no longer keep old figures. The optimisation pass cut 25–28% of the script work per month without changing results.
 
 
 

@@ -80,7 +80,7 @@ _country_advance_time = {
     government_agency_update = yes
     set_variable = { tax_average_income = pops_earnings_avg }
     if = { limit = { is_ai = yes } ai_budget = yes }
-    spending_effects_update = yes
+    else = { spending_effects_update = yes }
 
     # Projects
 
@@ -154,7 +154,7 @@ _country_advance_time = {
 
     # Statistics - 0.2 to 1.2 secs
     every_controlled_state = {
-        refresh_construction_list = yes
+        if = { limit = { controller = { is_ai = no } } refresh_construction_list = yes } # Only the state window shows it
 
         # nil secs
         add_to_array = {
@@ -177,15 +177,8 @@ _country_advance_time = {
 		}
 		divide_variable = { gdp_average = gdp_amount_array^num }
 
-        # nil secs
-        set_temp_variable = { num_temp = 12 }
-        if = {
-            limit = {
-                check_variable = { gdp_amount_array^num < num_temp }
-            }
-            set_temp_variable = { num_temp = gdp_amount_array^num }
-        }
-        subtract_from_temp_variable = { num_temp = 1 }
+        # Growth over 12 months: the array runs oldest first, with this month last, so 12 months ago is 13 from the end
+        set_temp_variable = { num_temp = { value = gdp_amount_array^num subtract = 13 max = 0 } }
 
         # 0.1 secs
         set_variable = { gdp_growth = gdp_amount }
@@ -217,6 +210,8 @@ _country_advance_time = {
     }
 
     #National Statistics - nil secs
+        inflation_yearly_monthly = yes
+
         # GDP
         set_temp_variable = { gdp_amount_temp = gdp_amount }
         divide_temp_variable = { gdp_amount_temp = 1000 }
@@ -239,6 +234,7 @@ _country_advance_time = {
                 }
                 remove_from_array = { array = gdp_amount_quarterly index = 0 }
             }
+            macro_history_quarterly = yes # GDP per head, unemployment, inflation and the Gini, for the same graph
             clear_array = gdp_amount_monthly
         }
 
@@ -351,36 +347,7 @@ create_econ_order_array = {
             limit = {
 								is_tribal_tag = no
             }
-            for_each_loop = {
-                array = global.econ_value_array
-                index = ii
-                value = vv
-                break = bb
-
-                if = {
-                    limit = {
-                        check_variable = { vv < industrial_power }
-                    }
-                    add_to_array = {
-                        array = global.econ_value_array
-                        value = industrial_power
-                        index = ii
-                    }
-                    add_to_array = {
-                        array = global.econ_order_array
-                        value = THIS
-                        index = ii
-                    }
-                    set_temp_variable = { bb = 1 }
-                }
-            }
-            if = {
-                limit = {
-                    check_variable = { bb = 0 }
-                }
-                add_to_array = { global.econ_value_array = industrial_power }
-                add_to_array = { global.econ_order_array = THIS }
-            }
+            add_to_array = { global.econ_order_array = THIS }
         }
     }
 }
@@ -399,7 +366,9 @@ r_weekly_trade = {
                 check_variable = { market_leader = THIS }
             }
             set_temp_variable = { ignore_state_market_temp = 1 } # States only change monthly
+            set_temp_variable = { skip_members_temp = 1 }
             market_update = yes
+            set_temp_variable = { skip_members_temp = 0 }
         }
     }
 
@@ -938,8 +907,21 @@ major_economic_boom_effect = {
 # AI
 
 ai_budget = {
-    # Adjust one step monthly in response to the prior deficit; never change laws.
-    if = { limit = { check_variable = { net_budget < 0 } }
+    # Adjust one step monthly in response to the prior balance; never change laws.
+    # A deficit tightens every line at once, unless it's within global.ai_budget_ease_margin of revenue and the treasury
+    # covers a year of it. A surplus above that margin, with money in the treasury, eases one line a month back towards the
+    # neutral level (2): public services, then taxes, then the rest
+    set_temp_variable = { ai_ease_floor_temp = { value = revenue multiply = global.ai_budget_ease_margin } }
+    set_temp_variable = { ai_hold_floor_temp = { value = ai_ease_floor_temp multiply = -1 } }
+    set_temp_variable = { ai_reserve_temp = { value = net_budget multiply = 12 add = treasury } }
+    if = {
+        limit = {
+            check_variable = { net_budget < 0 }
+            OR = {
+                check_variable = { net_budget < ai_hold_floor_temp }
+                check_variable = { ai_reserve_temp < 0 }
+            }
+        }
         add_to_variable = { income_tax_level = 1 }
         add_to_variable = { asset_tax_level = 1 }
         add_to_variable = { corporate_tax_level = 1 }
@@ -961,6 +943,32 @@ ai_budget = {
         subtract_from_variable = { infrastructure_budget_level = 1 }
         subtract_from_variable = { industrial_level = 1 }
         subtract_from_variable = { development_level = 1 }
+    }
+    else_if = {
+        limit = {
+            check_variable = { treasury > 0 }
+            check_variable = { ai_ease_floor_temp < net_budget }
+        }
+        if = { limit = { check_variable = { education_level < 2 } } add_to_variable = { education_level = 1 } }
+        else_if = { limit = { check_variable = { healthcare_level < 2 } } add_to_variable = { healthcare_level = 1 } }
+        else_if = { limit = { check_variable = { welfare_level < 2 } } add_to_variable = { welfare_level = 1 } }
+        else_if = { limit = { check_variable = { public_works_level < 2 } } add_to_variable = { public_works_level = 1 } }
+        else_if = { limit = { check_variable = { income_tax_level > 2 } } subtract_from_variable = { income_tax_level = 1 } }
+        else_if = { limit = { check_variable = { asset_tax_level > 2 } } subtract_from_variable = { asset_tax_level = 1 } }
+        else_if = { limit = { check_variable = { corporate_tax_level > 2 } } subtract_from_variable = { corporate_tax_level = 1 } }
+        else_if = { limit = { check_variable = { sales_tax_level > 2 } } subtract_from_variable = { sales_tax_level = 1 } }
+        else_if = { limit = { check_variable = { maintenance_level < 2 } } add_to_variable = { maintenance_level = 1 } }
+        else_if = { limit = { check_variable = { personnel_level < 2 } } add_to_variable = { personnel_level = 1 } }
+        else_if = { limit = { check_variable = { operations_level < 2 } } add_to_variable = { operations_level = 1 } }
+        else_if = { limit = { check_variable = { procurement_level < 2 } } add_to_variable = { procurement_level = 1 } }
+        else_if = { limit = { check_variable = { construction_level < 2 } } add_to_variable = { construction_level = 1 } }
+        else_if = { limit = { check_variable = { order_level < 2 } } add_to_variable = { order_level = 1 } }
+        else_if = { limit = { check_variable = { research_level < 2 } } add_to_variable = { research_level = 1 } }
+        else_if = { limit = { check_variable = { intelligence_level < 2 } } add_to_variable = { intelligence_level = 1 } }
+        else_if = { limit = { check_variable = { infrastructure_budget_level < 2 } } add_to_variable = { infrastructure_budget_level = 1 } }
+        else_if = { limit = { check_variable = { industrial_level < 2 } } add_to_variable = { industrial_level = 1 } }
+        else_if = { limit = { check_variable = { development_level < 2 } } add_to_variable = { development_level = 1 } }
+        else_if = { limit = { check_variable = { patronage_level < 2 } } add_to_variable = { patronage_level = 1 } }
     }
     budget_update = yes
 

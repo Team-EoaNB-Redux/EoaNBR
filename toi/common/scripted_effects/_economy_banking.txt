@@ -21,12 +21,30 @@ banking_global_setup = {
     set_variable = { global.bank_retained_share = 0.5 }
     set_variable = { global.bank_crisis_confidence_loss = 40 }
     set_variable = { global.bank_pop_debt_months = 24 }
-    set_variable = { global.bank_pool_debt_months = 6 }
+    set_variable = { global.bank_pool_debt_months = 6 } # Most debt the general pool can carry, in months of its income. Investor confidence sets how much of it is used
     set_variable = { global.bank_sector_insolvency_limit = 1 }
     set_variable = { global.bank_pool_repayment_share = 0.25 }
     set_variable = { global.bank_credit_max_tier = 2 } # Good or Exceptional opportunities
     set_variable = { global.bank_emergency_loan_share = 0.25 }
     set_variable = { global.bank_emergency_repayment = 0.1 }
+    set_variable = { global.bank_bailout_margin = 1.5 } # A bailout leaves banks this much more capital than their loans need, which makes them Sound
+    set_variable = { global.bank_strained_usage = 0.75 } # Share of the credit limit in use from which banks are Strained, and Distressed
+    set_variable = { global.bank_distressed_usage = 0.9 }
+    set_variable = { global.bank_panic_recovery = 0.1 }
+    # Minting levels 0-4 (currency_minting_level): new money a year, as a % of the coins in circulation
+    clear_array = global.currency_minting_rates
+    add_to_array = { global.currency_minting_rates = 0 }
+    add_to_array = { global.currency_minting_rates = 1 }
+    add_to_array = { global.currency_minting_rates = 3 }
+    add_to_array = { global.currency_minting_rates = 5 }
+    add_to_array = { global.currency_minting_rates = 10 }
+    set_variable = { global.currency_inflation_tolerance = 0.04 } # Each 1% of yearly inflation above this costs 1% stability
+    set_variable = { global.currency_print_share = 0.1 } # currency_print_money: share of the coins in circulation it prints
+    set_variable = { global.currency_print_devaluation = 0.1 }
+    set_variable = { global.currency_suspension_months = 12 }
+    # An independent central bank's own rate: this, plus 1% for each 1% of yearly inflation, reached in small steps
+    set_variable = { global.central_bank_neutral_rate = 4 }
+    set_variable = { global.central_bank_rate_step = 0.25 }
 }
 
 money_startup = {
@@ -147,6 +165,7 @@ bank_init = {
     set_variable = { bank_initialized = 1 }
     set_variable = { central_bank_interest_rate = global.bank_policy_rate }
     set_variable = { bank_capital = { value = gdp_amount max = 0 multiply = global.bank_initial_capital_months } }
+    set_variable = { bank_confidence = { value = modifier@banking_confidence_modifier clamp = { min = 0 max = 100 } } } # bank_monthly keeps it up
     set_variable = { bank_central_bank_loan = 0 }
     set_variable = { bank_interest_received = 0 }
     set_variable = { bank_dividends = 0 }
@@ -207,6 +226,8 @@ bank_credit_update = {
     set_variable = { bank_credit_capacity = { value = bank_reserves max = 0 divide = bank_reserve_requirement min = { value = bank_capital max = 0 divide = bank_capital_requirement } } }
     set_variable = { bank_credit_available = { value = bank_credit_capacity subtract = bank_loans subtract = bank_credit_committed max = 0 } }
     set_variable = { bank_money = bank_loans }
+    # bank_status: 0 Insolvent (no capital), 1 Critical (nothing left to lend), 2 Distressed, 3 Strained, 4 Sound. A run, with
+    # depositors wanting far more than the reserves can spare, is Strained or Distressed however little has been lent
     set_variable = { bank_crisis = 0 }
     set_variable = { bank_status = 4 }
     if = {
@@ -218,6 +239,22 @@ bank_credit_update = {
         limit = { NOT = { check_variable = { bank_credit_available > 0 } } }
         set_variable = { bank_status = 1 }
     }
+    else = {
+        set_temp_variable = { bank_used_temp = { value = bank_loans add = bank_credit_committed divide = { value = bank_credit_capacity max = 0.00001 } } }
+        set_temp_variable = { bank_run_temp = 1 }
+        if = {
+            limit = { has_variable = bank_reserve_target check_variable = { bank_reserves > 0.01 } }
+            set_temp_variable = { bank_run_temp = { value = bank_reserve_target divide = bank_reserves } }
+        }
+        if = {
+            limit = { OR = { check_variable = { bank_used_temp > global.bank_distressed_usage } check_variable = { bank_run_temp < 0.5 } } }
+            set_variable = { bank_status = 2 }
+        }
+        else_if = {
+            limit = { OR = { check_variable = { bank_used_temp > global.bank_strained_usage } check_variable = { bank_run_temp < 0.8 } } }
+            set_variable = { bank_status = 3 }
+        }
+    }
     set_variable = { bank_capital_ratio = 0 }
     set_variable = { bank_reserve_ratio = 0 }
     if = {
@@ -225,6 +262,10 @@ bank_credit_update = {
         set_variable = { bank_capital_ratio = { value = bank_capital divide = bank_loans } }
         set_variable = { bank_reserve_ratio = { value = bank_reserves divide = bank_loans } }
     }
+}
+
+bank_credit_room_update = {
+    set_variable = { bank_credit_available = { value = bank_credit_capacity subtract = bank_loans subtract = bank_credit_committed max = 0 } }
 }
 
 bank_rate_update = {
@@ -236,13 +277,35 @@ bank_rate_update = {
     set_variable = { bank_interest_rate = { value = bank_usage multiply = global.bank_scarcity_premium add = central_bank_interest_rate add = global.bank_lending_spread add = modifier@interest_rate_modifier multiply = { value = 1 add = modifier@interest_rate_factor max = 0 } clamp = { min = 0 max = 30 } } }
 }
 
+central_bank_monthly = {
+    # Country with an Independent Central Bank, after bank_monthly's reserves and status. It sets its own rate, and lends to
+    # banks that ran out of reserves. It can't help banks that lack capital: only the government's bailout can.
+    if = {
+        limit = { has_independent_central_bank = yes }
+        set_temp_variable = { cb_target_temp = { value = inflation_yearly multiply = 100 add = global.central_bank_neutral_rate clamp = { min = 0 max = 30 } } }
+        set_temp_variable = { cb_step_temp = { value = global.central_bank_rate_step multiply = -1 } }
+        set_variable = { central_bank_interest_rate = { value = cb_target_temp subtract = central_bank_interest_rate clamp = { min = cb_step_temp max = global.central_bank_rate_step } add = central_bank_interest_rate clamp = { min = 0 max = 30 } } }
+        if = {
+            limit = { check_variable = { bank_status = 1 } }
+            set_temp_variable = { x_temp = { value = bank_loans add = bank_credit_committed multiply = bank_reserve_requirement divide = global.bank_strained_usage subtract = bank_reserves max = 0 } }
+            lend_emergency_liquidity = yes
+        }
+        bank_rate_update = yes
+    }
+}
+
 bank_monthly = {
     if = { limit = { NOT = { has_variable = bank_initialized } } bank_init = yes }
     bank_update = yes
+    if = {
+        limit = { check_variable = { bank_confidence_panic < 0 } }
+        set_variable = { bank_confidence_panic = { value = 1 subtract = global.bank_panic_recovery multiply = bank_confidence_panic } }
+        if = { limit = { check_variable = { bank_confidence_panic > -0.5 } } set_variable = { bank_confidence_panic = 0 } }
+    }
     set_variable = { bank_defaults = 0 }
     set_variable = { bank_new_lending = 0 }
     set_variable = { bank_repayments = 0 }
-    set_variable = { bank_confidence = { value = bank_crisis multiply = global.bank_crisis_confidence_loss multiply = -1 add = modifier@banking_confidence_modifier add = bank_confidence_shock clamp = { min = 0 max = 100 } } }
+    set_variable = { bank_confidence = { value = bank_crisis multiply = global.bank_crisis_confidence_loss multiply = -1 add = modifier@banking_confidence_modifier add = bank_confidence_shock add = bank_confidence_panic clamp = { min = 0 max = 100 } } }
     set_variable = { bank_reserve_target = { value = bank_base_money_share multiply = bank_confidence divide = 100 add = bank_central_bank_loan } }
     set_temp_variable = { bank_speed = global.bank_reserve_recovery }
     if = {
@@ -252,6 +315,7 @@ bank_monthly = {
     add_to_variable = { bank_reserves = { value = bank_reserve_target subtract = bank_reserves multiply = bank_speed } }
     bank_credit_update = yes
     bank_rate_update = yes
+    central_bank_monthly = yes
 }
 
 bank_borrow = {
@@ -259,14 +323,14 @@ bank_borrow = {
     set_temp_variable = { bank_borrowed = { value = bank_request max = 0 min = bank_credit_available } }
     add_to_variable = { bank_loans = bank_borrowed }
     add_to_variable = { bank_new_lending = bank_borrowed }
-    bank_credit_update = yes
+    bank_credit_room_update = yes
 }
 
 bank_repay = {
     # Country (creditor). Input: bank_payment, capped by the caller to the borrower's principal.
     subtract_from_variable = { bank_loans = bank_payment }
     add_to_variable = { bank_repayments = bank_payment }
-    bank_credit_update = yes
+    bank_credit_room_update = yes
 }
 
 bank_write_off = {
@@ -497,11 +561,12 @@ bank_construction_monthly = {
 
 bank_pool_monthly = {
     # Country. Pool income services its own debt before any new funding. It does not hide debt in sectors.
+    # Input: conf_save_temp (investment_confidence_calc): the lower investor confidence, the faster it repays.
     set_variable = { investment_fund_interest = { value = investment_fund_debt multiply = bank_interest_rate divide = 1200 } }
     set_temp_variable = { pool_paid = { value = investment_fund max = 0 min = investment_fund_interest } }
     subtract_from_variable = { investment_fund = pool_paid }
     add_to_variable = { bank_interest_received = pool_paid }
-    set_temp_variable = { bank_payment = { value = investment_fund_income multiply = global.bank_pool_repayment_share max = 0 min = investment_fund_debt min = { value = investment_fund max = 0 } } }
+    set_temp_variable = { bank_payment = { value = global.investment_confidence_repay_max subtract = global.bank_pool_repayment_share multiply = conf_save_temp add = global.bank_pool_repayment_share multiply = investment_fund_income max = 0 min = investment_fund_debt min = { value = investment_fund max = 0 } } }
     subtract_from_variable = { investment_fund = bank_payment }
     subtract_from_variable = { investment_fund_debt = bank_payment }
     bank_repay = yes
@@ -519,8 +584,11 @@ bank_pool_monthly = {
 bank_pool_credit = {
     # Country, within a tier after companies and sector capital. inv_pool_need_temp is unmet capital cost.
     # Borrow for investment only when the tier's ROI clears the lending rate and its money is not held by Q126.
+    # Investor confidence sets how much of its debt limit the pool uses (conf_borrow_temp, investment_confidence_calc): none
+    # at normal confidence or below.
     if = {
         limit = {
+            check_variable = { conf_borrow_temp > 0 }
             NOT = { check_variable = { inv_t > global.bank_credit_max_tier } }
             NOT = { check_variable = { inv_pool_held_temp > 0.01 } }
         }
@@ -528,7 +596,7 @@ bank_pool_credit = {
         set_temp_variable = { pool_rate = { value = bank_interest_rate divide = 100 } }
         if = {
             limit = { check_variable = { pool_roi > pool_rate } }
-            set_temp_variable = { bank_request = { value = inv_pool_need_temp multiply = inv_full_temp subtract = investment_fund max = 0 min = { value = investment_fund_income multiply = global.bank_pool_debt_months subtract = investment_fund_debt max = 0 } } }
+            set_temp_variable = { bank_request = { value = inv_pool_need_temp multiply = inv_full_temp subtract = investment_fund max = 0 min = { value = investment_fund_income multiply = global.bank_pool_debt_months multiply = conf_borrow_temp subtract = investment_fund_debt max = 0 } } }
             bank_borrow = yes
             add_to_variable = { investment_fund_debt = bank_borrowed }
             add_to_variable = { investment_fund = bank_borrowed }
@@ -601,17 +669,22 @@ pops_credit_spending_update = {
         owner = {
             subtract_from_variable = { bank_credit_committed = p_old_credit }
             add_to_variable = { bank_credit_committed = p_new_credit }
-            bank_credit_update = yes
+            bank_credit_room_update = yes
         }
     }
     set_variable = { pops_credit@var:current_pop_token = p_new_credit }
     set_variable = { pops_unfunded_spending@var:current_pop_token = p_unfunded }
-    # The earlier get_pop_needs call quoted prices; add only the financed quantities to demand.
-    set_temp_variable = { wealth_temp = pops_wealth@var:current_pop_token }
-    set_temp_variable = { pop_temp = { value = p_pops multiply = p_credit_ration } }
-    set_temp_variable = { market_share_temp = 1 }
-    if = { limit = { check_variable = { current_pop_token = token:peasants } } set_temp_variable = { market_share_temp = global.peasant_market_interaction } }
-    get_pop_needs = yes
+    # get_pop_needs left this class's basket in needs_q@: add only the financed share of it to demand
+    for_each_loop = {
+        array = global.pop_needs_resources
+        value = nq_token
+        if = {
+            limit = { NOT = { check_variable = { needs_q@var:nq_token = 0 } } }
+            if = { limit = { check_variable = { p_credit_ration < 1 } } multiply_temp_variable = { needs_q@var:nq_token = p_credit_ration } }
+            add_to_variable = { pops_need@var:nq_token = needs_q@var:nq_token }
+            set_temp_variable = { needs_q@var:nq_token = 0 }
+        }
+    }
 }
 
 bank_sector_assets_update = {
@@ -639,7 +712,58 @@ bank_sector_default_monthly = {
 currency_policy_update = {
     set_variable = { currency_backing = { value = modifier@currency_backing_requirement max = 0 } }
     set_variable = { currency_mint_effectiveness = { value = 1 add = modifier@currency_mint_effectiveness_factor clamp = { min = 0 max = 1 } } }
+    if = {
+        limit = { check_variable = { currency_suspended > 0 } } # Months left without gold payments (currency_print_money)
+        set_variable = { currency_backing = 0 }
+        set_variable = { currency_mint_effectiveness = 1 }
+    }
     set_variable = { currency_exchange_sensitivity = { value = 0.25 add = modifier@currency_exchange_sensitivity_modifier clamp = { min = 0 max = 0.75 } } }
+}
+
+currency_mint_headroom_update = {
+    # Market leader, after currency_policy_update. Output (temp): mint_headroom, the real money its gold still allows it to issue
+    set_temp_variable = { mint_headroom = 100000000 }
+    if = {
+        limit = { check_variable = { currency_backing > 0 } }
+        set_temp_variable = { mint_headroom = { value = currency_reserves multiply = price@token:valuables divide = currency_backing subtract = { value = base_money divide = { value = price_level max = 0.01 } } max = 0 } }
+    }
+}
+
+currency_minting_update = {
+    # Country. Idempotent: minting_income, the month's new coins (real) at currency_minting_level, which taxes_update adds to
+    # revenue and government_budget_commit issues.
+    set_variable = { minting_income = 0 }
+    if = {
+        limit = {
+            check_variable = { currency_minting_level > 0 }
+            check_variable = { market_leader = THIS }
+            check_variable = { modifier@eco_minting_disabled = 0 }
+            check_variable = { price_level > 0 }
+        }
+        currency_policy_update = yes
+        currency_mint_headroom_update = yes
+        set_temp_variable = { mint_level_temp = currency_minting_level }
+        set_temp_variable = { mint_rate_temp = global.currency_minting_rates^mint_level_temp }
+        set_variable = { minting_income = { value = base_money multiply = mint_rate_temp divide = 1200 multiply = currency_mint_effectiveness divide = price_level min = mint_headroom } }
+    }
+}
+
+currency_minting_commit = {
+    # Country, once a month with the budget that promised this money (government_budget_commit).
+    if = {
+        limit = { check_variable = { minting_income > 0 } }
+        add_to_variable = { base_money = { value = minting_income multiply = price_level } }
+    }
+}
+
+currency_reserves_update = {
+    # Market leader. Idempotent: what the gold is worth, how much of the target it covers, and where the exchange rate heads.
+    set_variable = { currency_reserve_value = { value = currency_reserves multiply = price@token:valuables } }
+    if = {
+        limit = { check_variable = { money_market_gdp > 0 } }
+        set_variable = { currency_reserve_adequacy = { value = currency_reserve_value divide = money_market_gdp divide = global.currency_reserve_months clamp = { min = 0 max = 10 } } }
+        set_variable = { currency_exchange_target = { value = currency_reserve_adequacy subtract = 1 divide = { value = currency_reserve_adequacy add = 1 } multiply = currency_exchange_sensitivity add = 1 clamp = { min = 0.25 max = 4 } } }
+    }
 }
 
 currency_inputs_update = {
@@ -699,6 +823,10 @@ currency_flows_update = {
 
 currency_market_monthly = {
     # Market leader. Inputs are last month's GDP, performing loans and trade quantities.
+    if = {
+        limit = { check_variable = { currency_suspended > 0 } }
+        set_variable = { currency_suspended = { value = currency_suspended subtract = 1 max = 0 } }
+    }
     currency_policy_update = yes
     set_temp_variable = { currency_reserve_change = 0 }
     for_each_scope_loop = {
@@ -711,7 +839,8 @@ currency_market_monthly = {
     }
     set_variable = { currency_unfunded_settlement = { value = currency_reserves add = currency_reserve_change min = 0 multiply = -1 } }
     set_variable = { currency_reserves = { value = currency_reserves add = currency_reserve_change max = 0 } }
-    set_variable = { currency_reserve_value = { value = currency_reserves multiply = price@token:valuables } }
+    set_variable = { currency_gold_flow = { value = currency_reserve_change multiply = price@token:valuables } }
+    currency_reserves_update = yes
     set_variable = { currency_real_money = { value = base_money divide = { value = price_level max = 0.01 } add = currency_bank_money } }
     set_variable = { currency_old_price_level = price_level }
     set_variable = { currency_old_exchange_rate = exchange_rate }
@@ -732,11 +861,10 @@ currency_market_monthly = {
         set_variable = { price_level = { value = currency_monthly_inflation add = 1 multiply = price_level clamp = { min = 0.01 max = 100 } } }
         set_variable = { currency_monthly_inflation = { value = price_level divide = currency_old_price_level subtract = 1 } }
         set_variable = { currency_erosion = { value = currency_old_price_level divide = price_level } }
-        set_variable = { currency_reserve_adequacy = { value = currency_reserve_value divide = money_market_gdp divide = global.currency_reserve_months clamp = { min = 0 max = 10 } } }
-        set_variable = { currency_exchange_target = { value = currency_reserve_adequacy subtract = 1 divide = { value = currency_reserve_adequacy add = 1 } multiply = currency_exchange_sensitivity add = 1 clamp = { min = 0.25 max = 4 } } }
         set_variable = { exchange_rate = { value = currency_exchange_target subtract = exchange_rate multiply = global.currency_exchange_speed add = exchange_rate clamp = { min = 0.25 max = 4 } } }
     }
-    set_variable = { currency_stability_penalty = { value = currency_monthly_inflation subtract = 0.01 max = 0 multiply = 2 min = 0.20 multiply = -1 } }
+    # The last 12 months' inflation, recorded at the end of last month (inflation_yearly_monthly)
+    set_variable = { currency_stability_penalty = { value = inflation_yearly subtract = global.currency_inflation_tolerance clamp = { min = 0 max = 0.2 } multiply = -1 } }
 }
 
 currency_foreign_update = {
@@ -855,7 +983,7 @@ currency_state_revalue = {
         multiply_variable = { base_wage = controller:market_leader:currency_erosion }
     }
     if = {
-        limit = { check_variable = { owner:market_leader:currency_erosion > 0 } }
+        limit = { check_variable = { owner:market_leader:currency_erosion > 0 } NOT = { check_variable = { owner:market_leader:currency_erosion = 1 } } }
         set_temp_variable = { currency_factor = owner:market_leader:currency_erosion }
         for_each_loop = {
             array = global.pops_array

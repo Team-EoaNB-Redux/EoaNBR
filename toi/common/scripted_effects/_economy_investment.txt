@@ -53,12 +53,27 @@
 #     global.sector_debt_limit x the value of its plants, built and being built (sector_asset_value@), pauses its
 #     construction (no goods bought, no progress) and starts nothing new. Retained earnings repay debt first.
 #   - Infrastructure is funded whole, in the order found, at full cost from the infrastructure fund.
+# Railways and ports (Strat 2026-12-21): private money builds them like anything else, in the tiers above. What they're paid
+#   for transport counts (investment_economics), and a railway in a state short of transport also counts what its industries
+#   would gain from it (investment_transport_benefit), since their owners are the ones who want it. The infrastructure fund
+#   builds only what private investors leave.
 #   What's built belongs to the sector's generic owner (financer 0), whoever paid (Q37).
 #
 # Companies (M10, _economy_companies.txt): in each tier, before the sectors, each company funds its own industry's
 # expansions, new plants and prospects from its treasury, and what it builds is its own (companies_fund_tier, Q132). Then
 # the month's founding, if its seed is in this tier, from the general pool (company_found_fund, Q137). What a company
 # starts is closed to the sectors.
+#
+# Investor confidence (investment_confidence_modifier, 100 is normal): what investors do with the money they have, where
+# incentives set how much of it they put in. It works on the general pool, sectors' capital and companies' treasuries alike
+# (investment_confidence_calc, called by investment_monthly):
+#   - Above normal they borrow: the general pool up to a share of its debt limit (bank_pool_credit), and a sector or company
+#     starts projects without the money for all of their bills, so it borrows for the rest. At 120 both are at their limits.
+#   - At normal they start only what they can pay for in full, and take on no debt for it.
+#   - Below it they hold back a share of their money each month, keep a bigger reserve from dividends, and the pool repays its
+#     debt faster. At 50 and below that's 90% held back, so money piles up and less gets built. When confidence recovers they
+#     spend what they saved.
+# Debt from operating losses (bank_sector_cash) and the bills of projects already under way don't depend on it.
 #
 # Market headroom (Q147, Q148): expansions and new plants, by companies, sectors and the pool, are cut to what the market
 # can still take before a good's price falls below base (investment_headroom_update, investment_sector_headroom). Each
@@ -105,6 +120,51 @@
 			clamp = { min = global.investment_pool_appetite_floor  max = 1 }
 		} }
 		multiply_temp_variable = { investment_appetite_temp = pool_damping_temp }
+	}
+	investment_confidence_calc = {
+		# Country scope. What investor confidence does this month. Outputs (temp):
+		#   conf_borrow_temp - 0 to 1, how much of what they could borrow investors do: 0 at normal confidence or below, 1 from
+		#     global.investment_confidence_borrow_range above it
+		#   conf_save_temp - 0 to 1, how cautious they are: 0 at normal confidence or above, 1 from
+		#     global.investment_confidence_save_range below it
+		#   conf_held_temp - the share of their money they hold back
+		#   conf_bills_temp - the share of a project's construction bills a sector or company must have in hand to start it
+		#   conf_own_share_temp - so what it must have in hand per unit of capital cost, with the investment cost
+		#   conf_reserve_temp - the share of its plants' value it keeps back from dividends
+		set_temp_variable = {
+			conf_borrow_temp = {
+				value = modifier@investment_confidence_modifier
+				subtract = global.investment_confidence_normal
+				divide = global.investment_confidence_borrow_range
+				clamp = { min = 0 max = 1 }
+			}
+		}
+		set_temp_variable = {
+			conf_save_temp = {
+				value = global.investment_confidence_normal
+				subtract = modifier@investment_confidence_modifier
+				divide = global.investment_confidence_save_range
+				clamp = { min = 0 max = 1 }
+			}
+		}
+		set_temp_variable = { conf_held_temp = { value = conf_save_temp multiply = global.investment_confidence_save_max } }
+		set_temp_variable = { conf_bills_temp = { value = 1 subtract = conf_borrow_temp } }
+		set_temp_variable = { conf_own_share_temp = { value = conf_bills_temp add = global.start_construction_cost_multiplier } }
+		set_temp_variable = {
+			conf_reserve_temp = {
+				value = global.investment_confidence_reserve_max
+				subtract = global.capital_reserve_share
+				multiply = conf_save_temp
+				add = global.capital_reserve_share
+			}
+		}
+	}
+	investment_sector_commit = {
+		# Country scope. Inputs: inv_b, inv_commit_temp - the capital cost of what its sector's capital just started
+		# (investment_confidence_calc has run). Sets aside the share of its bills the sector won't borrow for
+		multiply_temp_variable = { inv_commit_temp = conf_bills_temp }
+		subtract_from_variable = { sector_capital@var:inv_b = inv_commit_temp }
+		add_to_variable = { sector_capital_held@var:inv_b = inv_commit_temp }
 	}
 	investment_fund_update = {
 		# Country scope. The general pool's income this month, for the budget screen after a tax change: pops' investment,
@@ -167,14 +227,17 @@
 	investment_sector_headroom = {
 		# Country scope. Input: s_token. sector_headroom@<sector>: how many levels of it its market can still take this month
 		# before its goods' prices fall below base, from the market leader's investment_headroom@<good>: each good's headroom
-		# over what a level makes of it, weighted by the good's share of a level's value at base prices. A sector that makes no
-		# goods (railways and ports) isn't limited. sector_headroom_used@ counts what this month's funding takes
+		# over what a level makes of it, weighted by the good's share of a level's value at base prices. Railways and ports
+		# aren't limited, since goods are only their sideline. sector_headroom_used@ counts what this month's funding takes
 		set_variable = { sector_headroom_used@var:s_token = 0 }
 		investment_level_bundles = yes
 		set_temp_variable = { hr_levels_temp = 0 }
 		set_temp_variable = { hr_value_temp = 0 }
 		if = {
-			limit = { check_variable = { hr_bundles > 0 } }
+			limit = {
+				check_variable = { hr_bundles > 0 }
+				NOT = { check_variable = { global.building_type@var:s_token = 2 } }
+			}
 			for_each_loop = {
 				array = global.building_base_production@var:s_token
 				value = r_type
@@ -283,7 +346,7 @@
 					set_variable = { sector_construction_paused@var:s_token = 1 }
 				}
 			}
-			# Sectors that want to grow look for new states too. Transport is left to the infrastructure fund
+			# Sectors that want to grow look for new states too. Transport is added below
 			if = {
 				limit = {
 					check_variable = { sector_size@var:s_token > 0 }
@@ -369,6 +432,28 @@
 			}
 		}
 
+		# Transport looks for new states on top of those: railways always, since each state's shortage is its own, and a port
+		# while the market is short of shipping, one at a time
+		if = {
+			limit = {
+				NOT = { check_variable = { latest_production_method@token:railway = 0 } }
+				has_tech = var:global.building_tech_unlock@token:railway
+				check_variable = { sector_construction_paused@token:railway = 0 }
+			}
+			add_to_array = { investment_search = token:railway }
+			add_to_array = { investment_search_key = -1 }
+		}
+		if = {
+			limit = {
+				NOT = { check_variable = { latest_production_method@token:port = 0 } }
+				check_variable = { price_shipping_capacity > global.base_price_shipping_capacity }
+				check_variable = { sector_construction@token:port = 0 }
+				check_variable = { sector_construction_paused@token:port = 0 }
+			}
+			add_to_array = { investment_search = token:port }
+			add_to_array = { investment_search_key = -1 }
+		}
+
 		# What a new plant of each searching sector makes and costs, and where its best new state stands so far
 		for_each_loop = {
 			array = investment_search
@@ -380,6 +465,7 @@
 			set_variable = { investment_level_jobs@var:inv_sector = inv_level_jobs }
 			set_variable = { investment_level_maintenance@var:inv_sector = inv_level_maintenance }
 			set_variable = { investment_level_cost@var:inv_sector = inv_level_cost }
+			if = { limit = { check_variable = { inv_sector = token:railway } } set_variable = { investment_level_transport = inv_level_transport } }
 			set_variable = { investment_new_size@var:inv_sector = 0 }
 			set_variable = { investment_new_roi@var:inv_sector = -1 }
 		}
@@ -441,9 +527,11 @@
 		# Country scope. Input: inv_sector, inv_pm, inv_am - a sector and the methods a level of it would use
 		# What one level makes and costs a month at full production, from the PM/AM cache at this country's prices and
 		# modifiers, as industry_production_update works it out, before the state's Infrastructure Efficiency, wage, land or
-		# deposit quality and economy of scale. Railways' and ports' pay for transport isn't in it
+		# deposit quality and economy of scale. Railways and ports are also paid for transport, at its base rate, and for
+		# shipping, at the market's price (industry_update)
 		# Outputs: inv_level_revenue, inv_level_input, inv_level_payroll (wage-weighted workers: times the base wage),
-		#   inv_level_jobs (K workers), inv_level_maintenance, inv_level_cost (the construction cost)
+		#   inv_level_jobs (K workers), inv_level_maintenance, inv_level_cost (the construction cost), and for railways and
+		#   ports inv_level_transport (the state transport supply it adds)
 		set_temp_variable = { inv_employees_temp = global.building_base_employees@var:inv_sector }
 		set_temp_variable = {
 			inv_common_temp = {
@@ -464,6 +552,33 @@
 				multiply = global.building_production_multiplier@var:inv_sector
 				multiply = inv_common_temp
 				multiply = { value = 1 add = industry_output_factor@var:inv_sector }
+			}
+		}
+		if = {
+			limit = { check_variable = { global.building_type@var:inv_sector = 2 } }
+			set_temp_variable = {
+				inv_level_shipping = {
+					value = global.pm_shipping_capacity@var:inv_pm
+					add = global.pm_shipping_capacity@var:inv_am
+					multiply = inv_common_temp
+					multiply = { value = 1 add = industry_output_factor@var:inv_sector }
+				}
+			}
+			set_temp_variable = {
+				inv_level_transport = {
+					value = global.pm_industrial_capacity@var:inv_pm
+					add = global.pm_industrial_capacity@var:inv_am
+					multiply = inv_common_temp
+					multiply = { value = 1 add = industry_output_factor@var:inv_sector }
+					add = { value = inv_level_shipping multiply = global.port_transport_share }
+				}
+			}
+			add_to_temp_variable = {
+				inv_level_revenue = {
+					value = inv_level_transport
+					multiply = global.base_price_industrial_capacity
+					add = { value = inv_level_shipping multiply = price_shipping_capacity }
+				}
 			}
 		}
 		set_temp_variable = {
@@ -624,6 +739,10 @@
 					check_variable = { size@var:bu_token > 0 }
 					OR = {
 						check_variable = { controller:sector_utilisation@var:bu_token > inv_expand_floor }
+						AND = { # A railway grows with its own state's shortage
+							check_variable = { bu_token = token:railway }
+							check_variable = { infrastructure_efficiency < 1 }
+						}
 						AND = {
 							check_variable = { inv_upgrade_month = 1 }
 							OR = {
@@ -637,7 +756,10 @@
 					check_variable = { retooling_pm@var:bu_token = 0 }
 					check_variable = { controller:sector_construction_paused@var:bu_token = 0 }
 					NOT = { check_variable = { margin@var:bu_token = 0 } } # No accounts yet
-					NOT = { check_variable = { margin@var:bu_token < global.industry_decay_margin } } # Shrinking (industries_monthly)
+					OR = {
+						NOT = { check_variable = { margin@var:bu_token < global.industry_decay_margin } } # Shrinking (industries_monthly)
+						check_variable = { bu_token = token:railway }
+					}
 				}
 				investment_industry_opportunity = yes
 			}
@@ -652,6 +774,14 @@
 				limit = {
 					check_variable = { size@var:inv_sector = 0 }
 					check_variable = { construction@var:inv_sector = 0 }
+					OR = {
+						NOT = { check_variable = { inv_sector = token:railway } }
+						check_variable = { infrastructure_efficiency < 1 }
+					}
+					OR = {
+						NOT = { check_variable = { inv_sector = token:port } }
+						is_coastal = yes
+					}
 				}
 				set_temp_variable = { inv_size_temp = global.investment_new_plant_size }
 				if = { # An RGO opens up the known deposits nobody works
@@ -683,7 +813,20 @@
 					set_temp_variable = { inv_level_payroll = inv_country:investment_level_payroll@var:inv_sector }
 					set_temp_variable = { inv_level_maintenance = inv_country:investment_level_maintenance@var:inv_sector }
 					set_temp_variable = { inv_level_cost = inv_country:investment_level_cost@var:inv_sector }
+					set_temp_variable = { inv_transport_temp = inv_country:investment_level_transport }
+					if = { # A new railway runs at what the state is short of
+						limit = {
+							check_variable = { inv_sector = token:railway }
+							check_variable = { inv_transport_temp > 0 }
+						}
+						set_temp_variable = { inv_util = { value = industrial_capacity_use subtract = industrial_capacity divide = inv_transport_temp divide = inv_size_temp clamp = { min = 0 max = 1 } } }
+					}
 					investment_local_profit = yes
+					if = {
+						limit = { check_variable = { inv_sector = token:railway } }
+						multiply_temp_variable = { inv_transport_temp = inv_util_output }
+						investment_transport_benefit = yes
+					}
 					investment_roi_calc = yes
 					set_temp_variable = { inv_best_roi = inv_country:investment_new_roi@var:inv_sector }
 					if = {
@@ -701,7 +844,8 @@
 		}
 
 		# Infrastructure (Q122): a railway where the state is short of transport, and a port on the coast while the market
-		# is short of shipping. One level each, at full cost from the infrastructure fund
+		# is short of shipping. One level each, at full cost from the infrastructure fund, where the plant there isn't already
+		# a private opportunity
 		if = {
 			limit = { check_variable = { inv_country:infrastructure_fund > 0 } }
 			set_temp_variable = { inv_tier_temp = 5 }
@@ -711,6 +855,7 @@
 				limit = {
 					check_variable = { infrastructure_efficiency < 1 }
 					check_variable = { construction@token:railway = 0 }
+					check_variable = { opportunity_tier@token:railway = 0 }
 				}
 				set_temp_variable = { bu_token = token:railway }
 				investment_infrastructure_record = yes
@@ -720,6 +865,7 @@
 					is_coastal = yes
 					check_variable = { controller:price_shipping_capacity > global.base_price_shipping_capacity }
 					check_variable = { construction@token:port = 0 }
+					check_variable = { opportunity_tier@token:port = 0 }
 				}
 				set_temp_variable = { bu_token = token:port }
 				investment_infrastructure_record = yes
@@ -739,7 +885,6 @@
 		if = {
 			limit = {
 				check_variable = { inv_upgrade_month = 1 }
-				NOT = { check_variable = { global.building_type@var:bu_token = 2 } } # Transport's pay isn't in investment_economics
 			}
 			set_temp_variable = { inv_pm = production_method@var:bu_token }
 			set_temp_variable = { inv_am = automation_method@var:bu_token }
@@ -770,6 +915,7 @@
 				OR = {
 					check_variable = { inv_type_temp > 0 }
 					check_variable = { controller:sector_utilisation@var:bu_token > inv_expand_floor }
+					check_variable = { bu_token = token:railway }
 				}
 			}
 			industry_utilisation_calc = yes # i_employment_target, in %
@@ -851,6 +997,11 @@
 				}
 			}
 			set_temp_variable = { inv_profit_temp = { value = margin@var:bu_token multiply = revenue@var:bu_token divide = size@var:bu_token } }
+			if = {
+				limit = { check_variable = { bu_token = token:railway } }
+				set_temp_variable = { inv_transport_temp = { value = industrial_capacity@var:bu_token divide = size@var:bu_token } }
+				investment_transport_benefit = yes
+			}
 			investment_roi_calc = yes
 
 			if = {
@@ -934,6 +1085,51 @@
 			}
 		}
 	}
+	investment_transport_benefit = {
+		# State scope. Inputs: inv_transport_temp (the transport supply a level of railway would add here), inv_size_temp (levels),
+		# inv_profit_temp (a level's own profit). Adds to inv_profit_temp what the state's industries would earn a month, per
+		# level, from the shortage it relieves: the rise in Infrastructure Efficiency, up to 1, on their goods revenue less
+		# inputs, times global.investment_transport_benefit
+		if = {
+			limit = {
+				check_variable = { infrastructure_efficiency < 1 }
+				check_variable = { industrial_capacity_use > 0 }
+				check_variable = { inv_size_temp > 0 }
+			}
+			set_temp_variable = { inv_gain_temp = 0 }
+			for_each_loop = {
+				array = industries
+				value = inv_user
+				if = {
+					limit = {
+						check_variable = { size@var:inv_user > 0 }
+						check_variable = { global.building_infrastructure_dependence@var:inv_user > 0 }
+					}
+					set_temp_variable = { inv_dep_temp = { value = infrastructure_efficiency subtract = 1 multiply = global.building_infrastructure_dependence@var:inv_user add = 1 max = 0.01 } }
+					add_to_temp_variable = {
+						inv_gain_temp = {
+							value = revenue@var:inv_user
+							subtract = expenses_input@var:inv_user
+							multiply = global.building_infrastructure_dependence@var:inv_user
+							divide = inv_dep_temp
+						}
+					}
+				}
+			}
+			set_temp_variable = {
+				inv_relief_temp = {
+					value = inv_transport_temp
+					multiply = inv_size_temp
+					add = industrial_capacity
+					divide = industrial_capacity_use
+					min = 1
+					subtract = infrastructure_efficiency
+					max = 0
+				}
+			}
+			add_to_temp_variable = { inv_profit_temp = { value = inv_gain_temp max = 0 multiply = inv_relief_temp multiply = global.investment_transport_benefit divide = inv_size_temp } }
+		}
+	}
 	investment_record = {
 		# State scope. Input: bu_token, inv_tier_temp, inv_type_temp, inv_size_temp, inv_cost_temp
 		# Writes the state-industry's opportunity and lists it on the controller under its tier
@@ -975,6 +1171,9 @@
 		#    A sector with nothing under way returns its unused reserve to capital. Interest is in retained earnings;
 		#    operating shortfalls borrow up to collateral and available bank credit. Companies settle the same way.
 		# 3. Each searching sector's best new state joins its tier.
+		#    Investors then set aside what they won't spend this month (investment_confidence_calc): the general pool's in
+		#    inv_pool_held_temp, sectors' in sector_capital_held@ and companies' in company_treasury_held@. The last two go back
+		#    into capital and the treasury after the funding (investment_surplus_payout, companies_payout_monthly).
 		# 4. Funding, tier by tier (Q121): the companies' own industries first (companies_fund_tier, Q132), the month's
 		#    founding (company_found_fund, Q137), indivisible projects whole, then expansions, pro rata by sector, from their
 		#    sector's capital and the general pool. Then infrastructure. What's funded starts.
@@ -1019,6 +1218,7 @@
 		}
 		set_variable = { investment_fund_income = { value = pops_investment add = investment_retained_transfer add = development_fund_due } }
 		add_to_variable = { investment_fund = investment_fund_income }
+		investment_confidence_calc = yes
 		bank_pool_monthly = yes
 		add_to_variable = { infrastructure_fund = infrastructure_investment_spending }
 		companies_cash_monthly = yes # Companies' retained earnings, losses and bills (M10)
@@ -1050,7 +1250,7 @@
 		set_temp_variable = { inv_financer_temp = 0 } # Who owns what's started: the generic owner unless a company pays (companies_fund_tier)
 		set_temp_variable = { inv_full_temp = { value = 1 add = global.start_construction_cost_multiplier } }
 		set_temp_variable = { inv_now_temp = { value = global.years_passed multiply = 12 add = global.month } }
-		set_temp_variable = { inv_pool_held_temp = 0 } # Pool money declined in a better tier, waiting for next month
+		set_temp_variable = { inv_pool_held_temp = { value = investment_fund max = 0 multiply = conf_held_temp } } # Pool money that waits for next month: what investors hold back, and what a better tier declined
 		set_temp_variable = { inv_second_walk = 0 }
 		set_temp_variable = { inv_leader = market_leader }
 		for_each_loop = {
@@ -1060,7 +1260,33 @@
 			resize_array = { array = sector_opportunity_value@var:s_token value = 0 size = 4 }
 			investment_sector_min = yes
 			investment_sector_headroom = yes
+			if = { # What the sector won't spend this month: the bills it won't borrow for, and what it holds back of the rest
+				limit = {
+					check_variable = { sector_capital@var:s_token > 0 }
+					check_variable = { conf_bills_temp > 0 }
+				}
+				set_temp_variable = {
+					inv_bills_temp = {
+						value = sector_construction_remaining@var:s_token
+						subtract = sector_construction_reserve@var:s_token
+						max = 0
+						multiply = conf_bills_temp
+						min = sector_capital@var:s_token
+					}
+				}
+				set_temp_variable = {
+					inv_paid_temp = {
+						value = sector_capital@var:s_token
+						subtract = inv_bills_temp
+						multiply = conf_held_temp
+						add = inv_bills_temp
+					}
+				}
+				subtract_from_variable = { sector_capital@var:s_token = inv_paid_temp }
+				add_to_variable = { sector_capital_held@var:s_token = inv_paid_temp }
+			}
 		}
+		companies_hold_monthly = yes
 		for_each_loop = { # A sector new to the country isn't on its sectors list until it starts building
 			array = investment_search
 			value = s_token
@@ -1129,7 +1355,7 @@
 			}
 
 			# Each tier is funded pro rata by sector (Q125): each sector's capital pays the investment cost of as much
-			# of its expansions as it can, and the general pool funds the same share of every sector's remainder at full cost.
+			# of its expansions as it can (with the bills it won't borrow for in hand, conf_own_share_temp), and the general pool funds the same share of every sector's remainder at full cost.
 			# sector_tier_retained@ and sector_tier_pooled@ are each sector's budget from each, in capital cost
 			set_temp_variable = { inv_pool_need_temp = 0 }
 			for_each_loop = {
@@ -1141,7 +1367,7 @@
 					set_variable = {
 						sector_tier_retained@var:s_token = {
 							value = sector_capital@var:s_token
-							divide = global.start_construction_cost_multiplier
+							divide = conf_own_share_temp
 							min = sector_tier_value@var:s_token
 						}
 					}
@@ -1240,8 +1466,12 @@
 			set_temp_variable = { inv_b = investment_industries@var:inv_t^inv_k }
 			set_temp_variable = { inv_cost_temp = inv_state:opportunity_cost@var:inv_b }
 			set_temp_variable = { inv_need_temp = { value = inv_cost_temp multiply = inv_full_temp } }
+			set_temp_variable = { inv_built_temp = inv_state:construction@var:inv_b }
 			if = {
-				limit = { check_variable = { infrastructure_fund > inv_need_temp } }
+				limit = {
+					check_variable = { infrastructure_fund > inv_need_temp }
+					check_variable = { inv_built_temp = 0 } # Private investors may just have started it
+				}
 				subtract_from_variable = { infrastructure_fund = inv_need_temp }
 				add_to_variable = { sector_construction_reserve@var:inv_b = inv_cost_temp }
 				set_temp_variable = { x_temp = inv_state:opportunity_size@var:inv_b }
@@ -1316,6 +1546,8 @@
 				subtract_from_variable = { sector_tier_retained@var:inv_b = inv_paid_temp }
 				subtract_from_temp_variable = { inv_value_temp = inv_paid_temp }
 				add_to_variable = { sector_construction_remaining@var:inv_b = inv_paid_temp } # Bills its capital will pay
+				set_temp_variable = { inv_commit_temp = inv_paid_temp }
+				investment_sector_commit = yes
 				multiply_temp_variable = { inv_paid_temp = global.start_construction_cost_multiplier }
 				subtract_from_variable = { sector_capital@var:inv_b = inv_paid_temp }
 				add_to_variable = { investment_funded_retained = inv_paid_temp }
@@ -1377,6 +1609,7 @@
 		}
 		else = {
 			set_temp_variable = { inv_need_temp = { value = inv_cost_temp multiply = global.start_construction_cost_multiplier } }
+			set_temp_variable = { inv_hand_temp = { value = inv_cost_temp multiply = conf_own_share_temp } }
 			set_temp_variable = { inv_funded_temp = 0 }
 			var:inv_state = { set_temp_variable = { inv_owners_temp = owner_companies@var:inv_b^num } }
 			if = { # A plant companies hold part of: each owner pays its share (Q133)
@@ -1384,10 +1617,12 @@
 				company_upgrade_shares = yes
 			}
 			else_if = {
-				limit = { NOT = { check_variable = { sector_capital@var:inv_b < inv_need_temp } } }
+				limit = { NOT = { check_variable = { sector_capital@var:inv_b < inv_hand_temp } } }
 				subtract_from_variable = { sector_capital@var:inv_b = inv_need_temp }
 				add_to_variable = { investment_funded_retained = inv_need_temp }
 				add_to_variable = { sector_construction_remaining@var:inv_b = inv_cost_temp } # Bills its capital will pay
+				set_temp_variable = { inv_commit_temp = inv_cost_temp }
+				investment_sector_commit = yes
 				set_temp_variable = { inv_funded_temp = 1 }
 			}
 			if = {
@@ -1446,7 +1681,7 @@
 	investment_surplus_payout = {
 		# Country scope, at the end of investment_monthly. Pays out the generic owner's surplus capital as its sector's dividends:
 		# its capital above a reserve, the bills it still has to pay beyond its construction reserve (sector_construction_remaining@
-		# less sector_construction_reserve@), plus global.capital_reserve_share x the value of its plants, built and being built,
+		# less sector_construction_reserve@), plus conf_reserve_temp (investment_confidence_calc) x the value of its plants, built and being built,
 		# at its newest methods. Each state's upper class gets it next month, by generic size, with the rest of the sector's
 		# dividends. A sector in debt keeps its capital
 		# Outputs: sector_surplus_dividends@<sector>, sectors_surplus_dividends
@@ -1455,6 +1690,8 @@
 			array = sectors
 			value = s_token
 			set_variable = { sector_surplus_dividends@var:s_token = 0 }
+			add_to_variable = { sector_capital@var:s_token = sector_capital_held@var:s_token } # What it didn't spend this month (investment_monthly)
+			set_variable = { sector_capital_held@var:s_token = 0 }
 			if = {
 				limit = {
 					check_variable = { sector_capital@var:s_token > 0 }
@@ -1469,7 +1706,7 @@
 						add = method_construction_cost@var:sp_am
 						multiply = global.building_base_employees@var:s_token
 						multiply = { value = sector_generic_size@var:s_token add = sector_generic_construction@var:s_token }
-						multiply = global.capital_reserve_share
+						multiply = conf_reserve_temp
 						add = {
 							value = sector_construction_remaining@var:s_token
 							subtract = sector_construction_reserve@var:s_token

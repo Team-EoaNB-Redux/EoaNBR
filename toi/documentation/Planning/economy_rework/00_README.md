@@ -27,6 +27,7 @@ Each one is a self-contained piece of work for a fresh session. Do them in order
 | M15 | [Shares and capital markets](milestones/M15_companies_completion.md) | §19, §21.3 | Q40, Q66, Q127, Q128, UQ23 | Not started; runs before M14 |
 | M16 | [Company strategy](milestones/M16_company_strategy.md) | §19 | Q127, Q128 | Not started; runs before M14 |
 | M17 | [Branches and influence](milestones/M17_branches_and_influence.md) | §19, §21.3 | Q127, Q128 | Not started; runs before M14 |
+| M18 | [Development fund](milestones/M18_development_fund.md) | §13, §21 | Q51, Q122, UQ27, UQ30 | Not started; order not placed |
 | M14 | [Startup balance](milestones/M14_startup_balance.md) | all | — | Not started |
 | — | [Backlog](milestones/backlog.md) | — | — | Small items, any time |
 

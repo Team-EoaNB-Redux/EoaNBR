@@ -1451,3 +1451,30 @@ Strat approved the complete M12 implementation plan after resolving these follow
 ## M13 clarification from Strat (2026-11-17; implemented 2026-11-18)
 
 Income taxes need independent free-class rates, a per-head component and marginal income slices, with a disabling modifier. Asset taxation distinguishes land use, property/wealth, peasant yield and owned capital. Corporate taxes apply to sector/company profits. Sales taxes and tariffs are selected per good with nationally cached bases. Tax-level laws multiply taxes by .25/.5/1/2/3 independently of the five adjustment buttons. Higher adjustments carry convex ongoing PP costs, weighted more heavily for taxes. Spending laws provide separate lower/upper cost and benefit modifiers; buttons interpolate between them. Universal Healthcare's example is £100–£180 per thousand people and +30%–+120% growth. Operations' daily combat sampling and maintenance stockpile decay are explicitly deferred. Bureaucracy recruits staff; patronage gives PP; public works speeds construction. The M13 milestone distinguishes these decisions from provisional implementation coefficients and ownership proxies.
+
+
+## Economy audit follow-ups (Strat, 2026-12-21)
+
+- **Market leader's resources:** the leader gets a duplicate of all the military resources its market makes, on top of its own, like Victoria II. If a market makes 500 steel, the leader gets another 500. This is intended, not a bug.
+- **AI budgets** should loosen again when finances recover. A simple version is in (`ai_budget`). The budget and economy AI needs a full revisit later (backlog).
+- **Railways and ports** should be built by investors, not always the government. They're now ordinary investment opportunities whose ROI also counts what the state's industries gain from the relieved shortage. The infrastructure fund builds what investors leave. Default taken: that gain counts in full (`global.investment_transport_benefit = 1`).
+- **Maintenance:** `reliability_factor` isn't a country modifier in HOI4, so the maintenance line's reliability effect now goes to attrition and air accidents instead. Default taken; the size wasn't discussed.
+
+
+## Macro → General (Strat, 2026-12-21)
+
+- **Layout:** three boxes, few words, icons first. Hide classes the country doesn't have, and give each class its own icon. The Factories category shows as "Manufacturing". GDP shows its world rank, and clicking a class opens a population side panel. Slaves only get a tooltip.
+- **Tooltips** should look like HOI4's own, as in the industry tooltips and the old budget menu.
+- **Investor confidence** should set how much investors put in compared to the money coming into the Investment Fund and the companies' own investment. Above 100 they borrow. Below 100 they pay debt down and save, and eventually invest less, so money piles up. Built 2026-12-21 (`investment_confidence_calc`). Defaults taken, all `global.investment_confidence_*` in `_economy_setup.txt`: full borrowing from 120; most cautious at 50, where 90% of the money is held back, the reserve is 30% of plant value and all of the pool's income repays its debt. Sectors and companies follow it too: at 100 or below they start only what they can pay for in full.
+
+
+## Macro → Finance (Strat, 2026-12-22)
+
+- **Class order:** upper class on top, then middle and so on down, everywhere classes are listed.
+- **Minting** is five fixed levels, 0/1/3/5/10% a year. The income stays with the market leader. Yearly inflation beyond 4% costs stability.
+- **Panic button:** one button to print and devalue, which also covers suspending gold payments. What it does may differ by monetary law. Defaults taken: a tenth of the coins, once a year, 12 months without gold (`global.currency_print_*`, `global.currency_suspension_months`).
+- **Independent central bank:** sets its own rate, up with inflation and down when prices fall. It alone gives emergency loans. The government can still bail banks out, from the treasury.
+- **Bank status:** five steps, from Sound to Insolvent.
+- **Buying gold:** yes.
+- **Lending rate and base rate:** the bank-and-coins icon is the central bank's base rate. The lending rate uses the percent icon.
+- **AI minting** waits for the AI revisit.

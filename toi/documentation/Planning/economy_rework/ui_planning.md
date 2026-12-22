@@ -107,7 +107,7 @@ Every table below marks its source:
 
 ### 3.5 Components
 
-**List row.** Every list is a dynamic list over an `eco_ui_*` array, with one entry container per list. The entry's value is `v`, as in the state screen's `building_container`: localisation reads `[?sector_revenue@var:v]`, and triggers set `industry_token = v` before calling a getter. Click effects receive `v` too, so one container serves every row.
+**List row.** Lists of like entries (sectors, states, industries, companies) are dynamic lists over an `eco_ui_*` array, with one entry container per list. The entry's value is `v`, as in the state screen's `building_container`: localisation reads `[?sector_revenue@var:v]`, and triggers set `industry_token = v` before calling a getter. Click effects receive `v` too, so one container serves every row. **The budget's rows are hand-built instead** (Strat, 2026-11-25): its rows differ in size and contents, and only a gridbox gives evenly sized entries.
 
 **Sortable columns.** Each sortable column's header is a button. Clicking it sorts the list by that column, largest first; clicking the sorted column again reverses it. The sorted column's header shows ▼ or ▲. The click sets `eco_ui_<list>_sort` (the column's number in that list's table) and `eco_ui_<list>_sort_asc`, then calls the list's refresh. `eco_ui_sort` sorts `eco_ui_sort_in` into `eco_ui_sort_out` by selection sort, with the key worked out per entry by the caller's branch for that column. About 30 sectors or 60 states makes under 4,000 comparisons, run on a click.
 
@@ -124,7 +124,7 @@ Every table below marks its source:
 - **Buttons:** current (`GFX_budget_<level>_button_large`), available (`GFX_budget_inactive_button_large`), and greyed while the line's mechanic isn't built (`GFX_budget_empty_button`, with a large version made if the size differs).
 - **Tooltips:** each button gives the level's value, the line's amount at that value (estimated from this month's base), and the line's effects at that level.
 - **Read-only rows** use the same row with the buttons hidden: `global.budget_line_adjustable@token:<line> = 0`.
-- **Pickers.** Some lines also choose what they apply to (the budget prompts' notes): sales tax chooses the goods it's charged on, industrial subsidies the sectors it subsidises (UQ20), and the development fund the sectors it favours. A small button at the row's end opens a picker popup with a checkbox per good or sector. Each picker is greyed until its milestone.
+- **Pickers.** Some lines also choose what they apply to (the budget prompts' notes): sales tax chooses the goods it's charged on (built, 2026-11-25: `sales_tax_exempt@`, `sales_tax_goods_menu_update`), and industrial subsidies the sectors it subsidises (UQ20). A small button at the row's end opens a picker popup with a checkbox per good or sector. Each picker is greyed until its milestone. The development fund has no picker: its controls leave the budget (UQ27).
 - **Deleted with the sliders** (Q4): the `change_*` effects, `*_percentage`, `*_percentage_actual`, `*_slider_pos`, and the slider GUI. `ai_budget` (in `_economy_main.txt`) is the only script that calls `change_*` outside the old window.
 
 **Line graph.** Reuse the TNO-style renderer behind `econ_rerender_country_gdp_graph` and `econ_rerender_country_budget_graph`, which turns a history array into line-segment frames in a dynamic list. Make it one effect, `eco_ui_render_graph`: it reads `eco_ui_graph_in` and writes the min, the max and the frames into `eco_ui_graph_out`. Each graph copies the result into its own frames array, since a dynamic list binds one array name. The graphs: Budget debt-to-GDP and net budget, the Macro indicators, the selected state's GDP, and world GDP.
@@ -180,16 +180,16 @@ Reuse what `economy_window.gui` already uses:
 
 **Height at 1080p:** 858 px of content. The debt and net budget panels take 250, leaving 608 for each section: 120 header, 26 column header, and 462 for rows, about 14 at 32 px. Revenue's 8 rows fit. Expenditure's 27 rows scroll, and each group heading folds its group on a click (`eco_ui_budget_collapsed@`), showing only the group total.
 
-**Rows.** Revenue and expenditure are each one dynamic list (§3.5). Expenditure's group headings are rows too: the entry container holds a heading layout and a line layout, switched by `global.budget_line_is_heading@var:v`. `eco_ui_refresh_budget` builds the row arrays (`eco_ui_revenue_rows`, `eco_ui_expenditure_rows`) from the global line lists, skipping the lines of folded groups. Every line is listed from U1, built or not; an unbuilt line is greyed (UQ8, UQ14).
+**Rows** are hand-built in the `.gui`, one per line, with a variable per line (`income_tax_level`, `asset_tax_level`, …) and its own buttons in `budget_window` (Strat, 2026-11-25, UQ28). Group headings fold their group with `eco_ui_budget_collapsed@`, which hides the group's rows and moves the groups below up. Every line is listed from U1, built or not; an unbuilt line is greyed (UQ8, UQ14).
 
 ### 4.1 Revenue
 
 | Row | Control | Binds to | Amount shown | Status |
 |---|---|---|---|---|
-| Personal tax | 5 levels (UQ5: one row) | One level sets all three income tax brackets, upper, middle and lower, each from its own band and weights (`income_tax_*_strata_min` and `_max`) | `income_tax_revenue`; the tooltip gives each bracket's rate and revenue (`income_tax_*_strata_revenue`) and corruption | Exists |
+| Personal tax | 5 levels (UQ5: one row) | One level sets all three income brackets, low, middle and high, each from its own band and weights. The brackets are set by the country's mean income, not by class (UQ29), and are applied to each state-class's income: M13's slices (`tax_low_base@`, `tax_middle_base@`, `tax_high_base@` around `tax_average_income` and `income_band_multiple`) | `income_tax_revenue`; the tooltip gives each bracket's rate and revenue, and corruption | Exists |
 | Asset tax | 5 levels | the asset taxation law (politics rework) | — | M13 |
 | Corporate tax | 5 levels | the corporate tax rate, charged on the sectors' positive profit (Q86) | `corporate_tax_revenue` | Exists |
-| Sales tax | 5 levels, and a goods picker | the sales tax rate; the picker chooses the goods it's charged on | `sales_tax_revenue` | Exists; the picker M13 |
+| Sales tax | 5 levels, and a goods picker | the sales tax rate; the picker chooses the goods it's charged on | `sales_tax_revenue` | Exists, with the picker |
 | Tariffs | read-only | import and export duties, set on the trade screen by the market leader (UQ6, UQ19) | `import_tariffs` + `export_tariffs`, split in the tooltip | Exists |
 | State enterprises | read-only | — | dividends on state-owned capacity (Q37, M10). `public_enterprise_revenue`, the government buildings' revenue, went with them in M08 | M10 |
 | Seigniorage | read-only; minting is set on Financial System (UQ7) | — | the minted amount ÷ P (Q49) | M11 |
@@ -222,7 +222,7 @@ The header shows `revenue` and the pie (`create_pie_chart_revenue`, with its slo
 | Research | 5 levels | the research share | `research_spending` | Exists |
 | Infrastructure | 5 levels | government investment in railways and ports | — | M09 |
 | Industrial | 5 levels, and a sector picker (UQ20) | the subsidy rate; the picker chooses the sectors subsidised. There are no sector taxes (UQ20) | the sum of sector subsidies | M13 (Q51) |
-| Development fund | 5 levels, and a sector picker | the government's inflow to the general investment pool | — | M09 (Q51's government investment) |
+| Development fund | read-only | the month's payments to the active development programmes; they're set on Macro → Sectors (UQ27) | the sum of the programmes' monthly payments | M18 |
 | Trade subsidies | read-only | set with the tariffs on the trade screen | `trade_subsidy` | Exists |
 | **Debt** | | | | |
 | Interest | read-only | — | `national_debt_interest` (0 while `global.eco_debt_enabled = 0`) | Exists |
@@ -302,58 +302,24 @@ U1 changes a mechanic as well as the window: the levels replace the sliders (UQ1
 - **Rows the mockup lacks,** because the code has them: Factory contracts (M08), Trade subsidies, and Other spending.
 - **The revenue pie** moves from its own block into the section header, beside the title and total, and the expenditure section gets one too.
 - "Bureaucracy" is labelled Administration, as in the code.
+- **The development fund** becomes a read-only line; its programmes are set on Macro → Sectors (UQ27, M18), so it can't be confused with industrial subsidies.
 
 ## 5. Macro tab
 
 ### 5.1 General (U4)
-Revisited in depth (correction 4). General answers "how is the economy doing, and why": the cycle, the headline indicators, where GDP comes from and goes, who earns it, and what's going wrong. Industry and investment detail moved to Sectors, so investment opportunities and the construction list live there now (UQ25).
+**Built 2026-12-21** from Strat's approved mockup (revision 3), which replaced the earlier two-column plan. In-game check pending. Three boxes, icons before words, and no helper text: explanations sit in tooltips, in the house style (a yellow heading and `Label: value` lines, with the prose in `pdx_tooltip_delayed`).
 
-```
-┌──────────────────── 386 ─────────────┬──────────────────── 386 ────────────────┐
-│ ECONOMIC CYCLE              (greyed) │ WHERE GDP GOES                          │
-│ phase wheel · Steady growth · 14 mo  │ Consumers £x 61% · Investment £x 9%     │
-│ one-line description                 │ Government £x 22% · Net exports £x 3%   │
-├──────────────────────────────────────┤ ████████████████░░░░░ (stacked bar)     │
-│ KEY INDICATORS                       ├─────────────────────────────────────────┤
-│ graph (10 years, quarterly) │ GDP    │ WHERE GDP COMES FROM                    │
-│                             │ /head  │ Farming 32% · Resource 18% · Factories… │
-│                             │ Unemp. │ ████████████████████ (stacked bar)      │
-│                             │ Infl.  ├─────────────────────────────────────────┤
-│                             │ Gini   │ CLASSES   Pop.  Unemp.  Earn.  Wealth  Debt│
-├──────────────────────────────────────┤ Slaves · Peasants · Working · Middle ·  │
-│ Consumer conf. · Investor conf. ·    │ Upper                                   │
-│ Economic incentives                  ├─────────────────────────────────────────┤
-├──────────────────────────────────────┤ INVESTMENT FUND                         │
-│ SHORTAGES  Coal · Iron · Steel       │ Inflow £x · Spending £x · Fund £x       │
-├──────────────────────────────────────┼─────────────────────────────────────────┤
-│ WARNINGS (8, in two columns)         │ CAPACITY  Manufacturing Base · Admin.   │
-│ Outlook: one line                    │ capacity · Know-how                     │
-└──────────────────────────────────────┴─────────────────────────────────────────┘
-```
+| Box | What's in it |
+|---|---|
+| **Top** | the economic cycle with its seven steps (off while `global.eco_cycle_enabled = 0`); eight warning icons (gray, amber, red); the 10-year graph; GDP with its world rank, GDP per head, unemployment, yearly inflation and the Gini, each with its change on a year ago. Clicking a figure puts it on the graph |
+| **Production** | where GDP comes from by category (click opens Sectors filtered); the five scarcest and five most oversupplied goods (click opens the biggest producer); investment income → the Investment Fund → what's being built; economic incentives and investor confidence; the Manufacturing Base and its split (click opens the contracts popup); administrative capacity; know-how, grayed (UQ24) |
+| **People and Trade** | one row per class the country has, upper class first: share, people, wealth, unemployment above 5%, and a debt icon above six months of income; literacy, schooling and education; consumer spending and confidence; the market's foreign trade with its top three imports and exports |
+| **Population side panel** | `economy_class_container`, opened by clicking a class (not slaves): population, unemployment and wealth; income and spending by source; taxes; the five goods it spends the most on; debt; its consumer confidence |
 
-Left column, about 660 px; right, about 590.
-
-| Block and element | Source | Kind |
-|---|---|---|
-| **Economic cycle** | | |
-| Phase | the mockup's wheel of seven phases (economic boom, fast growth, steady growth, stagnation, recession, depression, free fall), mapped onto the phases `check_economic_cycle` sets; the current phase lit, with a one-line description and months in phase; the phase's modifiers in the tooltip. Greyed while `global.eco_cycle_enabled = 0` | Stored; on with M14 |
-| **Key indicators** | | |
-| Graph | 10 years, quarterly: `gdp_amount_quarterly`, `gdp_per_capita_quarterly`, `unemployment_quarterly`, `inequality_quarterly`; `inflation_quarterly` with M12. Clicking a headline figure switches the graph to it | Stored, New |
-| GDP, GDP per head | `gdp_amount`, `gdp_per_capita`, with the change on a year ago | Stored |
-| Unemployment | `pops_unemployed` ÷ `pops_workforce` | Loc |
-| Inflation | the price level's change | M12 |
-| Inequality | a Gini coefficient over the five classes, from `pops@<class>` and `pops_earnings@<class>`, worked out monthly with the histories (five groups, so cheap) | New |
-| **Confidence** | consumer confidence, investor confidence and economic incentives: `modifier@consumer_confidence_modifier`, `modifier@investment_confidence_modifier`, `modifier@incentives_modifier`, each against its base of 100; the tooltip says what each drives | Stored |
-| **Shortages** | up to eight goods whose market target price is at least `global.eco_ui_shortage_price` × base, read from the market leader; the tooltip gives the price against base | Refresh |
-| **Warnings** | eight, in two columns, lit red when active and dim otherwise. Each is a scripted trigger with its threshold in a global: negative growth (year on year), high deficit (net budget below a share of GDP), high government debt (`debt_level`), high private debt (`pops_debt` ÷ GDP), high unemployment, high inequality; high inflation (M12) and bubble risk (M15) greyed. Credit contraction joins with M11 | Refresh |
-| Outlook | one line naming the most serious active warning and its usual cause, or the cycle phase's description when none is active. It replaces the mockup's "Economic insight" | Loc |
-| **Where GDP goes** | consumer spending (`pops_needs_spending`), investment (capital formed until M09, `sectors_retained` + `pops_investment`; capital spent from M09), government spending (`spending`), net exports (net trade value `trade_value` until M12; exports less imports from M12, Q48). Each with its share of GDP and a stacked bar. GDP is measured as value added, so the four needn't sum to it; the tooltip says so | Stored, M09, M12 |
-| **Where GDP comes from** | value added (`sector_revenue@` − `sector_inputs@`) by category, plus subsistence and the government buildings, as shares of GDP in a stacked bar with a legend. Clicking a category opens Sectors filtered to it | Refresh |
-| **Classes** | one row per class: population (`pops@<class>`), unemployment (`pops_unemployed@` ÷ `pops_workforce@`), earnings per head (`pops_earnings@` ÷ `pops@`), wealth (`pops_wealth@`), debt (`pops_debt@`). It explains the Gini and the private debt warning | Stored, Loc |
-| **Investment fund** | the mockup's three figures. Inflow: pop investment, retained sector earnings and, from M09, the development fund. Spending and the fund's balance: the M09 pools (Q34). Until M09, inflow shows what's formed and the rest is greyed, since none of it is spent yet | Stored, M09 |
-| **Capacity** | the Manufacturing Base (M08); administrative capacity (`administrative_capacity`, which scales tax collection); know-how, in place of the mockup's industrial expertise: Strat wants it modelled, and its design is open (backlog, UQ24) | M08, Stored, Later |
-
-**Done when:** every Stored and Refresh figure matches a save; clicking each headline figure switches the graph; the greyed blocks carry their milestones.
+- **Data:** `eco_ui_refresh_general` (`_economy_ui.txt`) works everything out when the tab opens and once a month while it's open, through `eco_ui_refresh_open_tab`. The histories are kept for every country: `inflation_yearly_monthly` monthly, and `macro_history_quarterly` quarterly (`gdp_per_capita_quarterly`, `unemployment_quarterly`, `inflation_quarterly`, `gini_quarterly`).
+- **Warnings** (watch / serious): GDP down on a year ago / by 5%; a deficit above 5% / 10% of GDP; debt level above 25 / 40; household debt above 6 / 12 months of GDP; unemployment above 10% / 20%; yearly inflation above 4% / 10%, or below -2% / -5%; a Gini above 0.45 / 0.55. Bubble risk is grayed until M15.
+- **Left out:** where GDP goes (the shares never added up), the outlook line, and the price level, exchange rate and banking confidence, which belong to Finance.
+- Investor confidence drives how much investors borrow or save (decisions.md, 2026-12-21). Its tooltip shows the pool's borrowing limit, the share of money held back and the cash reserve.
 
 **Changes from the mockup:**
 - **Investment opportunities** and **industries under construction** move to Sectors (UQ25).
@@ -397,6 +363,8 @@ The category filter applies to all three lists. Each filter button shows its cat
 | Sector list | `eco_ui_sectors_list`, from the country's `sectors`, filtered and sorted | Refresh |
 | Investment opportunities | sector icon, state, ROI tier (Exceptional, Good, Fair, Marginal), cost, and the pool that funds it; sorted by tier | M09 |
 | Construction and retooling | every controlled state-industry with `construction@` above 0 or a retool under way: industry, state, progress, months left (`construction_time_left@`, `retooling_time_left@`), cost and payer. Built by looping the player's states, so it costs the AI nothing | Refresh |
+| Development programmes | the active programmes (general or sector, objective, sum, months left, monthly payment, money unspent), a button to set one up, and the objective's warnings and recommendations (UQ27). Right-clicking any sector row in the list opens creating a sector program pre-targeted to that sector | M18 |
+| Subsidy toggle | per sector, in the sector list and the detail's controls: the same setting as the budget's industrial subsidies picker (UQ30) | M13 |
 
 **Sector list columns,** each sortable (revenue is the default):
 
@@ -422,52 +390,24 @@ The category filter applies to all three lists. Each filter button shows its cat
 8. **Biggest states:** `sector_states@<sector>`, five rows of state, size, trailing `margin@` and utilisation (`get_industry_utilisation`). Clicking a row opens that state on States → Industries with this industry selected.
 9. **Sector-specific:** RGOs show known and potential deposits (`sector_known_deposits@`, which include the worked deposit, and `sector_potential_deposits@`; the worked deposit is the size). Railways and ports show their capacity and transport revenue (`sector_industrial_capacity@`, `sector_shipping_capacity@`, `sector_transport_revenue@`). Every sector shows its transport demand (`sector_transport_demand@`).
 10. **National modifiers:** `industry_throughput_factor@`, `industry_output_factor@`, `industry_input_factor@`.
-11. **Controls:** whether the sector is subsidised, the same setting as the budget's picker (M13, UQ20); fund expansion (M09); a target utilisation override (planned economies only, M13).
+11. **Controls:** whether the sector is subsidised, the same setting as the budget's picker (M13, UQ20, UQ30); a development programme for this sector (M18, UQ27), in place of the old fund expansion button; a target utilisation override (planned economies only, M13).
 
 **Done when:** every sector the country has is listed; filters and column sorts work; the construction list matches the state screens; the detail panel's accounts add up to the sector record; the figures match `read_save.py` on a month-1 save.
 
-### 5.3 Financial System (with M11 and M12)
-Greyed until M11. The layout follows `financial_system_window.png`: five full-width blocks.
+### 5.3 Finance (with M11 and M12)
+**Built 2026-12-22** from Strat's approved mockup, which replaced the earlier plan of five full-width blocks. In-game check pending. Same style as General: three boxes, icons before words, explanations in tooltips.
 
-| Block and element | Source | Status |
-|---|---|---|
-| **Currency** (one per market, Q45) | | |
-| Currency, monetary law | the market's currency; the monetary system law, shown only: laws change through politics, and the economy reads them through modifiers (Q61) | M12 |
-| Commodity reserves | gold or silver, by value and weight; reserve adequacy (Q47) | M12 |
-| Base money | per market (Q65) | M11 |
-| Base money change | this month's change, mostly minting | M11 |
-| Money supply | base money + bank money | M12 |
-| Money demand | real GDP × a multiplier | M12 |
-| Exchange rate | the exchange-rate scalar against its base (spec §18.1) | M12 |
-| Inflation | the price level's yearly change | M12 |
-| Minting | 5 levels, with the current minting rate. Only the market leader mints; members see "set by <leader>" (Q65, UQ7) | M11 |
-| **Central bank** | | |
-| Status | from the financial system law: none (the block greyed), independent, interference or nationalised | M11 |
-| Policy rate | ± 1 point buttons, where the law allows | M11; the control M13 |
-| Lending to banks | the lender of last resort's lending outstanding | M11 |
-| Liquidity provided | this year's | M11 |
-| **Banking system** (one bank per country, Q42) | | |
-| Reserve requirement | ± 1 point buttons | M11; the control M13 |
-| Reserves | actual against target (the share of base money × banking confidence, Q44) | M11 |
-| Bank capital, capital requirement, capital ratio | spec §15.1 | M11 |
-| Loan portfolio | outstanding against capacity (the lower of the reserve and capital limits; the tooltip says which binds), by borrower: sectors, companies, pops (Q59) and foreign governments (Q72) | M11 |
-| Non-performing loans | the bad debt ratio | M11 |
-| Lending rate | the average | M11 |
-| Banking confidence | `modifier@banking_confidence_modifier` | Stored |
-| Bank status | solvent, strained, distressed, critical or insolvent, in bands of the capital ratio | M11 |
-| **Financial markets** | | |
-| Credit availability | available credit for investment and lending | M11 |
-| Stock performance | the market index | M15 |
-| Speculation and bubble risk | 0–100, with a gauge | M15 |
-| Foreign capital flows | net, in and out | M11–M12 |
-| Retained earnings into the general pool | the share the financial laws set (§13.2) | M09 |
-| Lending and borrowing abroad | our bank's loans to other governments; our debt per creditor (`debt_to_bank_k@<tag>`) | M11; the debt is stored now |
-| **Financial warnings** | high inflation, high government debt, bubble risk, high private debt, high unemployment, negative growth, draining reserves, capital below requirement, credit contraction | M11–M12; some Stored now (§5.1) |
+| Box | What's in it |
+|---|---|
+| **Top** | bank status with its five steps; eight warning icons (inflation, weak currency, gold drain, government debt, private debt, bad debts, bank run, and bubble risk, grayed until M15); the 10-year graph; inflation, currency strength with its world rank, lending rate and bank lending, each with its change on a year ago; the stock market, grayed until M15. Clicking a figure puts it on the graph |
+| **Currency** | the currency, its monetary law and who uses it; coins and loans against what the economy needs; gold mined and traded into the reserve; gold cover and currency strength; the five minting levels, with their income and effect on prices; Buy Gold, and Print Money (Suspend Gold under a gold or silver law, Devalue under a peg); the five strongest currencies; government loans abroad, owed and lent |
+| **Banking** | base rate → lending rate → credit left; who owes the bank's loans (click opens the side panel); reserves and capital against what lending needs, with the reserve requirement; banking confidence, profit and bad debts; Emergency Loan and Bail Out Banks; the stock market, grayed until M15 |
+| **Loans side panel** | `economy_loans_container`, opened from a type of borrower: households by class (upper class first), industries, companies, the Investment Fund or foreign governments. The bar shows how close each is to the most it can owe. Clicking a class opens it on General, and an industry in Sectors |
 
-**Changes from the mockup (UQ11):**
-- **Total savings (deposits)** is cut: pops hold no savings, and deposits are abstracted (Q15, spec §15).
-- **Added:** base money and its change from minting, bank capital, and the capital requirement, which the credit limit depends on (spec §15.1).
-- The **monetary law dropdown** becomes a label, since laws change through politics.
+- **Data:** `eco_ui_refresh_finance` (`_economy_ui.txt`), when the tab opens and once a month while it's open. Every control calls `eco_ui_finance_changed` afterwards. `macro_history_quarterly` also keeps `currency_strength_quarterly`, `lending_rate_quarterly` and `bank_lending_quarterly` for every country.
+- **Warnings** (watch / serious): yearly inflation above 4% / 10%, or below -2% / -5%; currency strength below 90% / also 5 points down on a year ago; gold leaving / gone within 12 months; debts as on General; bad debts above 1% / 5% of bank capital in a month; banks Strained or Distressed / Critical or Insolvent.
+- **Who controls what:** only the market leader mints, prints and buys gold. An independent central bank sets the base rate and gives emergency loans by itself, and doesn't mint or print for the government. Bailouts always work.
+- **Left out:** total savings (pops hold none, Q15), foreign capital flows, and the monetary law dropdown, since laws change through politics.
 
 ### 5.4 Companies (with M10)
 Greyed until M10, and the parts M15 builds (shares, behaviour, departments, R&D, branches) greyed until M15 (UQ12, UQ23). The layout follows `companies_window.png`, with the company detail in the side panel.
@@ -655,7 +595,8 @@ Four subtabs, since the mockup's four sections don't fit one screen at 772 wide 
 | U1 | The Budget tab, the level system and the tariffs on the trade screen (§4) | U0 | Changes a mechanic: A/B in the simulator. Deletes the old budget window |
 | U2 | Macro → Sectors and the sector detail (§5.2) | U0 | Finishes M04's UI |
 | U3 | States and the state-industry detail, with Downsize (§6) | U2; the backlog's downsizing | |
-| U4 | Macro → General (§5.1) | U2 | Deletes `population_economy_window` |
+| U4 | Macro → General (§5.1) | U2 | Built 2026-12-21, in-game check pending. `population_economy_window` is still to be deleted |
+| — | Macro → Finance (§5.3) | U2 | Built 2026-12-22, in-game check pending. Stock market and bubble risk wait for M15 |
 | U5 | Global, Overview and Industry (§7) | U2 | |
 | With M08 | The Manufacturing Base strip (Sectors), the factory contracts line, the Capacity figure | M08 | M08 built the popup (`manufacturing_contracts_popup`), opened from the production screen; the Sectors strip opens it too |
 | With M09 | The infrastructure and development fund lines; the investment fund; opportunities on Sectors; fund expansion; tiers in the details; global investment | M09 | |
@@ -738,6 +679,18 @@ The companies work after M10 has its own milestone now, M15 (UQ23).
 **UQ24. Placeholders with no system.** **Decided:** keep them greyed (§8.1). Strat doesn't know yet what industrial expertise should be, but does want know-how modelled, so the placeholder is labelled know-how and the backlog carries its design.
 
 **UQ25. The General and Sectors split.** **Decided:** as laid out. General is the economy's health; Sectors is industry and the investment flowing into it.
+
+### Decided 2026-11-25
+
+**UQ27. The development fund.** **Decided:** it leaves the budget's controls, so it isn't confused with industrial subsidies, and the budget shows it as a read-only line. Its controls go on Macro → Sectors. A player sets up programmes on the model of Geoplanetical's projects: a sum over a number of months, for the general pool (economic growth only) or for chosen sectors (jobs, economic growth or onshoring), with advice by objective. The mechanics are [M18](milestones/M18_development_fund.md); it replaces Q122's development fund level.
+
+**UQ28. Budget rows.** **Decided:** hand-built, not a shared dynamic list: rows differ in size, and only a gridbox gives even entries.
+
+**UQ29. Personal tax brackets.** **Decided:** brackets set by the country's mean income, applied to each state-class's income. M13's slices already do this.
+
+**UQ30. Subsidies on Sectors.** **Decided:** Sectors also has a subsidy toggle per sector, the same setting as the budget's picker, for convenience.
+
+Welfare keeps its five levels (§4.2).
 
 ### Open
 

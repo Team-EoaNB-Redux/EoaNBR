@@ -6,7 +6,7 @@
 
             taxes_update = yes
             spending_update = yes
-            spending_effects_update = yes
+            spending_effects_apply = yes
 
             net_budget_update = yes
             budget_selection_update = yes
@@ -261,19 +261,23 @@ budget_clamp = {
     set_variable = { import_tariff_adjustment = { value = import_tariff_level@var:policy_good clamp = { min = 0 max = 4 } divide = 4 } }
     set_variable = { import_tariff_percentage_actual@var:policy_good = { value = 0 add = modifier@eco_import_tariff_rate_min add = { value = 30 add = modifier@eco_import_tariff_rate_max subtract = { value = 0 add = modifier@eco_import_tariff_rate_min } multiply = import_tariff_adjustment } multiply = tax_law_multiplier multiply = tax_collection_factor clamp = { min = -95 max = 95 } } }
         # Per-good tariff weight is half a spending line; the convex adjustment schedule is shared.
+        if = { limit = { NOT = { check_variable = { import_tariff_level@var:policy_good = 2 } } }
         if = { limit = { check_variable = { import_tariff_level@var:policy_good = 0 } } add_to_variable = { budget_pp_cost = -0.01 } }
         if = { limit = { check_variable = { import_tariff_level@var:policy_good = 1 } } add_to_variable = { budget_pp_cost = -0.005 } }
         if = { limit = { check_variable = { import_tariff_level@var:policy_good = 3 } } add_to_variable = { budget_pp_cost = 0.01 } }
         if = { limit = { check_variable = { import_tariff_level@var:policy_good = 4 } } add_to_variable = { budget_pp_cost = 0.025 } }
+        }
 
         if = { limit = { NOT = { has_variable = export_tariff_level@var:policy_good } } set_variable = { export_tariff_level@var:policy_good = 2 } }
     set_variable = { export_tariff_adjustment = { value = export_tariff_level@var:policy_good clamp = { min = 0 max = 4 } divide = 4 } }
     set_variable = { export_tariff_percentage_actual@var:policy_good = { value = 0 add = modifier@eco_export_tariff_rate_min add = { value = 30 add = modifier@eco_export_tariff_rate_max subtract = { value = 0 add = modifier@eco_export_tariff_rate_min } multiply = export_tariff_adjustment } multiply = tax_law_multiplier multiply = tax_collection_factor clamp = { min = -95 max = 95 } } }
         # Per-good tariff weight is half a spending line; the convex adjustment schedule is shared.
+        if = { limit = { NOT = { check_variable = { export_tariff_level@var:policy_good = 2 } } }
         if = { limit = { check_variable = { export_tariff_level@var:policy_good = 0 } } add_to_variable = { budget_pp_cost = -0.01 } }
         if = { limit = { check_variable = { export_tariff_level@var:policy_good = 1 } } add_to_variable = { budget_pp_cost = -0.005 } }
         if = { limit = { check_variable = { export_tariff_level@var:policy_good = 3 } } add_to_variable = { budget_pp_cost = 0.01 } }
         if = { limit = { check_variable = { export_tariff_level@var:policy_good = 4 } } add_to_variable = { budget_pp_cost = 0.025 } }
+        }
 
     }
     set_variable = { operations_cost_per_k = { value = 0 add = modifier@eco_operations_cost_per_k_min add = { value = 0 add = modifier@eco_operations_cost_per_k_max subtract = { value = 0 add = modifier@eco_operations_cost_per_k_min } multiply = operations_adjustment } max = 0 } }
@@ -506,9 +510,12 @@ taxes_update = {
         add_to_variable = { revenue = asset_tax_revenue }
         add_to_variable = { revenue = corporate_tax_revenue }
         add_to_variable = { revenue = tariff_revenue }
+        subtract_from_variable = { revenue = tariff_corruption }
 
         set_variable = { other_revenue = modifier_revenue }
         add_to_variable = { other_revenue = state_enterprise_revenue } # State-owned companies' dividends (companies_update, Q142). The UI rework gives them a line
+        currency_minting_update = yes
+        add_to_variable = { other_revenue = minting_income } # The market leader's new coins (set_minting_level)
 		#Trade
 			if = {
 				limit = {
@@ -623,6 +630,9 @@ spending_update = {
 
 spending_effects_update = {
     budget_clamp = yes
+    spending_effects_apply = yes
+}
+spending_effects_apply = {
     set_variable = { procurement_spending_production_factory_max_efficiency_factor_actual = { value = procurement_effect subtract = 0.5 } }
     set_variable = { procurement_spending_production_factory_efficiency_gain_factor_actual = { value = procurement_effect subtract = 0.5 } }
     set_variable = { procurement_spending_industrial_capacity_dockyard_actual = { value = procurement_effect subtract = 0.5 } }
@@ -635,6 +645,9 @@ spending_effects_update = {
     set_variable = { research_spending_research_speed_factor_actual = { value = research_effect add = modifier@eco_research_speed_min add = { value = modifier@eco_research_speed_max subtract = modifier@eco_research_speed_min multiply = research_adjustment } multiply = government_effectiveness } }
     set_variable = { tax_stability_factor_actual = { value = order_effect add = modifier@eco_order_stability_min add = { value = modifier@eco_order_stability_max subtract = modifier@eco_order_stability_min multiply = order_adjustment } multiply = government_effectiveness } }
     set_variable = { budget_reliability = { value = maintenance_effect add = modifier@eco_maintenance_reliability_min add = { value = modifier@eco_maintenance_reliability_max subtract = modifier@eco_maintenance_reliability_min multiply = maintenance_adjustment } multiply = government_effectiveness } }
+    # HOI4 has no country-wide reliability modifier, so better-kept equipment suffers less attrition and fewer air accidents instead
+    set_variable = { military_spending_attrition_actual = { value = budget_reliability multiply = -1 } }
+    set_variable = { military_spending_air_accidents_factor_actual = { value = budget_reliability multiply = -1 } }
 
     set_variable = { budget_manpower = { value = personnel_effect subtract = 1 multiply = 0.1 add = modifier@eco_personnel_manpower_min add = { value = modifier@eco_personnel_manpower_max subtract = modifier@eco_personnel_manpower_min multiply = personnel_adjustment } multiply = government_effectiveness } }
 
@@ -1279,6 +1292,7 @@ government_budget_commit = {
     # Monthly closing quote. UI changes forecasts; they cannot change cash already promised to recipients.
     # Tax receipts use the actual deductions in the households' next monthly financial settlement.
     set_variable = { government_primary_balance_due = { value = net_budget add = national_debt_interest subtract = income_tax_revenue subtract = asset_tax_revenue subtract = sales_tax_revenue subtract = corporate_tax_revenue add = { value = sectors_profit_tax add = companies_profit_tax multiply = { value = 1 subtract = modifier@corruption_factor clamp = { min = 0 max = 1 } } } add = { value = household_income_tax_due add = household_asset_tax_due add = household_sales_tax_due multiply = { value = 1 subtract = modifier@corruption_factor clamp = { min = 0 max = 1 } } } add = welfare_programme_spending subtract = household_welfare_due add = patronage_programme_spending subtract = household_patronage_due } }
+    currency_minting_commit = yes
     set_variable = { development_fund_due = development_fund_spending }
     for_each_loop = { array = sectors value = grant_sector index = grant_index
         set_variable = { sector_government_grant_due@var:grant_sector = sector_government_grant@var:grant_sector }
@@ -1290,6 +1304,7 @@ government_budget_commit = {
 
 government_construction_update = {
     # Refresh once monthly, outside UI quotations. The state construction records already include financing.
+    # Prospecting isn't here: it's done within the month, so the Prospect button charges its whole cost
         set_variable = { construction_spending = 0 }
         set_variable = { projects_spending = 0 }
         set_variable = { industrial_subsidy = 0 }
@@ -1317,15 +1332,6 @@ government_construction_update = {
                         check_variable = { retooling_financier@var:sp_token = PREV }
                     }
                     add_to_variable = { PREV.construction_spending = retooling_cost@var:sp_token }
-                }
-
-                # Prospecting
-                if = {
-                    limit = {
-                        check_variable = { prospecting@var:sp_token = 1 }
-                        check_variable = { prospecting_financier@var:sp_token = ROOT }
-                    }
-                    add_to_variable = { PREV.construction_spending = prospecting_cost@var:sp_token }
                 }
 
             }
