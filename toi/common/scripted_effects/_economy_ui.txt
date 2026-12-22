@@ -442,7 +442,6 @@ eco_ui_refresh_sector_detail = {
 		}
 
 		# Per-Sector Opportunities (Last Month, tiers 1..5 in order — zero sorting needed!)
-		set_variable = { eco_ui_detail_opp_count = 0 } # All of them
 		clear_array = eco_ui_detail_opp_states
 		clear_array = eco_ui_detail_opp_tier
 		clear_array = eco_ui_detail_opp_type
@@ -463,13 +462,6 @@ eco_ui_refresh_sector_detail = {
 				set_temp_variable = { opp_ind = investment_industries@var:inv_t^opp_idx }
 				if = {
 					limit = { check_variable = { opp_ind = det_sec } }
-					add_to_variable = { eco_ui_detail_opp_count = 1 }
-				}
-				if = {
-					limit = {
-						check_variable = { opp_ind = det_sec }
-						check_variable = { eco_ui_detail_opp_states^num < 9 } # As many as the panel holds, best first
-					}
 					var:opp_st = {
 						set_temp_variable = { o_type = opportunity_type@var:det_sec }
 						set_temp_variable = { o_cost = opportunity_cost@var:det_sec }
@@ -1344,7 +1336,7 @@ eco_ui_refresh_macro_production = {
 }
 
 eco_ui_refresh_macro_people = {
-	# Country scope (player). The People and Trade box. Classes the country doesn't have are left out.
+	# Country scope (player). The Population and Trade box. Classes the country doesn't have are left out.
 	# Outputs: eco_ui_classes (tokens) with eco_ui_classes_share, eco_ui_classes_unemployed (% of the class) and
 	# eco_ui_classes_debt (months of its income); eco_ui_literacy, eco_ui_schooling and eco_ui_education (%, weighted by population); the whole market's foreign trade in eco_ui_trade_*,
 	# eco_ui_goods_imported and eco_ui_goods_exported (tokens, up to 3 each)
@@ -1715,8 +1707,8 @@ eco_ui_refresh_general = {
 
 eco_ui_refresh_finance_currency = {
 	# Country scope (player). Left box. Outputs: eco_ui_fin_coins, _loans, _needed (real money), _supply_gap (%), _coins_bar,
-	# _supply_bar; _mined, _trade_gold, _gold, _cover (%), _strength, _strength_target (%) and their tracks; _rank, the league
-	# in eco_ui_fin_league (market leaders), eco_ui_fin_members (countries using the currency) and _members_more;
+	# _supply_bar; _mined, _trade_gold, _gold, _cover (%), _strength, _strength_target (%) and their tracks; _rank;
+	# eco_ui_fin_members (countries using the currency) and _members_more;
 	# _mint_level, _mint_effect (% a year), eco_ui_fin_mint_income^0-4 and eco_ui_fin_mint_effects^0-4 (what each level would do), _mint_share (% of
 	# revenue), _mint_locked, _print, _gold_cost, _owed, _lent, eco_ui_fin_creditors and eco_ui_fin_debtors
 	set_temp_variable = { fin_issuer = market_leader }
@@ -1775,9 +1767,7 @@ eco_ui_refresh_finance_currency = {
 	set_variable = { eco_ui_track_strength_hi = { value = track_temp max = 50 } }
 	set_variable = { eco_ui_track_strength_lo = { value = track_temp min = 50 } }
 
-	# The world's strongest currencies. This country's own takes the last place if it isn't one of the first five
-	clear_temp_array = goods_in
-	clear_temp_array = goods_key
+	# World rank: one place down for each stronger currency
 	set_temp_variable = { fin_rank = 1 }
 	for_each_loop = {
 		array = global.markets
@@ -1786,28 +1776,12 @@ eco_ui_refresh_finance_currency = {
 			limit = {
 				check_variable = { fin_market:gdp_amount > 0 }
 				var:fin_market = { is_tribal_tag = no }
+				check_variable = { fin_market:exchange_rate > fin_issuer:exchange_rate }
 			}
-			add_to_temp_array = { goods_in = fin_market }
-			set_temp_variable = { fin_key = fin_market:exchange_rate }
-			add_to_temp_array = { goods_key = fin_key }
-			if = {
-				limit = { check_variable = { fin_market:exchange_rate > fin_issuer:exchange_rate } }
-				add_to_temp_variable = { fin_rank = 1 }
-			}
+			add_to_temp_variable = { fin_rank = 1 }
 		}
 	}
 	set_variable = { eco_ui_fin_rank = fin_rank }
-	set_temp_variable = { pick_num = 5 }
-	eco_ui_pick_goods = yes
-	clear_array = eco_ui_fin_league
-	for_each_loop = { array = goods_high value = fin_market add_to_array = { eco_ui_fin_league = fin_market } }
-	if = {
-		limit = {
-			NOT = { is_in_array = { array = eco_ui_fin_league value = market_leader } }
-			check_variable = { eco_ui_fin_league^num > 4 }
-		}
-		set_variable = { eco_ui_fin_league^4 = market_leader }
-	}
 
 	# Minting. mint_headroom comes from the issuer, above. A level it can't pay for with gold earns less, or nothing
 	set_variable = { eco_ui_fin_mint_level = market_leader:currency_minting_level }

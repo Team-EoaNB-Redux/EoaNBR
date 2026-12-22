@@ -313,7 +313,7 @@ U1 changes a mechanic as well as the window: the levels replace the sliders (UQ1
 |---|---|
 | **Top** | the economic cycle with its seven steps (off while `global.eco_cycle_enabled = 0`); eight warning icons (gray, amber, red); the 10-year graph; GDP with its world rank, GDP per head, unemployment, yearly inflation and the Gini, each with its change on a year ago. Clicking a figure puts it on the graph |
 | **Production** | where GDP comes from by category (click opens Sectors filtered); the five scarcest and five most oversupplied goods (click opens the biggest producer); investment income → the Investment Fund → what's being built; economic incentives and investor confidence; the Manufacturing Base and its split (click opens the contracts popup); administrative capacity; know-how, grayed (UQ24) |
-| **People and Trade** | one row per class the country has, upper class first: share, people, wealth, unemployment above 5%, and a debt icon above six months of income; literacy, schooling and education; consumer spending and confidence; the market's foreign trade with its top three imports and exports |
+| **Population and Trade** | one row per class the country has, upper class first: share, people, wealth, unemployment above 5%, and a debt icon above six months of income; literacy, schooling and education; consumer spending and confidence; the market's foreign trade with its top three imports and exports |
 | **Population side panel** | `economy_class_container`, opened by clicking a class (not slaves): population, unemployment and wealth; income and spending by source; taxes; the five goods it spends the most on; debt; its consumer confidence |
 
 - **Data:** `eco_ui_refresh_general` (`_economy_ui.txt`) works everything out when the tab opens and once a month while it's open, through `eco_ui_refresh_open_tab`. The histories are kept for every country: `inflation_yearly_monthly` monthly, and `macro_history_quarterly` quarterly (`gdp_per_capita_quarterly`, `unemployment_quarterly`, `inflation_quarterly`, `gini_quarterly`).
@@ -340,7 +340,7 @@ U1 changes a mechanic as well as the window: the levels replace the sliders (UQ1
 | **Construction** | what's being built, retooled and prospected, with an icon for the kind of project |
 | **Development Programs** | grayed until M18 |
 | **Side panel, Overview** | revenue and where it goes; what local owners do with their profit; goods; methods, with the government's upgrade buttons; workforce |
-| **Side panel, Expansion and States** | capital; debt against the most it can owe; owners; the five biggest states; last month's best nine opportunities |
+| **Side panel, Expansion and States** | capital; debt against the most it can owe; owners; the five biggest states; last month's opportunities, best first (the whole part scrolls) |
 
 Both parts of the side panel end with the subsidy, the target (buttons only when the law allows them) and a new program (M18). Tax, interest, kept profit and dividends are the local owners' only, since companies keep their own accounts.
 
@@ -412,13 +412,15 @@ The category filter applies to all three lists. Each filter button shows its cat
 | Box | What's in it |
 |---|---|
 | **Top** | bank status with its five steps; eight warning icons (inflation, weak currency, gold drain, government debt, private debt, bad debts, bank run, and bubble risk, grayed until M15); the 10-year graph; inflation, currency strength with its world rank, lending rate and bank lending, each with its change on a year ago; the stock market, grayed until M15. Clicking a figure puts it on the graph |
-| **Currency** | the currency, its monetary law and who uses it; coins and loans against what the economy needs; gold mined and traded into the reserve; gold cover and currency strength; the five minting levels, with their income and effect on prices; Buy Gold, and Print Money (Suspend Gold under a gold or silver law, Devalue under a peg); the five strongest currencies; government loans abroad, owed and lent |
+| **Currency** | the currency, its monetary law and who uses it; coins and loans against what the economy needs; gold mined and traded into the reserve; gold cover and currency strength; the five minting levels, with their income and effect on prices; Buy Gold, and Print Money (Suspend Gold under a gold or silver law, Devalue under a peg); government loans abroad, owed and lent |
 | **Banking** | base rate → lending rate → credit left; who owes the bank's loans (click opens the side panel); reserves and capital against what lending needs, with the reserve requirement; banking confidence, profit and bad debts; Emergency Loan and Bail Out Banks; the stock market, grayed until M15 |
 | **Loans side panel** | `economy_loans_container`, opened from a type of borrower: households by class (upper class first), industries, companies, the Investment Fund or foreign governments. The bar shows how close each is to the most it can owe. Clicking a class opens it on General, and an industry in Sectors |
 
 - **Data:** `eco_ui_refresh_finance` (`_economy_ui.txt`), when the tab opens and once a month while it's open. Every control calls `eco_ui_finance_changed` afterwards. `macro_history_quarterly` also keeps `currency_strength_quarterly`, `lending_rate_quarterly` and `bank_lending_quarterly` for every country.
 - **Warnings** (watch / serious): yearly inflation above 4% / 10%, or below -2% / -5%; currency strength below 90% / also 5 points down on a year ago; gold leaving / gone within 12 months; debts as on General; bad debts above 1% / 5% of bank capital in a month; banks Strained or Distressed / Critical or Insolvent.
 - **Who controls what:** only the market leader mints, prints and buys gold. An independent central bank sets the base rate and gives emergency loans by itself, and doesn't mint or print for the government. Bailouts always work.
+- **Moved to Global:** comparing the world's currencies (Strat, 2026-12-22). Finance keeps only this currency's strength and world rank. The list of the five strongest that used to be here is in the history (`fin_league_grid` and `eco_ui_fin_league`, commit `683536913`).
+- **Section titles** (Strat, 2026-12-22): each section of General and Finance has a small gray title, and so do the classes, literacy, schooling and education on General.
 - **Left out:** total savings (pops hold none, Q15), foreign capital flows, and the monetary law dropdown, since laws change through politics.
 
 ### 5.4 Companies (with M10)
@@ -584,7 +586,7 @@ Four subtabs, since the mockup's four sections don't fit one screen at 772 wide 
 | Element | Status |
 |---|---|
 | Global financial conditions: credit availability, average policy rate, banking confidence, market volatility (M15), bubble risk (M15), total private debt (Stored now), cross-border lending | M11–M12, M15 |
-| Major currencies: currency, issuer, value against base, share of world GDP using it, monetary law, inflation | M12 |
+| Major currencies: currency, issuer, value against base (the strength comparison moved here from Macro → Finance), share of world GDP using it, monetary law, inflation | M12 |
 | International banks: bank, home country, foreign lending capacity, foreign loans, confidence, risk status | M11 |
 
 **Companies** (M10)
