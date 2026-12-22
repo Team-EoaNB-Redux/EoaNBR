@@ -865,13 +865,16 @@ eco_ui_upgrade_sector_am = {
 # eco_ui_class: the class open in the side panel, 0 when it's closed
 
 eco_ui_refresh_macro_graph = {
-	# Country scope (player). Up to 41 quarters of the figure in eco_ui_graph, as line graph segments (previous x 1000 + this,
+	# Country scope (player). Up to 41 quarters of the open tab's figure (eco_ui_graph_pick, from eco_ui_graph on General or
+	# eco_ui_fin_graph on Finance), as line graph segments (previous x 1000 + this,
 	# each 0-100 of the graph's height). A figure with a shorter history fills the graph from the right; -1 marks empty segments.
 	# Outputs, one entry per segment: eco_ui_graph_frames, eco_ui_graph_vals, eco_ui_graph_ago (years ago).
 	# eco_ui_graph_min and _max, eco_ui_graph_bad (1 when the figure worsened over the last year)
+	set_variable = { eco_ui_graph_pick = eco_ui_graph }
+	if = { limit = { has_country_flag = economy_macro_finance_open } set_variable = { eco_ui_graph_pick = eco_ui_fin_graph } }
 	clear_temp_array = graph_vals
 	if = {
-		limit = { check_variable = { eco_ui_graph = 1 } }
+		limit = { check_variable = { eco_ui_graph_pick = 1 } }
 		for_each_loop = {
 			array = gdp_amount_quarterly
 			value = graph_val
@@ -880,19 +883,31 @@ eco_ui_refresh_macro_graph = {
 		}
 	}
 	else_if = {
-		limit = { check_variable = { eco_ui_graph = 2 } }
+		limit = { check_variable = { eco_ui_graph_pick = 2 } }
 		for_each_loop = { array = gdp_per_capita_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
 	}
 	else_if = {
-		limit = { check_variable = { eco_ui_graph = 3 } }
+		limit = { check_variable = { eco_ui_graph_pick = 3 } }
 		for_each_loop = { array = unemployment_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
 	}
 	else_if = {
-		limit = { check_variable = { eco_ui_graph = 4 } }
+		limit = { check_variable = { eco_ui_graph_pick = 4 } }
 		for_each_loop = { array = inflation_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
 	}
-	else = {
+	else_if = {
+		limit = { check_variable = { eco_ui_graph_pick = 5 } }
 		for_each_loop = { array = gini_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph_pick = 6 } }
+		for_each_loop = { array = currency_strength_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph_pick = 7 } }
+		for_each_loop = { array = lending_rate_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else = {
+		for_each_loop = { array = bank_lending_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
 	}
 
 	clear_array = eco_ui_graph_frames
@@ -955,11 +970,14 @@ eco_ui_refresh_macro_graph = {
 	}
 
 	set_variable = { eco_ui_graph_bad = 0 }
-	if = { limit = { check_variable = { eco_ui_graph = 1 } check_variable = { eco_ui_chg_gdp < 0 } } set_variable = { eco_ui_graph_bad = 1 } }
-	if = { limit = { check_variable = { eco_ui_graph = 2 } check_variable = { eco_ui_chg_per_head < 0 } } set_variable = { eco_ui_graph_bad = 1 } }
-	if = { limit = { check_variable = { eco_ui_graph = 3 } check_variable = { eco_ui_chg_unemployment > 0.5 } } set_variable = { eco_ui_graph_bad = 1 } }
-	if = { limit = { check_variable = { eco_ui_graph = 4 } check_variable = { eco_ui_chg_inflation > 0.5 } } set_variable = { eco_ui_graph_bad = 1 } }
-	if = { limit = { check_variable = { eco_ui_graph = 5 } check_variable = { eco_ui_chg_gini > 0.01 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 1 } check_variable = { eco_ui_chg_gdp < 0 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 2 } check_variable = { eco_ui_chg_per_head < 0 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 3 } check_variable = { eco_ui_chg_unemployment > 0.5 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 4 } check_variable = { eco_ui_chg_inflation > 0.5 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 5 } check_variable = { eco_ui_chg_gini > 0.01 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 6 } check_variable = { eco_ui_chg_strength < -0.5 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 7 } check_variable = { eco_ui_chg_rate > 0.5 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 8 } check_variable = { eco_ui_chg_lending < -1 } } set_variable = { eco_ui_graph_bad = 1 } }
 }
 
 eco_ui_refresh_macro_warnings = {
@@ -996,8 +1014,9 @@ eco_ui_refresh_macro_warnings = {
 	if = { limit = { check_variable = { eco_ui_unemployment > 20 } } set_variable = { eco_ui_warn_unemployment = 3 } }
 	else_if = { limit = { check_variable = { eco_ui_unemployment > 10 } } set_variable = { eco_ui_warn_unemployment = 2 } }
 
-	if = { limit = { check_variable = { inflation_yearly > 0.1 } } set_variable = { eco_ui_warn_inflation = 3 } }
-	else_if = { limit = { check_variable = { inflation_yearly > 0.05 } } set_variable = { eco_ui_warn_inflation = 2 } }
+	# Above global.currency_inflation_tolerance inflation costs stability. Falling prices are a warning too
+	if = { limit = { OR = { check_variable = { inflation_yearly > 0.1 } check_variable = { inflation_yearly < -0.05 } } } set_variable = { eco_ui_warn_inflation = 3 } }
+	else_if = { limit = { OR = { check_variable = { inflation_yearly > global.currency_inflation_tolerance } check_variable = { inflation_yearly < -0.02 } } } set_variable = { eco_ui_warn_inflation = 2 } }
 
 	if = { limit = { check_variable = { income_gini > 0.55 } } set_variable = { eco_ui_warn_inequality = 3 } }
 	else_if = { limit = { check_variable = { income_gini > 0.45 } } set_variable = { eco_ui_warn_inequality = 2 } }
@@ -1276,9 +1295,13 @@ eco_ui_refresh_macro_people = {
 		value = cl_token
 		add_to_temp_variable = { people_temp = pops@var:cl_token }
 	}
-	for_each_loop = {
-		array = global.pops_array
-		value = cl_token
+	set_temp_variable = { cl_num = global.pops_array^num }
+	for_loop_effect = { # The upper class comes first
+		start = 0
+		end = cl_num
+		value = cl_i
+		set_temp_variable = { cl_pick = { value = cl_num subtract = 1 subtract = cl_i } }
+		set_temp_variable = { cl_token = global.pops_array^cl_pick }
 		if = {
 			limit = {
 				check_variable = { pops@var:cl_token > 0.01 }
@@ -1621,6 +1644,491 @@ eco_ui_refresh_general = {
 	set_variable = { eco_ui_conf_reserve = { value = conf_reserve_temp multiply = 100 } }
 }
 
+# ==== Macro -> Finance (three boxes, warnings, graph) and its loans side panel ====
+# eco_ui_fin_graph: the figure on its graph. 4 yearly inflation, 6 currency strength, 7 lending rate, 8 bank lending
+# eco_ui_loans: the borrowers open in the side panel. 1 households, 2 industries, 3 companies, 4 investment fund,
+# 5 foreign governments, 0 when it's closed
+# Currency figures belong to the market leader: members read them from it.
+
+eco_ui_refresh_finance_currency = {
+	# Country scope (player). Left box. Outputs: eco_ui_fin_coins, _loans, _needed (real money), _supply_gap (%), _coins_bar,
+	# _supply_bar; _mined, _trade_gold, _gold, _cover (%), _strength, _strength_target (%) and their tracks; _rank, the league
+	# in eco_ui_fin_league (market leaders), eco_ui_fin_members (countries using the currency) and _members_more;
+	# _mint_level, _mint_effect (% a year), eco_ui_fin_mint_income^0-4 and eco_ui_fin_mint_effects^0-4 (what each level would do), _mint_share (% of
+	# revenue), _mint_locked, _print, _gold_cost, _owed, _lent, eco_ui_fin_creditors and eco_ui_fin_debtors
+	set_temp_variable = { fin_issuer = market_leader }
+	var:market_leader = {
+		currency_policy_update = yes
+		currency_mint_headroom_update = yes
+		currency_reserves_update = yes
+	}
+	set_variable = { eco_ui_fin_coins = { value = market_leader:base_money divide = { value = market_leader:price_level max = 0.01 } } }
+	set_variable = { eco_ui_fin_loans = { value = market_leader:currency_bank_money max = 0 } }
+	set_variable = { eco_ui_fin_needed = { value = market_leader:currency_demand_multiplier multiply = market_leader:money_market_gdp } }
+	set_variable = { eco_ui_fin_supply_gap = 0 }
+	set_variable = { eco_ui_fin_coins_bar = 0 }
+	set_variable = { eco_ui_fin_supply_bar = 0 }
+	if = {
+		limit = { check_variable = { eco_ui_fin_needed > 0 } }
+		# The bar holds one and a half times what's needed, so the mark for it never moves
+		set_variable = { eco_ui_fin_supply_gap = { value = eco_ui_fin_coins add = eco_ui_fin_loans divide = eco_ui_fin_needed subtract = 1 multiply = 100 } }
+		set_variable = { eco_ui_fin_coins_bar = { value = eco_ui_fin_coins divide = eco_ui_fin_needed divide = 1.5 multiply = 100 clamp = { min = 0 max = 100 } } }
+		set_variable = { eco_ui_fin_supply_bar = { value = eco_ui_fin_coins add = eco_ui_fin_loans divide = eco_ui_fin_needed divide = 1.5 multiply = 100 clamp = { min = 0 max = 100 } } }
+		round_variable = eco_ui_fin_coins_bar
+		round_variable = eco_ui_fin_supply_bar
+	}
+
+	# Countries using the currency, the biggest economies first. Gold mined anywhere in the market goes into the same reserve
+	set_temp_variable = { fin_mined = 0 }
+	clear_temp_array = goods_in
+	clear_temp_array = goods_key
+	for_each_loop = {
+		array = market_leader:market_countries
+		value = fin_member
+		add_to_temp_variable = { fin_mined = fin_member:currency_mining_flow }
+		set_temp_variable = { fin_key = fin_member:gdp_amount }
+		add_to_temp_array = { goods_in = fin_member }
+		add_to_temp_array = { goods_key = fin_key }
+	}
+	set_temp_variable = { pick_num = 3 }
+	eco_ui_pick_goods = yes
+	clear_array = eco_ui_fin_members
+	for_each_loop = { array = goods_high value = fin_member add_to_array = { eco_ui_fin_members = fin_member } }
+	set_temp_variable = { fin_num = goods_in^num }
+	set_temp_variable = { fin_shown = eco_ui_fin_members^num }
+	set_variable = { eco_ui_fin_members_more = { value = fin_num subtract = fin_shown max = 0 } }
+
+	set_variable = { eco_ui_fin_mined = { value = fin_mined multiply = market_leader:price@token:valuables } }
+	set_variable = { eco_ui_fin_trade_gold = market_leader:trade_balance }
+	set_variable = { eco_ui_fin_gold = market_leader:currency_reserve_value }
+	set_variable = { eco_ui_fin_cover = { value = market_leader:currency_reserve_adequacy multiply = 100 } }
+	set_variable = { eco_ui_fin_cover_months = { value = market_leader:currency_reserve_adequacy multiply = global.currency_reserve_months } }
+	set_variable = { eco_ui_fin_strength = { value = market_leader:exchange_rate multiply = 100 } }
+	set_variable = { eco_ui_fin_strength_target = { value = market_leader:currency_exchange_target multiply = 100 } }
+	set_temp_variable = { track_temp = { value = eco_ui_fin_cover divide = 2 clamp = { min = 0 max = 100 } } }
+	set_variable = { eco_ui_track_cover_hi = { value = track_temp max = 50 } }
+	set_variable = { eco_ui_track_cover_lo = { value = track_temp min = 50 } }
+	set_temp_variable = { track_temp = { value = eco_ui_fin_strength subtract = 50 clamp = { min = 0 max = 100 } } } # From 50% to 150%
+	set_variable = { eco_ui_track_strength_hi = { value = track_temp max = 50 } }
+	set_variable = { eco_ui_track_strength_lo = { value = track_temp min = 50 } }
+
+	# The world's strongest currencies. This country's own takes the last place if it isn't one of the first five
+	clear_temp_array = goods_in
+	clear_temp_array = goods_key
+	set_temp_variable = { fin_rank = 1 }
+	for_each_loop = {
+		array = global.markets
+		value = fin_market
+		if = {
+			limit = {
+				check_variable = { fin_market:gdp_amount > 0 }
+				var:fin_market = { is_tribal_tag = no }
+			}
+			add_to_temp_array = { goods_in = fin_market }
+			set_temp_variable = { fin_key = fin_market:exchange_rate }
+			add_to_temp_array = { goods_key = fin_key }
+			if = {
+				limit = { check_variable = { fin_market:exchange_rate > fin_issuer:exchange_rate } }
+				add_to_temp_variable = { fin_rank = 1 }
+			}
+		}
+	}
+	set_variable = { eco_ui_fin_rank = fin_rank }
+	set_temp_variable = { pick_num = 5 }
+	eco_ui_pick_goods = yes
+	clear_array = eco_ui_fin_league
+	for_each_loop = { array = goods_high value = fin_market add_to_array = { eco_ui_fin_league = fin_market } }
+	if = {
+		limit = {
+			NOT = { is_in_array = { array = eco_ui_fin_league value = market_leader } }
+			check_variable = { eco_ui_fin_league^num > 4 }
+		}
+		set_variable = { eco_ui_fin_league^4 = market_leader }
+	}
+
+	# Minting. mint_headroom comes from the issuer, above. A level it can't pay for with gold earns less, or nothing
+	set_variable = { eco_ui_fin_mint_level = market_leader:currency_minting_level }
+	clear_array = eco_ui_fin_mint_income
+	clear_array = eco_ui_fin_mint_effects
+	for_each_loop = {
+		array = global.currency_minting_rates
+		value = fin_rate
+		set_temp_variable = { fin_key = { value = eco_ui_fin_coins multiply = fin_rate divide = 1200 multiply = market_leader:currency_mint_effectiveness min = mint_headroom } }
+		add_to_array = { eco_ui_fin_mint_income = fin_key }
+		set_temp_variable = { fin_key = { value = fin_key multiply = 1200 divide = { value = eco_ui_fin_coins max = 0.01 } } }
+		add_to_array = { eco_ui_fin_mint_effects = fin_key }
+	}
+	set_temp_variable = { fin_level = eco_ui_fin_mint_level }
+	set_variable = { eco_ui_fin_mint_effect = eco_ui_fin_mint_effects^fin_level }
+	# 0 free to mint, 1 another country's currency, 2 an independent central bank, 3 not enough gold
+	set_variable = { eco_ui_fin_mint_locked = 0 }
+	if = { limit = { NOT = { check_variable = { market_leader = THIS } } } set_variable = { eco_ui_fin_mint_locked = 1 } }
+	else_if = { limit = { NOT = { check_variable = { modifier@eco_minting_disabled = 0 } } } set_variable = { eco_ui_fin_mint_locked = 2 } }
+	else_if = { limit = { check_variable = { mint_headroom < 0.01 } } set_variable = { eco_ui_fin_mint_locked = 3 } }
+	set_variable = { eco_ui_fin_mint_share = 0 }
+	if = { limit = { check_variable = { revenue > 0 } } set_variable = { eco_ui_fin_mint_share = { value = minting_income divide = revenue multiply = 100 } } }
+	set_variable = { eco_ui_fin_print = { value = eco_ui_fin_coins multiply = global.currency_print_share } }
+	set_variable = { eco_ui_fin_print_panic = { value = market_leader:currency_backing multiply = 50 add = 10 } } # As in currency_print_money
+	set_variable = { eco_ui_fin_gold_cost = { value = revenue max = 0 min = { value = treasury max = 0 } } } # A month's revenue, or what the treasury has
+
+	# Government loans abroad. The biggest creditors and debtors
+	set_variable = { eco_ui_fin_owed = { value = debt_to_foreign_countries_k multiply = 1000 max = 0 } }
+	set_variable = { eco_ui_fin_lent = { value = bank_loans_foreign max = 0 } }
+	set_variable = { eco_ui_fin_loans_net = { value = eco_ui_fin_lent subtract = eco_ui_fin_owed } }
+	set_variable = { eco_ui_fin_lent_bar = 0 }
+	set_variable = { eco_ui_fin_owed_cover = 100 } # Grows from right to left, like the import bar on General
+	set_temp_variable = { fin_max = { value = eco_ui_fin_owed max = eco_ui_fin_lent } }
+	if = {
+		limit = { check_variable = { fin_max > 0 } }
+		set_variable = { eco_ui_fin_lent_bar = { value = eco_ui_fin_lent divide = fin_max multiply = 100 } }
+		set_variable = { eco_ui_fin_owed_cover = { value = eco_ui_fin_owed divide = fin_max multiply = -100 add = 100 } }
+		round_variable = eco_ui_fin_lent_bar
+		round_variable = eco_ui_fin_owed_cover
+	}
+	clear_temp_array = goods_in
+	clear_temp_array = goods_key
+	for_each_loop = {
+		array = debt_to_bank_country
+		value = fin_other
+		if = {
+			limit = { NOT = { check_variable = { fin_other = THIS } } }
+			set_temp_variable = { fin_key = debt_to_bank_k@var:fin_other }
+			add_to_temp_array = { goods_in = fin_other }
+			add_to_temp_array = { goods_key = fin_key }
+		}
+	}
+	set_temp_variable = { pick_num = 4 }
+	eco_ui_pick_goods = yes
+	clear_array = eco_ui_fin_creditors
+	for_each_loop = { array = goods_high value = fin_other add_to_array = { eco_ui_fin_creditors = fin_other } }
+	clear_temp_array = goods_in
+	clear_temp_array = goods_key
+	for_each_loop = {
+		array = money_lent_country
+		value = fin_other
+		if = {
+			limit = { NOT = { check_variable = { fin_other = THIS } } }
+			set_temp_variable = { fin_key = money_lent_k@var:fin_other }
+			add_to_temp_array = { goods_in = fin_other }
+			add_to_temp_array = { goods_key = fin_key }
+		}
+	}
+	eco_ui_pick_goods = yes
+	clear_array = eco_ui_fin_debtors
+	for_each_loop = { array = goods_high value = fin_other add_to_array = { eco_ui_fin_debtors = fin_other } }
+}
+
+eco_ui_refresh_finance_banks = {
+	# Country scope (player). Right box. Outputs: eco_ui_fin_rate_other (what laws and scarce credit add to the lending rate),
+	# eco_ui_fin_share_1-5 (% of bank lending by borrower, in eco_ui_loans' order) with the stacked bar's running totals in
+	# eco_ui_fin_lending_bar_1-5, _reserves_used and _capital_used (% of what each allows), _reserves_allow, _capital_allow,
+	# _limit (1 reserves, 2 capital), bank_bailout_cost, _bailout_pays, _emergency
+	bank_bailout_update = yes
+	set_variable = { eco_ui_fin_rate_other = { value = bank_interest_rate subtract = central_bank_interest_rate subtract = global.bank_lending_spread } }
+	if = {
+		limit = { check_variable = { bank_loans > 0 } }
+		set_temp_variable = { fin_sum_1 = { value = bank_loans_pops } }
+		set_temp_variable = { fin_sum_2 = { value = fin_sum_1 add = bank_loans_sectors } }
+		set_temp_variable = { fin_sum_3 = { value = fin_sum_2 add = bank_loans_companies } }
+		set_temp_variable = { fin_sum_4 = { value = fin_sum_3 add = investment_fund_debt } }
+		set_variable = { eco_ui_fin_share_1 = { value = bank_loans_pops divide = bank_loans multiply = 100 } }
+		set_variable = { eco_ui_fin_share_2 = { value = bank_loans_sectors divide = bank_loans multiply = 100 } }
+		set_variable = { eco_ui_fin_share_3 = { value = bank_loans_companies divide = bank_loans multiply = 100 } }
+		set_variable = { eco_ui_fin_share_4 = { value = investment_fund_debt divide = bank_loans multiply = 100 } }
+		set_variable = { eco_ui_fin_share_5 = { value = bank_loans_foreign divide = bank_loans multiply = 100 } }
+		set_variable = { eco_ui_fin_lending_bar_1 = { value = fin_sum_1 divide = bank_loans multiply = 100 } }
+		set_variable = { eco_ui_fin_lending_bar_2 = { value = fin_sum_2 divide = bank_loans multiply = 100 } }
+		set_variable = { eco_ui_fin_lending_bar_3 = { value = fin_sum_3 divide = bank_loans multiply = 100 } }
+		set_variable = { eco_ui_fin_lending_bar_4 = { value = fin_sum_4 divide = bank_loans multiply = 100 } }
+		set_variable = { eco_ui_fin_lending_bar_5 = 100 }
+		round_variable = eco_ui_fin_lending_bar_1
+		round_variable = eco_ui_fin_lending_bar_2
+		round_variable = eco_ui_fin_lending_bar_3
+		round_variable = eco_ui_fin_lending_bar_4
+	}
+	else = {
+		set_variable = { eco_ui_fin_share_1 = 0 }
+		set_variable = { eco_ui_fin_share_2 = 0 }
+		set_variable = { eco_ui_fin_share_3 = 0 }
+		set_variable = { eco_ui_fin_share_4 = 0 }
+		set_variable = { eco_ui_fin_share_5 = 0 }
+		set_variable = { eco_ui_fin_lending_bar_1 = 0 }
+		set_variable = { eco_ui_fin_lending_bar_2 = 0 }
+		set_variable = { eco_ui_fin_lending_bar_3 = 0 }
+		set_variable = { eco_ui_fin_lending_bar_4 = 0 }
+		set_variable = { eco_ui_fin_lending_bar_5 = 0 }
+	}
+
+	# Approved household loans count: they're drawn next month
+	set_temp_variable = { fin_used = { value = bank_loans add = bank_credit_committed } }
+	set_variable = { eco_ui_fin_reserves_allow = { value = bank_reserves max = 0 divide = { value = bank_reserve_requirement max = 0.01 } } }
+	set_variable = { eco_ui_fin_capital_allow = { value = bank_capital max = 0 divide = { value = bank_capital_requirement max = 0.01 } } }
+	set_variable = { eco_ui_fin_reserves_used = 100 }
+	set_variable = { eco_ui_fin_capital_used = 100 }
+	if = { limit = { check_variable = { eco_ui_fin_reserves_allow > 0.01 } } set_variable = { eco_ui_fin_reserves_used = { value = fin_used divide = eco_ui_fin_reserves_allow multiply = 100 min = 999 } } }
+	if = { limit = { check_variable = { eco_ui_fin_capital_allow > 0.01 } } set_variable = { eco_ui_fin_capital_used = { value = fin_used divide = eco_ui_fin_capital_allow multiply = 100 min = 999 } } }
+	set_variable = { eco_ui_fin_reserves_bar = { value = eco_ui_fin_reserves_used min = 100 } }
+	set_variable = { eco_ui_fin_capital_bar = { value = eco_ui_fin_capital_used min = 100 } }
+	round_variable = eco_ui_fin_reserves_bar
+	round_variable = eco_ui_fin_capital_bar
+	set_variable = { eco_ui_fin_limit = 1 }
+	if = { limit = { check_variable = { eco_ui_fin_capital_allow < eco_ui_fin_reserves_allow } } set_variable = { eco_ui_fin_limit = 2 } }
+	set_variable = { eco_ui_fin_confidence_bar = bank_confidence }
+	round_variable = eco_ui_fin_confidence_bar
+	set_variable = { eco_ui_fin_bank_scale = { value = bank_status add = 1 } }
+
+	set_variable = { eco_ui_fin_bailout_pays = { value = bank_bailout_cost min = { value = treasury max = 0 } } }
+	set_variable = { eco_ui_fin_emergency = { value = bank_loans multiply = global.bank_emergency_loan_share subtract = bank_central_bank_loan max = 0 } }
+}
+
+eco_ui_refresh_finance_warnings = {
+	# Country scope (player), after eco_ui_refresh_macro_headlines and the boxes. The other warnings are General's.
+	# Outputs: eco_ui_chg_strength, _rate (points on a year ago), _lending (%), eco_ui_chg_known_fin; eco_ui_warn_weak_currency,
+	# _gold_drain, _bad_debts, _bank_run (1 fine, 2 watch, 3 serious); eco_ui_fin_gold_months (until the reserve runs out)
+	set_variable = { eco_ui_chg_known_fin = 0 }
+	set_variable = { eco_ui_chg_strength = 0 }
+	set_variable = { eco_ui_chg_rate = 0 }
+	set_variable = { eco_ui_chg_lending = 0 }
+	if = {
+		limit = { check_variable = { currency_strength_quarterly^num > 4 } }
+		set_variable = { eco_ui_chg_known_fin = 1 }
+		set_temp_variable = { chg_now_idx = currency_strength_quarterly^num }
+		add_to_temp_variable = { chg_now_idx = -1 }
+		set_temp_variable = { chg_ago_idx = { value = chg_now_idx subtract = 4 } }
+		set_temp_variable = { chg_ago = currency_strength_quarterly^chg_ago_idx }
+		set_variable = { eco_ui_chg_strength = { value = eco_ui_fin_strength subtract = chg_ago } }
+		set_temp_variable = { chg_ago = lending_rate_quarterly^chg_ago_idx }
+		set_variable = { eco_ui_chg_rate = { value = bank_interest_rate subtract = chg_ago } }
+		set_temp_variable = { chg_ago = bank_lending_quarterly^chg_ago_idx }
+		if = {
+			limit = { check_variable = { chg_ago > 0.01 } }
+			set_variable = { eco_ui_chg_lending = { value = bank_loans divide = chg_ago subtract = 1 multiply = 100 min = 999 } }
+		}
+	}
+
+	set_variable = { eco_ui_warn_weak_currency = 1 }
+	set_variable = { eco_ui_warn_gold_drain = 1 }
+	set_variable = { eco_ui_warn_bad_debts = 1 }
+	set_variable = { eco_ui_warn_bank_run = 1 }
+
+	if = {
+		limit = { check_variable = { eco_ui_fin_strength < 90 } }
+		set_variable = { eco_ui_warn_weak_currency = 2 }
+		if = { limit = { check_variable = { eco_ui_chg_strength < -5 } } set_variable = { eco_ui_warn_weak_currency = 3 } }
+	}
+
+	# Gold leaving, and how long the reserve lasts at this pace
+	set_temp_variable = { fin_flow = { value = eco_ui_fin_mined add = eco_ui_fin_trade_gold } }
+	set_variable = { eco_ui_fin_gold_months = 0 }
+	if = {
+		limit = { check_variable = { fin_flow < -0.01 } }
+		set_variable = { eco_ui_warn_gold_drain = 2 }
+		set_variable = { eco_ui_fin_gold_months = { value = eco_ui_fin_gold divide = fin_flow multiply = -1 min = 999 } }
+		if = {
+			limit = {
+				check_variable = { eco_ui_fin_gold > 0.01 }
+				check_variable = { eco_ui_fin_gold_months < 12 }
+			}
+			set_variable = { eco_ui_warn_gold_drain = 3 }
+		}
+	}
+
+	set_temp_variable = { fin_bad = 0 }
+	if = {
+		limit = { check_variable = { bank_defaults > 0.01 } }
+		set_temp_variable = { fin_bad = { value = bank_defaults divide = { value = bank_capital add = bank_defaults max = 0.01 } } }
+	}
+	if = { limit = { check_variable = { fin_bad > 0.05 } } set_variable = { eco_ui_warn_bad_debts = 3 } }
+	else_if = { limit = { check_variable = { fin_bad > 0.01 } } set_variable = { eco_ui_warn_bad_debts = 2 } }
+
+	if = { limit = { check_variable = { bank_status < 2 } } set_variable = { eco_ui_warn_bank_run = 3 } }
+	else_if = { limit = { check_variable = { bank_status < 4 } } set_variable = { eco_ui_warn_bank_run = 2 } }
+}
+
+eco_ui_push_loan = {
+	# Helper for eco_ui_refresh_loans. Inputs (temp): loan_id, loan_value, loan_debt (its months of income, or % of what its
+	# plants are worth, or debt level), loan_max (the most it can owe, in the same unit). Skips empty rows
+	if = {
+		limit = { check_variable = { loan_value > 0.005 } }
+		add_to_array = { eco_ui_loan_ids = loan_id }
+		add_to_array = { eco_ui_loan_values = loan_value }
+		add_to_array = { eco_ui_loan_debts = loan_debt }
+		set_temp_variable = { loan_bar = { value = loan_debt divide = { value = loan_max max = 0.01 } multiply = 100 clamp = { min = 1 max = 100 } } }
+		round_temp_variable = loan_bar
+		add_to_array = { eco_ui_loan_bars = loan_bar }
+	}
+}
+
+eco_ui_refresh_loans = {
+	# Country scope (player). The loans side panel for eco_ui_loans: up to 12 borrowers, the biggest first (classes from the
+	# upper class down). Outputs: eco_ui_loan_ids (class, sector, company id or country), _values, _debts, _bars (% of the most
+	# they can owe), eco_ui_loans_total, eco_ui_loans_share (% of bank lending), eco_ui_loans_interest (a month)
+	clear_array = eco_ui_loan_ids
+	clear_array = eco_ui_loan_values
+	clear_array = eco_ui_loan_debts
+	clear_array = eco_ui_loan_bars
+	clear_temp_array = goods_in
+	clear_temp_array = goods_key
+	set_temp_variable = { pick_num = 12 }
+	set_variable = { eco_ui_loans_total = 0 }
+	set_variable = { eco_ui_loans_share = 0 }
+	set_variable = { eco_ui_loans_interest = 0 }
+	if = {
+		limit = { check_variable = { eco_ui_loans = 1 } }
+		set_variable = { eco_ui_loans_total = bank_loans_pops }
+		set_temp_variable = { loan_max = global.bank_pop_debt_months }
+		set_temp_variable = { cl_num = global.pops_array^num }
+		for_loop_effect = {
+			start = 0
+			end = cl_num
+			value = cl_i
+			set_temp_variable = { cl_idx = { value = cl_num subtract = 1 subtract = cl_i } }
+			set_temp_variable = { loan_id = global.pops_array^cl_idx }
+			set_temp_variable = { loan_value = pops_debt@var:loan_id }
+			set_temp_variable = { loan_income = pops_earnings@var:loan_id }
+			set_temp_variable = { loan_debt = { value = loan_value divide = { value = loan_income max = 0.01 } } }
+			eco_ui_push_loan = yes
+		}
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_loans = 2 } }
+		set_variable = { eco_ui_loans_total = bank_loans_sectors }
+		for_each_loop = {
+			array = sectors
+			value = loan_id
+			set_temp_variable = { loan_value = sector_debt@var:loan_id }
+			add_to_temp_array = { goods_in = loan_id }
+			add_to_temp_array = { goods_key = loan_value }
+		}
+		eco_ui_pick_goods = yes
+		set_temp_variable = { loan_max = { value = global.sector_debt_limit multiply = 100 } }
+		for_each_loop = {
+			array = goods_high
+			value = loan_id
+			set_temp_variable = { loan_value = sector_debt@var:loan_id }
+			set_temp_variable = { loan_income = sector_asset_value@var:loan_id }
+			set_temp_variable = { loan_debt = { value = loan_value divide = { value = loan_income max = 0.01 } multiply = 100 min = 999 } }
+			eco_ui_push_loan = yes
+		}
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_loans = 3 } }
+		set_variable = { eco_ui_loans_total = bank_loans_companies }
+		for_each_loop = {
+			array = companies
+			value = loan_id
+			set_temp_variable = { loan_value = global.company_debt@var:loan_id }
+			add_to_temp_array = { goods_in = loan_id }
+			add_to_temp_array = { goods_key = loan_value }
+		}
+		eco_ui_pick_goods = yes
+		set_temp_variable = { loan_max = 100 }
+		for_each_loop = {
+			array = goods_high
+			value = loan_id
+			set_temp_variable = { loan_value = global.company_debt@var:loan_id }
+			set_temp_variable = { loan_income = global.company_asset_value@var:loan_id }
+			set_temp_variable = { loan_debt = { value = loan_value divide = { value = loan_income max = 0.01 } multiply = 100 min = 999 } }
+			eco_ui_push_loan = yes
+		}
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_loans = 4 } }
+		set_variable = { eco_ui_loans_total = investment_fund_debt }
+		set_temp_variable = { loan_id = 0 }
+		set_temp_variable = { loan_value = investment_fund_debt }
+		set_temp_variable = { loan_max = global.bank_pool_debt_months }
+		set_temp_variable = { loan_debt = { value = loan_value divide = { value = investment_fund_income max = 0.01 } min = 999 } }
+		eco_ui_push_loan = yes
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_loans = 5 } }
+		set_variable = { eco_ui_loans_total = bank_loans_foreign }
+		for_each_loop = {
+			array = money_lent_country
+			value = loan_id
+			if = {
+				limit = { NOT = { check_variable = { loan_id = THIS } } }
+				set_temp_variable = { loan_value = money_lent_k@var:loan_id }
+				add_to_temp_array = { goods_in = loan_id }
+				add_to_temp_array = { goods_key = loan_value }
+			}
+		}
+		eco_ui_pick_goods = yes
+		set_temp_variable = { loan_max = 50 } # Bankruptcy (0_eoanb_debt_effects.txt)
+		for_each_loop = {
+			array = goods_high
+			value = loan_id
+			set_temp_variable = { loan_value = money_lent_k@var:loan_id }
+			multiply_temp_variable = { loan_value = 1000 }
+			set_temp_variable = { loan_debt = loan_id:debt_level }
+			eco_ui_push_loan = yes
+			add_to_variable = { eco_ui_loans_interest = loan_id:foreign_interest_creditor@THIS }
+		}
+	}
+	if = {
+		limit = { NOT = { check_variable = { eco_ui_loans = 5 } } }
+		set_variable = { eco_ui_loans_interest = { value = eco_ui_loans_total multiply = bank_interest_rate divide = 1200 } }
+	}
+	if = {
+		limit = { check_variable = { bank_loans > 0 } }
+		set_variable = { eco_ui_loans_share = { value = eco_ui_loans_total divide = bank_loans multiply = 100 } }
+	}
+}
+
+eco_ui_toggle_loans = {
+	# Opens the loans side panel, or closes it if it's showing those borrowers. Input (temp): loans_temp (eco_ui_loans)
+	if = {
+		limit = { check_variable = { eco_ui_loans = loans_temp } }
+		set_variable = { eco_ui_loans = 0 }
+	}
+	else = {
+		set_variable = { eco_ui_loans = loans_temp }
+		eco_ui_refresh_loans = yes
+	}
+}
+
+eco_ui_open_loan = {
+	# Click on a borrower in the loans side panel: a class opens on General, an industry in Sectors. Input (temp): v (its id)
+	if = {
+		limit = { check_variable = { eco_ui_loans = 1 } }
+		clr_country_flag = economy_macro_finance_open
+		set_variable = { eco_ui_class = v }
+		eco_ui_refresh_general = yes
+		eco_ui_refresh_class = yes
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_loans = 2 } }
+		set_variable = { eco_ui_sector = v }
+		set_variable = { eco_ui_detail = 1 }
+		set_temp_variable = { filter_temp = 0 }
+		eco_ui_open_sectors = yes
+	}
+}
+
+eco_ui_refresh_finance = {
+	# Country scope (player). Everything on Macro -> Finance, and the loans side panel if it's open
+	if = {
+		limit = { NOT = { has_variable = eco_ui_fin_graph } }
+		set_variable = { eco_ui_fin_graph = 4 }
+	}
+	eco_ui_refresh_finance_currency = yes
+	eco_ui_refresh_finance_banks = yes
+	eco_ui_refresh_macro_headlines = yes
+	eco_ui_refresh_macro_warnings = yes
+	eco_ui_refresh_finance_warnings = yes
+	eco_ui_refresh_macro_graph = yes
+	if = { limit = { check_variable = { eco_ui_loans > 0 } } eco_ui_refresh_loans = yes }
+}
+
+eco_ui_finance_changed = {
+	# Country scope (player), after any control on the tab: the budget's figures too, since minting is revenue
+	budget_update = yes
+	bank_update = yes
+	bank_rate_update = yes
+	eco_ui_refresh_finance = yes
+}
+
 eco_ui_refresh_open_tab = {
 	# Country scope (player). Refreshes whichever Macro tab is showing: monthly, and when the window or the Macro tab opens
 	if = {
@@ -1630,9 +2138,10 @@ eco_ui_refresh_open_tab = {
 			eco_ui_refresh_sectors = yes
 		}
 		else_if = {
-			limit = { NOT = { has_country_flag = economy_macro_finance_open } }
-			eco_ui_refresh_general = yes
+			limit = { has_country_flag = economy_macro_finance_open }
+			eco_ui_refresh_finance = yes
 		}
+		else = { eco_ui_refresh_general = yes }
 	}
 }
 

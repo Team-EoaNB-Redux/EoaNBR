@@ -313,11 +313,11 @@ U1 changes a mechanic as well as the window: the levels replace the sliders (UQ1
 |---|---|
 | **Top** | the economic cycle with its seven steps (off while `global.eco_cycle_enabled = 0`); eight warning icons (gray, amber, red); the 10-year graph; GDP with its world rank, GDP per head, unemployment, yearly inflation and the Gini, each with its change on a year ago. Clicking a figure puts it on the graph |
 | **Production** | where GDP comes from by category (click opens Sectors filtered); the five scarcest and five most oversupplied goods (click opens the biggest producer); investment income → the Investment Fund → what's being built; economic incentives and investor confidence; the Manufacturing Base and its split (click opens the contracts popup); administrative capacity; know-how, grayed (UQ24) |
-| **People and Trade** | one row per class the country has: share, people, wealth, unemployment above 5%, and a debt icon above six months of income; literacy, schooling and education; consumer spending and confidence; the market's foreign trade with its top three imports and exports |
+| **People and Trade** | one row per class the country has, upper class first: share, people, wealth, unemployment above 5%, and a debt icon above six months of income; literacy, schooling and education; consumer spending and confidence; the market's foreign trade with its top three imports and exports |
 | **Population side panel** | `economy_class_container`, opened by clicking a class (not slaves): population, unemployment and wealth; income and spending by source; taxes; the five goods it spends the most on; debt; its consumer confidence |
 
 - **Data:** `eco_ui_refresh_general` (`_economy_ui.txt`) works everything out when the tab opens and once a month while it's open, through `eco_ui_refresh_open_tab`. The histories are kept for every country: `inflation_yearly_monthly` monthly, and `macro_history_quarterly` quarterly (`gdp_per_capita_quarterly`, `unemployment_quarterly`, `inflation_quarterly`, `gini_quarterly`).
-- **Warnings** (watch / serious): GDP down on a year ago / by 5%; a deficit above 5% / 10% of GDP; debt level above 25 / 40; household debt above 6 / 12 months of GDP; unemployment above 10% / 20%; yearly inflation above 5% / 10%; a Gini above 0.45 / 0.55. Bubble risk is grayed until M15.
+- **Warnings** (watch / serious): GDP down on a year ago / by 5%; a deficit above 5% / 10% of GDP; debt level above 25 / 40; household debt above 6 / 12 months of GDP; unemployment above 10% / 20%; yearly inflation above 4% / 10%, or below -2% / -5%; a Gini above 0.45 / 0.55. Bubble risk is grayed until M15.
 - **Left out:** where GDP goes (the shares never added up), the outlook line, and the price level, exchange rate and banking confidence, which belong to Finance.
 - Investor confidence drives how much investors borrow or save (decisions.md, 2026-12-21). Its tooltip shows the pool's borrowing limit, the share of money held back and the cash reserve.
 
@@ -394,48 +394,20 @@ The category filter applies to all three lists. Each filter button shows its cat
 
 **Done when:** every sector the country has is listed; filters and column sorts work; the construction list matches the state screens; the detail panel's accounts add up to the sector record; the figures match `read_save.py` on a month-1 save.
 
-### 5.3 Financial System (with M11 and M12)
-Greyed until M11. The layout follows `financial_system_window.png`: five full-width blocks.
+### 5.3 Finance (with M11 and M12)
+**Built 2026-12-22** from Strat's approved mockup, which replaced the earlier plan of five full-width blocks. In-game check pending. Same style as General: three boxes, icons before words, explanations in tooltips.
 
-| Block and element | Source | Status |
-|---|---|---|
-| **Currency** (one per market, Q45) | | |
-| Currency, monetary law | the market's currency; the monetary system law, shown only: laws change through politics, and the economy reads them through modifiers (Q61) | M12 |
-| Commodity reserves | gold or silver, by value and weight; reserve adequacy (Q47) | M12 |
-| Base money | per market (Q65) | M11 |
-| Base money change | this month's change, mostly minting | M11 |
-| Money supply | base money + bank money | M12 |
-| Money demand | real GDP × a multiplier | M12 |
-| Exchange rate | the exchange-rate scalar against its base (spec §18.1) | M12 |
-| Inflation | the price level's yearly change | M12 |
-| Minting | 5 levels, with the current minting rate. Only the market leader mints; members see "set by <leader>" (Q65, UQ7) | M11 |
-| **Central bank** | | |
-| Status | from the financial system law: none (the block greyed), independent, interference or nationalised | M11 |
-| Policy rate | ± 1 point buttons, where the law allows | M11; the control M13 |
-| Lending to banks | the lender of last resort's lending outstanding | M11 |
-| Liquidity provided | this year's | M11 |
-| **Banking system** (one bank per country, Q42) | | |
-| Reserve requirement | ± 1 point buttons | M11; the control M13 |
-| Reserves | actual against target (the share of base money × banking confidence, Q44) | M11 |
-| Bank capital, capital requirement, capital ratio | spec §15.1 | M11 |
-| Loan portfolio | outstanding against capacity (the lower of the reserve and capital limits; the tooltip says which binds), by borrower: sectors, companies, pops (Q59) and foreign governments (Q72) | M11 |
-| Non-performing loans | the bad debt ratio | M11 |
-| Lending rate | the average | M11 |
-| Banking confidence | `modifier@banking_confidence_modifier` | Stored |
-| Bank status | solvent, strained, distressed, critical or insolvent, in bands of the capital ratio | M11 |
-| **Financial markets** | | |
-| Credit availability | available credit for investment and lending | M11 |
-| Stock performance | the market index | M15 |
-| Speculation and bubble risk | 0–100, with a gauge | M15 |
-| Foreign capital flows | net, in and out | M11–M12 |
-| Retained earnings into the general pool | the share the financial laws set (§13.2) | M09 |
-| Lending and borrowing abroad | our bank's loans to other governments; our debt per creditor (`debt_to_bank_k@<tag>`) | M11; the debt is stored now |
-| **Financial warnings** | high inflation, high government debt, bubble risk, high private debt, high unemployment, negative growth, draining reserves, capital below requirement, credit contraction | M11–M12; some Stored now (§5.1) |
+| Box | What's in it |
+|---|---|
+| **Top** | bank status with its five steps; eight warning icons (inflation, weak currency, gold drain, government debt, private debt, bad debts, bank run, and bubble risk, grayed until M15); the 10-year graph; inflation, currency strength with its world rank, lending rate and bank lending, each with its change on a year ago; the stock market, grayed until M15. Clicking a figure puts it on the graph |
+| **Currency** | the currency, its monetary law and who uses it; coins and loans against what the economy needs; gold mined and traded into the reserve; gold cover and currency strength; the five minting levels, with their income and effect on prices; Buy Gold, and Print Money (Suspend Gold under a gold or silver law, Devalue under a peg); the five strongest currencies; government loans abroad, owed and lent |
+| **Banking** | base rate → lending rate → credit left; who owes the bank's loans (click opens the side panel); reserves and capital against what lending needs, with the reserve requirement; banking confidence, profit and bad debts; Emergency Loan and Bail Out Banks; the stock market, grayed until M15 |
+| **Loans side panel** | `economy_loans_container`, opened from a type of borrower: households by class (upper class first), industries, companies, the Investment Fund or foreign governments. The bar shows how close each is to the most it can owe. Clicking a class opens it on General, and an industry in Sectors |
 
-**Changes from the mockup (UQ11):**
-- **Total savings (deposits)** is cut: pops hold no savings, and deposits are abstracted (Q15, spec §15).
-- **Added:** base money and its change from minting, bank capital, and the capital requirement, which the credit limit depends on (spec §15.1).
-- The **monetary law dropdown** becomes a label, since laws change through politics.
+- **Data:** `eco_ui_refresh_finance` (`_economy_ui.txt`), when the tab opens and once a month while it's open. Every control calls `eco_ui_finance_changed` afterwards. `macro_history_quarterly` also keeps `currency_strength_quarterly`, `lending_rate_quarterly` and `bank_lending_quarterly` for every country.
+- **Warnings** (watch / serious): yearly inflation above 4% / 10%, or below -2% / -5%; currency strength below 90% / also 5 points down on a year ago; gold leaving / gone within 12 months; debts as on General; bad debts above 1% / 5% of bank capital in a month; banks Strained or Distressed / Critical or Insolvent.
+- **Who controls what:** only the market leader mints, prints and buys gold. An independent central bank sets the base rate and gives emergency loans by itself, and doesn't mint or print for the government. Bailouts always work.
+- **Left out:** total savings (pops hold none, Q15), foreign capital flows, and the monetary law dropdown, since laws change through politics.
 
 ### 5.4 Companies (with M10)
 Greyed until M10, and the parts M15 builds (shares, behaviour, departments, R&D, branches) greyed until M15 (UQ12, UQ23). The layout follows `companies_window.png`, with the company detail in the side panel.
@@ -624,6 +596,7 @@ Four subtabs, since the mockup's four sections don't fit one screen at 772 wide 
 | U2 | Macro → Sectors and the sector detail (§5.2) | U0 | Finishes M04's UI |
 | U3 | States and the state-industry detail, with Downsize (§6) | U2; the backlog's downsizing | |
 | U4 | Macro → General (§5.1) | U2 | Built 2026-12-21, in-game check pending. `population_economy_window` is still to be deleted |
+| — | Macro → Finance (§5.3) | U2 | Built 2026-12-22, in-game check pending. Stock market and bubble risk wait for M15 |
 | U5 | Global, Overview and Industry (§7) | U2 | |
 | With M08 | The Manufacturing Base strip (Sectors), the factory contracts line, the Capacity figure | M08 | M08 built the popup (`manufacturing_contracts_popup`), opened from the production screen; the Sectors strip opens it too |
 | With M09 | The infrastructure and development fund lines; the investment fund; opportunities on Sectors; fund expansion; tiers in the details; global investment | M09 | |

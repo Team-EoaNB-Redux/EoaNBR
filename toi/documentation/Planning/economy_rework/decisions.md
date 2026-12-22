@@ -1466,3 +1466,15 @@ Income taxes need independent free-class rates, a per-head component and margina
 - **Layout:** three boxes, few words, icons first. Hide classes the country doesn't have, and give each class its own icon. The Factories category shows as "Manufacturing". GDP shows its world rank, and clicking a class opens a population side panel. Slaves only get a tooltip.
 - **Tooltips** should look like HOI4's own, as in the industry tooltips and the old budget menu.
 - **Investor confidence** should set how much investors put in compared to the money coming into the Investment Fund and the companies' own investment. Above 100 they borrow. Below 100 they pay debt down and save, and eventually invest less, so money piles up. Built 2026-12-21 (`investment_confidence_calc`). Defaults taken, all `global.investment_confidence_*` in `_economy_setup.txt`: full borrowing from 120; most cautious at 50, where 90% of the money is held back, the reserve is 30% of plant value and all of the pool's income repays its debt. Sectors and companies follow it too: at 100 or below they start only what they can pay for in full.
+
+
+## Macro → Finance (Strat, 2026-12-22)
+
+- **Class order:** upper class on top, then middle and so on down, everywhere classes are listed.
+- **Minting** is five fixed levels, 0/1/3/5/10% a year. The income stays with the market leader. Yearly inflation beyond 4% costs stability.
+- **Panic button:** one button to print and devalue, which also covers suspending gold payments. What it does may differ by monetary law. Defaults taken: a tenth of the coins, once a year, 12 months without gold (`global.currency_print_*`, `global.currency_suspension_months`).
+- **Independent central bank:** sets its own rate, up with inflation and down when prices fall. It alone gives emergency loans. The government can still bail banks out, from the treasury.
+- **Bank status:** five steps, from Sound to Insolvent.
+- **Buying gold:** yes.
+- **Lending rate and base rate:** the bank-and-coins icon is the central bank's base rate. The lending rate uses the percent icon.
+- **AI minting** waits for the AI revisit.
