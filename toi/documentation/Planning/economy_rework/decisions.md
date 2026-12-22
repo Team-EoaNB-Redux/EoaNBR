@@ -1478,3 +1478,18 @@ Income taxes need independent free-class rates, a per-head component and margina
 - **Buying gold:** yes.
 - **Lending rate and base rate:** the bank-and-coins icon is the central bank's base rate. The lending rate uses the percent icon.
 - **AI minting** waits for the AI revisit.
+
+## Macro → Companies (Strat, 2026-12-22)
+
+1. **Build now:** Nationalize, Privatize, Found State Company, Bail Out and Close Down. Buying shares waits for M15.
+2. **Nationalizing** costs what the company is worth, less its debt, times a multiplier from the property laws: strong ones make it dearer. Defaults taken (`nationalization_cost_factor` in `_internal_politics_tokens.txt`): arbitrary −50%, customary −25%, state ownership −50%, cooperative ownership −25%, property rights +25%, intellectual property +50%. Two more defaults: the company's savings count in the price, and a law that makes nationalizing cheaper makes selling cheaper too, so buying and selling back never makes money.
+3. **Founding a state company:** both ways, a new plant or buying out part of an existing one. Default taken: it buys half of what the plant's local owners hold (`global.company_buyout_share`).
+4. **Grants to all companies** are dropped. Single companies keep theirs. Defaults taken (`global.company_grant_rates`): 0, 0.1, 0.2, 0.4 or 0.8% of its assets a month.
+5. **Bankruptcy** can be handled from the panel as well as from the event.
+6. **The list** shows only your companies and the foreign ones in your market. **The stock market is per market**, not per country (M15). How branches inside one market should work with that is still open (M17).
+7. **Company icon:** its industry's icon with a small type badge. Real logos only for famous companies, later.
+8. **Names** should fit the era, but having enough of them that they don't repeat matters more. Built: a first word (its state's name, a family name, another word, or from 1950 a modern brand) that no company has had yet while one is left, plus a form that suits it and the period.
+9. **Market share** is of your own market. Global share goes on the Global tab.
+
+- **Controls for every company at once** (Strat asked for a few, open as to which): a bankruptcy policy and Privatize All.
+- **Behavior icons:** Strat prefers the reused mod icons from the mockup to the generated set. Reusing icons is fine.

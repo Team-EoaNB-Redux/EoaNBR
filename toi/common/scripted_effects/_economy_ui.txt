@@ -920,13 +920,14 @@ eco_ui_upgrade_sector_am = {
 # eco_ui_class: the class open in the side panel, 0 when it's closed
 
 eco_ui_refresh_macro_graph = {
-	# Country scope (player). Up to 41 quarters of the open tab's figure (eco_ui_graph_pick, from eco_ui_graph on General or
-	# eco_ui_fin_graph on Finance), as line graph segments (previous x 1000 + this,
+	# Country scope (player). Up to 41 quarters of the open tab's figure (eco_ui_graph_pick, from eco_ui_graph on General,
+	# eco_ui_fin_graph on Finance or eco_ui_com_graph on Companies), as line graph segments (previous x 1000 + this,
 	# each 0-100 of the graph's height). A figure with a shorter history fills the graph from the right; -1 marks empty segments.
 	# Outputs, one entry per segment: eco_ui_graph_frames, eco_ui_graph_vals, eco_ui_graph_ago (years ago).
 	# eco_ui_graph_min and _max, eco_ui_graph_bad (1 when the figure worsened over the last year)
 	set_variable = { eco_ui_graph_pick = eco_ui_graph }
 	if = { limit = { has_country_flag = economy_macro_finance_open } set_variable = { eco_ui_graph_pick = eco_ui_fin_graph } }
+	if = { limit = { has_country_flag = economy_macro_companies_open } set_variable = { eco_ui_graph_pick = eco_ui_com_graph } }
 	clear_temp_array = graph_vals
 	if = {
 		limit = { check_variable = { eco_ui_graph_pick = 1 } }
@@ -960,6 +961,26 @@ eco_ui_refresh_macro_graph = {
 	else_if = {
 		limit = { check_variable = { eco_ui_graph_pick = 7 } }
 		for_each_loop = { array = lending_rate_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph_pick = 9 } }
+		for_each_loop = { array = companies_revenue_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph_pick = 10 } }
+		for_each_loop = { array = companies_profit_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph_pick = 11 } }
+		for_each_loop = { array = companies_employees_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph_pick = 12 } }
+		for_each_loop = { array = companies_investment_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph_pick = 13 } }
+		for_each_loop = { array = companies_debt_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
 	}
 	else = {
 		for_each_loop = { array = bank_lending_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
@@ -1033,6 +1054,11 @@ eco_ui_refresh_macro_graph = {
 	if = { limit = { check_variable = { eco_ui_graph_pick = 6 } check_variable = { eco_ui_chg_strength < -0.5 } } set_variable = { eco_ui_graph_bad = 1 } }
 	if = { limit = { check_variable = { eco_ui_graph_pick = 7 } check_variable = { eco_ui_chg_rate > 0.5 } } set_variable = { eco_ui_graph_bad = 1 } }
 	if = { limit = { check_variable = { eco_ui_graph_pick = 8 } check_variable = { eco_ui_chg_lending < -1 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 9 } check_variable = { eco_ui_com_chg_9 < -1 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 10 } check_variable = { eco_ui_com_chg_10 < -1 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 11 } check_variable = { eco_ui_com_chg_11 < -1 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 12 } check_variable = { eco_ui_com_chg_12 < -1 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 13 } check_variable = { eco_ui_com_chg_13 > 1 } } set_variable = { eco_ui_graph_bad = 1 } }
 }
 
 eco_ui_refresh_macro_warnings = {
@@ -2126,7 +2152,8 @@ eco_ui_toggle_loans = {
 }
 
 eco_ui_open_loan = {
-	# Click on a borrower in the loans side panel: a class opens on General, an industry in Sectors. Input (temp): v (its id)
+	# Click on a borrower in the loans side panel: a class opens on General, an industry in Sectors, a company in Companies.
+	# Input (temp): v (its id)
 	if = {
 		limit = { check_variable = { eco_ui_loans = 1 } }
 		clr_country_flag = economy_macro_finance_open
@@ -2140,6 +2167,13 @@ eco_ui_open_loan = {
 		set_variable = { eco_ui_detail = 1 }
 		set_temp_variable = { filter_temp = 0 }
 		eco_ui_open_sectors = yes
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_loans = 3 } }
+		set_variable = { eco_ui_company = v }
+		set_variable = { eco_ui_company_tab = 1 }
+		set_variable = { eco_ui_found = 0 }
+		eco_ui_open_companies = yes
 	}
 }
 
@@ -2166,6 +2200,930 @@ eco_ui_finance_changed = {
 	eco_ui_refresh_finance = yes
 }
 
+# ==== Macro -> Companies (figures, list of companies, new companies, government) and its two side panels ====
+# eco_ui_com_graph: the figure on its graph. 9 revenue, 10 profit, 11 workforce, 12 investment, 13 debt
+# eco_ui_com_filter: 0 all, 1 private, 2 public (M15), 3 state-owned, 4 foreign (other countries' companies in your market)
+# eco_ui_com_building_only, eco_ui_com_problems_only: 1 while ticked
+# eco_ui_com_sort: 1 age, 2 size, 3 market share, 4 revenue, 5 profit, 6 margin, 7 debt, 8 projects. eco_ui_com_sort_asc
+# eco_ui_company: the company open in the side panel, 0 when it's closed. eco_ui_company_tab: 1 overview, 2 plants, 3 strategy
+# eco_ui_found: 1 while the Found State Company panel is open, with eco_ui_found_b and eco_ui_found_s picked on it
+
+eco_ui_company_figures = {
+	# Helper. Any scope. Input (temp): cf_cid. Outputs (temp): cf_share (% of its industry in the market, from
+	# eco_ui_com_market@, which eco_ui_refresh_companies sets), cf_margin (%), cf_debt (% of its plants' value), cf_projects,
+	# cf_problem (1 when it loses money or owes too much)
+	set_temp_variable = { cf_focus = global.company_focus@var:cf_cid }
+	set_temp_variable = { cf_share = 0 }
+	if = {
+		limit = { check_variable = { eco_ui_com_market@var:cf_focus > 0 } }
+		set_temp_variable = { cf_share = { value = global.company_total_size@var:cf_cid divide = eco_ui_com_market@var:cf_focus multiply = 100 min = 100 } }
+	}
+	set_temp_variable = { cf_margin = 0 }
+	if = {
+		limit = { check_variable = { global.company_revenue@var:cf_cid > 0 } }
+		set_temp_variable = { cf_margin = { value = global.company_profit@var:cf_cid divide = global.company_revenue@var:cf_cid multiply = 100 max = -999 } }
+	}
+	set_temp_variable = { cf_debt = 0 }
+	if = {
+		limit = { check_variable = { global.company_debt@var:cf_cid > 0.01 } }
+		set_temp_variable = { cf_debt = { value = global.company_debt@var:cf_cid divide = { value = global.company_asset_value@var:cf_cid max = 0.01 } multiply = 100 min = 999 } }
+	}
+	set_temp_variable = { cf_projects = global.company_project_state@var:cf_cid^num }
+	set_temp_variable = { cf_problem = 0 }
+	set_temp_variable = { cf_limit = { value = global.sector_debt_limit multiply = 100 } }
+	if = {
+		limit = {
+			OR = {
+				check_variable = { global.company_profit@var:cf_cid < 0 }
+				check_variable = { global.company_unpaid@var:cf_cid > 0.001 }
+				check_variable = { cf_debt > cf_limit }
+			}
+		}
+		set_temp_variable = { cf_problem = 1 }
+	}
+}
+
+eco_ui_company_market = {
+	# Helper. Country scope (player). Input (temp): cf_cid. Sets eco_ui_com_market@ for its industry: every level of it in the
+	# market
+	set_temp_variable = { cm_focus = global.company_focus@var:cf_cid }
+	set_temp_variable = { cm_total = 0 }
+	for_each_loop = {
+		array = market_leader:market_countries
+		value = cm_member
+		add_to_temp_variable = { cm_total = cm_member:sector_size@var:cm_focus }
+	}
+	set_variable = { eco_ui_com_market@var:cm_focus = cm_total }
+}
+
+eco_ui_push_company = {
+	# Helper for eco_ui_refresh_companies. Input (temp): cf_cid. Adds it to the list to sort, if the filters let it through
+	set_temp_variable = { cp_ok = 1 }
+	if = {
+		limit = {
+			check_variable = { eco_ui_com_filter = 4 }
+			check_variable = { global.company_owner@var:cf_cid = THIS }
+		}
+		set_temp_variable = { cp_ok = 0 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { eco_ui_com_filter > 0 }
+			check_variable = { eco_ui_com_filter < 4 }
+			OR = {
+				NOT = { check_variable = { global.company_owner@var:cf_cid = THIS } }
+				AND = {
+					check_variable = { eco_ui_com_filter = 1 }
+					NOT = { check_variable = { global.company_type@var:cf_cid = token:company_type_private } }
+				}
+				AND = {
+					check_variable = { eco_ui_com_filter = 2 }
+					NOT = { check_variable = { global.company_type@var:cf_cid = token:company_type_public } }
+				}
+				AND = {
+					check_variable = { eco_ui_com_filter = 3 }
+					NOT = { check_variable = { global.company_type@var:cf_cid = token:company_type_soe } }
+				}
+			}
+		}
+		set_temp_variable = { cp_ok = 0 }
+	}
+	if = {
+		limit = { check_variable = { cp_ok = 1 } }
+		eco_ui_company_market = yes
+		eco_ui_company_figures = yes
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						check_variable = { eco_ui_com_building_only = 1 }
+						check_variable = { cf_projects = 0 }
+					}
+					AND = {
+						check_variable = { eco_ui_com_problems_only = 1 }
+						check_variable = { cf_problem = 0 }
+					}
+				}
+			}
+			set_temp_variable = { cp_ok = 0 }
+		}
+	}
+	if = {
+		limit = { check_variable = { cp_ok = 1 } }
+		set_temp_variable = { cp_key = com_age_temp } # The oldest first
+		if = { limit = { check_variable = { eco_ui_com_sort = 2 } } set_temp_variable = { cp_key = global.company_total_size@var:cf_cid } }
+		if = { limit = { check_variable = { eco_ui_com_sort = 3 } } set_temp_variable = { cp_key = cf_share } }
+		if = { limit = { check_variable = { eco_ui_com_sort = 4 } } set_temp_variable = { cp_key = global.company_revenue@var:cf_cid } }
+		if = { limit = { check_variable = { eco_ui_com_sort = 5 } } set_temp_variable = { cp_key = global.company_profit@var:cf_cid } }
+		if = { limit = { check_variable = { eco_ui_com_sort = 6 } } set_temp_variable = { cp_key = cf_margin } }
+		if = { limit = { check_variable = { eco_ui_com_sort = 7 } } set_temp_variable = { cp_key = cf_debt } }
+		if = { limit = { check_variable = { eco_ui_com_sort = 8 } } set_temp_variable = { cp_key = cf_projects } }
+		add_to_temp_array = { com_in = cf_cid }
+		add_to_temp_array = { com_key = cp_key }
+	}
+}
+
+eco_ui_refresh_company_list = {
+	# Country scope (player). Outputs, one entry per row: eco_ui_com_ids (company ids), _shares, _margins, _debts (all %),
+	# _bars (its debt bar, 1-100), _projects. eco_ui_com_foreign_num (other countries' companies in the market)
+	clear_temp_array = com_in
+	clear_temp_array = com_key
+	set_temp_variable = { com_age_temp = 0 }
+	for_each_loop = {
+		array = companies
+		value = cf_cid
+		add_to_temp_variable = { com_age_temp = -1 }
+		eco_ui_push_company = yes
+	}
+	set_variable = { eco_ui_com_foreign_num = 0 }
+	for_each_loop = {
+		array = market_leader:market_countries
+		value = com_member
+		if = {
+			limit = { NOT = { check_variable = { com_member = THIS } } }
+			for_each_loop = {
+				array = com_member:companies
+				value = cf_cid
+				add_to_variable = { eco_ui_com_foreign_num = 1 }
+				add_to_temp_variable = { com_age_temp = -1 }
+				eco_ui_push_company = yes
+			}
+		}
+	}
+
+	clear_array = eco_ui_com_ids
+	clear_array = eco_ui_com_shares
+	clear_array = eco_ui_com_margins
+	clear_array = eco_ui_com_debts
+	clear_array = eco_ui_com_bars
+	clear_array = eco_ui_com_projects
+	while_loop_effect = {
+		limit = { check_variable = { com_in^num > 0 } }
+		set_temp_variable = { best_idx = 0 }
+		set_temp_variable = { best_key = com_key^0 }
+		for_each_loop = {
+			array = com_key
+			value = cand_key
+			index = cand_idx
+			if = {
+				limit = {
+					OR = {
+						AND = {
+							check_variable = { eco_ui_com_sort_asc = 1 }
+							check_variable = { cand_key < best_key }
+						}
+						AND = {
+							check_variable = { eco_ui_com_sort_asc = 0 }
+							check_variable = { cand_key > best_key }
+						}
+					}
+				}
+				set_temp_variable = { best_key = cand_key }
+				set_temp_variable = { best_idx = cand_idx }
+			}
+		}
+		set_temp_variable = { cf_cid = com_in^best_idx }
+		eco_ui_company_figures = yes
+		add_to_array = { eco_ui_com_ids = cf_cid }
+		add_to_array = { eco_ui_com_shares = cf_share }
+		add_to_array = { eco_ui_com_margins = cf_margin }
+		add_to_array = { eco_ui_com_debts = cf_debt }
+		add_to_array = { eco_ui_com_projects = cf_projects }
+		set_temp_variable = { cf_bar = { value = cf_debt clamp = { min = 1 max = 100 } } }
+		round_temp_variable = cf_bar
+		add_to_array = { eco_ui_com_bars = cf_bar }
+		remove_from_temp_array = { array = com_in index = best_idx }
+		remove_from_temp_array = { array = com_key index = best_idx }
+	}
+}
+
+eco_ui_refresh_company_totals = {
+	# Country scope (player). The top box, and the two at the bottom. Outputs: companies_* (companies_totals_update);
+	# eco_ui_com_own_1-3 (the ownership bar's running totals, %); eco_ui_com_chg_9-13 (% on a year ago) and
+	# eco_ui_com_chg_known; eco_ui_warn_com_bankruptcy, _debt, _losses, _control (1 fine, 2 watch, 3 serious), with how many
+	# companies each is about (eco_ui_com_n_*) and the worst of them (eco_ui_com_w_*);
+	# eco_ui_com_next (1 founded this month, 2 no candidate, 3 no room in its market, 4 not enough money, 5 ready),
+	# eco_ui_com_next_money; eco_ui_com_grants (everything the government gives companies); eco_ui_com_sell (what investors
+	# would pay for every state company) and eco_ui_com_sell_ok
+	companies_totals_update = yes
+	set_temp_variable = { com_num = companies^num }
+	set_variable = { eco_ui_com_own_1 = 0 }
+	set_variable = { eco_ui_com_own_2 = 0 }
+	set_variable = { eco_ui_com_own_3 = 0 }
+	if = {
+		limit = { check_variable = { com_num > 0 } }
+		set_variable = { eco_ui_com_own_1 = { value = companies_private_num divide = com_num multiply = 100 } }
+		set_variable = { eco_ui_com_own_2 = { value = companies_private_num add = companies_public_num divide = com_num multiply = 100 } }
+		set_variable = { eco_ui_com_own_3 = 100 }
+		round_variable = eco_ui_com_own_1
+		round_variable = eco_ui_com_own_2
+	}
+
+	# Changes on a year ago
+	set_variable = { eco_ui_com_chg_known = 0 }
+	set_variable = { eco_ui_com_chg_9 = 0 }
+	set_variable = { eco_ui_com_chg_10 = 0 }
+	set_variable = { eco_ui_com_chg_11 = 0 }
+	set_variable = { eco_ui_com_chg_12 = 0 }
+	set_variable = { eco_ui_com_chg_13 = 0 }
+	if = {
+		limit = { check_variable = { companies_revenue_quarterly^num > 4 } }
+		set_variable = { eco_ui_com_chg_known = 1 }
+		set_temp_variable = { chg_ago_idx = companies_revenue_quarterly^num }
+		add_to_temp_variable = { chg_ago_idx = -5 }
+		set_temp_variable = { chg_ago = companies_revenue_quarterly^chg_ago_idx }
+		if = { limit = { check_variable = { chg_ago > 0.01 } } set_variable = { eco_ui_com_chg_9 = { value = companies_revenue divide = chg_ago subtract = 1 multiply = 100 min = 999 } } }
+		set_temp_variable = { chg_ago = companies_profit_quarterly^chg_ago_idx }
+		if = { limit = { check_variable = { chg_ago > 0.01 } } set_variable = { eco_ui_com_chg_10 = { value = companies_profit divide = chg_ago subtract = 1 multiply = 100 min = 999 max = -999 } } }
+		set_temp_variable = { chg_ago = companies_employees_quarterly^chg_ago_idx }
+		if = { limit = { check_variable = { chg_ago > 0.01 } } set_variable = { eco_ui_com_chg_11 = { value = companies_employees divide = chg_ago subtract = 1 multiply = 100 min = 999 } } }
+		set_temp_variable = { chg_ago = companies_investment_quarterly^chg_ago_idx }
+		if = { limit = { check_variable = { chg_ago > 0.01 } } set_variable = { eco_ui_com_chg_12 = { value = companies_investment divide = chg_ago subtract = 1 multiply = 100 min = 999 } } }
+		set_temp_variable = { chg_ago = companies_debt_quarterly^chg_ago_idx }
+		if = { limit = { check_variable = { chg_ago > 0.01 } } set_variable = { eco_ui_com_chg_13 = { value = companies_debt divide = chg_ago subtract = 1 multiply = 100 min = 999 } } }
+	}
+
+	# Warnings
+	set_variable = { eco_ui_warn_com_bankruptcy = 1 }
+	set_variable = { eco_ui_warn_com_debt = 1 }
+	set_variable = { eco_ui_warn_com_losses = 1 }
+	set_variable = { eco_ui_warn_com_control = 1 }
+	set_variable = { eco_ui_com_n_bankruptcy = 0 }
+	set_variable = { eco_ui_com_n_debt = 0 }
+	set_variable = { eco_ui_com_n_losses = 0 }
+	set_variable = { eco_ui_com_n_control = 0 }
+	set_variable = { eco_ui_com_w_bankruptcy = 0 }
+	set_variable = { eco_ui_com_w_debt = 0 }
+	set_variable = { eco_ui_com_w_losses = 0 }
+	set_variable = { eco_ui_com_w_control = 0 }
+	set_temp_variable = { w_bankruptcy = -1 }
+	set_temp_variable = { w_debt = -1 }
+	set_temp_variable = { w_losses = 0 }
+	set_temp_variable = { w_control = 0 }
+	set_temp_variable = { com_limit_1 = { value = global.sector_debt_limit multiply = 100 } }
+	set_temp_variable = { com_limit_2 = { value = global.company_insolvency_limit multiply = 100 } }
+	set_variable = { eco_ui_com_grants = 0 }
+	set_variable = { eco_ui_com_sell = 0 }
+	set_variable = { eco_ui_com_sell_ok = 0 }
+	for_each_loop = {
+		array = companies
+		value = cf_cid
+		eco_ui_company_market = yes
+		eco_ui_company_figures = yes
+		if = {
+			limit = {
+				OR = {
+					check_variable = { cf_debt > com_limit_2 }
+					check_variable = { global.company_unpaid@var:cf_cid > 0.001 }
+				}
+			}
+			add_to_variable = { eco_ui_com_n_bankruptcy = 1 }
+			set_variable = { eco_ui_warn_com_bankruptcy = 3 }
+			if = {
+				limit = { check_variable = { cf_debt > w_bankruptcy } }
+				set_temp_variable = { w_bankruptcy = cf_debt }
+				set_variable = { eco_ui_com_w_bankruptcy = cf_cid }
+			}
+		}
+		else_if = {
+			limit = { check_variable = { cf_debt > com_limit_1 } }
+			add_to_variable = { eco_ui_com_n_debt = 1 }
+			set_variable = { eco_ui_warn_com_debt = 2 }
+			if = {
+				limit = { check_variable = { cf_debt > w_debt } }
+				set_temp_variable = { w_debt = cf_debt }
+				set_variable = { eco_ui_com_w_debt = cf_cid }
+			}
+		}
+		if = {
+			limit = { check_variable = { global.company_profit@var:cf_cid < 0 } }
+			add_to_variable = { eco_ui_com_n_losses = 1 }
+			set_variable = { eco_ui_warn_com_losses = 2 }
+			if = {
+				limit = { check_variable = { global.company_profit@var:cf_cid < w_losses } }
+				set_temp_variable = { w_losses = global.company_profit@var:cf_cid }
+				set_variable = { eco_ui_com_w_losses = cf_cid }
+			}
+		}
+		if = {
+			limit = { check_variable = { cf_share > 50 } }
+			add_to_variable = { eco_ui_com_n_control = 1 }
+			set_variable = { eco_ui_warn_com_control = 2 }
+			if = {
+				limit = { check_variable = { cf_share > w_control } }
+				set_temp_variable = { w_control = cf_share }
+				set_variable = { eco_ui_com_w_control = cf_cid }
+			}
+		}
+		add_to_variable = { eco_ui_com_grants = company_government_grant@var:cf_cid }
+		if = {
+			limit = { check_variable = { global.company_type@var:cf_cid = token:company_type_soe } }
+			set_temp_variable = { ce_cid = cf_cid }
+			company_equity_calc = yes
+			add_to_variable = { eco_ui_com_sell = ce_privatize_temp }
+			if = {
+				limit = { NOT = { check_variable = { investment_fund < ce_privatize_temp } } }
+				set_variable = { eco_ui_com_sell_ok = 1 }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { companies_profit < 0 } }
+		set_variable = { eco_ui_warn_com_losses = 3 }
+	}
+
+	# The next company (company_found_candidate, company_found_fund)
+	set_variable = { eco_ui_com_next = 2 }
+	set_variable = { eco_ui_com_next_money = 0 }
+	if = {
+		limit = { check_variable = { company_found_tier > 0 } }
+		investment_confidence_calc = yes
+		set_temp_variable = { nx_state = company_found_state }
+		set_temp_variable = { nx_b = company_found_industry }
+		var:nx_state = {
+			if = {
+				limit = { check_variable = { size@var:nx_b > 0 } }
+				set_temp_variable = { bu_token = nx_b }
+				industry_asset_value_calc = yes
+				set_temp_variable = {
+					nx_money = {
+						value = asset_value_temp
+						multiply = owner_sizes_local@var:nx_b
+						divide = size@var:nx_b
+						multiply = global.company_found_share
+						multiply = conf_reserve_temp
+					}
+				}
+			}
+		}
+		set_variable = { eco_ui_com_next_money = nx_money }
+		if = { limit = { check_variable = { companies_founded > 0 } } set_variable = { eco_ui_com_next = 1 } }
+		else_if = { limit = { check_variable = { sector_headroom@var:nx_b < global.investment_new_plant_size } } set_variable = { eco_ui_com_next = 3 } }
+		else_if = { limit = { check_variable = { investment_fund < eco_ui_com_next_money } } set_variable = { eco_ui_com_next = 4 } }
+		else = { set_variable = { eco_ui_com_next = 5 } }
+	}
+}
+
+eco_ui_refresh_company = {
+	# Country scope (player). The company side panel for eco_ui_company. Closes it if the company is gone
+	# Outputs (eco_ui_cd_*): _own (1 if it's yours), _state (1 if it's state-owned), _share, _margin, _debt (%), _status (1 no debt, 2 safe, 3 too much to
+	#   build, 4 bankrupt), _inputs, _payroll, _upkeep, _interest and their bars' running totals _bar_1-4, _bar_profit (100 when
+	#   it makes one), _tax, _kept, _dividends, _spare (dividends out of savings), _treasury, _risk (its bar, of 125%), bonuses
+	#   _throughput, _output, _input (%); plants, biggest first: _states, _inds, _sizes, _shares, _revs; projects: _p_states,
+	#   _p_inds, _p_levels, _p_months; _next (1 ready, 2 saving up, 3 no room in its market, 4 too much debt, 5 nowhere to build),
+	#   _next_state, _next_tier, _next_levels; _price, _buy (1 can, 2 can't pay), _bail_cost, _bail (1 can, 2 no need, 3 too
+	#   soon, 4 can't pay), _bail_months, _close (1 can), _grants (^0-4, a month's cost by level)
+	if = {
+		limit = {
+			check_variable = { eco_ui_company > 0 }
+			NOT = { has_variable = global.company_hq_state@var:eco_ui_company }
+		}
+		set_variable = { eco_ui_company = 0 }
+	}
+	if = {
+		limit = { check_variable = { eco_ui_company > 0 } }
+		if = { limit = { check_variable = { eco_ui_company_tab = 0 } } set_variable = { eco_ui_company_tab = 1 } }
+		set_temp_variable = { cf_cid = eco_ui_company }
+		set_temp_variable = { cd_cid = eco_ui_company }
+		set_temp_variable = { cd_owner = global.company_owner@var:cd_cid }
+		set_variable = { eco_ui_cd_own = 0 }
+		if = { limit = { check_variable = { cd_owner = THIS } } set_variable = { eco_ui_cd_own = 1 } }
+		set_variable = { eco_ui_cd_state = 0 }
+		if = { limit = { check_variable = { global.company_type@var:cd_cid = token:company_type_soe } } set_variable = { eco_ui_cd_state = 1 } }
+		eco_ui_company_market = yes
+		eco_ui_company_figures = yes
+		set_variable = { eco_ui_cd_share = cf_share }
+		set_variable = { eco_ui_cd_margin = cf_margin }
+		set_variable = { eco_ui_cd_debt = cf_debt }
+		set_variable = { eco_ui_cd_risk = { value = cf_debt divide = 1.25 clamp = { min = 0 max = 100 } } }
+		round_variable = eco_ui_cd_risk
+		set_temp_variable = { cd_limit_2 = { value = global.company_insolvency_limit multiply = 100 } }
+		set_variable = { eco_ui_cd_status = 2 }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { cf_debt > cd_limit_2 }
+					check_variable = { global.company_unpaid@var:cd_cid > 0.001 }
+				}
+			}
+			set_variable = { eco_ui_cd_status = 4 }
+		}
+		else_if = { limit = { check_variable = { cf_debt > cf_limit } } set_variable = { eco_ui_cd_status = 3 } }
+		else_if = { limit = { check_variable = { cf_debt = 0 } } set_variable = { eco_ui_cd_status = 1 } }
+
+		# Its plants, and what it spends on them (as in companies_update)
+		set_temp_variable = { cd_inputs = 0 }
+		set_temp_variable = { cd_payroll = 0 }
+		set_temp_variable = { cd_upkeep = 0 }
+		clear_temp_array = cd_in_state
+		clear_temp_array = cd_in_ind
+		clear_temp_array = cd_in_size
+		clear_temp_array = cd_in_share
+		clear_temp_array = cd_in_rev
+		set_temp_variable = { bonus_cid = cd_cid }
+		for_each_loop = {
+			array = global.company_holding_industry@var:cd_cid
+			value = cd_b
+			index = cd_h
+			set_temp_variable = { cd_state = global.company_holding_state@var:cd_cid^cd_h }
+			set_temp_variable = { cd_held = global.company_holding_size@var:cd_cid^cd_h }
+			set_temp_variable = { cd_frac = 0 }
+			set_temp_variable = { cd_rev = 0 }
+			var:cd_state = {
+				if = {
+					limit = { check_variable = { size@var:cd_b > 0 } }
+					set_temp_variable = { cd_frac = { value = cd_held divide = size@var:cd_b } }
+					if = {
+						limit = { is_controlled_by = var:cd_owner }
+						set_temp_variable = { bonus_token = cd_b }
+						company_bonus_calc = yes
+						set_temp_variable = { cd_mix = owner_output_mix@var:cd_b }
+						if = { limit = { check_variable = { cd_mix = 0 } } set_temp_variable = { cd_mix = 1 } }
+						set_temp_variable = { cd_rev = { value = revenue@var:cd_b multiply = cd_frac multiply = company_output_mult_temp divide = cd_mix } }
+						set_temp_variable = { cd_mix = owner_input_mix@var:cd_b }
+						if = { limit = { check_variable = { cd_mix = 0 } } set_temp_variable = { cd_mix = 1 } }
+						add_to_temp_variable = { cd_inputs = { value = expenses_input@var:cd_b multiply = cd_frac multiply = company_input_mult_temp divide = cd_mix } }
+						add_to_temp_variable = { cd_payroll = { value = expenses_payroll@var:cd_b multiply = cd_frac } }
+						add_to_temp_variable = { cd_upkeep = { value = expenses_maintenance@var:cd_b multiply = cd_frac } }
+					}
+				}
+			}
+			multiply_temp_variable = { cd_frac = 100 }
+			add_to_temp_array = { cd_in_state = cd_state }
+			add_to_temp_array = { cd_in_ind = cd_b }
+			add_to_temp_array = { cd_in_size = cd_held }
+			add_to_temp_array = { cd_in_share = cd_frac }
+			add_to_temp_array = { cd_in_rev = cd_rev }
+		}
+		clear_array = eco_ui_cd_states
+		clear_array = eco_ui_cd_inds
+		clear_array = eco_ui_cd_sizes
+		clear_array = eco_ui_cd_shares
+		clear_array = eco_ui_cd_revs
+		while_loop_effect = {
+			limit = { check_variable = { cd_in_size^num > 0 } }
+			set_temp_variable = { best_idx = 0 }
+			set_temp_variable = { best_key = cd_in_size^0 }
+			for_each_loop = {
+				array = cd_in_size
+				value = cand_key
+				index = cand_idx
+				if = {
+					limit = { check_variable = { cand_key > best_key } }
+					set_temp_variable = { best_key = cand_key }
+					set_temp_variable = { best_idx = cand_idx }
+				}
+			}
+			set_temp_variable = { cd_pick = cd_in_state^best_idx }
+			add_to_array = { eco_ui_cd_states = cd_pick }
+			set_temp_variable = { cd_pick = cd_in_ind^best_idx }
+			add_to_array = { eco_ui_cd_inds = cd_pick }
+			add_to_array = { eco_ui_cd_sizes = best_key }
+			set_temp_variable = { cd_pick = cd_in_share^best_idx }
+			add_to_array = { eco_ui_cd_shares = cd_pick }
+			set_temp_variable = { cd_pick = cd_in_rev^best_idx }
+			add_to_array = { eco_ui_cd_revs = cd_pick }
+			remove_from_temp_array = { array = cd_in_state index = best_idx }
+			remove_from_temp_array = { array = cd_in_ind index = best_idx }
+			remove_from_temp_array = { array = cd_in_size index = best_idx }
+			remove_from_temp_array = { array = cd_in_share index = best_idx }
+			remove_from_temp_array = { array = cd_in_rev index = best_idx }
+		}
+
+		set_variable = { eco_ui_cd_inputs = cd_inputs }
+		set_variable = { eco_ui_cd_payroll = cd_payroll }
+		set_variable = { eco_ui_cd_upkeep = cd_upkeep }
+		set_variable = { eco_ui_cd_interest = global.company_interest@var:cd_cid }
+		set_variable = { eco_ui_cd_bar_1 = 0 }
+		set_variable = { eco_ui_cd_bar_2 = 0 }
+		set_variable = { eco_ui_cd_bar_3 = 0 }
+		set_variable = { eco_ui_cd_bar_4 = 0 }
+		set_variable = { eco_ui_cd_bar_profit = 0 }
+		set_temp_variable = { cd_sum = { value = cd_inputs add = cd_payroll add = cd_upkeep add = eco_ui_cd_interest } }
+		set_temp_variable = { cd_whole = { value = global.company_revenue@var:cd_cid max = cd_sum } }
+		if = {
+			limit = { check_variable = { cd_whole > 0 } }
+			set_variable = { eco_ui_cd_bar_1 = { value = cd_inputs divide = cd_whole multiply = 100 } }
+			set_variable = { eco_ui_cd_bar_2 = { value = cd_inputs add = cd_payroll divide = cd_whole multiply = 100 } }
+			set_variable = { eco_ui_cd_bar_3 = { value = cd_inputs add = cd_payroll add = cd_upkeep divide = cd_whole multiply = 100 } }
+			set_variable = { eco_ui_cd_bar_4 = { value = cd_sum divide = cd_whole multiply = 100 } }
+			round_variable = eco_ui_cd_bar_1
+			round_variable = eco_ui_cd_bar_2
+			round_variable = eco_ui_cd_bar_3
+			round_variable = eco_ui_cd_bar_4
+			if = {
+				limit = { check_variable = { global.company_profit@var:cd_cid > 0 } }
+				set_variable = { eco_ui_cd_bar_profit = 100 }
+			}
+		}
+
+		set_variable = { eco_ui_cd_tax = global.company_profit_tax@var:cd_cid }
+		set_variable = { eco_ui_cd_kept = global.company_retained@var:cd_cid }
+		set_variable = { eco_ui_cd_dividends = global.company_dividends@var:cd_cid }
+		set_variable = { eco_ui_cd_spare = global.company_surplus_dividends@var:cd_cid }
+		set_variable = { eco_ui_cd_treasury = { value = global.company_treasury@var:cd_cid add = global.company_treasury_held@var:cd_cid } }
+
+		set_temp_variable = { bonus_token = global.company_focus@var:cd_cid }
+		company_bonus_calc = yes
+		set_variable = { eco_ui_cd_throughput = { value = bonus_throughput_temp subtract = 1 multiply = 100 } }
+		set_variable = { eco_ui_cd_output = { value = global.company_output_factor@var:cd_cid multiply = 100 } }
+		set_variable = { eco_ui_cd_input = { value = global.company_input_factor@var:cd_cid multiply = 100 } }
+
+		# What it's building
+		clear_array = eco_ui_cd_p_states
+		clear_array = eco_ui_cd_p_inds
+		clear_array = eco_ui_cd_p_levels
+		clear_array = eco_ui_cd_p_months
+		for_each_loop = {
+			array = global.company_project_state@var:cd_cid
+			value = cd_state
+			index = cd_h
+			set_temp_variable = { cd_b = global.company_project_industry@var:cd_cid^cd_h }
+			set_temp_variable = { cd_levels = cd_state:construction@var:cd_b }
+			set_temp_variable = { cd_months = cd_state:construction_time_left@var:cd_b }
+			add_to_array = { eco_ui_cd_p_states = cd_state }
+			add_to_array = { eco_ui_cd_p_inds = cd_b }
+			add_to_array = { eco_ui_cd_p_levels = cd_levels }
+			add_to_array = { eco_ui_cd_p_months = cd_months }
+		}
+
+		# Where it would build next: the best of its country's opportunities in its industry (companies_fund_tier)
+		set_temp_variable = { cd_focus = global.company_focus@var:cd_cid }
+		set_temp_variable = { cd_next_state = 0 }
+		set_temp_variable = { cd_next_tier = 0 }
+		set_temp_variable = { cd_next_levels = 0 }
+		set_temp_variable = { cd_next_room = 0 }
+		var:cd_owner = {
+			investment_confidence_calc = yes
+			set_temp_variable = { cd_next_room = sector_headroom@var:cd_focus }
+			for_loop_effect = {
+				start = 1
+				end = 5
+				value = cd_t
+				if = {
+					limit = { check_variable = { cd_next_tier = 0 } }
+					set_temp_variable = { cd_brk = 0 }
+					for_each_loop = {
+						array = investment_states@var:cd_t
+						value = cd_state
+						index = cd_k
+						break = cd_brk
+						set_temp_variable = { cd_b = investment_industries@var:cd_t^cd_k }
+						if = {
+							limit = {
+								check_variable = { cd_b = cd_focus }
+								var:cd_state = {
+									check_variable = { opportunity_type@var:cd_b = 1 }
+									check_variable = { construction@var:cd_b = 0 }
+									is_owned_by = var:cd_owner
+								}
+							}
+							set_temp_variable = { cd_next_state = cd_state }
+							set_temp_variable = { cd_next_tier = cd_t }
+							set_temp_variable = { cd_cost = cd_state:opportunity_cost@var:cd_b }
+							set_temp_variable = { cd_size = cd_state:opportunity_size@var:cd_b }
+							set_temp_variable = { cd_brk = 1 }
+						}
+					}
+				}
+			}
+		}
+		set_variable = { eco_ui_cd_next = 5 }
+		if = {
+			limit = { check_variable = { cd_next_tier > 0 } }
+			if = {
+				limit = {
+					check_variable = { cd_cost > 0 }
+					check_variable = { conf_own_share_temp > 0 }
+				}
+				set_temp_variable = { cd_next_levels = { value = eco_ui_cd_treasury divide = conf_own_share_temp divide = cd_cost multiply = cd_size min = cd_size } }
+			}
+			set_variable = { eco_ui_cd_next = 1 }
+			if = { limit = { check_variable = { eco_ui_cd_status > 2 } } set_variable = { eco_ui_cd_next = 4 } }
+			else_if = { limit = { check_variable = { cd_next_room < global.investment_min_project } } set_variable = { eco_ui_cd_next = 3 } }
+			else_if = {
+				limit = {
+					check_variable = { cd_next_levels < cd_size }
+					check_variable = { cd_next_levels < global.company_investment_min@var:cd_cid }
+				}
+				set_variable = { eco_ui_cd_next = 2 }
+			}
+		}
+		set_variable = { eco_ui_cd_next_state = cd_next_state }
+		set_variable = { eco_ui_cd_next_tier = cd_next_tier }
+		set_variable = { eco_ui_cd_next_levels = cd_next_levels }
+
+		# What the government can do with it
+		set_temp_variable = { ce_cid = cd_cid }
+		company_equity_calc = yes
+		set_variable = { eco_ui_cd_worth = ce_equity_temp }
+		set_variable = { eco_ui_cd_law = { value = ce_law_temp multiply = 100 } }
+		set_variable = { eco_ui_cd_buy = 1 }
+		if = {
+			limit = { check_variable = { eco_ui_cd_state = 1 } }
+			set_variable = { eco_ui_cd_price = ce_privatize_temp }
+			if = { limit = { check_variable = { investment_fund < ce_privatize_temp } } set_variable = { eco_ui_cd_buy = 2 } }
+		}
+		else = {
+			set_variable = { eco_ui_cd_price = ce_nationalize_temp }
+			if = { limit = { check_variable = { treasury < ce_nationalize_temp } } set_variable = { eco_ui_cd_buy = 2 } }
+		}
+		set_temp_variable = { cb_cid = cd_cid }
+		company_bailout_quote = yes
+		set_variable = { eco_ui_cd_bail_cost = cb_cost_temp }
+		set_variable = { eco_ui_cd_bail_months = { value = global.years_passed multiply = 12 add = global.month multiply = -1 add = global.company_bailout_until@var:cd_cid max = 0 } }
+		set_variable = { eco_ui_cd_bail = 1 }
+		if = { limit = { check_variable = { cb_cost_temp < 0.01 } } set_variable = { eco_ui_cd_bail = 2 } }
+		else_if = { limit = { check_variable = { eco_ui_cd_bail_months > 0 } } set_variable = { eco_ui_cd_bail = 3 } }
+		else_if = { limit = { check_variable = { treasury < cb_cost_temp } } set_variable = { eco_ui_cd_bail = 4 } }
+		set_temp_variable = { cx_cid = cd_cid }
+		company_close_check = yes
+		set_variable = { eco_ui_cd_close = cx_ok_temp }
+		clear_array = eco_ui_cd_grants
+		for_each_loop = {
+			array = global.company_grant_rates
+			value = cd_rate
+			set_temp_variable = { cd_pick = { value = cd_rate multiply = global.company_asset_value@var:cd_cid } }
+			add_to_array = { eco_ui_cd_grants = cd_pick }
+		}
+	}
+}
+
+eco_ui_refresh_found = {
+	# Country scope (player). The Found State Company panel. Outputs: eco_ui_found_inds (industries it could found one in, the
+	# best prices first), _prices (their goods' price against base, %), _haves (levels the country has); for eco_ui_found_b, eco_ui_found_states
+	# (the states that can take it, the biggest plants first), _sizes, _builds and _buys (what each way costs, 0 if it can't);
+	# for eco_ui_found_s: eco_ui_found_build and _buy (its costs), _levels (what a buyout takes)
+	clear_temp_array = fi_in
+	clear_temp_array = fi_key
+	set_temp_variable = { fi_country = THIS }
+	for_loop_effect = {
+		start = 0
+		end = 2
+		value = fi_list
+		clear_temp_array = fi_tokens
+		if = {
+			limit = { check_variable = { fi_list = 0 } }
+			for_each_loop = { array = global.private_building_token_array value = fi_b add_to_temp_array = { fi_tokens = fi_b } }
+		}
+		else = {
+			for_each_loop = { array = global.rgo_token_array value = fi_b add_to_temp_array = { fi_tokens = fi_b } }
+		}
+		for_each_loop = {
+			array = fi_tokens
+			value = fi_b
+			index = fi_i
+			set_temp_variable = { fi_ok = 0 }
+			if = {
+				limit = { NOT = { check_variable = { fi_b = token:subsistence_farm } } }
+				for_each_loop = { # Until one state can take it
+					array = owned_states
+					value = fi_state
+					index = fi_j
+					break = fi_ok
+					var:fi_state = {
+						set_temp_variable = { industry_token = fi_b }
+						set_temp_variable = { size_temp = 1 }
+						if = {
+							limit = {
+								is_controlled_by = var:fi_country
+								OR = {
+									check_variable = { owner_sizes_local@var:fi_b > 0.01 }
+									AND = {
+										check_variable = { construction@var:fi_b = 0 }
+										can_build_industry = yes
+									}
+								}
+							}
+							set_temp_variable = { fi_ok = 1 }
+						}
+					}
+				}
+			}
+			if = {
+				limit = { check_variable = { fi_ok = 1 } }
+				set_temp_variable = { sec_tok = fi_b }
+				eco_ui_calc_sector_market_signal = yes
+				set_temp_variable = { fi_price = eco_ui_sec_price_diff@var:fi_b }
+				add_to_temp_array = { fi_in = fi_b }
+				add_to_temp_array = { fi_key = fi_price }
+			}
+		}
+	}
+	clear_array = eco_ui_found_inds
+	clear_array = eco_ui_found_prices
+	clear_array = eco_ui_found_haves
+	set_temp_variable = { fi_seen = 0 }
+	while_loop_effect = {
+		limit = { check_variable = { fi_in^num > 0 } }
+		set_temp_variable = { best_idx = 0 }
+		set_temp_variable = { best_key = fi_key^0 }
+		for_each_loop = {
+			array = fi_key
+			value = cand_key
+			index = cand_idx
+			if = {
+				limit = { check_variable = { cand_key > best_key } }
+				set_temp_variable = { best_key = cand_key }
+				set_temp_variable = { best_idx = cand_idx }
+			}
+		}
+		set_temp_variable = { fi_b = fi_in^best_idx }
+		set_temp_variable = { fi_have = sector_size@var:fi_b }
+		add_to_array = { eco_ui_found_inds = fi_b }
+		add_to_array = { eco_ui_found_prices = best_key }
+		add_to_array = { eco_ui_found_haves = fi_have }
+		if = { limit = { check_variable = { fi_b = eco_ui_found_b } } set_temp_variable = { fi_seen = 1 } }
+		remove_from_temp_array = { array = fi_in index = best_idx }
+		remove_from_temp_array = { array = fi_key index = best_idx }
+	}
+	if = {
+		limit = { check_variable = { fi_seen = 0 } }
+		set_variable = { eco_ui_found_b = 0 }
+		if = { limit = { check_variable = { eco_ui_found_inds^num > 0 } } set_variable = { eco_ui_found_b = eco_ui_found_inds^0 } }
+		set_variable = { eco_ui_found_s = 0 }
+	}
+
+	clear_temp_array = fi_in
+	clear_temp_array = fi_key
+	clear_temp_array = fi_builds
+	clear_temp_array = fi_buys
+	if = {
+		limit = { NOT = { check_variable = { eco_ui_found_b = 0 } } }
+		set_temp_variable = { fs_b = eco_ui_found_b }
+		for_each_loop = {
+			array = owned_states
+			value = fs_state
+			index = fi_i
+			company_state_quote = yes
+			if = {
+				limit = {
+					OR = {
+						check_variable = { fs_build_ok = 1 }
+						check_variable = { fs_buy_size > 0 }
+					}
+				}
+				set_temp_variable = { fi_size = fs_state:size@var:fs_b }
+				add_to_temp_array = { fi_in = fs_state }
+				add_to_temp_array = { fi_key = fi_size }
+				add_to_temp_array = { fi_builds = fs_build_cost }
+				add_to_temp_array = { fi_buys = fs_buy_cost }
+			}
+		}
+	}
+	clear_array = eco_ui_found_states
+	clear_array = eco_ui_found_sizes
+	clear_array = eco_ui_found_builds
+	clear_array = eco_ui_found_buys
+	set_temp_variable = { fi_seen = 0 }
+	while_loop_effect = {
+		limit = { check_variable = { fi_in^num > 0 } }
+		set_temp_variable = { best_idx = 0 }
+		set_temp_variable = { best_key = fi_key^0 }
+		for_each_loop = {
+			array = fi_key
+			value = cand_key
+			index = cand_idx
+			if = {
+				limit = { check_variable = { cand_key > best_key } }
+				set_temp_variable = { best_key = cand_key }
+				set_temp_variable = { best_idx = cand_idx }
+			}
+		}
+		set_temp_variable = { fi_state = fi_in^best_idx }
+		set_temp_variable = { fi_build = fi_builds^best_idx }
+		set_temp_variable = { fi_buy = fi_buys^best_idx }
+		add_to_array = { eco_ui_found_states = fi_state }
+		add_to_array = { eco_ui_found_sizes = best_key }
+		add_to_array = { eco_ui_found_builds = fi_build }
+		add_to_array = { eco_ui_found_buys = fi_buy }
+		if = { limit = { check_variable = { fi_state = eco_ui_found_s } } set_temp_variable = { fi_seen = 1 } }
+		remove_from_temp_array = { array = fi_in index = best_idx }
+		remove_from_temp_array = { array = fi_key index = best_idx }
+		remove_from_temp_array = { array = fi_builds index = best_idx }
+		remove_from_temp_array = { array = fi_buys index = best_idx }
+	}
+	if = {
+		limit = { check_variable = { fi_seen = 0 } }
+		set_variable = { eco_ui_found_s = 0 }
+		if = { limit = { check_variable = { eco_ui_found_states^num > 0 } } set_variable = { eco_ui_found_s = eco_ui_found_states^0 } }
+	}
+	set_variable = { eco_ui_found_build = 0 }
+	set_variable = { eco_ui_found_buy = 0 }
+	set_variable = { eco_ui_found_levels = 0 }
+	if = {
+		limit = { NOT = { check_variable = { eco_ui_found_s = 0 } } }
+		set_temp_variable = { fs_state = eco_ui_found_s }
+		set_temp_variable = { fs_b = eco_ui_found_b }
+		company_state_quote = yes
+		set_variable = { eco_ui_found_build = fs_build_cost }
+		set_variable = { eco_ui_found_buy = fs_buy_cost }
+		set_variable = { eco_ui_found_levels = fs_buy_size }
+	}
+}
+
+eco_ui_refresh_companies = {
+	# Country scope (player). Everything on Macro -> Companies, and whichever side panel is open
+	if = { limit = { NOT = { has_variable = eco_ui_com_graph } } set_variable = { eco_ui_com_graph = 10 } }
+	if = { limit = { NOT = { has_variable = eco_ui_com_sort } } set_variable = { eco_ui_com_sort = 4 } }
+	eco_ui_refresh_company_totals = yes
+	eco_ui_refresh_company_list = yes
+	eco_ui_refresh_macro_graph = yes
+	eco_ui_refresh_company = yes
+	if = { limit = { check_variable = { eco_ui_found = 1 } } eco_ui_refresh_found = yes }
+}
+
+eco_ui_companies_changed = {
+	# Country scope (player), after any control on the tab: the budget's figures too
+	budget_update = yes
+	eco_ui_refresh_companies = yes
+}
+
+eco_ui_open_companies = {
+	# Opens Macro -> Companies
+	set_country_flag = economy_macro_companies_open
+	clr_country_flag = economy_macro_sectors_open
+	clr_country_flag = economy_macro_finance_open
+	eco_ui_refresh_companies = yes
+}
+
+eco_ui_set_companies_filter = {
+	# Input (temp): filter_temp (eco_ui_com_filter). Clicking the open one shows them all
+	if = {
+		limit = { check_variable = { eco_ui_com_filter = filter_temp } }
+		set_variable = { eco_ui_com_filter = 0 }
+	}
+	else = { set_variable = { eco_ui_com_filter = filter_temp } }
+	eco_ui_refresh_company_list = yes
+}
+
+eco_ui_toggle_companies_building = {
+	# Click on Building: only companies that are building something, or all of them again
+	set_variable = { eco_ui_com_building_only = { value = 1 subtract = eco_ui_com_building_only } }
+	eco_ui_refresh_company_list = yes
+}
+
+eco_ui_toggle_companies_problems = {
+	# Click on Problems: only companies that are in trouble, or all of them again
+	set_variable = { eco_ui_com_problems_only = { value = 1 subtract = eco_ui_com_problems_only } }
+	eco_ui_refresh_company_list = yes
+}
+
+eco_ui_show_company_problems = {
+	# Click on a warning: every company of yours with a problem
+	set_variable = { eco_ui_com_filter = 0 }
+	set_variable = { eco_ui_com_building_only = 0 }
+	set_variable = { eco_ui_com_problems_only = { value = 1 subtract = eco_ui_com_problems_only } }
+	eco_ui_refresh_company_list = yes
+}
+
+eco_ui_set_companies_sort = {
+	# Input (temp): sort_col_temp (eco_ui_com_sort). Clicking the open one turns it around
+	if = {
+		limit = { check_variable = { eco_ui_com_sort = sort_col_temp } }
+		set_variable = { eco_ui_com_sort_asc = { value = 1 subtract = eco_ui_com_sort_asc } }
+	}
+	else = {
+		set_variable = { eco_ui_com_sort = sort_col_temp }
+		set_variable = { eco_ui_com_sort_asc = 0 }
+	}
+	eco_ui_refresh_company_list = yes
+}
+
+eco_ui_toggle_company = {
+	# Opens the company side panel, or closes it if it's showing that company. Input (temp): v (a company id)
+	set_variable = { eco_ui_found = 0 }
+	if = {
+		limit = { check_variable = { eco_ui_company = v } }
+		set_variable = { eco_ui_company = 0 }
+	}
+	else = {
+		set_variable = { eco_ui_company = v }
+		eco_ui_refresh_company = yes
+	}
+}
+
+eco_ui_toggle_found = {
+	# Opens the Found State Company panel, or closes it
+	set_variable = { eco_ui_company = 0 }
+	set_variable = { eco_ui_found = { value = 1 subtract = eco_ui_found } }
+	if = { limit = { check_variable = { eco_ui_found = 1 } } eco_ui_refresh_found = yes }
+}
+
+eco_ui_found_company = {
+	# Founds what the panel shows, then opens it. Input (temp): fs_buy_temp (company_found_state_owned)
+	set_temp_variable = { fs_state = eco_ui_found_s }
+	set_temp_variable = { fs_b = eco_ui_found_b }
+	company_found_state_owned = yes
+	if = {
+		limit = { check_variable = { cid > 0 } }
+		set_variable = { eco_ui_found = 0 }
+		set_variable = { eco_ui_company = cid }
+		set_variable = { eco_ui_company_tab = 1 }
+	}
+	eco_ui_companies_changed = yes
+}
+
 eco_ui_refresh_open_tab = {
 	# Country scope (player). Refreshes whichever Macro tab is showing: monthly, and when the window or the Macro tab opens
 	if = {
@@ -2178,6 +3136,10 @@ eco_ui_refresh_open_tab = {
 			limit = { has_country_flag = economy_macro_finance_open }
 			eco_ui_refresh_finance = yes
 		}
+		else_if = {
+			limit = { has_country_flag = economy_macro_companies_open }
+			eco_ui_refresh_companies = yes
+		}
 		else = { eco_ui_refresh_general = yes }
 	}
 }
@@ -2186,6 +3148,7 @@ eco_ui_open_sectors = {
 	# Opens Macro -> Sectors from General. Input (temp): filter_temp (a building_type, or 0 for all of them)
 	set_country_flag = economy_macro_sectors_open
 	clr_country_flag = economy_macro_finance_open
+	clr_country_flag = economy_macro_companies_open
 	set_variable = { eco_ui_sectors_filter = filter_temp }
 	set_variable = { eco_ui_sectors_issues_only = 0 }
 	eco_ui_refresh_sectors = yes
