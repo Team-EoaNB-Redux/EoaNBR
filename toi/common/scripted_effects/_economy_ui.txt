@@ -859,3 +859,830 @@ eco_ui_upgrade_sector_am = {
 		}
 	}
 }
+
+# ==== Macro -> General (three boxes, warnings, graph) and its population side panel ====
+# eco_ui_graph: the figure on the graph. 1 GDP, 2 GDP per head, 3 unemployment, 4 yearly inflation, 5 Gini
+# eco_ui_class: the class open in the side panel, 0 when it's closed
+
+eco_ui_refresh_macro_graph = {
+	# Country scope (player). Up to 41 quarters of the figure in eco_ui_graph, as line graph segments (previous x 1000 + this,
+	# each 0-100 of the graph's height). A figure with a shorter history fills the graph from the right; -1 marks empty segments.
+	# Outputs, one entry per segment: eco_ui_graph_frames, eco_ui_graph_vals, eco_ui_graph_ago (years ago).
+	# eco_ui_graph_min and _max, eco_ui_graph_bad (1 when the figure worsened over the last year)
+	clear_temp_array = graph_vals
+	if = {
+		limit = { check_variable = { eco_ui_graph = 1 } }
+		for_each_loop = {
+			array = gdp_amount_quarterly
+			value = graph_val
+			set_temp_variable = { graph_month = { value = graph_val divide = 3 } } # Quarters are three months' GDP. Everything else shows a month's
+			add_to_temp_array = { graph_vals = graph_month }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph = 2 } }
+		for_each_loop = { array = gdp_per_capita_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph = 3 } }
+		for_each_loop = { array = unemployment_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph = 4 } }
+		for_each_loop = { array = inflation_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+	else = {
+		for_each_loop = { array = gini_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
+
+	clear_array = eco_ui_graph_frames
+	clear_array = eco_ui_graph_vals
+	clear_array = eco_ui_graph_ago
+	set_variable = { eco_ui_graph_min = 0 }
+	set_variable = { eco_ui_graph_max = 0 }
+	if = {
+		limit = { check_variable = { graph_vals^num > 1 } }
+		set_temp_variable = { graph_lo = graph_vals^0 }
+		set_temp_variable = { graph_hi = graph_vals^0 }
+		for_each_loop = {
+			array = graph_vals
+			value = graph_val
+			if = { limit = { check_variable = { graph_val > graph_hi } } set_temp_variable = { graph_hi = graph_val } }
+			if = { limit = { check_variable = { graph_val < graph_lo } } set_temp_variable = { graph_lo = graph_val } }
+		}
+		# A tenth of the range is left free above and below the line. Only figures that go negative get a negative axis
+		set_temp_variable = { graph_pad = { value = graph_hi subtract = graph_lo multiply = 0.1 max = 0.01 } }
+		add_to_temp_variable = { graph_hi = graph_pad }
+		if = {
+			limit = {
+				check_variable = { graph_lo > -0.00001 }
+				check_variable = { graph_lo < graph_pad }
+			}
+			set_temp_variable = { graph_lo = 0 }
+		}
+		else = { subtract_from_temp_variable = { graph_lo = graph_pad } }
+		set_temp_variable = { graph_range = { value = graph_hi subtract = graph_lo max = 0.01 } }
+		set_variable = { eco_ui_graph_min = graph_lo }
+		set_variable = { eco_ui_graph_max = graph_hi }
+
+		set_temp_variable = { graph_num = graph_vals^num }
+		set_temp_variable = { graph_empty = { value = 41 subtract = graph_num max = 0 } }
+		for_loop_effect = {
+			start = 0
+			end = graph_empty
+			value = graph_i
+			add_to_array = { eco_ui_graph_frames = -1 }
+			add_to_array = { eco_ui_graph_vals = 0 }
+			add_to_array = { eco_ui_graph_ago = 0 }
+		}
+		set_temp_variable = { graph_prev = 0 }
+		for_each_loop = {
+			array = graph_vals
+			value = graph_val
+			index = graph_i
+			set_temp_variable = { graph_y = { value = graph_val subtract = graph_lo multiply = 100 divide = graph_range clamp = { min = 0 max = 100 } } }
+			round_temp_variable = graph_y
+			if = {
+				limit = { check_variable = { graph_i > 0 } }
+				set_temp_variable = { graph_frame = { value = graph_prev multiply = 1000 add = graph_y } }
+				add_to_array = { eco_ui_graph_frames = graph_frame }
+				add_to_array = { eco_ui_graph_vals = graph_val }
+				set_temp_variable = { graph_ago = { value = graph_num subtract = 1 subtract = graph_i divide = 4 } }
+				add_to_array = { eco_ui_graph_ago = graph_ago }
+			}
+			set_temp_variable = { graph_prev = graph_y }
+		}
+	}
+
+	set_variable = { eco_ui_graph_bad = 0 }
+	if = { limit = { check_variable = { eco_ui_graph = 1 } check_variable = { eco_ui_chg_gdp < 0 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph = 2 } check_variable = { eco_ui_chg_per_head < 0 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph = 3 } check_variable = { eco_ui_chg_unemployment > 0.5 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph = 4 } check_variable = { eco_ui_chg_inflation > 0.5 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph = 5 } check_variable = { eco_ui_chg_gini > 0.01 } } set_variable = { eco_ui_graph_bad = 1 } }
+}
+
+eco_ui_refresh_macro_warnings = {
+	# Country scope (player), after eco_ui_refresh_macro_headlines. Each warning: 1 fine, 2 watch, 3 serious (the sprites' frames)
+	# Outputs: eco_ui_warn_<warning>, eco_ui_deficit_share (% of GDP), eco_ui_private_debt_months (months of GDP)
+	set_variable = { eco_ui_warn_growth = 1 }
+	set_variable = { eco_ui_warn_deficit = 1 }
+	set_variable = { eco_ui_warn_govt_debt = 1 }
+	set_variable = { eco_ui_warn_private_debt = 1 }
+	set_variable = { eco_ui_warn_unemployment = 1 }
+	set_variable = { eco_ui_warn_inflation = 1 }
+	set_variable = { eco_ui_warn_inequality = 1 }
+
+	# GDP against a year ago
+	if = { limit = { check_variable = { eco_ui_chg_gdp < -5 } } set_variable = { eco_ui_warn_growth = 3 } }
+	else_if = { limit = { check_variable = { eco_ui_chg_gdp < 0 } } set_variable = { eco_ui_warn_growth = 2 } }
+
+	# The monthly deficit and household debt, against a month's GDP
+	set_variable = { eco_ui_deficit_share = 0 }
+	set_variable = { eco_ui_private_debt_months = 0 }
+	if = {
+		limit = { check_variable = { gdp_amount > 0 } }
+		set_variable = { eco_ui_deficit_share = { value = net_budget divide = gdp_amount multiply = -100 max = 0 } }
+		set_variable = { eco_ui_private_debt_months = { value = pops_debt divide = gdp_amount } }
+	}
+	if = { limit = { check_variable = { eco_ui_deficit_share > 10 } } set_variable = { eco_ui_warn_deficit = 3 } }
+	else_if = { limit = { check_variable = { eco_ui_deficit_share > 5 } } set_variable = { eco_ui_warn_deficit = 2 } }
+	if = { limit = { check_variable = { eco_ui_private_debt_months > 12 } } set_variable = { eco_ui_warn_private_debt = 3 } }
+	else_if = { limit = { check_variable = { eco_ui_private_debt_months > 6 } } set_variable = { eco_ui_warn_private_debt = 2 } }
+
+	if = { limit = { check_variable = { debt_level > 40 } } set_variable = { eco_ui_warn_govt_debt = 3 } }
+	else_if = { limit = { check_variable = { debt_level > 25 } } set_variable = { eco_ui_warn_govt_debt = 2 } }
+
+	if = { limit = { check_variable = { eco_ui_unemployment > 20 } } set_variable = { eco_ui_warn_unemployment = 3 } }
+	else_if = { limit = { check_variable = { eco_ui_unemployment > 10 } } set_variable = { eco_ui_warn_unemployment = 2 } }
+
+	if = { limit = { check_variable = { inflation_yearly > 0.1 } } set_variable = { eco_ui_warn_inflation = 3 } }
+	else_if = { limit = { check_variable = { inflation_yearly > 0.05 } } set_variable = { eco_ui_warn_inflation = 2 } }
+
+	if = { limit = { check_variable = { income_gini > 0.55 } } set_variable = { eco_ui_warn_inequality = 3 } }
+	else_if = { limit = { check_variable = { income_gini > 0.45 } } set_variable = { eco_ui_warn_inequality = 2 } }
+}
+
+eco_ui_refresh_macro_headlines = {
+	# Country scope (player). World GDP rank, unemployment, changes on a year ago, and the economic cycle's step.
+	# Outputs: eco_ui_gdp_rank, eco_ui_gdp_countries, eco_ui_unemployment (%), eco_ui_chg_<figure>, eco_ui_chg_known (GDP and
+	# GDP per head have a year of history, from startup) and eco_ui_chg_known_new (so do the other three), eco_ui_cycle_frame
+	income_gini_update = yes
+
+	# GDP is in each market's own currency, so countries are compared through their exchange rates
+	set_temp_variable = { rank_own = { value = currency_exchange_rate max = 0.25 multiply = gdp_amount } }
+	set_temp_variable = { rank_temp = 1 }
+	set_temp_variable = { rank_countries = 0 }
+	for_each_scope_loop = {
+		array = global.score_tag_array # The countries of econ_order_array, which is empty until the first monthly tick
+		if = {
+			limit = {
+				is_tribal_tag = no
+				check_variable = { gdp_amount > 0 }
+			}
+			add_to_temp_variable = { rank_countries = 1 }
+			set_temp_variable = { rank_other = { value = currency_exchange_rate max = 0.25 multiply = gdp_amount } }
+			if = {
+				limit = { check_variable = { rank_other > rank_own } }
+				add_to_temp_variable = { rank_temp = 1 }
+			}
+		}
+	}
+	set_variable = { eco_ui_gdp_rank = rank_temp }
+	set_variable = { eco_ui_gdp_countries = rank_countries }
+
+	set_variable = { eco_ui_unemployment = 0 }
+	if = {
+		limit = { check_variable = { pops_workforce > 0 } }
+		set_variable = { eco_ui_unemployment = { value = pops_unemployed divide = pops_workforce multiply = 100 } }
+	}
+
+	# The latest quarter against four quarters earlier
+	set_variable = { eco_ui_chg_known = 0 }
+	set_variable = { eco_ui_chg_known_new = 0 }
+	set_variable = { eco_ui_chg_gdp = 0 }
+	set_variable = { eco_ui_chg_per_head = 0 }
+	set_variable = { eco_ui_chg_unemployment = 0 }
+	set_variable = { eco_ui_chg_inflation = 0 }
+	set_variable = { eco_ui_chg_gini = 0 }
+	if = {
+		limit = { check_variable = { gdp_amount_quarterly^num > 4 } }
+		set_temp_variable = { chg_now_idx = gdp_amount_quarterly^num }
+		add_to_temp_variable = { chg_now_idx = -1 }
+		set_temp_variable = { chg_ago_idx = { value = chg_now_idx subtract = 4 } }
+		set_temp_variable = { chg_now = gdp_amount_quarterly^chg_now_idx }
+		set_temp_variable = { chg_ago = gdp_amount_quarterly^chg_ago_idx }
+		if = {
+			limit = { check_variable = { chg_ago > 0 } }
+			set_variable = { eco_ui_chg_known = 1 }
+			set_variable = { eco_ui_chg_gdp = { value = chg_now divide = chg_ago subtract = 1 multiply = 100 } }
+			set_variable = { eco_ui_chg_per_head = eco_ui_chg_gdp }
+		}
+	}
+	if = {
+		limit = { check_variable = { gdp_per_capita_quarterly^num > 4 } }
+		set_temp_variable = { chg_now_idx = gdp_per_capita_quarterly^num }
+		add_to_temp_variable = { chg_now_idx = -1 }
+		set_temp_variable = { chg_ago_idx = { value = chg_now_idx subtract = 4 } }
+		set_temp_variable = { chg_now = gdp_per_capita_quarterly^chg_now_idx }
+		set_temp_variable = { chg_ago = gdp_per_capita_quarterly^chg_ago_idx }
+		if = {
+			limit = { check_variable = { chg_ago > 0 } }
+			set_variable = { eco_ui_chg_per_head = { value = chg_now divide = chg_ago subtract = 1 multiply = 100 } }
+		}
+	}
+	if = {
+		limit = { check_variable = { unemployment_quarterly^num > 4 } }
+		set_variable = { eco_ui_chg_known_new = 1 }
+		set_temp_variable = { chg_now_idx = unemployment_quarterly^num }
+		add_to_temp_variable = { chg_now_idx = -1 }
+		set_temp_variable = { chg_ago_idx = { value = chg_now_idx subtract = 4 } }
+		set_temp_variable = { chg_now = unemployment_quarterly^chg_now_idx }
+		set_temp_variable = { chg_ago = unemployment_quarterly^chg_ago_idx }
+		set_variable = { eco_ui_chg_unemployment = { value = chg_now subtract = chg_ago } }
+		set_temp_variable = { chg_now = inflation_quarterly^chg_now_idx }
+		set_temp_variable = { chg_ago = inflation_quarterly^chg_ago_idx }
+		set_variable = { eco_ui_chg_inflation = { value = chg_now subtract = chg_ago } }
+		set_temp_variable = { chg_now = gini_quarterly^chg_now_idx }
+		set_temp_variable = { chg_ago = gini_quarterly^chg_ago_idx }
+		set_variable = { eco_ui_chg_gini = { value = chg_now subtract = chg_ago divide = 100 } }
+	}
+
+	# The scale's frames: 1 off, then free fall to boom
+	set_variable = { eco_ui_cycle_frame = 1 }
+	if = {
+		limit = { check_variable = { global.eco_cycle_enabled = 1 } }
+		if = { limit = { has_idea = free_fall } set_variable = { eco_ui_cycle_frame = 2 } }
+		else_if = { limit = { has_idea = depression } set_variable = { eco_ui_cycle_frame = 3 } }
+		else_if = { limit = { has_idea = recession } set_variable = { eco_ui_cycle_frame = 4 } }
+		else_if = { limit = { has_idea = stagnation } set_variable = { eco_ui_cycle_frame = 5 } }
+		else_if = { limit = { has_idea = steady_growth } set_variable = { eco_ui_cycle_frame = 6 } }
+		else_if = { limit = { has_idea = fast_growth } set_variable = { eco_ui_cycle_frame = 7 } }
+		else_if = { limit = { has_idea = economic_boom } set_variable = { eco_ui_cycle_frame = 8 } }
+	}
+}
+
+eco_ui_pick_goods = {
+	# Helper. Takes the biggest positive and biggest negative keys out of the temp arrays goods_in (tokens) and goods_key.
+	# Input (temp): pick_num. Outputs: temp arrays goods_high and goods_low (tokens, furthest from 0 first)
+	clear_temp_array = goods_high
+	clear_temp_array = goods_low
+	for_loop_effect = {
+		start = 0
+		end = pick_num
+		value = goods_pick
+		set_temp_variable = { best_key = 0 }
+		set_temp_variable = { best_idx = -1 }
+		set_temp_variable = { worst_key = 0 }
+		set_temp_variable = { worst_idx = -1 }
+		for_each_loop = {
+			array = goods_key
+			value = goods_k
+			index = goods_i
+			if = {
+				limit = { check_variable = { goods_k > best_key } }
+				set_temp_variable = { best_key = goods_k }
+				set_temp_variable = { best_idx = goods_i }
+			}
+			if = {
+				limit = { check_variable = { goods_k < worst_key } }
+				set_temp_variable = { worst_key = goods_k }
+				set_temp_variable = { worst_idx = goods_i }
+			}
+		}
+		if = {
+			limit = { check_variable = { best_idx > -1 } }
+			set_temp_variable = { goods_token = goods_in^best_idx }
+			add_to_temp_array = { goods_high = goods_token }
+			set_temp_variable = { goods_key^best_idx = 0 }
+		}
+		if = {
+			limit = { check_variable = { worst_idx > -1 } }
+			set_temp_variable = { goods_token = goods_in^worst_idx }
+			add_to_temp_array = { goods_low = goods_token }
+			set_temp_variable = { goods_key^worst_idx = 0 }
+		}
+	}
+}
+
+eco_ui_refresh_macro_production = {
+	# Country scope (player). The Production box: where GDP comes from, scarce and oversupplied goods, investment, the split of
+	# factories, administration, and the confidence tracks.
+	# Outputs: eco_ui_gdp_share_<building_type> (%), eco_ui_gdp_bar_1 to _5 (running totals for the stacked bar),
+	# eco_ui_goods_scarce and eco_ui_goods_glut (tokens, up to 5 each), eco_ui_building, eco_ui_factory_bar_1 to _3,
+	# eco_ui_admin_bar, eco_ui_track_<figure>_hi and _lo
+	set_temp_variable = { ga_2 = 0 }
+	set_temp_variable = { ga_3 = 0 }
+	set_temp_variable = { ga_4 = 0 }
+	set_temp_variable = { ga_5 = 0 }
+	set_temp_variable = { ga_6 = 0 }
+	set_variable = { eco_ui_building = 0 }
+	for_each_loop = {
+		array = sectors
+		value = ga_token
+		add_to_variable = { eco_ui_building = sector_construction@var:ga_token }
+		set_temp_variable = { ga_value = { value = sector_revenue@var:ga_token subtract = sector_inputs@var:ga_token } }
+		if = { limit = { check_variable = { global.building_type@var:ga_token = 2 } } add_to_temp_variable = { ga_2 = ga_value } }
+		else_if = { limit = { check_variable = { global.building_type@var:ga_token = 3 } } add_to_temp_variable = { ga_3 = ga_value } }
+		else_if = { limit = { check_variable = { global.building_type@var:ga_token = 4 } } add_to_temp_variable = { ga_4 = ga_value } }
+		else_if = { limit = { check_variable = { global.building_type@var:ga_token = 5 } } add_to_temp_variable = { ga_5 = ga_value } }
+		else = { add_to_temp_variable = { ga_6 = ga_value } } # Urban, with the government's buildings
+	}
+	# What peasants farm for themselves isn't a sector, but it's part of GDP and of farming
+	every_controlled_state = {
+		add_to_temp_variable = { ga_4 = revenue@token:subsistence_farm }
+		subtract_from_temp_variable = { ga_4 = expenses_input@token:subsistence_farm }
+	}
+	# A category that loses money adds nothing to the bar
+	set_temp_variable = { ga_2 = { value = ga_2 max = 0 } }
+	set_temp_variable = { ga_3 = { value = ga_3 max = 0 } }
+	set_temp_variable = { ga_4 = { value = ga_4 max = 0 } }
+	set_temp_variable = { ga_5 = { value = ga_5 max = 0 } }
+	set_temp_variable = { ga_6 = { value = ga_6 max = 0 } }
+	set_temp_variable = { ga_total = { value = ga_2 add = ga_3 add = ga_4 add = ga_5 add = ga_6 } }
+	set_variable = { eco_ui_gdp_share_2 = 0 }
+	set_variable = { eco_ui_gdp_share_3 = 0 }
+	set_variable = { eco_ui_gdp_share_4 = 0 }
+	set_variable = { eco_ui_gdp_share_5 = 0 }
+	set_variable = { eco_ui_gdp_share_6 = 0 }
+	set_variable = { eco_ui_gdp_bar_5 = 0 }
+	if = {
+		limit = { check_variable = { ga_total > 0 } }
+		set_variable = { eco_ui_gdp_share_2 = { value = ga_2 divide = ga_total multiply = 100 } }
+		set_variable = { eco_ui_gdp_share_3 = { value = ga_3 divide = ga_total multiply = 100 } }
+		set_variable = { eco_ui_gdp_share_4 = { value = ga_4 divide = ga_total multiply = 100 } }
+		set_variable = { eco_ui_gdp_share_5 = { value = ga_5 divide = ga_total multiply = 100 } }
+		set_variable = { eco_ui_gdp_share_6 = { value = ga_6 divide = ga_total multiply = 100 } }
+		set_variable = { eco_ui_gdp_bar_5 = 100 }
+	}
+	# Farming, resources, factories, urban, then transport
+	set_variable = { eco_ui_gdp_bar_1 = eco_ui_gdp_share_4 }
+	set_variable = { eco_ui_gdp_bar_2 = { value = eco_ui_gdp_bar_1 add = eco_ui_gdp_share_3 } }
+	set_variable = { eco_ui_gdp_bar_3 = { value = eco_ui_gdp_bar_2 add = eco_ui_gdp_share_5 } }
+	set_variable = { eco_ui_gdp_bar_4 = { value = eco_ui_gdp_bar_3 add = eco_ui_gdp_share_6 } }
+	round_variable = eco_ui_gdp_bar_1
+	round_variable = eco_ui_gdp_bar_2
+	round_variable = eco_ui_gdp_bar_3
+	round_variable = eco_ui_gdp_bar_4
+
+	# The goods furthest above and below their base price, among those the country makes or uses. 5% off base doesn't count
+	clear_temp_array = goods_in
+	clear_temp_array = goods_key
+	for_each_loop = {
+		array = global.resource_token_array
+		value = goods_token
+		if = {
+			limit = {
+				OR = {
+					check_variable = { states_need@var:goods_token > 0.01 }
+					check_variable = { states_production@var:goods_token > 0.01 }
+				}
+				OR = {
+					check_variable = { price_compared_to_base@var:goods_token > 0.05 }
+					check_variable = { price_compared_to_base@var:goods_token < -0.05 }
+				}
+			}
+			add_to_temp_array = { goods_in = goods_token }
+			set_temp_variable = { goods_key_temp = price_compared_to_base@var:goods_token }
+			add_to_temp_array = { goods_key = goods_key_temp }
+		}
+	}
+	set_temp_variable = { pick_num = 5 }
+	eco_ui_pick_goods = yes
+	clear_array = eco_ui_goods_scarce
+	clear_array = eco_ui_goods_glut
+	for_each_loop = { array = goods_high value = goods_token add_to_array = { eco_ui_goods_scarce = goods_token } }
+	for_each_loop = { array = goods_low value = goods_token add_to_array = { eco_ui_goods_glut = goods_token } }
+
+	# HOI4's factories: civilian, then military, then dockyards
+	set_variable = { eco_ui_factory_bar_1 = 0 }
+	set_variable = { eco_ui_factory_bar_2 = 0 }
+	set_variable = { eco_ui_factory_bar_3 = 0 }
+	if = {
+		limit = { check_variable = { manufacturing_contracted > 0 } }
+		set_variable = { eco_ui_factory_bar_1 = { value = offmap_factories@token:industrial_complex divide = manufacturing_contracted multiply = 100 } }
+		set_variable = { eco_ui_factory_bar_2 = { value = offmap_factories@token:industrial_complex add = offmap_factories@token:arms_factory divide = manufacturing_contracted multiply = 100 } }
+		set_variable = { eco_ui_factory_bar_3 = 100 }
+		round_variable = eco_ui_factory_bar_1
+		round_variable = eco_ui_factory_bar_2
+	}
+	set_variable = { eco_ui_admin_bar = { value = administrative_capacity multiply = 100 clamp = { min = 0 max = 100 } } }
+	round_variable = eco_ui_admin_bar
+
+	# Confidence tracks run from 0 to 200 with 100 in the middle: _hi is the colored end, _lo hides everything before it
+	set_temp_variable = { track_temp = { value = modifier@incentives_modifier divide = 2 clamp = { min = 0 max = 100 } } }
+	set_variable = { eco_ui_track_incentives_hi = { value = track_temp max = 50 } }
+	set_variable = { eco_ui_track_incentives_lo = { value = track_temp min = 50 } }
+	set_temp_variable = { track_temp = { value = modifier@investment_confidence_modifier divide = 2 clamp = { min = 0 max = 100 } } }
+	set_variable = { eco_ui_track_investor_hi = { value = track_temp max = 50 } }
+	set_variable = { eco_ui_track_investor_lo = { value = track_temp min = 50 } }
+	set_temp_variable = { track_temp = { value = modifier@consumer_confidence_modifier divide = 2 clamp = { min = 0 max = 100 } } }
+	set_variable = { eco_ui_track_consumer_hi = { value = track_temp max = 50 } }
+	set_variable = { eco_ui_track_consumer_lo = { value = track_temp min = 50 } }
+}
+
+eco_ui_refresh_macro_people = {
+	# Country scope (player). The People and Trade box. Classes the country doesn't have are left out.
+	# Outputs: eco_ui_classes (tokens) with eco_ui_classes_share, eco_ui_classes_unemployed (% of the class) and
+	# eco_ui_classes_debt (months of its income); eco_ui_literacy, eco_ui_schooling and eco_ui_education (%, weighted by population); the whole market's foreign trade in eco_ui_trade_*,
+	# eco_ui_goods_imported and eco_ui_goods_exported (tokens, up to 3 each)
+	clear_array = eco_ui_classes
+	clear_array = eco_ui_classes_share
+	clear_array = eco_ui_classes_unemployed
+	clear_array = eco_ui_classes_debt
+	set_temp_variable = { people_temp = 0 }
+	for_each_loop = {
+		array = global.pops_array
+		value = cl_token
+		add_to_temp_variable = { people_temp = pops@var:cl_token }
+	}
+	for_each_loop = {
+		array = global.pops_array
+		value = cl_token
+		if = {
+			limit = {
+				check_variable = { pops@var:cl_token > 0.01 }
+				check_variable = { people_temp > 0 }
+			}
+			add_to_array = { eco_ui_classes = cl_token }
+			set_temp_variable = { cl_temp = { value = pops@var:cl_token divide = people_temp multiply = 100 } }
+			add_to_array = { eco_ui_classes_share = cl_temp }
+			set_temp_variable = { cl_temp = 0 }
+			if = {
+				limit = { check_variable = { pops_workforce@var:cl_token > 0 } }
+				set_temp_variable = { cl_temp = { value = pops_unemployed@var:cl_token divide = pops_workforce@var:cl_token multiply = 100 } }
+			}
+			add_to_array = { eco_ui_classes_unemployed = cl_temp }
+			set_temp_variable = { cl_temp = 0 }
+			if = {
+				limit = { check_variable = { pops_earnings@var:cl_token > 0 } }
+				set_temp_variable = { cl_temp = { value = pops_debt@var:cl_token divide = pops_earnings@var:cl_token } }
+			}
+			add_to_array = { eco_ui_classes_debt = cl_temp }
+		}
+	}
+
+	set_temp_variable = { literacy_temp = 0 }
+	set_temp_variable = { schooling_temp = 0 }
+	set_temp_variable = { education_temp = 0 }
+	set_temp_variable = { people_temp = 0 }
+	every_controlled_state = {
+		add_to_temp_variable = { people_temp = state_population_k }
+		set_temp_variable = { school_temp = { value = pops_literacy_percentage multiply = state_population_k divide = 100 } }
+		add_to_temp_variable = { literacy_temp = school_temp }
+		set_temp_variable = { school_temp = { value = pops_schooling_percentage multiply = state_population_k divide = 100 } }
+		add_to_temp_variable = { schooling_temp = school_temp }
+		set_temp_variable = { school_temp = { value = pops_education_percentage multiply = state_population_k divide = 100 } }
+		add_to_temp_variable = { education_temp = school_temp }
+	}
+	set_variable = { eco_ui_literacy = 0 }
+	set_variable = { eco_ui_schooling = 0 }
+	set_variable = { eco_ui_education = 0 }
+	if = {
+		limit = { check_variable = { people_temp > 0 } }
+		set_variable = { eco_ui_literacy = { value = literacy_temp divide = people_temp multiply = 100 } }
+		set_variable = { eco_ui_schooling = { value = schooling_temp divide = people_temp multiply = 100 } }
+		set_variable = { eco_ui_education = { value = education_temp divide = people_temp multiply = 100 } }
+	}
+
+	# Foreign trade belongs to the market leader
+	set_variable = { eco_ui_trade_exports = market_leader:export_value }
+	set_variable = { eco_ui_trade_imports = market_leader:import_value }
+	set_variable = { eco_ui_trade_balance = { value = eco_ui_trade_exports subtract = eco_ui_trade_imports } }
+	set_variable = { eco_ui_trade_export_bar = 0 }
+	set_variable = { eco_ui_trade_import_cover = 100 } # The import bar grows from right to left, so what shows is what isn't covered
+	set_temp_variable = { trade_max_temp = { value = eco_ui_trade_exports max = eco_ui_trade_imports } }
+	if = {
+		limit = { check_variable = { trade_max_temp > 0 } }
+		set_variable = { eco_ui_trade_export_bar = { value = eco_ui_trade_exports divide = trade_max_temp multiply = 100 } }
+		set_variable = { eco_ui_trade_import_cover = { value = eco_ui_trade_imports divide = trade_max_temp multiply = -100 add = 100 } }
+		round_variable = eco_ui_trade_export_bar
+		round_variable = eco_ui_trade_import_cover
+	}
+	clear_temp_array = goods_in
+	clear_temp_array = goods_key
+	for_each_loop = {
+		array = global.resource_token_array
+		value = goods_token
+		if = {
+			limit = {
+				NOT = { check_variable = { market_leader:trade@var:goods_token = 0 } }
+				NOT = { check_variable = { market_leader:offers@var:goods_token = 0 } }
+			}
+			set_temp_variable = { goods_key_temp = market_leader:trade@var:goods_token }
+			multiply_temp_variable = { goods_key_temp = market_leader:trade_world_price@var:goods_token }
+			add_to_temp_array = { goods_in = goods_token }
+			add_to_temp_array = { goods_key = goods_key_temp }
+		}
+	}
+	set_temp_variable = { pick_num = 3 }
+	eco_ui_pick_goods = yes
+	clear_array = eco_ui_goods_imported
+	clear_array = eco_ui_goods_exported
+	for_each_loop = { array = goods_high value = goods_token add_to_array = { eco_ui_goods_imported = goods_token } }
+	for_each_loop = { array = goods_low value = goods_token add_to_array = { eco_ui_goods_exported = goods_token } }
+}
+
+eco_ui_push_class_income = {
+	# Helper for eco_ui_refresh_class. Inputs (temp): inc_id (the row's name), inc_value, inc_color (swatch frame). Skips empty rows
+	if = {
+		limit = { check_variable = { inc_value > 0.005 } }
+		add_to_array = { eco_ui_cls_income_ids = inc_id }
+		add_to_array = { eco_ui_cls_income_vals = inc_value }
+		add_to_array = { eco_ui_cls_income_colors = inc_color }
+	}
+}
+eco_ui_push_class_spending = {
+	# As eco_ui_push_class_income, for the spending rows
+	if = {
+		limit = { check_variable = { inc_value > 0.005 } }
+		add_to_array = { eco_ui_cls_spending_ids = inc_id }
+		add_to_array = { eco_ui_cls_spending_vals = inc_value }
+		add_to_array = { eco_ui_cls_spending_colors = inc_color }
+	}
+}
+
+eco_ui_refresh_class = {
+	# Country scope (player). The population side panel's figures for eco_ui_class: the class's state figures added up.
+	# Row names (ids): income 1 wages, 2 government pay, 3 subsistence, 4 dividends, 5 welfare, 6 patronage, 7 other.
+	# Spending 1 needs, 2 taxes, 3 investment, 4 debt payments. Colors are GFX_eco_swatches' frames
+	if = {
+		limit = {
+			check_variable = { eco_ui_class > 0 }
+			check_variable = { pops@var:eco_ui_class < 0.01 }
+		}
+		set_variable = { eco_ui_class = 0 }
+	}
+	if = {
+		limit = { check_variable = { eco_ui_class > 0 } }
+		set_temp_variable = { cls = eco_ui_class }
+		set_variable = { eco_ui_cls_income = 0 }
+		set_variable = { eco_ui_cls_dividends = 0 }
+		set_variable = { eco_ui_cls_welfare = 0 }
+		set_variable = { eco_ui_cls_patronage = 0 }
+		set_variable = { eco_ui_cls_needs = 0 }
+		set_variable = { eco_ui_cls_income_tax = 0 }
+		set_variable = { eco_ui_cls_asset_tax = 0 }
+		set_variable = { eco_ui_cls_sales_tax = 0 }
+		set_variable = { eco_ui_cls_investment = 0 }
+		set_variable = { eco_ui_cls_interest = 0 }
+		set_variable = { eco_ui_cls_repayment = 0 }
+		set_variable = { eco_ui_cls_target = 0 }
+		set_variable = { eco_ui_cls_spent = 0 }
+		set_temp_variable = { cls_conf_temp = 0 }
+		for_each_loop = {
+			array = global.pop_needs_resources
+			value = nq_token
+			set_temp_variable = { needs_q@var:nq_token = 0 }
+		}
+		every_controlled_state = {
+			limit = { check_variable = { pops_workforce@var:cls > 0 } }
+			add_to_variable = { PREV.eco_ui_cls_income = pops_earnings@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_dividends = pops_dividends@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_welfare = pops_welfare@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_patronage = pops_patronage@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_needs = pops_needs_spending@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_income_tax = pops_income_tax_spending@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_asset_tax = pops_asset_tax_spending@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_sales_tax = pops_sales_tax_spending@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_investment = pops_investment@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_interest = pops_interest_spending@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_repayment = pops_debt_repayment_spending@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_target = pops_spending_target@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_spent = pops_spending@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_spent = pops_unfunded_spending@var:cls }
+			set_temp_variable = { cls_temp = pops_consumer_confidence@var:cls }
+			multiply_temp_variable = { cls_temp = pops_earnings@var:cls }
+			add_to_temp_variable = { cls_conf_temp = cls_temp }
+
+			# The class's whole basket, with what peasants grow for themselves. get_pop_needs only adds to the temps needs_q@
+			set_temp_variable = { wealth_temp = pops_wealth@var:cls }
+			set_temp_variable = { pop_temp = pops@var:cls }
+			set_temp_variable = { market_share_temp = 1 }
+			get_pop_needs = yes
+		}
+		set_variable = { eco_ui_cls_tax = { value = eco_ui_cls_income_tax add = eco_ui_cls_asset_tax add = eco_ui_cls_sales_tax } }
+		set_variable = { eco_ui_cls_debt_payments = { value = eco_ui_cls_interest add = eco_ui_cls_repayment } }
+		set_variable = { eco_ui_cls_spending = { value = eco_ui_cls_needs add = eco_ui_cls_tax add = eco_ui_cls_investment add = eco_ui_cls_debt_payments } }
+
+		# Income rows. What's left after dividends, state support and every pop's base earnings is pay for work
+		clear_array = eco_ui_cls_income_ids
+		clear_array = eco_ui_cls_income_vals
+		clear_array = eco_ui_cls_income_colors
+		set_temp_variable = { cls_other = { value = pops@var:cls multiply = global.base_pop_earnings min = eco_ui_cls_income } }
+		set_temp_variable = { cls_work = { value = eco_ui_cls_income subtract = cls_other subtract = eco_ui_cls_welfare subtract = eco_ui_cls_patronage max = 0 } }
+		set_temp_variable = { cls_div_temp = 0 }
+		if = {
+			limit = { check_variable = { cls = token:upper_class } }
+			set_temp_variable = { cls_div_temp = { value = eco_ui_cls_dividends max = 0 min = cls_work } }
+			subtract_from_temp_variable = { cls_work = cls_div_temp }
+		}
+		set_temp_variable = { inc_id = 4 }
+		set_temp_variable = { inc_color = 2 }
+		set_temp_variable = { inc_value = cls_div_temp }
+		eco_ui_push_class_income = yes
+		set_temp_variable = { inc_id = 1 }
+		set_temp_variable = { inc_color = 4 }
+		if = {
+			limit = { check_variable = { cls = token:peasants } }
+			set_temp_variable = { inc_id = 3 }
+		}
+		else_if = {
+			limit = { check_variable = { cls = token:upper_class } }
+			set_temp_variable = { inc_id = 2 }
+		}
+		set_temp_variable = { inc_value = cls_work }
+		eco_ui_push_class_income = yes
+		set_temp_variable = { inc_id = 5 }
+		set_temp_variable = { inc_color = 5 }
+		set_temp_variable = { inc_value = eco_ui_cls_welfare }
+		eco_ui_push_class_income = yes
+		set_temp_variable = { inc_id = 6 }
+		set_temp_variable = { inc_value = eco_ui_cls_patronage }
+		eco_ui_push_class_income = yes
+		set_temp_variable = { inc_id = 7 }
+		set_temp_variable = { inc_color = 6 }
+		set_temp_variable = { inc_value = cls_other }
+		eco_ui_push_class_income = yes
+
+		# Running totals for the stacked bar: dividends, work, state support, then the rest
+		set_variable = { eco_ui_cls_income_bar_1 = 0 }
+		set_variable = { eco_ui_cls_income_bar_2 = 0 }
+		set_variable = { eco_ui_cls_income_bar_3 = 0 }
+		set_variable = { eco_ui_cls_income_bar_4 = 0 }
+		if = {
+			limit = { check_variable = { eco_ui_cls_income > 0 } }
+			set_variable = { eco_ui_cls_income_bar_1 = { value = cls_div_temp divide = eco_ui_cls_income multiply = 100 } }
+			set_variable = { eco_ui_cls_income_bar_2 = { value = cls_div_temp add = cls_work divide = eco_ui_cls_income multiply = 100 } }
+			set_variable = { eco_ui_cls_income_bar_3 = { value = eco_ui_cls_income subtract = cls_other divide = eco_ui_cls_income multiply = 100 } }
+			set_variable = { eco_ui_cls_income_bar_4 = 100 }
+			round_variable = eco_ui_cls_income_bar_1
+			round_variable = eco_ui_cls_income_bar_2
+			round_variable = eco_ui_cls_income_bar_3
+		}
+
+		clear_array = eco_ui_cls_spending_ids
+		clear_array = eco_ui_cls_spending_vals
+		clear_array = eco_ui_cls_spending_colors
+		set_temp_variable = { inc_id = 1 }
+		set_temp_variable = { inc_color = 1 }
+		set_temp_variable = { inc_value = eco_ui_cls_needs }
+		eco_ui_push_class_spending = yes
+		set_temp_variable = { inc_id = 2 }
+		set_temp_variable = { inc_color = 3 }
+		set_temp_variable = { inc_value = eco_ui_cls_tax }
+		eco_ui_push_class_spending = yes
+		set_temp_variable = { inc_id = 3 }
+		set_temp_variable = { inc_color = 4 }
+		set_temp_variable = { inc_value = eco_ui_cls_investment }
+		eco_ui_push_class_spending = yes
+		set_temp_variable = { inc_id = 4 }
+		set_temp_variable = { inc_color = 2 }
+		set_temp_variable = { inc_value = eco_ui_cls_debt_payments }
+		eco_ui_push_class_spending = yes
+		set_variable = { eco_ui_cls_spending_bar_1 = 0 }
+		set_variable = { eco_ui_cls_spending_bar_2 = 0 }
+		set_variable = { eco_ui_cls_spending_bar_3 = 0 }
+		set_variable = { eco_ui_cls_spending_bar_4 = 0 }
+		if = {
+			limit = { check_variable = { eco_ui_cls_spending > 0 } }
+			set_variable = { eco_ui_cls_spending_bar_1 = { value = eco_ui_cls_needs divide = eco_ui_cls_spending multiply = 100 } }
+			set_variable = { eco_ui_cls_spending_bar_2 = { value = eco_ui_cls_needs add = eco_ui_cls_tax divide = eco_ui_cls_spending multiply = 100 } }
+			set_variable = { eco_ui_cls_spending_bar_3 = { value = eco_ui_cls_spending subtract = eco_ui_cls_debt_payments divide = eco_ui_cls_spending multiply = 100 } }
+			set_variable = { eco_ui_cls_spending_bar_4 = 100 }
+			round_variable = eco_ui_cls_spending_bar_1
+			round_variable = eco_ui_cls_spending_bar_2
+			round_variable = eco_ui_cls_spending_bar_3
+		}
+
+		# Taxes as a share of income, debt in months of income after direct taxes (as the banks count it), confidence, and
+		# whether wealth is rising (1), falling (-1) or steady (0)
+		set_variable = { eco_ui_cls_unemployment = 0 }
+		set_variable = { eco_ui_cls_tax_share = 0 }
+		set_variable = { eco_ui_cls_debt_months = 0 }
+		set_variable = { eco_ui_cls_confidence = 100 }
+		set_variable = { eco_ui_cls_wealth_trend = 0 }
+		if = {
+			limit = { check_variable = { pops_workforce@var:cls > 0 } }
+			set_variable = { eco_ui_cls_unemployment = { value = pops_unemployed@var:cls divide = pops_workforce@var:cls multiply = 100 } }
+		}
+		if = {
+			limit = { check_variable = { eco_ui_cls_income > 0 } }
+			set_variable = { eco_ui_cls_tax_share = { value = eco_ui_cls_tax divide = eco_ui_cls_income multiply = 100 } }
+			set_variable = { eco_ui_cls_confidence = { value = cls_conf_temp divide = eco_ui_cls_income multiply = 100 } }
+			set_temp_variable = { cls_net = { value = eco_ui_cls_income subtract = eco_ui_cls_income_tax subtract = eco_ui_cls_asset_tax } }
+			if = {
+				limit = { check_variable = { cls_net > 0 } }
+				set_variable = { eco_ui_cls_debt_months = { value = pops_debt@var:cls divide = cls_net } }
+			}
+			# As in pops_wealth_monthly. Within 2% of income is steady
+			set_temp_variable = { cls_gap = { value = eco_ui_cls_target subtract = eco_ui_cls_spent divide = eco_ui_cls_income } }
+			if = { limit = { check_variable = { cls_gap > 0.02 } } set_variable = { eco_ui_cls_wealth_trend = 1 } }
+			else_if = { limit = { check_variable = { cls_gap < -0.02 } } set_variable = { eco_ui_cls_wealth_trend = -1 } }
+		}
+		set_variable = { eco_ui_cls_debt_bar = { value = eco_ui_cls_debt_months multiply = 100 divide = global.bank_pop_debt_months clamp = { min = 0 max = 100 } } }
+		round_variable = eco_ui_cls_debt_bar
+		set_temp_variable = { track_temp = { value = eco_ui_cls_confidence divide = 2 clamp = { min = 0 max = 100 } } }
+		set_variable = { eco_ui_track_class_hi = { value = track_temp max = 50 } }
+		set_variable = { eco_ui_track_class_lo = { value = track_temp min = 50 } }
+
+		# The five goods it spends the most on
+		clear_array = eco_ui_cls_goods
+		clear_array = eco_ui_cls_goods_share
+		clear_temp_array = goods_in
+		clear_temp_array = goods_key
+		set_temp_variable = { cls_basket = 0 }
+		for_each_loop = {
+			array = global.pop_needs_resources
+			value = nq_token
+			set_temp_variable = { goods_key_temp = needs_q@var:nq_token }
+			multiply_temp_variable = { goods_key_temp = price@var:nq_token }
+			add_to_temp_variable = { cls_basket = goods_key_temp }
+			add_to_temp_array = { goods_in = nq_token }
+			add_to_temp_array = { goods_key = goods_key_temp }
+			set_temp_variable = { cls_good@var:nq_token = goods_key_temp } # eco_ui_pick_goods empties the keys it takes
+			set_temp_variable = { needs_q@var:nq_token = 0 }
+		}
+		if = {
+			limit = { check_variable = { cls_basket > 0 } }
+			set_temp_variable = { pick_num = 5 }
+			eco_ui_pick_goods = yes
+			for_each_loop = {
+				array = goods_high
+				value = nq_token
+				set_temp_variable = { goods_key_temp = { value = cls_good@var:nq_token divide = cls_basket multiply = 100 } }
+				if = {
+					limit = { check_variable = { goods_key_temp > 0.5 } }
+					add_to_array = { eco_ui_cls_goods = nq_token }
+					add_to_array = { eco_ui_cls_goods_share = goods_key_temp }
+				}
+			}
+		}
+	}
+}
+
+eco_ui_refresh_general = {
+	# Country scope (player). Everything on Macro -> General, and the population side panel if it's open
+	if = {
+		limit = { NOT = { has_variable = eco_ui_graph } }
+		set_variable = { eco_ui_graph = 1 }
+	}
+	eco_ui_refresh_macro_headlines = yes
+	eco_ui_refresh_macro_warnings = yes
+	eco_ui_refresh_macro_graph = yes
+	eco_ui_refresh_macro_production = yes
+	eco_ui_refresh_macro_people = yes
+	eco_ui_refresh_class = yes
+
+	# What investor confidence has investors doing, for its tooltip
+	investment_confidence_calc = yes
+	set_variable = { eco_ui_conf_debt_months = { value = conf_borrow_temp multiply = global.bank_pool_debt_months } }
+	set_variable = { eco_ui_conf_held = { value = conf_held_temp multiply = 100 } }
+	set_variable = { eco_ui_conf_reserve = { value = conf_reserve_temp multiply = 100 } }
+}
+
+eco_ui_refresh_open_tab = {
+	# Country scope (player). Refreshes whichever Macro tab is showing: monthly, and when the window or the Macro tab opens
+	if = {
+		limit = { has_country_flag = economy_macro_view_open }
+		if = {
+			limit = { has_country_flag = economy_macro_sectors_open }
+			eco_ui_refresh_sectors = yes
+		}
+		else_if = {
+			limit = { NOT = { has_country_flag = economy_macro_finance_open } }
+			eco_ui_refresh_general = yes
+		}
+	}
+}
+
+eco_ui_open_sectors = {
+	# Opens Macro -> Sectors from General. Input (temp): filter_temp (a building_type, or 0 for all of them)
+	set_country_flag = economy_macro_sectors_open
+	clr_country_flag = economy_macro_finance_open
+	set_variable = { eco_ui_sectors_filter = filter_temp }
+	set_variable = { eco_ui_sectors_issues_only = 0 }
+	eco_ui_refresh_sectors = yes
+}
+
+eco_ui_open_good = {
+	# Opens Sectors on the country's biggest producer of a good, or on the whole list if it makes none. Input (temp): v (a good)
+	set_temp_variable = { good_temp = v }
+	set_temp_variable = { good_sector = 0 }
+	set_temp_variable = { good_size = 0 }
+	for_each_loop = {
+		array = sectors
+		value = gs_token
+		if = {
+			limit = {
+				is_in_array = { array = global.building_base_production@var:gs_token value = good_temp }
+				check_variable = { sector_size@var:gs_token > good_size }
+			}
+			set_temp_variable = { good_sector = gs_token }
+			set_temp_variable = { good_size = sector_size@var:gs_token }
+		}
+	}
+	if = {
+		limit = { check_variable = { good_size > 0 } }
+		set_variable = { eco_ui_sector = good_sector }
+		set_variable = { eco_ui_detail = 1 }
+	}
+	set_temp_variable = { filter_temp = 0 }
+	eco_ui_open_sectors = yes
+}
+
+eco_ui_toggle_class = {
+	# Opens the population side panel on a class, or closes it if it's showing that class. Input (temp): v (a class). Slaves
+	# have no income, taxes or needs of their own, so they have no panel
+	if = {
+		limit = { NOT = { check_variable = { v = token:slaves } } }
+		if = {
+			limit = { check_variable = { eco_ui_class = v } }
+			set_variable = { eco_ui_class = 0 }
+		}
+		else = {
+			set_variable = { eco_ui_class = v }
+			eco_ui_refresh_class = yes
+		}
+	}
+}

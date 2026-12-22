@@ -18,6 +18,7 @@
 #   Bonuses (Q130), which history and content set: global.company_throughput_factor@, company_output_factor@,
 #     company_input_factor@
 #   Money: company_treasury@ (its retained earnings), company_debt@ (bank principal, with interest in company_interest@, M11)
+#     company_treasury_held@ is what it won't spend this month (companies_hold_monthly), 0 outside investment_monthly
 #   Accounts (companies_update): company_revenue@, company_expenses@, company_profit@, company_profit_tax@,
 #     company_retained@ (negative for a loss), company_dividends@, company_employees@, company_asset_value@,
 #     company_construction_bill@. company_total_size@ is what it holds, wherever it is
@@ -39,6 +40,7 @@
 #   companies_monthly (country, before the state loop): lost holdings, HQs, projects, the debt pause, insolvency
 #   companies_update (country, in sectors_update after the state loop): the accounts
 #   companies_cash_monthly (country, in investment_monthly): retained earnings, losses and construction bills
+#   companies_hold_monthly (country, in investment_monthly): what investor confidence keeps them from spending
 #   companies_fund_tier (country, in investment_monthly): what companies fund in each tier, before the sectors (Q132)
 #   Founding (Q136, Q137, Q144): company_found_candidate in the state loop, company_found_fund in investment_monthly
 
@@ -93,6 +95,7 @@
 		set_variable = { global.company_input_factor@var:cid = 0 }
 
 		set_variable = { global.company_treasury@var:cid = 0 }
+		set_variable = { global.company_treasury_held@var:cid = 0 }
 		set_variable = { global.company_debt@var:cid = 0 }
 		set_variable = { global.company_interest@var:cid = 0 }
 		set_variable = { global.company_unpaid@var:cid = 0 }
@@ -366,6 +369,7 @@
 		clear_variable = global.company_output_factor@var:cl_cid
 		clear_variable = global.company_input_factor@var:cl_cid
 		clear_variable = global.company_treasury@var:cl_cid
+		clear_variable = global.company_treasury_held@var:cl_cid
 		clear_variable = global.company_debt@var:cl_cid
 		clear_variable = global.company_unpaid@var:cl_cid
 		clear_variable = global.company_interest@var:cl_cid
@@ -940,7 +944,7 @@
 
 	# Country scope, at the end of investment_monthly, after the month's funding. Pays out each company's surplus treasury as
 	# dividends, whatever its type (Q149): its treasury above a reserve, what its construction and its share of retooling still
-	# have to pay (company_construction_remaining@) plus global.capital_reserve_share x its asset value. They reach its HQ
+	# have to pay (company_construction_remaining@) plus conf_reserve_temp (investment_confidence_calc) x its asset value. They reach its HQ
 	# state's upper class next month with its other dividends, or the government this month for a state-owned company. A
 	# company in debt keeps its treasury
 	# Output: company_surplus_dividends@, which company_dividends@ includes
@@ -949,6 +953,8 @@
 			array = companies
 			value = cp_cid
 			set_variable = { global.company_surplus_dividends@var:cp_cid = 0 }
+			add_to_variable = { global.company_treasury@var:cp_cid = global.company_treasury_held@var:cp_cid } # What it didn't spend this month (companies_hold_monthly)
+			set_variable = { global.company_treasury_held@var:cp_cid = 0 }
 			if = {
 				limit = {
 					check_variable = { global.company_treasury@var:cp_cid > 0 }
@@ -957,7 +963,7 @@
 				set_temp_variable = {
 					cp_surplus_temp = {
 						value = global.company_asset_value@var:cp_cid
-						multiply = global.capital_reserve_share
+						multiply = conf_reserve_temp
 						add = global.company_construction_remaining@var:cp_cid
 						multiply = -1
 						add = global.company_treasury@var:cp_cid
@@ -980,12 +986,53 @@
 		}
 	}
 
+	# Country scope, in investment_monthly, before the tiers. Sets aside what each company won't spend this month, as sectors do
+	# (investment_confidence_calc): the bills it won't borrow for, and what it holds back of the rest. companies_payout_monthly
+	# puts it back
+	companies_hold_monthly = {
+		if = {
+			limit = { check_variable = { conf_bills_temp > 0 } }
+			for_each_loop = {
+				array = companies
+				value = ch_cid
+				if = {
+					limit = { check_variable = { global.company_treasury@var:ch_cid > 0 } }
+					set_temp_variable = {
+						ch_bills_temp = {
+							value = global.company_construction_remaining@var:ch_cid
+							max = 0
+							multiply = conf_bills_temp
+							min = global.company_treasury@var:ch_cid
+						}
+					}
+					set_temp_variable = {
+						ch_held_temp = {
+							value = global.company_treasury@var:ch_cid
+							subtract = ch_bills_temp
+							multiply = conf_held_temp
+							add = ch_bills_temp
+						}
+					}
+					subtract_from_variable = { global.company_treasury@var:ch_cid = ch_held_temp }
+					add_to_variable = { global.company_treasury_held@var:ch_cid = ch_held_temp }
+				}
+			}
+		}
+	}
+	# Country scope. Inputs: cc_company_temp (a company), inv_commit_temp - the capital cost of what it just started. Sets aside
+	# the share of its bills it won't borrow for, as investment_sector_commit does for a sector
+	company_commit = {
+		multiply_temp_variable = { inv_commit_temp = conf_bills_temp }
+		subtract_from_variable = { global.company_treasury@var:cc_company_temp = inv_commit_temp }
+		add_to_variable = { global.company_treasury_held@var:cc_company_temp = inv_commit_temp }
+	}
+
 	# Country scope, in investment_monthly's tier loop. Inputs: inv_t (the tier), inv_now_temp, inv_country
 	# Before the sectors fund the tier, each company, oldest first, funds its expansions, new plants and prospects in the
 	# company's primary industry, in states its country owns, whoever holds the plant (Q132). What it builds becomes its holding.
 	# Its treasury pays an expansion's investment cost (global.start_construction_cost_multiplier), and the construction bills
-	# come later, from the treasury and then debt, so it can take on its treasury / that multiplier of capital cost, as a
-	# sector's own capital can. A project it can only part-fund needs the company's minimum (Q126), and it builds only as much
+	# come later, from the treasury and then debt. How much of the bills it must have in hand to start depends on investor
+	# confidence, so it can take on its treasury / conf_own_share_temp of capital cost, as a sector's own capital can. A project it can only part-fund needs the company's minimum (Q126), and it builds only as much
 	# as its market can still take (sector_headroom@, Q148). It pays a prospect whole. A company over its debt limit funds
 	# nothing (Q131). What a company starts is closed to the sectors
 	# Output: investment_funded_companies, what companies paid this month
@@ -1036,7 +1083,7 @@
 								set_temp_variable = {
 									inv_value_temp = {
 										value = global.company_treasury@var:ft_cid
-										divide = global.start_construction_cost_multiplier
+										divide = conf_own_share_temp
 										min = inv_cost_temp
 									}
 								}
@@ -1053,6 +1100,9 @@
 									subtract_from_variable = { global.company_treasury@var:ft_cid = ft_paid_temp }
 									add_to_variable = { investment_funded_companies = ft_paid_temp }
 									add_to_variable = { global.company_construction_remaining@var:ft_cid = inv_value_temp } # Its bills to come
+									set_temp_variable = { cc_company_temp = ft_cid }
+									set_temp_variable = { inv_commit_temp = inv_value_temp }
+									company_commit = yes
 									subtract_from_variable = { sector_headroom@var:inv_b = x_temp }
 									add_to_variable = { sector_headroom_used@var:inv_b = x_temp }
 									set_variable = { global.company_last_investment@var:ft_cid = inv_now_temp }
@@ -1086,8 +1136,9 @@
 	}
 
 	# Shares an upgrade's investment cost between a plant's owners (Q133). Country scope. Inputs: inv_state, inv_b, inv_need_temp
-	# (the whole plant's investment cost). Each owner pays its share by size: the generic owner from its sector's capital, and
-	# each company whose country controls the state from its treasury. Output: inv_funded_temp, 1 if every owner could pay, in
+	# (the whole plant's investment cost), inv_hand_temp. Each owner pays its share by size: the generic owner from its sector's capital, and
+	# each company whose country controls the state from its treasury. Each must also have its share of the bills it won't borrow
+	# for in hand (inv_hand_temp, the whole plant's). Output: inv_funded_temp, 1 if every owner could pay, in
 	# which case they've paid; otherwise nobody pays
 	company_upgrade_shares = {
 		set_temp_variable = { up_generic_temp = 1 }
@@ -1104,7 +1155,7 @@
 					set_temp_variable = { up_share_temp = owner_sizes@var:inv_b^up_i }
 					divide_temp_variable = { up_share_temp = up_size_temp }
 					subtract_from_temp_variable = { up_generic_temp = up_share_temp }
-					multiply_temp_variable = { up_share_temp = inv_need_temp }
+					multiply_temp_variable = { up_share_temp = inv_hand_temp }
 					if = {
 						limit = { check_variable = { global.company_treasury@var:up_cid < up_share_temp } }
 						set_temp_variable = { inv_funded_temp = 0 }
@@ -1112,16 +1163,19 @@
 				}
 			}
 		}
+		set_temp_variable = { up_hand_temp = { value = up_generic_temp max = 0 multiply = inv_hand_temp } }
 		set_temp_variable = { up_generic_temp = { value = up_generic_temp max = 0 multiply = inv_need_temp } }
 		if = {
-			limit = { check_variable = { sector_capital@var:inv_b < up_generic_temp } }
+			limit = { check_variable = { sector_capital@var:inv_b < up_hand_temp } }
 			set_temp_variable = { inv_funded_temp = 0 }
 		}
 		if = {
 			limit = { check_variable = { inv_funded_temp = 1 } }
 			subtract_from_variable = { sector_capital@var:inv_b = up_generic_temp }
 			add_to_variable = { investment_funded_retained = up_generic_temp }
-			add_to_variable = { sector_construction_remaining@var:inv_b = { value = up_generic_temp divide = global.start_construction_cost_multiplier } }
+			set_temp_variable = { inv_commit_temp = { value = up_generic_temp divide = global.start_construction_cost_multiplier } }
+			add_to_variable = { sector_construction_remaining@var:inv_b = inv_commit_temp }
+			investment_sector_commit = yes
 			set_temp_variable = { up_paid_temp = 0 }
 			var:inv_state = {
 				for_each_loop = {
@@ -1136,7 +1190,10 @@
 						multiply_temp_variable = { up_share_temp = inv_need_temp }
 						subtract_from_variable = { global.company_treasury@var:up_cid = up_share_temp }
 						add_to_temp_variable = { up_paid_temp = up_share_temp }
-						add_to_variable = { global.company_construction_remaining@var:up_cid = { value = up_share_temp divide = global.start_construction_cost_multiplier } }
+						set_temp_variable = { cc_company_temp = up_cid }
+						set_temp_variable = { inv_commit_temp = { value = up_share_temp divide = global.start_construction_cost_multiplier } }
+						add_to_variable = { global.company_construction_remaining@var:up_cid = inv_commit_temp }
+						company_commit = yes
 					}
 				}
 			}
@@ -1187,7 +1244,7 @@
 
 	# Country scope, in investment_monthly's tier loop, in the seed's tier, after the companies and before the sectors.
 	# Input: inv_pool_held_temp. Funds this month's founding whole from the general pool, as prospecting is (Q137): the
-	# starting capital is the new company's reserve, global.capital_reserve_share x the value of the holding it takes (Q151),
+	# starting capital is the new company's reserve, conf_reserve_temp x the value of the holding it takes (Q151),
 	# so it has nothing idle to pay out. The new company is incorporated with it in its treasury (company_incorporate). The
 	# seed's market must still have room for a level of its industry (sector_headroom@, Q148)
 	company_found_fund = {
@@ -1203,7 +1260,7 @@
 					multiply = owner_sizes_local@var:cf_b
 					divide = size@var:cf_b
 					multiply = global.company_found_share
-					multiply = global.capital_reserve_share
+					multiply = conf_reserve_temp
 				}
 			}
 		}

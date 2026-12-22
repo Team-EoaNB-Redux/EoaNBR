@@ -307,54 +307,19 @@ U1 changes a mechanic as well as the window: the levels replace the sliders (UQ1
 ## 5. Macro tab
 
 ### 5.1 General (U4)
-Revisited in depth (correction 4). General answers "how is the economy doing, and why": the cycle, the headline indicators, where GDP comes from and goes, who earns it, and what's going wrong. Industry and investment detail moved to Sectors, so investment opportunities and the construction list live there now (UQ25).
+**Built 2026-12-21** from Strat's approved mockup (revision 3), which replaced the earlier two-column plan. In-game check pending. Three boxes, icons before words, and no helper text: explanations sit in tooltips, in the house style (a yellow heading and `Label: value` lines, with the prose in `pdx_tooltip_delayed`).
 
-```
-┌──────────────────── 386 ─────────────┬──────────────────── 386 ────────────────┐
-│ ECONOMIC CYCLE              (greyed) │ WHERE GDP GOES                          │
-│ phase wheel · Steady growth · 14 mo  │ Consumers £x 61% · Investment £x 9%     │
-│ one-line description                 │ Government £x 22% · Net exports £x 3%   │
-├──────────────────────────────────────┤ ████████████████░░░░░ (stacked bar)     │
-│ KEY INDICATORS                       ├─────────────────────────────────────────┤
-│ graph (10 years, quarterly) │ GDP    │ WHERE GDP COMES FROM                    │
-│                             │ /head  │ Farming 32% · Resource 18% · Factories… │
-│                             │ Unemp. │ ████████████████████ (stacked bar)      │
-│                             │ Infl.  ├─────────────────────────────────────────┤
-│                             │ Gini   │ CLASSES   Pop.  Unemp.  Earn.  Wealth  Debt│
-├──────────────────────────────────────┤ Slaves · Peasants · Working · Middle ·  │
-│ Consumer conf. · Investor conf. ·    │ Upper                                   │
-│ Economic incentives                  ├─────────────────────────────────────────┤
-├──────────────────────────────────────┤ INVESTMENT FUND                         │
-│ SHORTAGES  Coal · Iron · Steel       │ Inflow £x · Spending £x · Fund £x       │
-├──────────────────────────────────────┼─────────────────────────────────────────┤
-│ WARNINGS (8, in two columns)         │ CAPACITY  Manufacturing Base · Admin.   │
-│ Outlook: one line                    │ capacity · Know-how                     │
-└──────────────────────────────────────┴─────────────────────────────────────────┘
-```
+| Box | What's in it |
+|---|---|
+| **Top** | the economic cycle with its seven steps (off while `global.eco_cycle_enabled = 0`); eight warning icons (gray, amber, red); the 10-year graph; GDP with its world rank, GDP per head, unemployment, yearly inflation and the Gini, each with its change on a year ago. Clicking a figure puts it on the graph |
+| **Production** | where GDP comes from by category (click opens Sectors filtered); the five scarcest and five most oversupplied goods (click opens the biggest producer); investment income → the Investment Fund → what's being built; economic incentives and investor confidence; the Manufacturing Base and its split (click opens the contracts popup); administrative capacity; know-how, grayed (UQ24) |
+| **People and Trade** | one row per class the country has: share, people, wealth, unemployment above 5%, and a debt icon above six months of income; literacy, schooling and education; consumer spending and confidence; the market's foreign trade with its top three imports and exports |
+| **Population side panel** | `economy_class_container`, opened by clicking a class (not slaves): population, unemployment and wealth; income and spending by source; taxes; the five goods it spends the most on; debt; its consumer confidence |
 
-Left column, about 660 px; right, about 590.
-
-| Block and element | Source | Kind |
-|---|---|---|
-| **Economic cycle** | | |
-| Phase | the mockup's wheel of seven phases (economic boom, fast growth, steady growth, stagnation, recession, depression, free fall), mapped onto the phases `check_economic_cycle` sets; the current phase lit, with a one-line description and months in phase; the phase's modifiers in the tooltip. Greyed while `global.eco_cycle_enabled = 0` | Stored; on with M14 |
-| **Key indicators** | | |
-| Graph | 10 years, quarterly: `gdp_amount_quarterly`, `gdp_per_capita_quarterly`, `unemployment_quarterly`, `inequality_quarterly`; `inflation_quarterly` with M12. Clicking a headline figure switches the graph to it | Stored, New |
-| GDP, GDP per head | `gdp_amount`, `gdp_per_capita`, with the change on a year ago | Stored |
-| Unemployment | `pops_unemployed` ÷ `pops_workforce` | Loc |
-| Inflation | the price level's change | M12 |
-| Inequality | a Gini coefficient over the five classes, from `pops@<class>` and `pops_earnings@<class>`, worked out monthly with the histories (five groups, so cheap) | New |
-| **Confidence** | consumer confidence, investor confidence and economic incentives: `modifier@consumer_confidence_modifier`, `modifier@investment_confidence_modifier`, `modifier@incentives_modifier`, each against its base of 100; the tooltip says what each drives | Stored |
-| **Shortages** | up to eight goods whose market target price is at least `global.eco_ui_shortage_price` × base, read from the market leader; the tooltip gives the price against base | Refresh |
-| **Warnings** | eight, in two columns, lit red when active and dim otherwise. Each is a scripted trigger with its threshold in a global: negative growth (year on year), high deficit (net budget below a share of GDP), high government debt (`debt_level`), high private debt (`pops_debt` ÷ GDP), high unemployment, high inequality; high inflation (M12) and bubble risk (M15) greyed. Credit contraction joins with M11 | Refresh |
-| Outlook | one line naming the most serious active warning and its usual cause, or the cycle phase's description when none is active. It replaces the mockup's "Economic insight" | Loc |
-| **Where GDP goes** | consumer spending (`pops_needs_spending`), investment (capital formed until M09, `sectors_retained` + `pops_investment`; capital spent from M09), government spending (`spending`), net exports (net trade value `trade_value` until M12; exports less imports from M12, Q48). Each with its share of GDP and a stacked bar. GDP is measured as value added, so the four needn't sum to it; the tooltip says so | Stored, M09, M12 |
-| **Where GDP comes from** | value added (`sector_revenue@` − `sector_inputs@`) by category, plus subsistence and the government buildings, as shares of GDP in a stacked bar with a legend. Clicking a category opens Sectors filtered to it | Refresh |
-| **Classes** | one row per class: population (`pops@<class>`), unemployment (`pops_unemployed@` ÷ `pops_workforce@`), earnings per head (`pops_earnings@` ÷ `pops@`), wealth (`pops_wealth@`), debt (`pops_debt@`). It explains the Gini and the private debt warning | Stored, Loc |
-| **Investment fund** | the mockup's three figures. Inflow: pop investment, retained sector earnings and, from M09, the development fund. Spending and the fund's balance: the M09 pools (Q34). Until M09, inflow shows what's formed and the rest is greyed, since none of it is spent yet | Stored, M09 |
-| **Capacity** | the Manufacturing Base (M08); administrative capacity (`administrative_capacity`, which scales tax collection); know-how, in place of the mockup's industrial expertise: Strat wants it modelled, and its design is open (backlog, UQ24) | M08, Stored, Later |
-
-**Done when:** every Stored and Refresh figure matches a save; clicking each headline figure switches the graph; the greyed blocks carry their milestones.
+- **Data:** `eco_ui_refresh_general` (`_economy_ui.txt`) works everything out when the tab opens and once a month while it's open, through `eco_ui_refresh_open_tab`. The histories are kept for every country: `inflation_yearly_monthly` monthly, and `macro_history_quarterly` quarterly (`gdp_per_capita_quarterly`, `unemployment_quarterly`, `inflation_quarterly`, `gini_quarterly`).
+- **Warnings** (watch / serious): GDP down on a year ago / by 5%; a deficit above 5% / 10% of GDP; debt level above 25 / 40; household debt above 6 / 12 months of GDP; unemployment above 10% / 20%; yearly inflation above 5% / 10%; a Gini above 0.45 / 0.55. Bubble risk is grayed until M15.
+- **Left out:** where GDP goes (the shares never added up), the outlook line, and the price level, exchange rate and banking confidence, which belong to Finance.
+- Investor confidence drives how much investors borrow or save (decisions.md, 2026-12-21). Its tooltip shows the pool's borrowing limit, the share of money held back and the cash reserve.
 
 **Changes from the mockup:**
 - **Investment opportunities** and **industries under construction** move to Sectors (UQ25).
@@ -658,7 +623,7 @@ Four subtabs, since the mockup's four sections don't fit one screen at 772 wide 
 | U1 | The Budget tab, the level system and the tariffs on the trade screen (§4) | U0 | Changes a mechanic: A/B in the simulator. Deletes the old budget window |
 | U2 | Macro → Sectors and the sector detail (§5.2) | U0 | Finishes M04's UI |
 | U3 | States and the state-industry detail, with Downsize (§6) | U2; the backlog's downsizing | |
-| U4 | Macro → General (§5.1) | U2 | Deletes `population_economy_window` |
+| U4 | Macro → General (§5.1) | U2 | Built 2026-12-21, in-game check pending. `population_economy_window` is still to be deleted |
 | U5 | Global, Overview and Industry (§7) | U2 | |
 | With M08 | The Manufacturing Base strip (Sectors), the factory contracts line, the Capacity figure | M08 | M08 built the popup (`manufacturing_contracts_popup`), opened from the production screen; the Sectors strip opens it too |
 | With M09 | The infrastructure and development fund lines; the investment fund; opportunities on Sectors; fund expansion; tiers in the details; global investment | M09 | |

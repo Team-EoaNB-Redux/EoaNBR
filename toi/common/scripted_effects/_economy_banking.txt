@@ -21,7 +21,7 @@ banking_global_setup = {
     set_variable = { global.bank_retained_share = 0.5 }
     set_variable = { global.bank_crisis_confidence_loss = 40 }
     set_variable = { global.bank_pop_debt_months = 24 }
-    set_variable = { global.bank_pool_debt_months = 6 }
+    set_variable = { global.bank_pool_debt_months = 6 } # Most debt the general pool can carry, in months of its income. Investor confidence sets how much of it is used
     set_variable = { global.bank_sector_insolvency_limit = 1 }
     set_variable = { global.bank_pool_repayment_share = 0.25 }
     set_variable = { global.bank_credit_max_tier = 2 } # Good or Exceptional opportunities
@@ -501,11 +501,12 @@ bank_construction_monthly = {
 
 bank_pool_monthly = {
     # Country. Pool income services its own debt before any new funding. It does not hide debt in sectors.
+    # Input: conf_save_temp (investment_confidence_calc): the lower investor confidence, the faster it repays.
     set_variable = { investment_fund_interest = { value = investment_fund_debt multiply = bank_interest_rate divide = 1200 } }
     set_temp_variable = { pool_paid = { value = investment_fund max = 0 min = investment_fund_interest } }
     subtract_from_variable = { investment_fund = pool_paid }
     add_to_variable = { bank_interest_received = pool_paid }
-    set_temp_variable = { bank_payment = { value = investment_fund_income multiply = global.bank_pool_repayment_share max = 0 min = investment_fund_debt min = { value = investment_fund max = 0 } } }
+    set_temp_variable = { bank_payment = { value = global.investment_confidence_repay_max subtract = global.bank_pool_repayment_share multiply = conf_save_temp add = global.bank_pool_repayment_share multiply = investment_fund_income max = 0 min = investment_fund_debt min = { value = investment_fund max = 0 } } }
     subtract_from_variable = { investment_fund = bank_payment }
     subtract_from_variable = { investment_fund_debt = bank_payment }
     bank_repay = yes
@@ -523,8 +524,11 @@ bank_pool_monthly = {
 bank_pool_credit = {
     # Country, within a tier after companies and sector capital. inv_pool_need_temp is unmet capital cost.
     # Borrow for investment only when the tier's ROI clears the lending rate and its money is not held by Q126.
+    # Investor confidence sets how much of its debt limit the pool uses (conf_borrow_temp, investment_confidence_calc): none
+    # at normal confidence or below.
     if = {
         limit = {
+            check_variable = { conf_borrow_temp > 0 }
             NOT = { check_variable = { inv_t > global.bank_credit_max_tier } }
             NOT = { check_variable = { inv_pool_held_temp > 0.01 } }
         }
@@ -532,7 +536,7 @@ bank_pool_credit = {
         set_temp_variable = { pool_rate = { value = bank_interest_rate divide = 100 } }
         if = {
             limit = { check_variable = { pool_roi > pool_rate } }
-            set_temp_variable = { bank_request = { value = inv_pool_need_temp multiply = inv_full_temp subtract = investment_fund max = 0 min = { value = investment_fund_income multiply = global.bank_pool_debt_months subtract = investment_fund_debt max = 0 } } }
+            set_temp_variable = { bank_request = { value = inv_pool_need_temp multiply = inv_full_temp subtract = investment_fund max = 0 min = { value = investment_fund_income multiply = global.bank_pool_debt_months multiply = conf_borrow_temp subtract = investment_fund_debt max = 0 } } }
             bank_borrow = yes
             add_to_variable = { investment_fund_debt = bank_borrowed }
             add_to_variable = { investment_fund = bank_borrowed }

@@ -1459,3 +1459,10 @@ Income taxes need independent free-class rates, a per-head component and margina
 - **AI budgets** should loosen again when finances recover. A simple version is in (`ai_budget`). The budget and economy AI needs a full revisit later (backlog).
 - **Railways and ports** should be built by investors, not always the government. They're now ordinary investment opportunities whose ROI also counts what the state's industries gain from the relieved shortage. The infrastructure fund builds what investors leave. Default taken: that gain counts in full (`global.investment_transport_benefit = 1`).
 - **Maintenance:** `reliability_factor` isn't a country modifier in HOI4, so the maintenance line's reliability effect now goes to attrition and air accidents instead. Default taken; the size wasn't discussed.
+
+
+## Macro → General (Strat, 2026-12-21)
+
+- **Layout:** three boxes, few words, icons first. Hide classes the country doesn't have, and give each class its own icon. The Factories category shows as "Manufacturing". GDP shows its world rank, and clicking a class opens a population side panel. Slaves only get a tooltip.
+- **Tooltips** should look like HOI4's own, as in the industry tooltips and the old budget menu.
+- **Investor confidence** should set how much investors put in compared to the money coming into the Investment Fund and the companies' own investment. Above 100 they borrow. Below 100 they pay debt down and save, and eventually invest less, so money piles up. Built 2026-12-21 (`investment_confidence_calc`). Defaults taken, all `global.investment_confidence_*` in `_economy_setup.txt`: full borrowing from 120; most cautious at 50, where 90% of the money is held back, the reserve is 30% of plant value and all of the pool's income repays its debt. Sectors and companies follow it too: at 100 or below they start only what they can pay for in full.

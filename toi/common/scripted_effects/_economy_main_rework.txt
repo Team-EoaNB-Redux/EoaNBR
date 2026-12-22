@@ -2958,6 +2958,115 @@ pops_calculate_taxation = {
 		}
 		econ_rerender_country_gdp_graph = yes
 	}
+	income_gini_update = {
+		# Country scope. Income inequality between the five classes, from 0 (every class earns its share) to 1. Adds up the
+		# differences |people share x income share| over every pair of classes, which gives the Gini without sorting them.
+		# Differences inside a class aren't counted.
+		# Output: income_gini
+		set_variable = { income_gini = 0 }
+		set_temp_variable = { gini_pops_temp = 0 }
+		for_each_loop = {
+			array = global.pops_array
+			value = gini_a
+			add_to_temp_variable = { gini_pops_temp = pops@var:gini_a }
+		}
+		if = {
+			limit = {
+				check_variable = { pops_earnings > 0 }
+				check_variable = { gini_pops_temp > 0 }
+			}
+			for_each_loop = {
+				array = global.pops_array
+				value = gini_a
+				index = gini_a_idx
+				for_each_loop = {
+					array = global.pops_array
+					value = gini_b
+					index = gini_b_idx
+					if = {
+						limit = { check_variable = { gini_b_idx > gini_a_idx } }
+						set_temp_variable = {
+							gini_pair_temp = {
+								value = pops@var:gini_a
+								divide = gini_pops_temp
+								multiply = { value = pops_earnings@var:gini_b divide = pops_earnings }
+								subtract = {
+									value = pops@var:gini_b
+									divide = gini_pops_temp
+									multiply = { value = pops_earnings@var:gini_a divide = pops_earnings }
+								}
+							}
+						}
+						if = {
+							limit = { check_variable = { gini_pair_temp < 0 } }
+							multiply_temp_variable = { gini_pair_temp = -1 }
+						}
+						add_to_variable = { income_gini = gini_pair_temp }
+					}
+				}
+			}
+		}
+	}
+	inflation_yearly_monthly = {
+		# Country scope, once a month. Compounds the last 12 months of its market's inflation. Kept by country, so joining
+		# another market doesn't read as a price jump.
+		# Output: inflation_yearly (a share). Covers less than a year until 12 months have passed
+		set_temp_variable = { inflation_month_temp = market_leader:currency_monthly_inflation }
+		add_to_array = { inflation_history = inflation_month_temp }
+		if = {
+			limit = { check_variable = { inflation_history^num > 12 } }
+			remove_from_array = { array = inflation_history index = 0 }
+		}
+		set_variable = { inflation_yearly = 1 }
+		for_each_loop = {
+			array = inflation_history
+			value = inflation_month_temp
+			set_variable = { inflation_yearly = { value = inflation_month_temp add = 1 multiply = inflation_yearly } }
+		}
+		subtract_from_variable = { inflation_yearly = 1 }
+	}
+	macro_history_quarterly = {
+		# Country scope, right after gdp_amount_quarterly gets its new quarter. Keeps up to 41 quarters of GDP per head,
+		# unemployment (%), yearly inflation (%) and the Gini (x100), for the graph on Macro -> General.
+		income_gini_update = yes
+		if = {
+			limit = {
+				check_variable = { gdp_per_capita_quarterly^num = 0 }
+				check_variable = { pops > 0 }
+			}
+			# GDP starts with seeded back-history, so GDP per head gets the same, at today's population
+			for_each_loop = {
+				array = gdp_amount_quarterly
+				value = gdp_quarter_temp
+				set_temp_variable = { gdp_head_temp = { value = gdp_quarter_temp multiply = 1000 divide = 3 divide = pops } }
+				add_to_array = { gdp_per_capita_quarterly = gdp_head_temp }
+			}
+		}
+		else = {
+			add_to_array = { gdp_per_capita_quarterly = gdp_per_capita }
+		}
+		set_temp_variable = { history_temp = 0 }
+		if = {
+			limit = { check_variable = { pops_workforce > 0 } }
+			set_temp_variable = { history_temp = { value = pops_unemployed divide = pops_workforce multiply = 100 } }
+		}
+		add_to_array = { unemployment_quarterly = history_temp }
+		set_temp_variable = { history_temp = { value = inflation_yearly multiply = 100 } }
+		add_to_array = { inflation_quarterly = history_temp }
+		set_temp_variable = { history_temp = { value = income_gini multiply = 100 } }
+		add_to_array = { gini_quarterly = history_temp }
+		if = {
+			limit = { check_variable = { gdp_per_capita_quarterly^num > 41 } }
+			remove_from_array = { array = gdp_per_capita_quarterly index = 0 }
+		}
+		if = {
+			limit = { check_variable = { unemployment_quarterly^num > 41 } }
+			remove_from_array = { array = unemployment_quarterly index = 0 }
+			remove_from_array = { array = inflation_quarterly index = 0 }
+			remove_from_array = { array = gini_quarterly index = 0 }
+		}
+	}
+
 	econ_rerender_country_gdp_graph = {
 		# Code courtesy of TNO (totally not stolen. Sorry, couldn't figure out the graph line thing on my own. I can make complicated economy systems but graphs? Nah).
 		# Find the maximum and minimum GDP values for the graph
