@@ -120,7 +120,23 @@
 			array = sectors
 			value = s_token
 
-			if = {
+			if = { # Each railway runs at what its state needs (industry_utilisation_calc). This is their average last month
+				limit = { check_variable = { s_token = token:railway } }
+				set_temp_variable = { s_jobs_temp = { value = sector_working_jobs@var:s_token add = sector_middle_jobs@var:s_token } }
+				if = {
+					limit = { check_variable = { s_jobs_temp > 0 } }
+					set_variable = {
+						sector_utilisation@var:s_token = {
+							value = sector_working_employed@var:s_token
+							add = sector_middle_employed@var:s_token
+							divide = s_jobs_temp
+							multiply = 100
+							clamp = { min = global.sector_utilisation_min max = 100 }
+						}
+					}
+				}
+			}
+			else_if = {
 				limit = { check_variable = { sector_size@var:s_token > 0 } }
 				set_variable = {
 					sector_utilisation@var:s_token = {
@@ -228,16 +244,31 @@
 		# State scope. Input: bu_token. Output: i_employment_target, the share of its jobs it offers, in %
 		# A sector's state-industries work at the national target utilisation (sector_utilisation@, sectors_monthly), shifted by
 		# global.local_utilisation_gain points per unit by which their trailing margin beats the national margin, at most
-		# global.local_utilisation_shift points either way (Q20). The government buildings always work at 100%
+		# global.local_utilisation_shift points either way (Q20). Railways follow their own state's transport shortage instead
+		# (railway_utilisation). The government buildings always work at 100%
 		if = {
 			limit = { is_sector = yes }
 			set_temp_variable = { i_employment_target = controller:sector_utilisation@var:bu_token }
 			if = { # A sector the controller hasn't registered yet, such as a conquered state's, starts where every sector does
-				limit = { check_variable = { i_employment_target = 0 } }
+				limit = {
+					check_variable = { i_employment_target = 0 }
+					NOT = { has_variable = controller:sector_target@var:bu_token }
+				}
 				set_temp_variable = { i_employment_target = global.sector_utilisation_start }
 			}
-			if = {
-				limit = { NOT = { check_variable = { margin@var:bu_token = 0 } } } # 0 until its first month's accounts
+			if = { # Railways run at what their own state needs (calc_industrial_capacity), unless the government sets a target
+				limit = {
+					check_variable = { bu_token = token:railway }
+					check_variable = { railway_utilisation > 0 }
+					NOT = { has_variable = controller:sector_target@var:bu_token }
+				}
+				set_temp_variable = { i_employment_target = railway_utilisation }
+			}
+			else_if = {
+				limit = {
+					check_variable = { i_employment_target > 0 } # A government target of 0 (set_sector_target) idles it
+					NOT = { check_variable = { margin@var:bu_token = 0 } } # 0 until its first month's accounts
+				}
 				set_temp_variable = { local_shift_floor_temp = { value = global.local_utilisation_shift multiply = -1 } }
 				set_temp_variable = {
 					i_employment_target = {

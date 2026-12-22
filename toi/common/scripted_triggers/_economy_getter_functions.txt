@@ -212,17 +212,32 @@
     }
     get_industry_utilisation = {
         # The share of its jobs a state-industry offers, as industry_utilisation_calc works it out: its sector's national
-        # target utilisation, shifted by how its trailing margin compares with the national one
+        # target utilisation, shifted by how its trailing margin compares with the national one, or for railways what their
+        # state needs
         # State scope
         # Input: industry_token
         # Output: utilisation_temp, in %
         set_temp_variable = { utilisation_temp = controller:sector_utilisation@var:industry_token }
         if = {
-            limit = { check_variable = { utilisation_temp = 0 } }
+            limit = {
+                check_variable = { utilisation_temp = 0 }
+                NOT = { has_variable = controller:sector_target@var:industry_token }
+            }
             set_temp_variable = { utilisation_temp = global.sector_utilisation_start }
         }
         if = {
-            limit = { NOT = { check_variable = { margin@var:industry_token = 0 } } }
+            limit = {
+                check_variable = { industry_token = token:railway }
+                check_variable = { railway_utilisation > 0 }
+                NOT = { has_variable = controller:sector_target@var:industry_token }
+            }
+            set_temp_variable = { utilisation_temp = railway_utilisation }
+        }
+        else_if = {
+            limit = {
+                check_variable = { utilisation_temp > 0 }
+                NOT = { check_variable = { margin@var:industry_token = 0 } }
+            }
             set_temp_variable = { getter_shift_temp = margin@var:industry_token }
             subtract_from_temp_variable = { getter_shift_temp = controller:sector_margin@var:industry_token }
             multiply_temp_variable = { getter_shift_temp = global.local_utilisation_gain }

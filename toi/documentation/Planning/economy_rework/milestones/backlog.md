@@ -20,6 +20,8 @@ Small items that don't belong to one milestone. Do them when one is convenient. 
   - Exporters can offer more than they produce. The export formula targets local price = world price − costs, and with the world price at its cap that means roughly twice production (ENG steel: production 28.6, exports 44).
   - Only market leaders run `trade_update`, so members' world prices (`global_market_price@`) stay at their startup values. The trade screen of a player who is a member shows them.
 
+- **Budget and economy AI** (Strat, 2026-12-21): needs a full revisit. `ai_budget` only tightens in a deficit and eases one line a month in a surplus; it has no goals, doesn't plan debt, and doesn't weigh what a line buys.
+
 ## Later, after the milestone that builds the base version
 From Strat's answers in [decisions.md](../decisions.md):
 - **SoL separate from wealth** (Q17): SoL derived from wealth plus modifiers such as pollution. Comes after M03.

@@ -227,6 +227,10 @@ bank_credit_update = {
     }
 }
 
+bank_credit_room_update = {
+    set_variable = { bank_credit_available = { value = bank_credit_capacity subtract = bank_loans subtract = bank_credit_committed max = 0 } }
+}
+
 bank_rate_update = {
     set_temp_variable = { bank_usage = 1 }
     if = {
@@ -259,14 +263,14 @@ bank_borrow = {
     set_temp_variable = { bank_borrowed = { value = bank_request max = 0 min = bank_credit_available } }
     add_to_variable = { bank_loans = bank_borrowed }
     add_to_variable = { bank_new_lending = bank_borrowed }
-    bank_credit_update = yes
+    bank_credit_room_update = yes
 }
 
 bank_repay = {
     # Country (creditor). Input: bank_payment, capped by the caller to the borrower's principal.
     subtract_from_variable = { bank_loans = bank_payment }
     add_to_variable = { bank_repayments = bank_payment }
-    bank_credit_update = yes
+    bank_credit_room_update = yes
 }
 
 bank_write_off = {
@@ -601,17 +605,22 @@ pops_credit_spending_update = {
         owner = {
             subtract_from_variable = { bank_credit_committed = p_old_credit }
             add_to_variable = { bank_credit_committed = p_new_credit }
-            bank_credit_update = yes
+            bank_credit_room_update = yes
         }
     }
     set_variable = { pops_credit@var:current_pop_token = p_new_credit }
     set_variable = { pops_unfunded_spending@var:current_pop_token = p_unfunded }
-    # The earlier get_pop_needs call quoted prices; add only the financed quantities to demand.
-    set_temp_variable = { wealth_temp = pops_wealth@var:current_pop_token }
-    set_temp_variable = { pop_temp = { value = p_pops multiply = p_credit_ration } }
-    set_temp_variable = { market_share_temp = 1 }
-    if = { limit = { check_variable = { current_pop_token = token:peasants } } set_temp_variable = { market_share_temp = global.peasant_market_interaction } }
-    get_pop_needs = yes
+    # get_pop_needs left this class's basket in needs_q@: add only the financed share of it to demand
+    for_each_loop = {
+        array = global.pop_needs_resources
+        value = nq_token
+        if = {
+            limit = { NOT = { check_variable = { needs_q@var:nq_token = 0 } } }
+            if = { limit = { check_variable = { p_credit_ration < 1 } } multiply_temp_variable = { needs_q@var:nq_token = p_credit_ration } }
+            add_to_variable = { pops_need@var:nq_token = needs_q@var:nq_token }
+            set_temp_variable = { needs_q@var:nq_token = 0 }
+        }
+    }
 }
 
 bank_sector_assets_update = {
@@ -855,7 +864,7 @@ currency_state_revalue = {
         multiply_variable = { base_wage = controller:market_leader:currency_erosion }
     }
     if = {
-        limit = { check_variable = { owner:market_leader:currency_erosion > 0 } }
+        limit = { check_variable = { owner:market_leader:currency_erosion > 0 } NOT = { check_variable = { owner:market_leader:currency_erosion = 1 } } }
         set_temp_variable = { currency_factor = owner:market_leader:currency_erosion }
         for_each_loop = {
             array = global.pops_array
