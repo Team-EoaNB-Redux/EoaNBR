@@ -332,6 +332,18 @@ U1 changes a mechanic as well as the window: the levels replace the sliders (UQ1
 - The metric **dropdown** becomes clickable headline figures.
 
 ### 5.2 Sectors (U2)
+**Built 2026-12-21, restyled 2026-12-22** to match General and Finance. The restyle has not been checked in-game yet. The plan below is the original one. What's in the game:
+
+| Box | What's in it |
+|---|---|
+| **Top** | revenue, operating profit, employed, levels under construction and retooling; a warning icon when a sector owes too much to build (click shows only sectors with problems); the category filters, with the same icons and colors as General's (clicking the open one shows all again); the sector list, sortable by column header |
+| **Construction** | what's being built, retooled and prospected, with an icon for the kind of project |
+| **Development Programs** | grayed until M18 |
+| **Side panel, Overview** | revenue and where it goes; what local owners do with their profit; goods; methods, with the government's upgrade buttons; workforce |
+| **Side panel, Expansion and States** | capital; debt against the most it can owe; owners; the five biggest states; last month's best nine opportunities |
+
+Both parts of the side panel end with the subsidy, the target (buttons only when the law allows them) and a new program (M18). Tax, interest, kept profit and dividends are the local owners' only, since companies keep their own accounts.
+
 The national sector screen that M04 still owes, and the place where industry is decided (UQ1, UQ2). Everything it shows has been stored since Q91, and M04's "National sector UI: what a sector screen can show" section gives every source. It also carries the investment that flows into sectors (correction 4).
 
 ```

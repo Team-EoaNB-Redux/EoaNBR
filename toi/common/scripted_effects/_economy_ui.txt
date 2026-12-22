@@ -153,7 +153,44 @@ eco_ui_refresh_sector_detail = {
 			set_variable = { eco_ui_det_bar_profit = 0 }
 		}
 
+		# Shares of revenue, in %
+		set_variable = { eco_ui_det_share_inputs = 0 }
+		set_variable = { eco_ui_det_share_payroll = 0 }
+		set_variable = { eco_ui_det_share_maint = 0 }
+		set_variable = { eco_ui_det_share_profit = 0 }
+		if = {
+			limit = { check_variable = { sector_revenue@var:det_sec > 0.0001 } }
+			set_variable = { eco_ui_det_share_inputs = { value = sector_inputs@var:det_sec divide = sector_revenue@var:det_sec multiply = 100 } }
+			set_variable = { eco_ui_det_share_payroll = { value = sector_payroll@var:det_sec divide = sector_revenue@var:det_sec multiply = 100 } }
+			set_variable = { eco_ui_det_share_maint = { value = sector_maintenance@var:det_sec divide = sector_revenue@var:det_sec multiply = 100 } }
+			set_variable = { eco_ui_det_share_profit = { value = sector_profit@var:det_sec divide = sector_revenue@var:det_sec multiply = 100 } }
+		}
+
+		# Debt bar: how close it is to the most it can owe before it stops building, in %
+		set_variable = { eco_ui_det_debt_pct = 0 }
+		if = {
+			limit = { check_variable = { sector_debt@var:det_sec > 0.001 } }
+			set_variable = { eco_ui_det_debt_pct = 100 }
+			if = {
+				limit = { check_variable = { eco_ui_det_debt_limit > sector_debt@var:det_sec } }
+				set_variable = { eco_ui_det_debt_pct = { value = sector_debt@var:det_sec divide = eco_ui_det_debt_limit multiply = 100 } }
+				round_variable = eco_ui_det_debt_pct
+			}
+		}
+
 		# Employment & Average Pay
+		set_variable = { eco_ui_det_wrk_pct = 0 } # Jobs filled, in %, for the bars
+		set_variable = { eco_ui_det_mid_pct = 0 }
+		if = {
+			limit = { check_variable = { sector_working_jobs@var:det_sec > 0.001 } }
+			set_variable = { eco_ui_det_wrk_pct = { value = sector_working_employed@var:det_sec divide = sector_working_jobs@var:det_sec multiply = 100 clamp = { min = 0 max = 100 } } }
+			round_variable = eco_ui_det_wrk_pct
+		}
+		if = {
+			limit = { check_variable = { sector_middle_jobs@var:det_sec > 0.001 } }
+			set_variable = { eco_ui_det_mid_pct = { value = sector_middle_employed@var:det_sec divide = sector_middle_jobs@var:det_sec multiply = 100 clamp = { min = 0 max = 100 } } }
+			round_variable = eco_ui_det_mid_pct
+		}
 		set_variable = { eco_ui_det_emp_total = { value = sector_working_employed@var:det_sec add = sector_middle_employed@var:det_sec } }
 		set_variable = { eco_ui_det_jobs_total = { value = sector_working_jobs@var:det_sec add = sector_middle_jobs@var:det_sec } }
 		set_temp_variable = { emp_num = { value = sector_working_employed@var:det_sec multiply = global.wage_multiplier@token:working_class } }
@@ -405,6 +442,7 @@ eco_ui_refresh_sector_detail = {
 		}
 
 		# Per-Sector Opportunities (Last Month, tiers 1..5 in order — zero sorting needed!)
+		set_variable = { eco_ui_detail_opp_count = 0 } # All of them
 		clear_array = eco_ui_detail_opp_states
 		clear_array = eco_ui_detail_opp_tier
 		clear_array = eco_ui_detail_opp_type
@@ -425,6 +463,13 @@ eco_ui_refresh_sector_detail = {
 				set_temp_variable = { opp_ind = investment_industries@var:inv_t^opp_idx }
 				if = {
 					limit = { check_variable = { opp_ind = det_sec } }
+					add_to_variable = { eco_ui_detail_opp_count = 1 }
+				}
+				if = {
+					limit = {
+						check_variable = { opp_ind = det_sec }
+						check_variable = { eco_ui_detail_opp_states^num < 9 } # As many as the panel holds, best first
+					}
 					var:opp_st = {
 						set_temp_variable = { o_type = opportunity_type@var:det_sec }
 						set_temp_variable = { o_cost = opportunity_cost@var:det_sec }
@@ -533,6 +578,12 @@ eco_ui_refresh_sectors = {
 		else_if = { limit = { check_variable = { sec_cat_t = 4 } } add_to_variable = { eco_ui_cat_rev_4 = sector_revenue@var:sec_tok } }
 		else_if = { limit = { check_variable = { sec_cat_t = 5 } } add_to_variable = { eco_ui_cat_rev_5 = sector_revenue@var:sec_tok } }
 		else_if = { limit = { check_variable = { sec_cat_t = 6 } } add_to_variable = { eco_ui_cat_rev_6 = sector_revenue@var:sec_tok } }
+	}
+
+	set_variable = { eco_ui_warn_sector_debt = 1 } # The warning icon: 1 fine, 3 serious
+	if = {
+		limit = { check_variable = { eco_ui_sec_paused_count > 0 } }
+		set_variable = { eco_ui_warn_sector_debt = 3 }
 	}
 
 	if = {
@@ -738,6 +789,18 @@ eco_ui_refresh_sectors = {
 		}
 		eco_ui_refresh_sector_detail = yes
 	}
+}
+
+eco_ui_toggle_sectors_filter = {
+	# Input (temp): filter_temp, a building type (2..6). Shows that category, or all of them if it's already open.
+	if = {
+		limit = { check_variable = { eco_ui_sectors_filter = filter_temp } }
+		set_variable = { eco_ui_sectors_filter = 0 }
+	}
+	else = {
+		set_variable = { eco_ui_sectors_filter = filter_temp }
+	}
+	eco_ui_refresh_sectors = yes
 }
 
 eco_ui_set_sectors_sort = {
