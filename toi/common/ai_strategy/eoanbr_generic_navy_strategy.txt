@@ -303,25 +303,25 @@ lineship_enforcer = {
 			lineship_var = lower_limit
 		}
 			
+		# naval_capital builds both lineships and ironclads, so they share the limit
+		set_temp_variable = {
+			lineship_count = num_ships_with_type@lineship
+		}
+		add_to_temp_variable = {
+			lineship_count = num_ships_with_type@ironclad
+		}
+
 		check_variable = {
-			num_ships_with_type@naval_capital < lineship_var
+			lineship_count < lineship_var
 		}
 
 	}
 
-	abort = {
-		NOT = {
-			OR = {
-				is_great_power = yes
-				is_secondary_power = yes
-			}
-		}
-	}
+	abort_when_not_enabled = yes
 
 	allowed = {
 		AND = {
 			NOT = { exclude_from_naval_production_allowed = yes }
-			exists = yes
 		}
 		
 	}
@@ -342,6 +342,11 @@ lineship_enforcer = {
 frigate_enforcer = {
 
 	enable = {
+		OR = {
+			is_great_power = yes
+			is_secondary_power = yes
+			is_minor_power = yes
+		}
 		set_temp_variable = {
 			lower_limit = num_of_naval_factories
 		}
@@ -474,26 +479,25 @@ frigate_enforcer = {
 			frigate_var = 1.5
 		}
 			
+		# naval_capital_bc builds both frigates and armored cruisers, so they share the limit
+		set_temp_variable = {
+			frigate_count = num_ships_with_type@frigate
+		}
+		add_to_temp_variable = {
+			frigate_count = num_ships_with_type@armored_cruiser
+		}
+
 		check_variable = {
-			num_ships_with_type@naval_capital_bc < frigate_var
+			frigate_count < frigate_var
 		}
 
 	}
 
-	abort = {
-		NOT = {
-			OR = {
-				is_great_power = yes
-				is_secondary_power = yes
-				is_minor_power = yes
-			}
-		}
-	}
+	abort_when_not_enabled = yes
 
 	allowed = {
 		AND = {
 			NOT = { exclude_from_naval_production_allowed = yes }
-			exists = yes
 		}
 		
 	}
@@ -511,9 +515,50 @@ frigate_enforcer = {
 	}
 }
 
+# protected cruisers have their own role, armored cruisers use naval_capital_bc (frigate_enforcer)
+protected_cruiser_enforcer = {
+
+	enable = {
+		OR = {
+			is_great_power = yes
+			is_secondary_power = yes
+		}
+		has_tech = tech_naval_mtg_1874_armored_cruiser
+		num_of_naval_factories > 2
+		set_temp_variable = {
+			protected_var = num_of_naval_factories
+		}
+		multiply_temp_variable = {
+			protected_var = 1.5
+		}
+		check_variable = {
+			num_ships_with_type@protected_cruiser < protected_var
+		}
+	}
+
+	abort_when_not_enabled = yes
+
+	allowed = {
+		AND = {
+			NOT = { exclude_from_naval_production_allowed = yes }
+		}
+	}
+
+	ai_strategy = {
+		type = role_ratio
+		id = protected_cruiser
+		value = 12
+	}
+}
+
 lighter_ship_enforcer = {
 
 	enable = {
+		OR = {
+			is_great_power = yes
+			is_secondary_power = yes
+			is_minor_power = yes
+		}
 		set_temp_variable = {
 			lower_limit = num_of_naval_factories
 		}
@@ -651,33 +696,43 @@ lighter_ship_enforcer = {
 		multiply_temp_variable = {
 			corvette_var = 4
 		}
-			
+
+		# unprotected cruisers replace gunboats in the naval_gunboat role, so they share the gunboat limit
+		set_temp_variable = {
+			gunboat_count = num_ships_with_type@gunboat
+		}
+		add_to_temp_variable = {
+			gunboat_count = num_ships_with_type@unprotected_cruiser
+		}
+
+		# torpedo boats and destroyers replace corvettes, so they share the corvette limit
+		set_temp_variable = {
+			corvette_count = num_ships_with_type@corvette
+		}
+		add_to_temp_variable = {
+			corvette_count = num_ships_with_type@torpedo_boat
+		}
+		add_to_temp_variable = {
+			corvette_count = num_ships_with_type@destroyer
+		}
+
 		OR = {
-			
+
 			check_variable = {
-				num_ships_with_type@gunboat < gunboat_var
+				gunboat_count < gunboat_var
 			}
 			check_variable = {
-				num_ships_with_type@corvette < corvette_var
+				corvette_count < corvette_var
 			}
 		}
 
 	}
 
-	abort = {
-		NOT = {
-			OR = {
-				is_great_power = yes
-				is_secondary_power = yes
-				is_minor_power = yes
-			}
-		}
-	}
+	abort_when_not_enabled = yes
 
 	allowed = {
 		AND = {
 			NOT = { exclude_from_naval_production_allowed = yes }
-			exists = yes
 		}
 		
 	}
@@ -698,5 +753,172 @@ lighter_ship_enforcer = {
 		type = role_ratio
 		id = convoy
 		value = 5.0
+	}
+}
+
+# torpedo boats and destroyers replace corvettes in steps:
+# 1875 torpedo boat: corvette 15, torpedo boat 40
+# 1884 torpedo boat: corvette 0, torpedo boat 40
+# torpedo boat destroyer: corvette 0, torpedo boat 15, destroyer 30
+torpedo_boat_enforcer = {
+
+	enable = {
+		OR = {
+			is_great_power = yes
+			is_secondary_power = yes
+			is_minor_power = yes
+		}
+		has_tech = tech_naval_mtg_early_torpedo_boat
+		num_of_naval_factories > 0
+		set_temp_variable = {
+			torpedo_boat_var = num_of_naval_factories
+		}
+		multiply_temp_variable = {
+			torpedo_boat_var = 2
+		}
+		check_variable = {
+			num_ships_with_type@torpedo_boat < torpedo_boat_var
+		}
+	}
+
+	abort_when_not_enabled = yes
+
+	allowed = {
+		AND = {
+			NOT = { exclude_from_naval_production_allowed = yes }
+		}
+	}
+
+	ai_strategy = {
+		type = role_ratio
+		id = torpedo_boat
+		value = 15
+	}
+}
+
+# extra torpedo boats until destroyers arrive
+torpedo_boat_early_enforcer = {
+
+	enable = {
+		OR = {
+			is_great_power = yes
+			is_secondary_power = yes
+			is_minor_power = yes
+		}
+		has_tech = tech_naval_mtg_early_torpedo_boat
+		NOT = { has_tech = tech_naval_mtg_torpedo_boat_destroyer }
+		num_of_naval_factories > 0
+		set_temp_variable = {
+			torpedo_boat_var = num_of_naval_factories
+		}
+		multiply_temp_variable = {
+			torpedo_boat_var = 2
+		}
+		check_variable = {
+			num_ships_with_type@torpedo_boat < torpedo_boat_var
+		}
+	}
+
+	abort_when_not_enabled = yes
+
+	allowed = {
+		AND = {
+			NOT = { exclude_from_naval_production_allowed = yes }
+		}
+	}
+
+	ai_strategy = {
+		type = role_ratio
+		id = torpedo_boat
+		value = 25
+	}
+}
+
+destroyer_enforcer = {
+
+	enable = {
+		OR = {
+			is_great_power = yes
+			is_secondary_power = yes
+			is_minor_power = yes
+		}
+		has_tech = tech_naval_mtg_torpedo_boat_destroyer
+		num_of_naval_factories > 0
+		set_temp_variable = {
+			destroyer_var = num_of_naval_factories
+		}
+		multiply_temp_variable = {
+			destroyer_var = 2
+		}
+		check_variable = {
+			num_ships_with_type@destroyer < destroyer_var
+		}
+	}
+
+	abort_when_not_enabled = yes
+
+	allowed = {
+		AND = {
+			NOT = { exclude_from_naval_production_allowed = yes }
+		}
+	}
+
+	ai_strategy = {
+		type = role_ratio
+		id = destroyer
+		value = 30
+	}
+}
+
+# these two are taken off the corvette value in lighter_ship_enforcer
+corvette_phase_out_early = {
+
+	enable = {
+		OR = {
+			is_great_power = yes
+			is_secondary_power = yes
+			is_minor_power = yes
+		}
+		has_tech = tech_naval_mtg_early_torpedo_boat
+	}
+
+	abort_when_not_enabled = yes
+
+	allowed = {
+		AND = {
+			NOT = { exclude_from_naval_production_allowed = yes }
+		}
+	}
+
+	ai_strategy = {
+		type = role_ratio
+		id = corvette
+		value = -25
+	}
+}
+
+corvette_phase_out_1884 = {
+
+	enable = {
+		OR = {
+			is_great_power = yes
+			is_secondary_power = yes
+			is_minor_power = yes
+		}
+		has_tech = tech_naval_mtg_1884_torpedo_boat
+	}
+
+	abort_when_not_enabled = yes
+
+	allowed = {
+		AND = {
+			NOT = { exclude_from_naval_production_allowed = yes }
+		}
+	}
+
+	ai_strategy = {
+		type = role_ratio
+		id = corvette
+		value = -15
 	}
 }
