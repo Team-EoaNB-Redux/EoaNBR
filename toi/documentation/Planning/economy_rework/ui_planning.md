@@ -424,41 +424,23 @@ The category filter applies to all three lists. Each filter button shows its cat
 - **Left out:** total savings (pops hold none, Q15), foreign capital flows, and the monetary law dropdown, since laws change through politics.
 
 ### 5.4 Companies (with M10)
-Greyed until M10, and the parts M15 builds (shares, behaviour, departments, R&D, branches) greyed until M15 (UQ12, UQ23). The layout follows `companies_window.png`, with the company detail in the side panel.
+**Built 2026-12-22** from Strat's approved mockup. Its look is approved in-game; the controls aren't confirmed there yet. Same style as General, Finance and Sectors. What isn't built yet is grayed, with "Not built yet" in its tooltip.
 
-| Element | Source | Status |
-|---|---|---|
-| **Stock market overview** | total market capitalisation graph, volatility, top gainer and top loser | M15 |
-| **Aggregate statistics** | total revenue, profit, investment and employment (M10); debt (M11); R&D (M15) | M10, M11, M15 |
-| **General grants** | 5 levels, grants to all companies | M13 |
-| **Found new SOE** | a button (Q37, Q41) | M13 |
-| **Filters** | ownership type (all, private, public, state-owned); region (domestic, foreign, both) | M10 |
-| **Company list** | sortable columns: company (icon and name), type, HQ state, industry, market share (its slice ÷ the sector), profit, margin, price trend (M15), complacency (M15), current project (industry, state, funding progress). Capitalisation is the default sort once shares exist; size until then | M10, M15 |
+| Box | What's in it |
+|---|---|
+| **Top** | how many companies there are and who owns them (private, public, state; public grayed until M15); seven warning icons (bankruptcy, debt, losses, market control; and three grayed: foreign control until M17, complacency until M16, bubble risk until M15); the 10-year graph; revenue, profit, workforce, investment and debt, each with its change on a year ago; the stock market with its top gainer and loser, grayed until M15. Clicking a figure puts it on the graph |
+| **List** | your companies and the foreign ones in your market. Filters: all, private, public, state-owned or foreign, plus only those building something and only those in trouble. Every column sorts: company, size, market share, revenue, profit, margin, debt and what it's building. The share price column is grayed until M15. Clicking a company opens its side panel |
+| **New Companies** | what the next company would be (`company_found_candidate`) and how close investors are to having its money |
+| **Government** | corporate tax, state companies' dividends and grants a month; Found State Company; the bankruptcy policy (ask me, always close, always bail out) and Privatize All, the two controls for every company at once |
+| **Company side panel** | `economy_company_container`, with each tab a scripted window of its own, as in Sectors. Overview: where its revenue goes, what it keeps and pays out, its savings and debt, its owners, its workforce and bonuses. Plants: its holdings and what it's building. Strategy (M16): its five behaviors, grayed. Below: grants (5 levels), Nationalize or Privatize, Bail Out, Close Down, and Buy Shares (M15, grayed). A foreign company shows a note instead of the controls |
+| **Found State Company side panel** | `economy_found_container`: pick an industry, sorted by price, then a state, then Build a Plant or Buy Part of a Plant |
 
-**Company detail** (side panel, `eco_ui_detail = 3`):
-
-| Part | Elements | Status |
-|---|---|---|
-| Header | icon, name, type, HQ | M10 |
-| Income statement | revenue, expenses, profit, margin; interest from M11 | M10 |
-| Current debt | | M11 |
-| Capital raised | retained earnings (M10); equity issuance (M15); debt financing (M11); government grants (M13) | mixed |
-| Stock valuation and shares | the valuation formula (assets + trajectory + margins + modifiers), stock price, shares outstanding | M15 |
-| Ownership breakdown | private investors, the state, creditors, treasury stock | M15 |
-| Current project | industry, state, cost, funding progress, ROI tier (M09) | M10 |
-| Active constructions and upgrades | with progress | M10 |
-| Departments | one industry focus each, with integration bonuses | M15 |
-| Research and development | throughput, output, input and construction bonuses, and progress to a tech bonus | M15 |
-| Branches (foreign) | country, revenue from it, investment to it, its valuation | M15 |
-| Actions | purchase stake, nationalise (M13, Q37); bail out (M10, Q66); direct grants, 5 levels (M13) | M10, M13 |
-| AI behaviour state | rapid growth, monopolisation, optimisation, crisis management and the like, with a "change policy" button | M15 |
-| Complacency | 0–100%: high means more dividends and less risk-taking and R&D | M15 |
-| Bankruptcy risk and status | risk score, trend, status (liquidation, Q66) | M10 |
-
-**Changes from the mockup:**
-- **Pagination** becomes a scrolling list; the **sort dropdown** becomes the column headers; the **filter dropdowns** become buttons.
-- **Attractiveness** becomes the ROI tier (M09).
-- Nothing else is cut. The shares, departments, R&D, branches, behaviour state and complacency are greyed until M15 builds them (UQ23).
+- **Data:** `eco_ui_refresh_companies` and the effects beside it (`_economy_ui.txt`), when the tab opens and once a month while it's open. Every control calls `eco_ui_companies_changed` afterwards. The country's totals come from `companies_totals_update`, and `macro_history_quarterly` keeps them as `companies_*_quarterly` for every country.
+- **Warnings** (watch / serious): debt above half its assets (`global.sector_debt_limit`) / above all of them or with unpaid bills, which is bankruptcy; any company making a loss / all of them together; a company with over half its market.
+- **Market share** is of the player's own market, not the world. Global share belongs on Global → Companies.
+- **Icons:** a company is its industry's icon with a small badge for its type. Real logos later, for the famous ones only. The behavior icons are reused mod art (Strat prefers them to the generated set). Bankruptcy is the piggy bank from the USA's Great Depression spirits, without its ribbon (`com_bankruptcy`, `warn_com_bankruptcy`): whole while a company is safe, breaking as its debt grows. On every Macro tab, the top hat is companies, coins falling into hands is a bailout, and the money bag is debt. The hand with banknotes is bank lending.
+- **Changes from the old plan:** no grants to all companies (Strat, 2026-12-22), no region filter beside the Foreign one, and no departments or R&D bars until M16.
+- **Known limits:** the controls act on one click, with no confirmation. The AI doesn't use them.
 
 ## 6. States tab (U3)
 From `industries_window.png`, cut down only where the state data no longer holds a figure. The state list sits on the left; the panel to its right shows the selected state through three subtabs, the mockup's own Overview, Industries and Population views (UQ21). At 772 wide, only one view fits beside the list.

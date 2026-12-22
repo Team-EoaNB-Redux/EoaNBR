@@ -22,6 +22,7 @@ Let companies work abroad and in politics. M10's companies hold capacity only in
 
 ## Open questions (raise with Strat before starting)
 - Does a branch's dividend go to its company's HQ state, and is it taxed where it's earned or at home?
+- How do branches work between countries that share a market? The stock market is per market (Strat, 2026-12-22), so a company there is already listed in the country it would branch into.
 - How does a branch count in the host country's sectors: as a company slice there, or outside its accounts?
 
 ## Done when
