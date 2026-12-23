@@ -411,35 +411,35 @@ The category filter applies to all three lists. Each filter button shows its cat
 
 | Box | What's in it |
 |---|---|
-| **Top** | bank status with its five steps; eight warning icons (inflation, weak currency, gold drain, government debt, private debt, bad debts, bank run, and bubble risk, grayed until M15); the 10-year graph; inflation, currency strength with its world rank, lending rate and bank lending, each with its change on a year ago; the stock market, grayed until M15. Clicking a figure puts it on the graph |
+| **Top** | bank status with its five steps; eight warning icons (inflation, weak currency, gold drain, government debt, private debt, bad debts, bank run and bubble risk); the 10-year graph; inflation, currency strength with its world rank, lending rate and bank lending, and the stock market, each with its change on a year ago. Clicking a figure puts it on the graph |
 | **Currency** | the currency, its monetary law and who uses it; coins and loans against what the economy needs; gold mined and traded into the reserve; gold cover and currency strength; the five minting levels, with their income and effect on prices; Buy Gold, and Print Money (Suspend Gold under a gold or silver law, Devalue under a peg); government loans abroad, owed and lent |
-| **Banking** | base rate → lending rate → credit left; who owes the bank's loans (click opens the side panel); reserves and capital against what lending needs, with the reserve requirement; banking confidence, profit and bad debts; Emergency Loan and Bail Out Banks; the stock market, grayed until M15 |
+| **Banking** | base rate → lending rate → credit left; who owes the bank's loans (click opens the side panel); reserves and capital against what lending needs, with the reserve requirement; banking confidence, profit and bad debts; Emergency Loan and Bail Out Banks; the stock market's index, bubble risk, top gainer and top loser (a click opens the company) |
 | **Loans side panel** | `economy_loans_container`, opened from a type of borrower: households by class (upper class first), industries, companies, the Investment Fund or foreign governments. The bar shows how close each is to the most it can owe. Clicking a class opens it on General, and an industry in Sectors |
 
 - **Data:** `eco_ui_refresh_finance` (`_economy_ui.txt`), when the tab opens and once a month while it's open. Every control calls `eco_ui_finance_changed` afterwards. `macro_history_quarterly` also keeps `currency_strength_quarterly`, `lending_rate_quarterly` and `bank_lending_quarterly` for every country.
-- **Warnings** (watch / serious): yearly inflation above 4% / 10%, or below -2% / -5%; currency strength below 90% / also 5 points down on a year ago; gold leaving / gone within 12 months; debts as on General; bad debts above 1% / 5% of bank capital in a month; banks Strained or Distressed / Critical or Insolvent.
+- **Warnings** (watch / serious): yearly inflation above 4% / 10%, or below -2% / -5%; currency strength below 90% / also 5 points down on a year ago; gold leaving / gone within 12 months; debts as on General; bad debts above 1% / 5% of bank capital in a month; banks Strained or Distressed / Critical or Insolvent; bubble risk above 25 / 50, where it can burst.
 - **Who controls what:** only the market leader mints, prints and buys gold. An independent central bank sets the base rate and gives emergency loans by itself, and doesn't mint or print for the government. Bailouts always work.
 - **Moved to Global:** comparing the world's currencies (Strat, 2026-12-22). Finance keeps only this currency's strength and world rank. The list of the five strongest that used to be here is in the history (`fin_league_grid` and `eco_ui_fin_league`, commit `683536913`).
 - **Section titles** (Strat, 2026-12-22): each section of General and Finance has a small gray title, and so do the classes, literacy, schooling and education on General.
 - **Left out:** total savings (pops hold none, Q15), foreign capital flows, and the monetary law dropdown, since laws change through politics.
 
 ### 5.4 Companies (with M10)
-**Built 2026-12-22** from Strat's approved mockup. Its look is approved in-game; the controls aren't confirmed there yet. Same style as General, Finance and Sectors. What isn't built yet is grayed, with "Not built yet" in its tooltip.
+**Built 2026-12-22** from Strat's approved mockup. Its look is approved in-game; the controls aren't confirmed there yet. Same style as General, Finance and Sectors. The parts for shares and strategy were switched on later that day with M15 and M16, and aren't checked in-game yet. Foreign control and foreign branches are grayed until M17.
 
 | Box | What's in it |
 |---|---|
-| **Top** | how many companies there are and who owns them (private, public, state; public grayed until M15); seven warning icons (bankruptcy, debt, losses, market control; and three grayed: foreign control until M17, complacency until M16, bubble risk until M15); the 10-year graph; revenue, profit, workforce, investment and debt, each with its change on a year ago; the stock market with its top gainer and loser, grayed until M15. Clicking a figure puts it on the graph |
-| **List** | your companies and the foreign ones in your market. Filters: all, private, public, state-owned or foreign, plus only those building something and only those in trouble. Every column sorts: company, size, market share, revenue, profit, margin, debt and what it's building. The share price column is grayed until M15. Clicking a company opens its side panel |
+| **Top** | how many companies there are and who owns them (private, public, state); seven warning icons (bankruptcy, debt, losses, market control, complacency, bubble risk, and foreign control, grayed until M17); the 10-year graph; revenue, profit, workforce, investment and debt, each with its change on a year ago; the stock market with its top gainer and loser. Clicking a figure puts it on the graph |
+| **List** | your companies and the foreign ones in your market. Filters: all, private, public, state-owned or foreign, plus only those building something and only those in trouble. Every column sorts: company, size, market share, revenue, profit, margin, share price against a year ago, debt and what it's building. Clicking a company opens its side panel |
 | **New Companies** | what the next company would be (`company_found_candidate`) and how close investors are to having its money |
-| **Government** | corporate tax, state companies' dividends and grants a month; Found State Company; the bankruptcy policy (ask me, always close, always bail out) and Privatize All, the two controls for every company at once |
-| **Company side panel** | `economy_company_container`, with each tab a scripted window of its own, as in Sectors. Overview: where its revenue goes, what it keeps and pays out, its savings and debt, its owners, its workforce and bonuses. Plants: its holdings and what it's building. Strategy (M16): its five behaviors, grayed. Below: grants (5 levels), Nationalize or Privatize, Bail Out, Close Down, and Buy Shares (M15, grayed). A foreign company shows a note instead of the controls |
+| **Government** | corporate tax, state companies' dividends and grants a month; Found State Company; the bankruptcy policy (ask me, always close, always bail out, or always reorganize, which needs Debt Restructuring) and Privatize All, the two controls for every company at once |
+| **Company side panel** | `economy_company_container`, with each tab a scripted window of its own, as in Sectors. Overview: where its revenue goes, what it keeps and pays out, its savings and debt, its owners as a bar with its share price, its workforce and bonuses. Plants: its holdings and what it's building. Strategy: its behavior (a click orders a state-owned company), complacency, research and the next breakthrough, foreign branches (M17, grayed) and its departments. Below: grants (5 levels), Nationalize or Privatize, Buy and Sell shares, Bail Out and Close Down. A foreign company shows a note instead of the controls |
 | **Found State Company side panel** | `economy_found_container`: pick an industry, sorted by price, then a state, then Build a Plant or Buy Part of a Plant |
 
 - **Data:** `eco_ui_refresh_companies` and the effects beside it (`_economy_ui.txt`), when the tab opens and once a month while it's open. Every control calls `eco_ui_companies_changed` afterwards. The country's totals come from `companies_totals_update`, and `macro_history_quarterly` keeps them as `companies_*_quarterly` for every country.
-- **Warnings** (watch / serious): debt above half its assets (`global.sector_debt_limit`) / above all of them or with unpaid bills, which is bankruptcy; any company making a loss / all of them together; a company with over half its market.
+- **Warnings** (watch / serious): debt above half its assets (`global.sector_debt_limit`) / above all of them or with unpaid bills, which is bankruptcy; any company making a loss / all of them together; a company with over half its market; complacency above 50 / 75; bubble risk as on Finance.
 - **Market share** is of the player's own market, not the world. Global share belongs on Global → Companies.
 - **Icons:** a company is its industry's icon with a small badge for its type. Real logos later, for the famous ones only. The behavior icons are reused mod art (Strat prefers them to the generated set). Bankruptcy is the piggy bank from the USA's Great Depression spirits, without its ribbon (`com_bankruptcy`, `warn_com_bankruptcy`): whole while a company is safe, breaking as its debt grows. On every Macro tab, the top hat is companies, coins falling into hands is a bailout, and the money bag is debt. The hand with banknotes is bank lending.
-- **Changes from the old plan:** no grants to all companies (Strat, 2026-12-22), no region filter beside the Foreign one, and no departments or R&D bars until M16.
+- **Changes from the old plan:** no grants to all companies (Strat, 2026-12-22), and no region filter beside the Foreign one.
 - **Known limits:** the controls act on one click, with no confirmation. The AI doesn't use them.
 
 ## 6. States tab (U3)
@@ -592,7 +592,7 @@ Four subtabs, since the mockup's four sections don't fit one screen at 772 wide 
 | U2 | Macro → Sectors and the sector detail (§5.2) | U0 | Finishes M04's UI |
 | U3 | States and the state-industry detail, with Downsize (§6) | U2; the backlog's downsizing | |
 | U4 | Macro → General (§5.1) | U2 | Built 2026-12-21, in-game check pending. `population_economy_window` is still to be deleted |
-| — | Macro → Finance (§5.3) | U2 | Built 2026-12-22, in-game check pending. Stock market and bubble risk wait for M15 |
+| — | Macro → Finance (§5.3) | U2 | Built 2026-12-22, in-game check pending. The stock market and bubble risk came on with M15 the same day |
 | U5 | Global, Overview and Industry (§7) | U2 | |
 | With M08 | The Manufacturing Base strip (Sectors), the factory contracts line, the Capacity figure | M08 | M08 built the popup (`manufacturing_contracts_popup`), opened from the production screen; the Sectors strip opens it too |
 | With M09 | The infrastructure and development fund lines; the investment fund; opportunities on Sectors; fund expansion; tiers in the details; global investment | M09 | |
@@ -600,7 +600,7 @@ Four subtabs, since the mockup's four sections don't fit one screen at 772 wide 
 | With M11 | Financial System's base money, central bank and banking; minting and seigniorage; the credit rating; Global → Finance's banks | M11 | |
 | With M12 | The currency block; inflation everywhere; the trade balance; currencies in Global | M12 | |
 | With M13 | Asset tax, welfare and intelligence; the funding effects and public works' cost (UQ18, UQ26); the sales tax and subsidy pickers; the sector subsidy toggle; the target utilisation override; ownership actions and direct grants; the bankruptcy button; then budget policy | M13 | |
-| With M15 | Stock performance and bubble risk (Financial System); the shares, valuation, ownership, departments, R&D, branches, behaviour state and complacency (Companies); market capitalisation and volatility (Global) | M15 | M15 runs before M14 |
+| With M15 | Stock performance and bubble risk (Finance); shares, valuation, ownership, departments, R&D, behavior and complacency (Companies); market capitalisation and volatility (Global) | M15, M16 | Finance and Companies built 2026-12-22. Global still to do (U5). Branches come with M17 |
 | With M14 | The economic cycle blocks come on | M14 | |
 
 When a milestone from M08 on is next opened, add a UI step to its file that points here.

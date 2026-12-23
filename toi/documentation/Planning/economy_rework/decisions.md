@@ -1493,3 +1493,26 @@ Income taxes need independent free-class rates, a per-head component and margina
 
 - **Controls for every company at once** (Strat asked for a few, open as to which): a bankruptcy policy and Privatize All.
 - **Behavior icons:** Strat prefers the reused mod icons from the mockup to the generated set. Reusing icons is fine.
+
+## M15 and M16: shares and strategy (Strat, 2026-12-22)
+
+1. **Two values:** what a company is worth on paper (its plants) stays separate from what its shares are worth. Banks look at the plants, so borrowing limits and bankruptcy still use `company_asset_value@`.
+2. **Banks** get dividends on the shares they hold.
+3. **Reorganizing** instead of closing is only possible under Debt Restructuring (`law_debt_restructuring`). That's the point of the law.
+4. **Monopolies:** laws set how much of a market a company can buy its way to. Defaults taken (`company_market_share_limit`): 50% without a law, 25% under Anti-Trust Regulation, no limit under Industry Titans and Royal Monopolies. A company can still grow past the limit by building. Big companies also grow complacent.
+5. **Research** leads to breakthroughs: a bar that fills up, then a one-time research bonus for the country in the company's line of work. Default taken: 25%, one use.
+6. **A crash** hits banks and investors: share prices fall, banking confidence drops, and investor confidence is down for a year. The bigger the bubble, the worse.
+7. **Behavior:** the player picks one for the companies their government owns, or leaves it to them. Private and public ones decide for themselves.
+
+Other defaults taken:
+
+- **Buying shares:** a tenth of the company at a time, only of public companies of your own country, and only while your laws let the government invest. Owning most of a company doesn't make it state-owned. Only nationalizing does.
+- **Bailouts** give the government new shares for its money, up to 80% of the company.
+- **State-owned companies** can't reorganize.
+- **Company research** is paid out as middle-class income.
+- **Going public:** after 36 months, worth £1M or more, with a trailing margin of 8% or more.
+- **Small exchanges** crash quietly: a crash hits the economy in full once the exchange is worth 5% of its market's yearly GDP.
+- **Mergers:** only between companies of one country, 24 months apart for each buyer.
+- **Know-how:** a company's research improves only its own plants. National know-how stays in the backlog.
+- **No Reorganize button** on the side panel: it's a choice in the bankruptcy event, and a bankruptcy policy.
+- **The AI** reorganizes bankrupt companies when its law allows it. It doesn't buy or sell shares, or give orders.

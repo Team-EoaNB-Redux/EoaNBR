@@ -91,6 +91,11 @@ _reset = {
         country_update_trade_display = yes
     }
 
+    for_each_scope_loop = { # Companies' market shares, for the first month's interface (M16)
+        array = global.markets
+        market_companies_update = yes
+    }
+
     every_country = { government_budget_commit = yes }
     money_startup = yes
     set_temp_variable = { prices_snap_temp = 0 }
@@ -1216,6 +1221,118 @@ initialize_country = {
         add_to_array = { global.company_grant_rates = 0.002 }
         add_to_array = { global.company_grant_rates = 0.004 }
         add_to_array = { global.company_grant_rates = 0.008 }
+
+        # Shares and the stock exchange (M15)
+        # A company's value is its equity x (1 + these x its margin, its revenue growth on a year ago, both trailing, and its research level)
+        set_variable = { global.company_value_margin = 0.5 }
+        set_variable = { global.company_value_growth = 0.5 }
+        set_variable = { global.company_value_research = 0.2 }
+        set_variable = { global.company_stake_step = 0.1 } # Share of a company the government buys or sells at a time
+        set_variable = { global.company_listing_age = 36 } # Months before a company goes public ...
+        set_variable = { global.company_listing_value = 1000 } # ... the value it needs ...
+        set_variable = { global.company_listing_margin = 0.08 } # ... its trailing margin ...
+        set_variable = { global.company_listing_share = 0.2 } # ... and what it raises then, as a share of its value
+        set_variable = { global.company_issue_wait = 12 } # Months between a public company's share sales
+        set_variable = { global.company_issue_share = 0.1 } # Most a share sale raises, as a share of its value
+        set_variable = { global.company_issue_fund_share = 0.5 } # Share of the investment fund investors put into one share sale at most
+        set_variable = { global.company_buyback_share = 0.5 } # Share of its surplus a company spends on its own shares
+        set_variable = { global.company_buyback_max = 0.2 } # Most of its shares it holds itself, against the shares others have
+        set_variable = { global.company_bailout_stake = 0.8 } # Most of a company the government gets for bailing it out
+        set_variable = { global.company_reorg_wait = 60 } # Months from the start of a reorganization until the company can have another
+        set_variable = { global.company_reorg_debt = 0.4 } # Debt a company leaves a reorganization with at most, as a share of its plants' value
+        set_variable = { global.company_creditor_sale_months = 24 } # Months the banks take to sell the shares they got for the rest
+        set_variable = { global.company_reputation_fade = 0.95 } # What's left each month of the hit to its value, once it's out
+        set_variable = { global.company_sell_margin = -0.02 } # Trailing margin below which an optimizing company sells a plant
+        set_variable = { global.company_sell_price = 0.8 } # What local owners pay for it, as a share of its value
+
+        # A market's mood (stock_sentiment) moves this share of the way each month toward confidence above 100 x its weight, plus
+        # the base rate's distance under normal x its weight, plus the last quarter's gain x its weight, plus some noise
+        set_variable = { global.stock_sentiment_speed = 0.15 }
+        set_variable = { global.stock_confidence_weight = 0.02 }
+        set_variable = { global.stock_rate_normal = 6 }
+        set_variable = { global.stock_rate_weight = 0.05 }
+        set_variable = { global.stock_momentum_weight = 1 }
+        set_variable = { global.stock_noise = 0.3 }
+        set_variable = { global.stock_volatility_weight = 0.2 } # How far each month moves the usual size of a month's move
+        set_variable = { global.stock_bubble_sentiment = 100 } # Bubble risk per unit prices stand above what companies are worth ...
+        set_variable = { global.stock_bubble_growth = 50 } # ... and per unit they rose this year ...
+        set_variable = { global.stock_bubble_growth_from = 0.15 } # ... beyond this
+        set_variable = { global.stock_bubble_danger = 50 } # Bubble risk above which it can burst ...
+        set_variable = { global.stock_crash_chance = 0.002 } # ... and the chance a month per point above that
+        set_variable = { global.stock_crash_bank_panic = 0.25 } # Banking confidence a crash costs per point of bubble risk
+        set_variable = { global.stock_crash_weight = 0.05 } # What an exchange must be worth, against its market's yearly GDP, for a crash to hit the economy in full
+
+        # Behaviors (M16), by number: 0 unused, 1 rapid growth, 2 monopolization, 3 expansion, 4 optimization, 5 crisis management
+        clear_array = global.company_behavior_retained # What it keeps of its profit, against global.sector_retained_share (all of it in a crisis)
+        add_to_array = { global.company_behavior_retained = 0 }
+        add_to_array = { global.company_behavior_retained = 2.5 }
+        add_to_array = { global.company_behavior_retained = 2 }
+        add_to_array = { global.company_behavior_retained = 1.3 }
+        add_to_array = { global.company_behavior_retained = 0.8 }
+        add_to_array = { global.company_behavior_retained = 1 }
+        clear_array = global.company_behavior_research # Share of its after-tax profit it spends on research
+        add_to_array = { global.company_behavior_research = 0 }
+        add_to_array = { global.company_behavior_research = 0.12 }
+        add_to_array = { global.company_behavior_research = 0.04 }
+        add_to_array = { global.company_behavior_research = 0.06 }
+        add_to_array = { global.company_behavior_research = 0.08 }
+        add_to_array = { global.company_behavior_research = 0 }
+        clear_array = global.company_behavior_tiers # The worst opportunities it goes for: 4 all of them, 1 only Exceptional, 0 none
+        add_to_array = { global.company_behavior_tiers = 0 }
+        add_to_array = { global.company_behavior_tiers = 4 }
+        add_to_array = { global.company_behavior_tiers = 2 }
+        add_to_array = { global.company_behavior_tiers = 3 }
+        add_to_array = { global.company_behavior_tiers = 1 }
+        add_to_array = { global.company_behavior_tiers = 0 }
+        clear_array = global.company_behavior_cash # How much of its bills it wants in hand before it builds, against other investors
+        add_to_array = { global.company_behavior_cash = 1 }
+        add_to_array = { global.company_behavior_cash = 0.25 }
+        add_to_array = { global.company_behavior_cash = 1 }
+        add_to_array = { global.company_behavior_cash = 0.75 }
+        add_to_array = { global.company_behavior_cash = 1 }
+        add_to_array = { global.company_behavior_cash = 1 }
+        clear_array = global.company_behavior_reserve # The savings it keeps back from dividends, against global.capital_reserve_share
+        add_to_array = { global.company_behavior_reserve = 1 }
+        add_to_array = { global.company_behavior_reserve = 2 }
+        add_to_array = { global.company_behavior_reserve = 5 }
+        add_to_array = { global.company_behavior_reserve = 1 }
+        add_to_array = { global.company_behavior_reserve = 1 }
+        add_to_array = { global.company_behavior_reserve = 1 }
+        set_variable = { global.company_behavior_stay = 12 } # Months it sticks to one
+        set_variable = { global.company_monopoly_share = 0.15 } # Share of its market it needs before it goes for monopoly
+        # Complacency, points a month
+        set_variable = { global.company_complacency_share = 1.5 } # Per unit of market share above 10%
+        set_variable = { global.company_complacency_state = 0.5 } # When the government owns all of it
+        set_variable = { global.company_complacency_decay = 0.2 } # What it loses anyway
+        # What full complacency takes away
+        set_variable = { global.company_complacency_focus = 0.5 } # Of its primary industry's bonus
+        set_variable = { global.company_complacency_payout = 0.5 } # Of what it keeps of its profit ...
+        set_variable = { global.company_complacency_payout_public = 0.8 } # ... and of what a public company keeps
+        # Integration
+        set_variable = { global.company_scale_bonus = 0.1 } # Throughput bonus in an industry it has all of in its market
+        set_variable = { global.company_supply_bonus = 0.15 } # Input savings in a department whose inputs its others all make
+        set_variable = { global.company_departments_max = 4 } # Most departments it opens. Mergers can bring more
+        set_variable = { global.company_department_market = 0.2 } # Share of its market it needs to open one
+        set_variable = { global.company_department_cost = 0.05 } # What one costs, as a share of its plants' value
+        set_variable = { global.company_department_wait = 24 } # Months between two
+        set_variable = { global.company_related_share = 0.15 } # What an industry must supply of what another buys to count as its supplier
+        # Research
+        set_variable = { global.company_research_throughput = 0.1 } # Most research adds to throughput ...
+        set_variable = { global.company_research_output = 0.1 } # ... to output ...
+        set_variable = { global.company_research_input = 0.1 } # ... takes off inputs ...
+        set_variable = { global.company_research_construction = 0.3 } # ... and adds to construction speed
+        set_variable = { global.company_knowledge_half = 0.2 } # Know-how, against its plants' value, that gives half of that
+        set_variable = { global.company_knowledge_decay = 0.01 } # Share of it lost a month
+        set_variable = { global.company_soe_research = 0.5 } # How well a state-owned company's research works
+        set_variable = { global.company_breakthrough_cost = 0.002 } # Research a company's first breakthrough takes, as a share of its country's yearly GDP, and as much again more for each after it ...
+        set_variable = { global.company_breakthrough_cost_min = 500 } # ... and at least this
+        # Mergers
+        set_variable = { global.company_share_limit = 0.5 } # Most of an industry in its market a company can buy its way to, before laws
+        set_variable = { global.company_takeover_premium = 0.3 } # What a buyer pays over its target's value, twice that when the target doesn't agree
+        set_variable = { global.company_takeover_debt = 0.8 } # How much of its debt limit a takeover may use
+        set_variable = { global.company_plant_premium = 0.1 } # What it pays local owners over a plant's value
+        set_variable = { global.company_deal_wait = 24 } # Months between two mergers
+
         # Market headroom and surplus capital (Q147-Q150)
         set_variable = { global.capital_reserve_share = 0.1 } # Share of its plants' value a company or a sector's generic owner keeps, beyond its bills to come. The rest is paid out as dividends. It rises when investor confidence is low
         set_variable = { global.investment_headroom_unlimited = 1000 } # Levels a sector that makes no goods (railways, ports) can build, as far as its market goes

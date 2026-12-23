@@ -1,5 +1,5 @@
 ##################################################
-## ECONOMY - COMPANIES (M10, spec §19)          ##
+## ECONOMY - COMPANIES (M10, M15, M16, spec §19) ##
 ##################################################
 
 # OVERVIEW
@@ -12,11 +12,20 @@
 #   generic owner, 1-10000 a company, above 10500 a government
 #   global.company_num - id allocation counter. global.companies - every company's id
 #   global.company_owner@cid - its country. global.company_hq_state@cid - its HQ state, whose upper class gets its dividends
-#   global.company_type@cid - token:company_type_private, _public (works like private until M15's shares) or _soe (Q142)
+#   global.company_type@cid - token:company_type_private, _public (its shares trade on its market's exchange) or _soe (Q142)
 #   global.company_focus@cid - its primary industry, where it invests (Q132) and where its base bonus applies (Q130)
 #   global.company_name_key@cid - a startup company's name token, or 0 for a generated name (GetCompanyName): its first word
 #     global.company_prefix@cid (a name token, or 0 for its HQ state's name) and its form global.company_form@cid (1-23)
 #   global.company_grant_level@cid - the government's direct grants to it, 0-4 (company_set_grant)
+#   Shares (M15), in thousands. A company starts with 100: company_shares_private@ (investors', of which company_shares_fund@ is
+#     the investment fund's and the rest its HQ upper class's), company_shares_state@, company_shares_creditor@ (the banks', from
+#     a reorganization) and company_shares_treasury@ (its own, which get no dividends). company_value@, company_share_price@
+#   Reorganization: company_reorg_until@ (the month it ends, 0 if it isn't in one), company_reorg_again@ (the first month it could
+#     have another), company_reorg_sales@ (the plants it may still sell, by value), company_reputation_hit@ (0-1)
+#   Strategy (M16): company_behavior@ (1 rapid growth, 2 monopolization, 3 expansion, 4 optimization, 5 crisis management),
+#     company_complacency@ (0-100), company_research@ (the month's spending), company_knowledge@, company_research_level@ (0-1)
+#     and company_breakthrough@ (%). Its departments, the industries it works in, in parallel arrays with its primary one first:
+#     company_department@cid^d, company_department_share@ (of its market) and company_department_supply@ (what its others supply)
 #   Bonuses (Q130), which history and content set: global.company_throughput_factor@, company_output_factor@,
 #     company_input_factor@
 #   Money: company_treasury@ (its retained earnings), company_debt@ (bank principal, with interest in company_interest@, M11)
@@ -31,7 +40,8 @@
 #   Projects, parallel arrays: global.company_project_state@cid and company_project_industry@, the construction it pays for
 #   Country: companies (its companies' ids, oldest first), sector_companies@<sector> (how many of them each industry has),
 #     company_found_* (this month's best seed for a new company), insolvent_company (the one economy.200 asks about),
-#     company_bankruptcy_policy (the player's: 0 ask, 1 always close, 2 always bail out)
+#     company_bankruptcy_policy (the player's: 0 ask, 1 always close, 2 always bail out, 3 always reorganize)
+#   Market leader: market_sector_size@<industry> and the stock exchange, stock_* (stock_market_monthly)
 #   State: company_hqs (the companies headquartered here), owner_companies@<industry> and owner_sizes@<industry> (its owners
 #     and their sizes, in parallel arrays), owner_sizes_local@<industry> (the controller's generic share, industries_update),
 #     owner_output_mix@<industry> and owner_input_mix@<industry> (company_owner_mix_calc)
@@ -40,12 +50,16 @@
 # controller's generic owner, and once the company's country no longer owns the state it passes to the new owner's (Q135).
 #
 # EACH MONTH
-#   companies_monthly (country, before the state loop): lost holdings, HQs, projects, the debt pause, insolvency
+#   market_companies_update and stock_market_monthly (market leader, before the countries): market shares, the stock exchange
+#   companies_monthly (country, before the state loop): lost holdings, HQs, projects, the debt pause, insolvency, and each
+#     company's strategy (company_strategy_monthly)
 #   companies_update (country, in sectors_update after the state loop): the accounts
 #   companies_cash_monthly (country, in investment_monthly): retained earnings, losses and construction bills
+#   companies_restructure_monthly and companies_capital_monthly (country, in investment_monthly): plants sold, shares sold
 #   companies_hold_monthly (country, in investment_monthly): what investor confidence keeps them from spending
 #   companies_fund_tier (country, in investment_monthly): what companies fund in each tier, before the sectors (Q132)
 #   Founding (Q136, Q137, Q144): company_found_candidate in the state loop, company_found_fund in investment_monthly
+#   companies_acquire_monthly and companies_payout_monthly (country, in investment_monthly): takeovers, then surplus paid out
 
 
 # ID ALLOCATION ----------------------------------------------------------------
@@ -648,6 +662,62 @@
 		set_variable = { global.company_investment_min@var:cid = global.investment_min_project_start }
 		set_variable = { global.company_bailout_until@var:cid = 0 }
 
+		# Its shares (M15): 100, all its investors', or the government's for a state-owned company
+		set_variable = { global.company_founded@var:cid = { value = global.years_passed multiply = 12 add = global.month } }
+		set_variable = { global.company_shares_private@var:cid = 100 }
+		set_variable = { global.company_shares_fund@var:cid = 0 }
+		set_variable = { global.company_shares_state@var:cid = 0 }
+		set_variable = { global.company_shares_creditor@var:cid = 0 }
+		set_variable = { global.company_shares_treasury@var:cid = 0 }
+		if = {
+			limit = { check_variable = { company_type_temp = token:company_type_soe } }
+			set_variable = { global.company_shares_private@var:cid = 0 }
+			set_variable = { global.company_shares_state@var:cid = 100 }
+		}
+		set_variable = { global.company_creditor_sale@var:cid = 0 }
+		set_variable = { global.company_value@var:cid = 0 }
+		set_variable = { global.company_value_prev@var:cid = 0 }
+		set_variable = { global.company_share_price@var:cid = 0 }
+		set_variable = { global.company_share_price_prev@var:cid = 0 }
+		set_variable = { global.company_price_change@var:cid = 0 }
+		clear_array = global.company_price_history@var:cid
+		set_variable = { global.company_last_issue@var:cid = global.company_founded@var:cid }
+		set_variable = { global.company_buyback@var:cid = 0 }
+		set_variable = { global.company_upper_dividends@var:cid = 0 }
+		set_variable = { global.company_reorg_until@var:cid = 0 }
+		set_variable = { global.company_reorg_again@var:cid = 0 }
+		set_variable = { global.company_reorg_sales@var:cid = 0 }
+		set_variable = { global.company_reputation_hit@var:cid = 0 }
+
+		# Its strategy (M16)
+		set_variable = { global.company_behavior@var:cid = 3 }
+		set_variable = { global.company_behavior_since@var:cid = -100 } # Free to change at once
+		set_variable = { global.company_behavior_order@var:cid = 0 }
+		set_variable = { global.company_complacency@var:cid = 0 }
+		set_variable = { global.company_complacency_step@var:cid = 0 }
+		set_variable = { global.company_margin@var:cid = 0 }
+		set_variable = { global.company_growth@var:cid = 0 }
+		set_variable = { global.company_profit_months@var:cid = 0 }
+		clear_array = global.company_revenue_history@var:cid
+		set_variable = { global.company_market_share@var:cid = 0 }
+		set_variable = { global.company_market_first@var:cid = 0 }
+		set_variable = { global.company_share_trend@var:cid = 0 }
+		set_variable = { global.company_research@var:cid = 0 }
+		set_variable = { global.company_knowledge@var:cid = 0 }
+		set_variable = { global.company_research_level@var:cid = 0 }
+		set_variable = { global.company_breakthrough@var:cid = 0 }
+		set_variable = { global.company_breakthroughs@var:cid = 0 }
+		set_variable = { global.company_mergers@var:cid = 0 }
+		set_variable = { global.company_last_deal@var:cid = -100 }
+		set_variable = { global.company_next_deal@var:cid = 0 }
+		set_variable = { global.company_last_department@var:cid = global.company_founded@var:cid }
+		clear_array = global.company_department@var:cid
+		clear_array = global.company_department_share@var:cid
+		clear_array = global.company_department_supply@var:cid
+		add_to_array = { global.company_department@var:cid = company_focus_temp }
+		add_to_array = { global.company_department_share@var:cid = 0 }
+		add_to_array = { global.company_department_supply@var:cid = 0 }
+
 		clear_array = global.company_holding_state@var:cid
 		clear_array = global.company_holding_industry@var:cid
 		clear_array = global.company_holding_size@var:cid
@@ -825,8 +895,8 @@
 
 	# Liquidates a company (Q141). Any scope. Input: company_temp
 	# Its holdings go to the generic owner at no charge (Q40), construction it was paying for stops and what was spent is lost,
-	# its debt is written off against bank capital (M11), what's left in its treasury goes to its country's general pool
-	# (a state-owned company's to the government), and its record and id are freed
+	# its debt is written off against bank capital (M11), what's left in its treasury goes to its owners (the government by its
+	# shares, and the country's general pool for the rest), and its record and id are freed
 	company_liquidate = {
 		set_temp_variable = { cl_cid = company_temp }
 		for_each_loop = {
@@ -881,12 +951,11 @@
 				}
 				if = {
 					limit = { check_variable = { global.company_treasury@var:cl_cid > 0 } }
-					if = {
-						limit = { check_variable = { global.company_type@var:cl_cid = token:company_type_soe } }
-						set_temp_variable = { x_temp = global.company_treasury@var:cl_cid }
-						add_treasury = yes
-					}
-					else = { add_to_variable = { investment_fund = global.company_treasury@var:cl_cid } }
+					set_temp_variable = { ss_cid = cl_cid }
+					company_shares_split = yes
+					set_temp_variable = { x_temp = { value = global.company_treasury@var:cl_cid multiply = ss_state_temp } }
+					add_to_variable = { investment_fund = { value = global.company_treasury@var:cl_cid subtract = x_temp } }
+					if = { limit = { check_variable = { x_temp > 0 } } add_treasury = yes }
 				}
 				clear_variable = company_government_grant@var:cl_cid
 				clear_variable = company_government_grant_due@var:cl_cid
@@ -928,6 +997,50 @@
 		clear_variable = global.company_last_investment@var:cl_cid
 		clear_variable = global.company_investment_min@var:cl_cid
 		clear_variable = global.company_bailout_until@var:cl_cid
+		clear_variable = global.company_founded@var:cl_cid
+		clear_variable = global.company_shares_private@var:cl_cid
+		clear_variable = global.company_shares_fund@var:cl_cid
+		clear_variable = global.company_shares_state@var:cl_cid
+		clear_variable = global.company_shares_creditor@var:cl_cid
+		clear_variable = global.company_shares_treasury@var:cl_cid
+		clear_variable = global.company_creditor_sale@var:cl_cid
+		clear_variable = global.company_value@var:cl_cid
+		clear_variable = global.company_value_prev@var:cl_cid
+		clear_variable = global.company_share_price@var:cl_cid
+		clear_variable = global.company_share_price_prev@var:cl_cid
+		clear_variable = global.company_price_change@var:cl_cid
+		clear_variable = global.company_last_issue@var:cl_cid
+		clear_variable = global.company_buyback@var:cl_cid
+		clear_variable = global.company_upper_dividends@var:cl_cid
+		clear_variable = global.company_reorg_until@var:cl_cid
+		clear_variable = global.company_reorg_again@var:cl_cid
+		clear_variable = global.company_reorg_sales@var:cl_cid
+		clear_variable = global.company_reputation_hit@var:cl_cid
+		clear_variable = global.company_behavior@var:cl_cid
+		clear_variable = global.company_behavior_since@var:cl_cid
+		clear_variable = global.company_behavior_order@var:cl_cid
+		clear_variable = global.company_complacency@var:cl_cid
+		clear_variable = global.company_complacency_step@var:cl_cid
+		clear_variable = global.company_margin@var:cl_cid
+		clear_variable = global.company_growth@var:cl_cid
+		clear_variable = global.company_profit_months@var:cl_cid
+		clear_variable = global.company_market_share@var:cl_cid
+		clear_variable = global.company_market_first@var:cl_cid
+		clear_variable = global.company_share_trend@var:cl_cid
+		clear_variable = global.company_research@var:cl_cid
+		clear_variable = global.company_knowledge@var:cl_cid
+		clear_variable = global.company_research_level@var:cl_cid
+		clear_variable = global.company_breakthrough@var:cl_cid
+		clear_variable = global.company_breakthroughs@var:cl_cid
+		clear_variable = global.company_mergers@var:cl_cid
+		clear_variable = global.company_last_deal@var:cl_cid
+		clear_variable = global.company_next_deal@var:cl_cid
+		clear_variable = global.company_last_department@var:cl_cid
+		clear_array = global.company_price_history@var:cl_cid
+		clear_array = global.company_revenue_history@var:cl_cid
+		clear_array = global.company_department@var:cl_cid
+		clear_array = global.company_department_share@var:cl_cid
+		clear_array = global.company_department_supply@var:cl_cid
 		clear_array = global.company_holding_state@var:cl_cid
 		clear_array = global.company_holding_industry@var:cl_cid
 		clear_array = global.company_holding_size@var:cl_cid
@@ -952,8 +1065,9 @@
 	}
 
 	# The player's bailout of a company in too much debt (Q141). Country scope: the company's country. Input: company_temp
-	# The treasury pays its debt down to the pause limit (global.sector_debt_limit x its asset value) as a grant, since a state
-	# stake needs M15's shares. It can't be bailed out again for global.company_bailout_cooldown months
+	# The treasury pays its debt down to the pause limit (global.sector_debt_limit x its asset value) and its unpaid bills, and gets
+	# new shares for it (M15): what it paid over what the company is worth afterwards, up to global.company_bailout_stake of it. A
+	# reorganization ends there. It can't be bailed out again for global.company_bailout_cooldown months
 	company_bailout = {
 		set_temp_variable = { cb_cid = company_temp }
 		company_bailout_quote = yes
@@ -964,6 +1078,15 @@
 		set_variable = { global.company_unpaid@var:cb_cid = 0 }
 		set_temp_variable = { x_temp = { value = cb_cost_temp multiply = -1 } }
 		add_treasury = yes
+		if = {
+			limit = { NOT = { check_variable = { global.company_type@var:cb_cid = token:company_type_soe } } }
+			set_temp_variable = { cv_cid = cb_cid }
+			company_valuation_update = yes
+			set_temp_variable = { cb_stake_temp = { value = cb_cost_temp divide = { value = global.company_value@var:cb_cid max = 0.01 } min = global.company_bailout_stake } }
+			add_to_variable = { global.company_shares_state@var:cb_cid = { value = cb_stake_temp divide = { value = 1 subtract = cb_stake_temp } multiply = ss_out_temp } }
+			company_valuation_update = yes
+		}
+		set_variable = { global.company_reorg_until@var:cb_cid = 0 }
 		set_variable = { global.company_construction_paused@var:cb_cid = 0 }
 		set_variable = { global.company_bailout_until@var:cb_cid = { value = global.years_passed multiply = 12 add = global.month add = global.company_bailout_cooldown } }
 		if = {
@@ -1012,13 +1135,9 @@
 
 
 # GOVERNMENT AND COMPANIES -----------------------------------------------------
-	# What a company's owners have in it, and what it changes hands for. Country scope: its country. Input: ce_cid
-	# Its equity is its plants, savings and what it has paid for so far, less its debt. Savings count, so buying a company for them is
-	# never free money. The government pays its owners equity x (1 + modifier@nationalization_cost_factor), which property laws
-	# set: strong ones make it pay more, weak ones less. Investors buying a state-owned company pay its equity, less where the
-	# law would let the government take it back cheaply
-	# Outputs: ce_equity_temp, ce_nationalize_temp, ce_privatize_temp
-	company_equity_calc = {
+	# What a company's owners have in it by its books: its plants, savings and what it has paid for so far, less its debt. Any scope
+	# Input: ce_cid. Output: ce_equity_temp
+	company_book_equity_calc = {
 		set_temp_variable = {
 			ce_equity_temp = {
 				value = global.company_asset_value@var:ce_cid
@@ -1030,13 +1149,24 @@
 				max = 0
 			}
 		}
+	}
+
+	# What a company changes hands for. Country scope: its country. Input: ce_cid
+	# The government pays its other owners what their shares are worth (company_value@) x (1 + modifier@nationalization_cost_factor),
+	# which property laws set: strong ones make it pay more, weak ones less. Investors buying a state-owned company pay its value,
+	# less where the law would let the government take it back cheaply
+	# Outputs: ce_nationalize_temp, ce_privatize_temp, and company_shares_split's
+	company_equity_calc = {
+		set_temp_variable = { cv_cid = ce_cid }
+		company_valuation_update = yes
 		set_temp_variable = { ce_law_temp = { value = 1 add = modifier@nationalization_cost_factor max = 0 } }
-		set_temp_variable = { ce_nationalize_temp = { value = ce_equity_temp multiply = ce_law_temp } }
-		set_temp_variable = { ce_privatize_temp = { value = ce_law_temp min = 1 multiply = ce_equity_temp } }
+		set_temp_variable = { ce_nationalize_temp = { value = 1 subtract = ss_state_temp multiply = global.company_value@var:ce_cid multiply = ce_law_temp } }
+		set_temp_variable = { ce_privatize_temp = { value = ce_law_temp min = 1 multiply = global.company_value@var:ce_cid } }
 	}
 
 	# The government buys out a company's owners. It becomes state-owned: it loses its focus bonus, and its dividends go to the
-	# treasury (Q142). The price goes to the country's investors (investment_fund). Country scope. Input: company_temp
+	# treasury (Q142). The price goes to the country's investors (investment_fund), and the banks' part to their capital
+	# Country scope. Input: company_temp
 	company_nationalize = {
 		set_temp_variable = { ce_cid = company_temp }
 		company_equity_calc = yes
@@ -1046,18 +1176,32 @@
 				check_variable = { global.company_owner@var:ce_cid = THIS }
 				NOT = { check_variable = { treasury < ce_nationalize_temp } }
 			}
-			add_to_variable = { investment_fund = ce_nationalize_temp }
+			set_temp_variable = { ce_banks_temp = 0 }
+			if = {
+				limit = { check_variable = { ss_creditor_temp > 0 } }
+				set_temp_variable = { ce_banks_temp = { value = global.company_value@var:ce_cid multiply = ss_creditor_temp multiply = ce_law_temp } }
+				add_to_variable = { bank_capital = ce_banks_temp }
+			}
+			add_to_variable = { investment_fund = { value = ce_nationalize_temp subtract = ce_banks_temp } }
 			set_temp_variable = { x_temp = { value = ce_nationalize_temp multiply = -1 } }
 			add_treasury = yes
 			set_variable = { global.company_type@var:ce_cid = token:company_type_soe }
-			# Dividends it declared but hasn't paid stay with it: nobody else would get them
-			add_to_variable = { global.company_treasury@var:ce_cid = global.company_dividends@var:ce_cid }
+			set_variable = { global.company_shares_private@var:ce_cid = 0 }
+			set_variable = { global.company_shares_fund@var:ce_cid = 0 }
+			set_variable = { global.company_shares_creditor@var:ce_cid = 0 }
+			set_variable = { global.company_shares_treasury@var:ce_cid = 0 }
+			set_variable = { global.company_shares_state@var:ce_cid = 100 }
+			set_variable = { global.company_share_price_prev@var:ce_cid = 0 }
+			clear_array = global.company_price_history@var:ce_cid
+			set_variable = { global.company_reorg_until@var:ce_cid = 0 }
+			company_valuation_update = yes
+			# Its old owners still get the dividends it has declared (company_upper_dividends@)
 		}
 		set_temp_variable = { company_temp = 0 }
 	}
 
-	# The country's investors buy a state-owned company from the government, with what's in the general pool. Country scope.
-	# Input: company_temp
+	# The country's investors buy a state-owned company from the government, with what's in the general pool, which gets the shares
+	# Country scope. Input: company_temp
 	company_privatize = {
 		set_temp_variable = { ce_cid = company_temp }
 		company_equity_calc = yes
@@ -1071,8 +1215,12 @@
 			set_temp_variable = { x_temp = ce_privatize_temp }
 			add_treasury = yes
 			set_variable = { global.company_type@var:ce_cid = token:company_type_private }
-			# The government already has this month's dividends, and the new owners get them too: they come out of its savings
-			set_variable = { global.company_treasury@var:ce_cid = { value = global.company_treasury@var:ce_cid subtract = global.company_dividends@var:ce_cid max = 0 } }
+			set_variable = { global.company_shares_state@var:ce_cid = 0 }
+			set_variable = { global.company_shares_private@var:ce_cid = 100 }
+			set_variable = { global.company_shares_fund@var:ce_cid = 100 }
+			set_variable = { global.company_behavior_order@var:ce_cid = 0 }
+			set_variable = { global.company_last_issue@var:ce_cid = { value = global.years_passed multiply = 12 add = global.month } }
+			company_valuation_update = yes
 		}
 		set_temp_variable = { company_temp = 0 }
 	}
@@ -1209,6 +1357,8 @@
 				limit = { check_variable = { fs_buy_temp = 1 } }
 				add_to_variable = { investment_fund = { value = fs_buy_cost subtract = fs_buy_savings } }
 				set_variable = { global.company_asset_value@var:cid = fs_value_temp }
+				set_temp_variable = { cv_cid = cid }
+				company_valuation_update = yes
 				set_temp_variable = { company_temp = cid }
 				set_temp_variable = { holding_state_temp = fs_state }
 				set_temp_variable = { holding_building_temp = fs_b }
@@ -1234,7 +1384,8 @@
 
 	# What the country's companies add up to, from their accounts (companies_update). Country scope. Idempotent
 	# Outputs: companies_revenue, companies_profit, companies_employees, companies_debt, companies_assets, companies_investment
-	# (this month's construction bills), and how many of each type: companies_private_num, companies_public_num, companies_state_num
+	# (this month's construction bills), companies_research, companies_value, and how many of each type: companies_private_num,
+	# companies_public_num, companies_state_num
 	companies_totals_update = {
 		set_variable = { companies_revenue = 0 }
 		set_variable = { companies_profit = 0 }
@@ -1242,6 +1393,8 @@
 		set_variable = { companies_debt = 0 }
 		set_variable = { companies_assets = 0 }
 		set_variable = { companies_investment = 0 }
+		set_variable = { companies_research = 0 }
+		set_variable = { companies_value = 0 }
 		set_variable = { companies_private_num = 0 }
 		set_variable = { companies_public_num = 0 }
 		set_variable = { companies_state_num = 0 }
@@ -1254,6 +1407,8 @@
 			add_to_variable = { companies_debt = global.company_debt@var:ct_cid }
 			add_to_variable = { companies_assets = global.company_asset_value@var:ct_cid }
 			add_to_variable = { companies_investment = global.company_construction_bill@var:ct_cid }
+			add_to_variable = { companies_research = global.company_research@var:ct_cid }
+			add_to_variable = { companies_value = global.company_value@var:ct_cid }
 			if = { limit = { check_variable = { global.company_type@var:ct_cid = token:company_type_soe } } add_to_variable = { companies_state_num = 1 } }
 			else_if = { limit = { check_variable = { global.company_type@var:ct_cid = token:company_type_public } } add_to_variable = { companies_public_num = 1 } }
 			else = { add_to_variable = { companies_private_num = 1 } }
@@ -1261,22 +1416,1665 @@
 	}
 
 
-# OWNERS OF A STATE-INDUSTRY ---------------------------------------------------
-	# What a company's slice of an industry makes and uses, against the generic owner's (Q130). Any scope.
-	# Inputs: bonus_cid (a company), bonus_token (an industry). Outputs: company_output_mult_temp, company_input_mult_temp
-	# Its throughput, global.company_throughput_bonus in its primary industry unless it's state-owned (Q142) plus its own
-	# throughput factor, scales both, and its output and input factors scale each
-	company_bonus_calc = {
-		set_temp_variable = { bonus_throughput_temp = { value = 1 add = global.company_throughput_factor@var:bonus_cid } }
+# SHARES AND THE STOCK MARKET (M15) --------------------------------------------
+	# How a company's dividends split between its owners. Any scope. Input: ss_cid
+	# Its own shares (treasury stock) get nothing. Outputs, 0-1 and adding up to 1: ss_upper_temp (its HQ state's upper class),
+	# ss_fund_temp (the investment fund), ss_state_temp (the government), ss_creditor_temp (the banks). ss_out_temp: its shares
+	# outside its own hands
+	company_shares_split = {
+		set_temp_variable = {
+			ss_out_temp = {
+				value = global.company_shares_private@var:ss_cid
+				add = global.company_shares_state@var:ss_cid
+				add = global.company_shares_creditor@var:ss_cid
+			}
+		}
+		set_temp_variable = { ss_upper_temp = 1 }
+		set_temp_variable = { ss_fund_temp = 0 }
+		set_temp_variable = { ss_state_temp = 0 }
+		set_temp_variable = { ss_creditor_temp = 0 }
+		if = {
+			limit = { check_variable = { ss_out_temp > 0 } }
+			set_temp_variable = { ss_fund_temp = { value = global.company_shares_fund@var:ss_cid divide = ss_out_temp } }
+			set_temp_variable = { ss_state_temp = { value = global.company_shares_state@var:ss_cid divide = ss_out_temp } }
+			set_temp_variable = { ss_creditor_temp = { value = global.company_shares_creditor@var:ss_cid divide = ss_out_temp } }
+			set_temp_variable = { ss_upper_temp = { value = 1 subtract = ss_fund_temp subtract = ss_state_temp subtract = ss_creditor_temp max = 0 } }
+		}
+	}
+
+	# What a company is worth. Country scope: its country. Input: cv_cid. Idempotent, from its accounts (companies_update)
+	# Its equity (company_book_equity_calc), more for good margins, growing revenue and research, less while a reorganization has
+	# damaged its name. A public company's also moves with its market's mood (stock_sentiment, stock_market_monthly). This is
+	# apart from its plants' value (company_asset_value@), which still decides what it can borrow and when it's bankrupt
+	# Outputs: company_value@, company_share_price@ (its value over its shares outside its own hands)
+	company_valuation_update = {
+		set_temp_variable = { ce_cid = cv_cid }
+		company_book_equity_calc = yes
+		set_temp_variable = {
+			cv_mult_temp = {
+				value = global.company_margin@var:cv_cid
+				clamp = { min = -0.5 max = 1 }
+				multiply = global.company_value_margin
+				add = { value = global.company_growth@var:cv_cid multiply = global.company_value_growth }
+				add = { value = global.company_research_level@var:cv_cid multiply = global.company_value_research }
+				add = 1
+				clamp = { min = 0.4 max = 2.5 }
+				multiply = { value = 1 subtract = global.company_reputation_hit@var:cv_cid }
+			}
+		}
+		if = {
+			limit = { check_variable = { global.company_type@var:cv_cid = token:company_type_public } }
+			set_temp_variable = { cv_mood_temp = { value = 1 add = market_leader:stock_sentiment max = 0.1 } }
+			multiply_temp_variable = { cv_mult_temp = cv_mood_temp }
+		}
+		set_variable = { global.company_value@var:cv_cid = { value = ce_equity_temp multiply = cv_mult_temp } }
+		set_temp_variable = { ss_cid = cv_cid }
+		company_shares_split = yes
+		set_variable = { global.company_share_price@var:cv_cid = 0 }
+		if = {
+			limit = { check_variable = { ss_out_temp > 0 } }
+			set_variable = { global.company_share_price@var:cv_cid = { value = global.company_value@var:cv_cid divide = ss_out_temp } }
+		}
+	}
+
+	# A company sells new shares to investors, its own shares first. Country scope: its country. Inputs: is_cid, is_money_temp
+	# The money comes from the investment fund, which holds the shares, and goes to the company's savings. The price doesn't move
+	company_issue_shares = {
 		if = {
 			limit = {
-				check_variable = { global.company_focus@var:bonus_cid = bonus_token }
-				NOT = { check_variable = { global.company_type@var:bonus_cid = token:company_type_soe } }
+				check_variable = { is_money_temp > 0.01 }
+				check_variable = { global.company_share_price@var:is_cid > 0.0001 }
+				NOT = { check_variable = { investment_fund < is_money_temp } }
 			}
-			add_to_temp_variable = { bonus_throughput_temp = global.company_throughput_bonus }
+			set_temp_variable = { is_shares_temp = { value = is_money_temp divide = global.company_share_price@var:is_cid } }
+			set_temp_variable = { is_own_temp = { value = global.company_shares_treasury@var:is_cid min = is_shares_temp } }
+			subtract_from_variable = { global.company_shares_treasury@var:is_cid = is_own_temp }
+			add_to_variable = { global.company_shares_private@var:is_cid = is_shares_temp }
+			add_to_variable = { global.company_shares_fund@var:is_cid = is_shares_temp }
+			subtract_from_variable = { investment_fund = is_money_temp }
+			add_to_variable = { global.company_treasury@var:is_cid = is_money_temp }
+			add_to_variable = { global.company_value@var:is_cid = is_money_temp }
+			set_variable = { global.company_last_issue@var:is_cid = { value = global.years_passed multiply = 12 add = global.month } }
+			add_to_variable = { companies_equity_raised = is_money_temp }
 		}
-		set_temp_variable = { company_output_mult_temp = { value = 1 add = global.company_output_factor@var:bonus_cid multiply = bonus_throughput_temp } }
-		set_temp_variable = { company_input_mult_temp = { value = 1 add = global.company_input_factor@var:bonus_cid multiply = bonus_throughput_temp } }
+	}
+
+	# Takes shares from investors, the investment fund and its HQ's upper class alike. Any scope
+	# Inputs: ts_cid, ts_shares_temp. Output: ts_shares_temp, what they had of that
+	company_take_private_shares = {
+		if = {
+			limit = { check_variable = { global.company_shares_private@var:ts_cid > 0 } }
+			set_temp_variable = { ts_shares_temp = { value = ts_shares_temp min = global.company_shares_private@var:ts_cid } }
+			set_temp_variable = {
+				ts_fund_temp = {
+					value = global.company_shares_fund@var:ts_cid
+					divide = global.company_shares_private@var:ts_cid
+					multiply = ts_shares_temp
+				}
+			}
+			subtract_from_variable = { global.company_shares_fund@var:ts_cid = ts_fund_temp }
+			subtract_from_variable = { global.company_shares_private@var:ts_cid = ts_shares_temp }
+		}
+		else = { set_temp_variable = { ts_shares_temp = 0 } }
+	}
+
+	# What trading global.company_stake_step of a company's shares takes. Country scope: its country. Input: st_cid
+	# Outputs: st_buy_shares and st_buy_cost (from investors, only of a public company), st_sell_shares and st_sell_price (the
+	# government's, of any company it doesn't run), each up to a step
+	company_stake_quote = {
+		set_temp_variable = { ss_cid = st_cid }
+		company_shares_split = yes
+		set_temp_variable = { st_step_temp = { value = ss_out_temp multiply = global.company_stake_step } }
+		set_temp_variable = { st_buy_shares = 0 }
+		set_temp_variable = { st_sell_shares = 0 }
+		if = {
+			limit = { check_variable = { global.company_type@var:st_cid = token:company_type_public } }
+			set_temp_variable = { st_buy_shares = { value = global.company_shares_private@var:st_cid min = st_step_temp } }
+		}
+		if = {
+			limit = { NOT = { check_variable = { global.company_type@var:st_cid = token:company_type_soe } } }
+			set_temp_variable = { st_sell_shares = { value = global.company_shares_state@var:st_cid min = st_step_temp } }
+		}
+		set_temp_variable = { st_buy_cost = { value = global.company_share_price@var:st_cid multiply = st_buy_shares } }
+		set_temp_variable = { st_sell_price = { value = global.company_share_price@var:st_cid multiply = st_sell_shares } }
+	}
+
+	# The government buys a tenth of a public company from investors, at the share price. Country scope. Input: company_temp
+	# Holding most of it doesn't make it state-owned: only nationalizing does
+	company_buy_stake = {
+		set_temp_variable = { st_cid = company_temp }
+		company_stake_quote = yes
+		if = {
+			limit = {
+				check_variable = { global.company_owner@var:st_cid = THIS }
+				check_variable = { st_buy_shares > 0.0001 }
+				NOT = { check_variable = { treasury < st_buy_cost } }
+				check_variable = { modifier@eco_government_investment_disabled = 0 }
+			}
+			set_temp_variable = { x_temp = { value = st_buy_cost multiply = -1 } }
+			add_treasury = yes
+			add_to_variable = { investment_fund = st_buy_cost }
+			set_temp_variable = { ts_cid = st_cid }
+			set_temp_variable = { ts_shares_temp = st_buy_shares }
+			company_take_private_shares = yes
+			add_to_variable = { global.company_shares_state@var:st_cid = ts_shares_temp }
+		}
+		set_temp_variable = { company_temp = 0 }
+	}
+
+	# The government sells a tenth of a company to investors, at the share price, if they have the money. Country scope
+	# Input: company_temp
+	company_sell_stake = {
+		set_temp_variable = { st_cid = company_temp }
+		company_stake_quote = yes
+		if = {
+			limit = {
+				check_variable = { global.company_owner@var:st_cid = THIS }
+				check_variable = { st_sell_shares > 0.0001 }
+				NOT = { check_variable = { investment_fund < st_sell_price } }
+			}
+			subtract_from_variable = { investment_fund = st_sell_price }
+			set_temp_variable = { x_temp = st_sell_price }
+			add_treasury = yes
+			subtract_from_variable = { global.company_shares_state@var:st_cid = st_sell_shares }
+			add_to_variable = { global.company_shares_private@var:st_cid = st_sell_shares }
+			add_to_variable = { global.company_shares_fund@var:st_cid = st_sell_shares }
+		}
+		set_temp_variable = { company_temp = 0 }
+	}
+
+	# Country scope, in investment_monthly, after companies_cash_monthly and before the month's funding. Shares change hands:
+	# - The banks sell what they got in a reorganization, over global.company_creditor_sale_months. The money rebuilds their capital
+	# - A private company goes public once it's old, big and profitable enough, unless it's optimizing or in crisis, by selling
+	#   its first new shares
+	# - A public company that wants to grow and is short of money, or that owes a lot, sells new shares, at most once every
+	#   global.company_issue_wait months
+	# Investors pay only with what they aren't holding back (conf_held_temp), and buy nothing while the market is down
+	# Output: companies_equity_raised
+	companies_capital_monthly = {
+		set_variable = { companies_equity_raised = 0 }
+		set_temp_variable = { ck_now = { value = global.years_passed multiply = 12 add = global.month } }
+		set_temp_variable = { ck_mood_temp = market_leader:stock_sentiment }
+		for_each_loop = {
+			array = companies
+			value = ck_cid
+			if = {
+				limit = {
+					check_variable = { global.company_shares_creditor@var:ck_cid > 0 }
+					check_variable = { global.company_reorg_until@var:ck_cid = 0 }
+				}
+				set_temp_variable = { ck_shares_temp = { value = global.company_creditor_sale@var:ck_cid min = global.company_shares_creditor@var:ck_cid } }
+				set_temp_variable = { ck_money_temp = { value = global.company_share_price@var:ck_cid multiply = ck_shares_temp } }
+				if = {
+					limit = { NOT = { check_variable = { investment_fund < ck_money_temp } } }
+					subtract_from_variable = { investment_fund = ck_money_temp }
+					add_to_variable = { bank_capital = ck_money_temp }
+					subtract_from_variable = { global.company_shares_creditor@var:ck_cid = ck_shares_temp }
+					add_to_variable = { global.company_shares_private@var:ck_cid = ck_shares_temp }
+					add_to_variable = { global.company_shares_fund@var:ck_cid = ck_shares_temp }
+				}
+			}
+
+			set_temp_variable = { ck_behavior_temp = global.company_behavior@var:ck_cid }
+			set_temp_variable = {
+				ck_free_temp = {
+					value = investment_fund
+					max = 0
+					multiply = { value = 1 subtract = conf_held_temp }
+					multiply = global.company_issue_fund_share
+				}
+			}
+			if = {
+				limit = {
+					check_variable = { global.company_reorg_until@var:ck_cid = 0 }
+					check_variable = { ck_mood_temp > -0.2 }
+					check_variable = { global.company_reputation_hit@var:ck_cid < 0.2 }
+				}
+				set_temp_variable = { is_cid = ck_cid }
+				if = {
+					limit = {
+						check_variable = { global.company_type@var:ck_cid = token:company_type_private }
+						check_variable = { ck_behavior_temp < 4 }
+						check_variable = { global.company_margin@var:ck_cid > global.company_listing_margin }
+						check_variable = { global.company_value@var:ck_cid > global.company_listing_value }
+					}
+					set_temp_variable = { ck_age_temp = { value = ck_now subtract = global.company_founded@var:ck_cid } }
+					set_temp_variable = { is_money_temp = { value = global.company_value@var:ck_cid multiply = global.company_listing_share } }
+					if = {
+						limit = {
+							NOT = { check_variable = { ck_age_temp < global.company_listing_age } }
+							NOT = { check_variable = { ck_free_temp < is_money_temp } }
+						}
+						set_variable = { global.company_type@var:ck_cid = token:company_type_public }
+						company_issue_shares = yes
+					}
+				}
+				else_if = {
+					limit = { check_variable = { global.company_type@var:ck_cid = token:company_type_public } }
+					set_temp_variable = { ck_wait_temp = { value = ck_now subtract = global.company_last_issue@var:ck_cid } }
+					set_temp_variable = { ck_debt_temp = { value = global.company_asset_value@var:ck_cid multiply = global.sector_debt_limit multiply = 0.5 } }
+					set_temp_variable = { ck_short_temp = { value = global.company_asset_value@var:ck_cid multiply = global.capital_reserve_share } }
+					set_temp_variable = { ck_focus = global.company_focus@var:ck_cid }
+					if = {
+						limit = {
+							NOT = { check_variable = { ck_wait_temp < global.company_issue_wait } }
+							OR = {
+								check_variable = { global.company_debt@var:ck_cid > ck_debt_temp }
+								AND = {
+									check_variable = { ck_behavior_temp < 4 }
+									check_variable = { global.company_treasury@var:ck_cid < ck_short_temp }
+									OR = {
+										check_variable = { sector_headroom@var:ck_focus > 1 }
+										check_variable = { ck_behavior_temp = 2 }
+									}
+								}
+							}
+						}
+						set_temp_variable = { is_money_temp = { value = global.company_value@var:ck_cid multiply = global.company_issue_share min = ck_free_temp } }
+						company_issue_shares = yes
+						if = { # Whoever owes a lot pays it down at once
+							limit = { check_variable = { global.company_debt@var:ck_cid > ck_debt_temp } }
+							set_temp_variable = { bank_payment = { value = global.company_treasury@var:ck_cid min = is_money_temp min = global.company_debt@var:ck_cid max = 0 } }
+							subtract_from_variable = { global.company_treasury@var:ck_cid = bank_payment }
+							subtract_from_variable = { global.company_debt@var:ck_cid = bank_payment }
+							bank_repay = yes
+						}
+					}
+				}
+			}
+		}
+	}
+
+	# Country scope, in companies_payout_monthly. Inputs: cp_cid, cp_surplus_temp. A public company buys its own shares back
+	# with global.company_buyback_share of what it would pay out, while it's optimizing or while shares are cheap. It takes that
+	# off cp_surplus_temp. The shares sit in its own hands (treasury stock), and it sells them again before making new ones
+	company_buyback = {
+		set_variable = { global.company_buyback@var:cp_cid = 0 }
+		set_temp_variable = { bb_mood_temp = market_leader:stock_sentiment }
+		if = {
+			limit = {
+				check_variable = { global.company_type@var:cp_cid = token:company_type_public }
+				check_variable = { global.company_share_price@var:cp_cid > 0.0001 }
+				OR = {
+					check_variable = { global.company_behavior@var:cp_cid = 4 }
+					check_variable = { bb_mood_temp < -0.1 }
+				}
+			}
+			set_temp_variable = { ts_cid = cp_cid }
+			set_temp_variable = {
+				bb_room_temp = {
+					value = global.company_shares_private@var:cp_cid
+					add = global.company_shares_state@var:cp_cid
+					multiply = global.company_buyback_max
+					subtract = global.company_shares_treasury@var:cp_cid
+					max = 0
+				}
+			}
+			set_temp_variable = {
+				ts_shares_temp = {
+					value = cp_surplus_temp
+					multiply = global.company_buyback_share
+					divide = global.company_share_price@var:cp_cid
+					min = bb_room_temp
+				}
+			}
+			company_take_private_shares = yes
+			set_temp_variable = { bb_money_temp = { value = global.company_share_price@var:cp_cid multiply = ts_shares_temp } }
+			add_to_variable = { global.company_shares_treasury@var:cp_cid = ts_shares_temp }
+			subtract_from_variable = { global.company_treasury@var:cp_cid = bb_money_temp }
+			add_to_variable = { investment_fund = bb_money_temp }
+			subtract_from_temp_variable = { cp_surplus_temp = bb_money_temp }
+			set_variable = { global.company_buyback@var:cp_cid = bb_money_temp }
+		}
+	}
+
+	# Market leader scope. How much of each industry its market has, and how much of it each company there holds. Idempotent.
+	# Runs at startup and once a tick before the countries' ticks
+	# Outputs: market_sector_size@<industry> and market_top_company@<industry> (the company with most of it, 0 if none) on the
+	#   leader; per company company_department_share@cid^d (0-1), each department's share of its industry in the market,
+	#   company_market_share@ (its primary industry's) and company_market_first@ (1 when nobody has more)
+	market_companies_update = {
+		set_temp_variable = { mc_leader = THIS }
+		for_each_scope_loop = {
+			array = market_countries
+			for_each_loop = {
+				array = sectors
+				value = mc_b
+				set_variable = { mc_leader:market_sector_size@var:mc_b = 0 }
+				set_variable = { mc_leader:market_top_size@var:mc_b = 0 }
+				set_variable = { mc_leader:market_top_company@var:mc_b = 0 }
+			}
+		}
+		for_each_scope_loop = {
+			array = market_countries
+			for_each_loop = {
+				array = sectors
+				value = mc_b
+				add_to_variable = { mc_leader:market_sector_size@var:mc_b = sector_size@var:mc_b }
+			}
+		}
+		for_each_scope_loop = {
+			array = market_countries
+			for_each_loop = {
+				array = companies
+				value = mc_cid
+				for_each_loop = {
+					array = global.company_department@var:mc_cid
+					value = mc_b
+					index = mc_d
+					set_temp_variable = { mc_held_temp = 0 }
+					for_each_loop = {
+						array = global.company_holding_industry@var:mc_cid
+						value = mc_h
+						index = mc_hi
+						if = {
+							limit = { check_variable = { mc_h = mc_b } }
+							add_to_temp_variable = { mc_held_temp = global.company_holding_size@var:mc_cid^mc_hi }
+						}
+					}
+					set_temp_variable = { mc_share_temp = 0 }
+					if = {
+						limit = { check_variable = { mc_leader:market_sector_size@var:mc_b > 0 } }
+						set_temp_variable = { mc_share_temp = { value = mc_held_temp divide = mc_leader:market_sector_size@var:mc_b min = 1 } }
+					}
+					set_variable = { global.company_department_share@var:mc_cid^mc_d = mc_share_temp }
+					if = {
+						limit = { check_variable = { mc_held_temp > mc_leader:market_top_size@var:mc_b } }
+						set_variable = { mc_leader:market_top_size@var:mc_b = mc_held_temp }
+						set_variable = { mc_leader:market_top_company@var:mc_b = mc_cid }
+					}
+				}
+				set_variable = { global.company_market_share@var:mc_cid = global.company_department_share@var:mc_cid^0 }
+			}
+		}
+		for_each_scope_loop = {
+			array = market_countries
+			for_each_loop = {
+				array = companies
+				value = mc_cid
+				set_temp_variable = { mc_b = global.company_focus@var:mc_cid }
+				set_variable = { global.company_market_first@var:mc_cid = 0 }
+				if = {
+					limit = { check_variable = { mc_leader:market_top_company@var:mc_b = mc_cid } }
+					set_variable = { global.company_market_first@var:mc_cid = 1 }
+				}
+			}
+		}
+	}
+
+	# Market leader scope. The market's stock exchange, once a tick before the countries' ticks, from last month's share prices
+	# - stock_index: every public company's price move this month, weighted by its value, chained from 100. New shares and newly
+	#   listed companies don't move it. stock_index_history: 13 months of it, oldest first. stock_market_cap. stock_listed: how
+	#   many there are. stock_volatility: the usual size of a month's move, in %. stock_top_gainer and stock_top_loser: company
+	#   ids, by their price on a year ago (company_price_change@)
+	# - stock_sentiment: how far prices stand above or below what companies are worth, as a share. It drifts toward what investor
+	#   confidence, cheap loans and the last quarter's gains suggest, so a boom feeds itself
+	# - stock_bubble (0-100): the danger of a crash, from how far prices are above that and how fast they rose this year. Above
+	#   global.stock_bubble_danger, every month risks one (stock_market_crash)
+	stock_market_monthly = {
+		set_temp_variable = { sm_leader = THIS }
+		if = {
+			limit = { check_variable = { stock_index = 0 } }
+			set_variable = { stock_index = 100 }
+			clear_array = stock_index_history
+		}
+		set_variable = { stock_listed = 0 }
+		set_variable = { stock_market_cap = 0 }
+		set_variable = { stock_top_gainer = 0 }
+		set_variable = { stock_top_loser = 0 }
+		set_variable = { stock_top_gain = 0 }
+		set_variable = { stock_top_loss = 0 }
+		set_temp_variable = { sm_moved_temp = 0 }
+		set_temp_variable = { sm_base_temp = 0 }
+		set_temp_variable = { sm_conf_temp = 0 }
+		set_temp_variable = { sm_rate_temp = 0 }
+		set_temp_variable = { sm_all_temp = 0 }
+		for_each_scope_loop = {
+			array = market_countries
+			set_temp_variable = { sm_weight_temp = 0 }
+			for_each_loop = {
+				array = companies
+				value = sm_cid
+				if = {
+					limit = { check_variable = { global.company_type@var:sm_cid = token:company_type_public } }
+					add_to_variable = { sm_leader:stock_listed = 1 }
+					add_to_variable = { sm_leader:stock_market_cap = global.company_value@var:sm_cid }
+					add_to_temp_variable = { sm_weight_temp = { value = global.company_value@var:sm_cid divide = 1000 max = 0.001 } }
+					if = {
+						limit = { check_variable = { global.company_share_price_prev@var:sm_cid > 0.0001 } }
+						set_temp_variable = {
+							sm_move_temp = {
+								value = global.company_share_price@var:sm_cid
+								divide = global.company_share_price_prev@var:sm_cid
+								subtract = 1
+								clamp = { min = -0.9 max = 2 }
+								multiply = global.company_value_prev@var:sm_cid
+							}
+						}
+						add_to_temp_variable = { sm_moved_temp = sm_move_temp }
+						add_to_temp_variable = { sm_base_temp = global.company_value_prev@var:sm_cid }
+					}
+					set_variable = { global.company_share_price_prev@var:sm_cid = global.company_share_price@var:sm_cid }
+					set_variable = { global.company_value_prev@var:sm_cid = global.company_value@var:sm_cid }
+					add_to_array = { global.company_price_history@var:sm_cid = global.company_share_price@var:sm_cid }
+					if = {
+						limit = { check_variable = { global.company_price_history@var:sm_cid^num > 13 } }
+						remove_from_array = { array = global.company_price_history@var:sm_cid index = 0 }
+					}
+					set_temp_variable = { sm_old_temp = global.company_price_history@var:sm_cid^0 }
+					set_variable = { global.company_price_change@var:sm_cid = 0 }
+					if = {
+						limit = { check_variable = { sm_old_temp > 0.0001 } }
+						set_variable = { global.company_price_change@var:sm_cid = { value = global.company_share_price@var:sm_cid divide = sm_old_temp subtract = 1 max = -1 min = 99 } }
+					}
+					if = {
+						limit = { check_variable = { global.company_price_change@var:sm_cid > sm_leader:stock_top_gain } }
+						set_variable = { sm_leader:stock_top_gain = global.company_price_change@var:sm_cid }
+						set_variable = { sm_leader:stock_top_gainer = sm_cid }
+					}
+					if = {
+						limit = { check_variable = { global.company_price_change@var:sm_cid < sm_leader:stock_top_loss } }
+						set_variable = { sm_leader:stock_top_loss = global.company_price_change@var:sm_cid }
+						set_variable = { sm_leader:stock_top_loser = sm_cid }
+					}
+				}
+			}
+			# A country's investors count by what its listed companies are worth
+			add_to_temp_variable = { sm_all_temp = sm_weight_temp }
+			add_to_temp_variable = { sm_conf_temp = { value = modifier@investment_confidence_modifier multiply = sm_weight_temp } }
+			add_to_temp_variable = { sm_rate_temp = { value = bank_interest_rate multiply = sm_weight_temp } }
+		}
+
+		# The index
+		set_temp_variable = { sm_change_temp = 0 }
+		if = {
+			limit = { check_variable = { sm_base_temp > 0 } }
+			set_temp_variable = { sm_change_temp = { value = sm_moved_temp divide = sm_base_temp } }
+		}
+		set_variable = { stock_index = { value = 1 add = sm_change_temp multiply = stock_index max = 0.01 } }
+		set_temp_variable = { sm_size_temp = { value = sm_change_temp multiply = 100 } }
+		if = { limit = { check_variable = { sm_size_temp < 0 } } multiply_temp_variable = { sm_size_temp = -1 } }
+		set_variable = {
+			stock_volatility = {
+				value = sm_size_temp
+				subtract = stock_volatility
+				multiply = global.stock_volatility_weight
+				add = stock_volatility
+			}
+		}
+		add_to_array = { stock_index_history = stock_index }
+		if = {
+			limit = { check_variable = { stock_index_history^num > 13 } }
+			remove_from_array = { array = stock_index_history index = 0 }
+		}
+
+		# The mood
+		if = {
+			limit = { check_variable = { stock_listed = 0 } }
+			set_variable = { stock_sentiment = 0 }
+			set_variable = { stock_bubble = 0 }
+			set_variable = { stock_volatility = 0 }
+		}
+		else = {
+			set_temp_variable = { sm_num_temp = stock_index_history^num }
+			set_temp_variable = { sm_quarter_i = { value = sm_num_temp subtract = 4 max = 0 } }
+			set_temp_variable = { sm_quarter_temp = stock_index_history^sm_quarter_i }
+			set_temp_variable = { sm_quarter_temp = { value = sm_quarter_temp max = 0.01 } }
+			set_temp_variable = { sm_quarter_temp = { value = stock_index divide = sm_quarter_temp subtract = 1 clamp = { min = -0.3 max = 0.3 } } }
+			set_temp_variable = { sm_year_temp = stock_index_history^0 }
+			set_temp_variable = { sm_year_temp = { value = sm_year_temp max = 0.01 } }
+			set_temp_variable = { sm_year_temp = { value = stock_index divide = sm_year_temp subtract = 1 clamp = { min = -1 max = 1 } } }
+			set_temp_variable = { sm_noise_temp = random }
+			set_temp_variable = {
+				sm_goal_temp = {
+					value = sm_conf_temp
+					divide = sm_all_temp
+					subtract = global.investment_confidence_normal
+					multiply = global.stock_confidence_weight
+					clamp = { min = -0.6 max = 0.8 }
+					add = {
+						value = sm_rate_temp
+						divide = sm_all_temp
+						multiply = -1
+						add = global.stock_rate_normal
+						multiply = global.stock_rate_weight
+						clamp = { min = -0.3 max = 0.2 }
+					}
+					add = { value = sm_quarter_temp multiply = global.stock_momentum_weight }
+					add = { value = sm_noise_temp subtract = 0.5 multiply = global.stock_noise }
+				}
+			}
+			set_variable = {
+				stock_sentiment = {
+					value = sm_goal_temp
+					subtract = stock_sentiment
+					multiply = global.stock_sentiment_speed
+					add = stock_sentiment
+					clamp = { min = -0.7 max = 2 }
+				}
+			}
+			# A year's rise only counts while prices are above what companies are worth: one their results explain is no bubble
+			set_temp_variable = { sm_above_temp = { value = stock_sentiment multiply = 4 clamp = { min = 0 max = 1 } } }
+			set_variable = {
+				stock_bubble = {
+					value = stock_sentiment
+					max = 0
+					multiply = global.stock_bubble_sentiment
+					add = {
+						value = sm_year_temp
+						subtract = global.stock_bubble_growth_from
+						max = 0
+						multiply = global.stock_bubble_growth
+						multiply = sm_above_temp
+					}
+					clamp = { min = 0 max = 100 }
+				}
+			}
+			set_temp_variable = { sm_chance_temp = { value = stock_bubble subtract = global.stock_bubble_danger multiply = global.stock_crash_chance } }
+			set_temp_variable = { sm_roll_temp = random }
+			if = {
+				limit = {
+					check_variable = { sm_chance_temp > 0 }
+					check_variable = { sm_roll_temp < sm_chance_temp }
+				}
+				stock_market_crash = yes
+			}
+		}
+	}
+
+	# Market leader scope. The bubble bursts: share prices fall below what companies are worth. The whole market loses faith in its
+	# banks for some months, and its investors stay cautious for a year (a spirit), the more so the bigger the bubble was. That takes
+	# an exchange worth global.stock_crash_weight of its market's yearly GDP: a smaller one matters less, and a tiny one falls alone.
+	# Players hear of it when it reaches the economy (economy.201)
+	# Outputs: stock_crash_severity (0-100, how hard it hits the economy), stock_last_crash (a month index)
+	stock_market_crash = {
+		set_temp_variable = { sx_gdp_temp = 0 }
+		for_each_scope_loop = {
+			array = market_countries
+			add_to_temp_variable = { sx_gdp_temp = gdp_amount }
+		}
+		set_temp_variable = { sx_size_temp = { value = stock_market_cap divide = { value = sx_gdp_temp multiply = 12 multiply = global.stock_crash_weight max = 1 } min = 1 } }
+		set_variable = { stock_crash_severity = { value = stock_bubble multiply = sx_size_temp } }
+		set_variable = { stock_sentiment = { value = stock_bubble multiply = -0.005 } }
+		set_variable = { stock_bubble = 0 }
+		set_variable = { stock_last_crash = { value = global.years_passed multiply = 12 add = global.month } }
+		set_temp_variable = { sx_severity_temp = stock_crash_severity }
+		for_each_scope_loop = {
+			array = market_countries
+			subtract_from_variable = { bank_confidence_panic = { value = sx_severity_temp multiply = global.stock_crash_bank_panic } }
+			if = {
+				limit = { check_variable = { sx_severity_temp > 15 } }
+				remove_ideas = stock_market_slump
+				remove_ideas = stock_market_crash
+				if = {
+					limit = { check_variable = { sx_severity_temp > 60 } }
+					add_timed_idea = { idea = stock_market_crash days = 365 }
+				}
+				else = { add_timed_idea = { idea = stock_market_slump days = 365 } }
+				if = {
+					limit = { is_ai = no }
+					country_event = { id = economy.201 }
+				}
+			}
+		}
+	}
+
+
+# REORGANIZATION (M15, Q66) ----------------------------------------------------
+	# Whether a bankrupt company can reorganize instead of closing: the law allows it (company_reorganization_allowed, from
+	# law_debt_restructuring), it isn't state-owned, and its last one began at least global.company_reorg_wait months ago
+	# Country scope: its country. Input: rz_cid. Outputs: rz_ok_temp, rz_now
+	company_reorganize_check = {
+		set_temp_variable = { rz_ok_temp = 0 }
+		set_temp_variable = { rz_now = { value = global.years_passed multiply = 12 add = global.month } }
+		if = {
+			limit = {
+				check_variable = { modifier@company_reorganization_allowed > 0 }
+				NOT = { check_variable = { global.company_type@var:rz_cid = token:company_type_soe } }
+				check_variable = { global.company_reorg_until@var:rz_cid = 0 }
+				NOT = { check_variable = { rz_now < global.company_reorg_again@var:rz_cid } }
+			}
+			set_temp_variable = { rz_ok_temp = 1 }
+		}
+	}
+
+	# Puts a company under the courts' protection. Country scope: its country. Input: company_temp
+	# For 6 to 24 months, longer the more it owes, it pays no dividends, does no research, starts and buys nothing, pays half its
+	# interest and has half its bonuses (company_bonus_calc), while it sells plants to local owners (companies_restructure_monthly).
+	# Its value takes a 35-60% hit, which fades once it's out. A company that had bought its own shares back loses them, and is
+	# hit harder
+	company_reorganize = {
+		set_temp_variable = { rz_cid = company_temp }
+		company_reorganize_check = yes
+		if = {
+			limit = { check_variable = { rz_ok_temp = 1 } }
+			set_temp_variable = { rz_assets_temp = { value = global.company_asset_value@var:rz_cid max = 0.01 } }
+			set_temp_variable = {
+				rz_depth_temp = {
+					value = global.company_debt@var:rz_cid
+					add = global.company_unpaid@var:rz_cid
+					divide = rz_assets_temp
+					subtract = 1
+					clamp = { min = 0 max = 1 }
+				}
+			}
+			if = {
+				limit = { check_variable = { global.company_shares_treasury@var:rz_cid > 0 } }
+				set_temp_variable = { rz_depth_temp = { value = rz_depth_temp add = 0.25 min = 1 } }
+				set_variable = { global.company_shares_treasury@var:rz_cid = 0 }
+			}
+			set_variable = { global.company_reorg_until@var:rz_cid = { value = rz_depth_temp multiply = 18 add = 6 add = rz_now } }
+			round_variable = global.company_reorg_until@var:rz_cid
+			set_variable = { global.company_reorg_again@var:rz_cid = { value = global.company_reorg_wait add = rz_now } }
+			# What the courts let it sell: 15-40% of its plants, by value
+			set_variable = { global.company_reorg_sales@var:rz_cid = { value = rz_depth_temp multiply = 0.25 add = 0.15 multiply = rz_assets_temp } }
+			set_variable = { global.company_reputation_hit@var:rz_cid = { value = rz_depth_temp multiply = 0.25 add = 0.35 add = global.company_reputation_hit@var:rz_cid min = 0.8 } }
+			set_variable = { global.company_construction_paused@var:rz_cid = 1 }
+			set_variable = { global.company_behavior@var:rz_cid = 5 }
+			set_variable = { global.company_behavior_since@var:rz_cid = rz_now }
+			if = {
+				limit = { check_variable = { insolvent_company = rz_cid } }
+				set_variable = { insolvent_company = 0 }
+			}
+		}
+		set_temp_variable = { company_temp = 0 }
+	}
+
+	# Ends a reorganization. Country scope: its country. Input: ro_cid. What it still owes above global.company_reorg_debt x its
+	# plants' value is written off, against the banks' capital, and the banks get 20-50% of its shares for it (Q128), which they
+	# sell to investors over global.company_creditor_sale_months (companies_capital_monthly). It comes out optimizing, and no
+	# longer complacent
+	company_reorganize_end = {
+		set_temp_variable = {
+			ro_excess_temp = {
+				value = global.company_asset_value@var:ro_cid
+				multiply = global.company_reorg_debt
+				multiply = -1
+				add = global.company_debt@var:ro_cid
+				max = 0
+			}
+		}
+		set_temp_variable = { ro_claim_temp = { value = ro_excess_temp add = global.company_unpaid@var:ro_cid } }
+		if = {
+			limit = { check_variable = { ro_claim_temp > 0.01 } }
+			subtract_from_variable = { global.company_debt@var:ro_cid = ro_excess_temp }
+			set_temp_variable = { bank_loss = ro_excess_temp }
+			bank_write_off = yes
+			set_variable = { global.company_unpaid@var:ro_cid = 0 }
+			set_temp_variable = { ce_cid = ro_cid }
+			company_book_equity_calc = yes
+			set_temp_variable = {
+				ro_part_temp = {
+					value = ro_claim_temp
+					divide = { value = ro_claim_temp add = ce_equity_temp }
+					clamp = { min = 0.2 max = 0.5 }
+				}
+			}
+			set_temp_variable = { ss_cid = ro_cid }
+			company_shares_split = yes
+			set_temp_variable = { ro_shares_temp = { value = ro_part_temp divide = { value = 1 subtract = ro_part_temp } multiply = ss_out_temp } }
+			add_to_variable = { global.company_shares_creditor@var:ro_cid = ro_shares_temp }
+			set_variable = { global.company_creditor_sale@var:ro_cid = { value = global.company_shares_creditor@var:ro_cid divide = global.company_creditor_sale_months } }
+		}
+		set_variable = { global.company_reorg_until@var:ro_cid = 0 }
+		set_variable = { global.company_construction_paused@var:ro_cid = 0 }
+		set_variable = { global.company_behavior@var:ro_cid = 4 }
+		set_variable = { global.company_behavior_since@var:ro_cid = { value = global.years_passed multiply = 12 add = global.month } }
+		set_variable = { global.company_complacency@var:ro_cid = { value = global.company_complacency@var:ro_cid min = 10 } }
+		set_temp_variable = { cv_cid = ro_cid }
+		company_valuation_update = yes
+	}
+
+	# Country scope, in investment_monthly, after companies_cash_monthly. Companies sell plants to local owners, who pay from the
+	# investment fund: a reorganizing one its worst plants, those outside its primary industry first, up to what the courts allow
+	# (company_reorg_sales@), and an optimizing one or one in crisis those that lose money (global.company_sell_margin). One
+	# plant a month each, and never the last. The money pays off its debt first. Output: companies_plants_sold
+	companies_restructure_monthly = {
+		set_variable = { companies_plants_sold = 0 }
+		for_each_loop = {
+			array = companies
+			value = cr_cid
+			set_temp_variable = { cr_num_temp = global.company_holding_state@var:cr_cid^num }
+			if = {
+				limit = {
+					check_variable = { global.company_behavior@var:cr_cid > 3 }
+					check_variable = { cr_num_temp > 1 }
+				}
+				set_temp_variable = { cr_courts_temp = 0 }
+				set_temp_variable = { cr_floor_temp = global.company_sell_margin }
+				if = {
+					limit = { check_variable = { global.company_reorg_until@var:cr_cid > 0 } }
+					set_temp_variable = { cr_courts_temp = 1 }
+					set_temp_variable = { cr_floor_temp = 100 }
+				}
+				set_temp_variable = { cr_focus = global.company_focus@var:cr_cid }
+				set_temp_variable = { cr_best = -1 }
+				set_temp_variable = { cr_best_margin = 1000 }
+				for_each_loop = {
+					array = global.company_holding_state@var:cr_cid
+					value = cr_state
+					index = cr_h
+					set_temp_variable = { cr_b = global.company_holding_industry@var:cr_cid^cr_h }
+					set_temp_variable = { cr_margin_temp = cr_state:margin@var:cr_b }
+					if = { # Its core business goes last
+						limit = {
+							check_variable = { cr_courts_temp = 1 }
+							check_variable = { cr_b = cr_focus }
+						}
+						add_to_temp_variable = { cr_margin_temp = 10 }
+					}
+					if = {
+						limit = {
+							check_variable = { cr_margin_temp < cr_floor_temp }
+							check_variable = { cr_margin_temp < cr_best_margin }
+						}
+						set_temp_variable = { cr_best = cr_h }
+						set_temp_variable = { cr_best_margin = cr_margin_temp }
+					}
+				}
+				if = {
+					limit = { check_variable = { cr_best > -1 } }
+					set_temp_variable = { cr_state = global.company_holding_state@var:cr_cid^cr_best }
+					set_temp_variable = { cr_b = global.company_holding_industry@var:cr_cid^cr_best }
+					set_temp_variable = { cr_size_temp = global.company_holding_size@var:cr_cid^cr_best }
+					set_temp_variable = { cr_value_temp = 0 }
+					var:cr_state = {
+						if = {
+							limit = { check_variable = { size@var:cr_b > 0 } }
+							set_temp_variable = { bu_token = cr_b }
+							industry_asset_value_calc = yes
+							set_temp_variable = { cr_value_temp = { value = cr_size_temp divide = size@var:cr_b multiply = asset_value_temp } }
+						}
+					}
+					if = {
+						limit = {
+							check_variable = { cr_courts_temp = 1 }
+							check_variable = { cr_value_temp > global.company_reorg_sales@var:cr_cid }
+						}
+						set_temp_variable = { cr_size_temp = { value = global.company_reorg_sales@var:cr_cid max = 0 divide = cr_value_temp multiply = cr_size_temp } }
+						set_temp_variable = { cr_value_temp = { value = global.company_reorg_sales@var:cr_cid max = 0 } }
+					}
+					set_temp_variable = { cr_price_temp = { value = cr_value_temp multiply = global.company_sell_price } }
+					if = {
+						limit = {
+							check_variable = { cr_price_temp > 0.01 }
+							NOT = { check_variable = { investment_fund < cr_price_temp } }
+						}
+						if = {
+							limit = { check_variable = { cr_courts_temp = 1 } }
+							subtract_from_variable = { global.company_reorg_sales@var:cr_cid = cr_value_temp }
+						}
+						subtract_from_variable = { investment_fund = cr_price_temp }
+						set_temp_variable = { bank_payment = { value = global.company_debt@var:cr_cid min = cr_price_temp } }
+						subtract_from_variable = { global.company_debt@var:cr_cid = bank_payment }
+						bank_repay = yes
+						add_to_variable = { global.company_treasury@var:cr_cid = { value = cr_price_temp subtract = bank_payment } }
+						set_variable = { global.company_asset_value@var:cr_cid = { value = global.company_asset_value@var:cr_cid subtract = cr_value_temp max = 0 } }
+						add_to_variable = { companies_plants_sold = 1 }
+						set_temp_variable = { company_temp = cr_cid }
+						set_temp_variable = { holding_state_temp = cr_state }
+						set_temp_variable = { holding_building_temp = cr_b }
+						set_temp_variable = { holding_size_temp = cr_size_temp }
+						company_remove_holding = yes
+						var:cr_state = { add_to_variable = { owner_sizes_local@var:cr_b = cr_size_temp } }
+					}
+				}
+			}
+		}
+	}
+
+
+# STRATEGY (M16) ---------------------------------------------------------------
+	# The number of a company's department for an industry. Any scope. Inputs: fd_cid, fd_b
+	# Output: fd_idx, -1 if it has none. 0 is its primary industry
+	company_department_find = {
+		set_temp_variable = { fd_idx = -1 }
+		set_temp_variable = { fd_brk = 0 }
+		for_each_loop = {
+			array = global.company_department@var:fd_cid
+			value = fd_d
+			index = fd_i
+			break = fd_brk
+			if = {
+				limit = { check_variable = { fd_d = fd_b } }
+				set_temp_variable = { fd_idx = fd_i }
+				set_temp_variable = { fd_brk = 1 }
+			}
+		}
+	}
+
+	# Gives a company a department for an industry, if it doesn't have one. Any scope. Inputs: fd_cid, fd_b. Output: fd_idx
+	company_department_add = {
+		company_department_find = yes
+		if = {
+			limit = { check_variable = { fd_idx < 0 } }
+			set_temp_variable = { fd_idx = global.company_department@var:fd_cid^num }
+			add_to_array = { global.company_department@var:fd_cid = fd_b }
+			add_to_array = { global.company_department_share@var:fd_cid = 0 }
+			add_to_array = { global.company_department_supply@var:fd_cid = 0 }
+		}
+	}
+
+	# How much of what one industry buys another makes, by value. Country scope. Inputs: vs_maker, vs_buyer (industries)
+	# Output: vs_part_temp, 0-1, at the buyer's newest method here and this market's prices
+	company_supply_calc = {
+		set_temp_variable = { vs_part_temp = 0 }
+		set_temp_variable = { vs_pm = latest_production_method@var:vs_buyer }
+		if = {
+			limit = { check_variable = { method_input_cost@var:vs_pm > 0 } }
+			for_each_loop = {
+				array = global.pm_input@var:vs_pm
+				value = vs_good
+				index = vs_i
+				if = {
+					limit = { is_in_array = { array = global.building_base_production@var:vs_maker value = vs_good } }
+					set_temp_variable = { vs_amount_temp = global.pm_input_amount@var:vs_pm^vs_i }
+					multiply_temp_variable = { vs_amount_temp = price@var:vs_good }
+					add_to_temp_variable = { vs_part_temp = vs_amount_temp }
+				}
+			}
+			set_temp_variable = { vs_part_temp = { value = vs_part_temp divide = method_input_cost@var:vs_pm min = 1 } }
+		}
+	}
+
+	# Whether an industry supplies a company's primary one or buys from it, for global.company_related_share or more of what's
+	# bought. Country scope. Inputs: rl_cid, rl_b. Output: rl_ok_temp
+	company_related_check = {
+		set_temp_variable = { rl_ok_temp = 0 }
+		set_temp_variable = { rl_focus = global.company_focus@var:rl_cid }
+		set_temp_variable = { vs_maker = rl_b }
+		set_temp_variable = { vs_buyer = rl_focus }
+		company_supply_calc = yes
+		if = { limit = { NOT = { check_variable = { vs_part_temp < global.company_related_share } } } set_temp_variable = { rl_ok_temp = 1 } }
+		else = {
+			set_temp_variable = { vs_maker = rl_focus }
+			set_temp_variable = { vs_buyer = rl_b }
+			company_supply_calc = yes
+			if = { limit = { NOT = { check_variable = { vs_part_temp < global.company_related_share } } } set_temp_variable = { rl_ok_temp = 1 } }
+		}
+	}
+
+	# Country scope, in companies_monthly, for each company that stays in business. Inputs: cm_cid, cm_now. A company's strategy,
+	# from last month's accounts:
+	# - company_margin@ and company_growth@ (its revenue on a year ago), both trailing, company_revenue_history@ (13 months), and company_profit_months@, how many months
+	#   in a row it has made money, or lost it when negative
+	# - Know-how: research spending builds company_knowledge@ up, half as well in a state-owned company, and it ages.
+	#   company_research_level@ (0-1) says how much of the research bonuses it has, for its size. Spending also fills
+	#   company_breakthrough@ (%), and a full bar is a research bonus for its country (company_breakthrough_reward)
+	# - company_complacency@ (0-100): a big market share, being the biggest, steady profits and the state's backing raise it; being
+	#   new, losing money or losing ground lower it. Complacent companies research less, pay out more and lose part of their
+	#   primary industry's bonus. company_complacency_step@ is the month's change
+	# - Its behavior (company_behavior_update), and company_department_supply@cid^d, how much of what each department buys the
+	#   others make (0-1)
+	# - A bad name from a reorganization fades
+	company_strategy_monthly = {
+		# Margin and history
+		set_temp_variable = { cg_margin_temp = 0 }
+		if = {
+			limit = { check_variable = { global.company_revenue@var:cm_cid > 0.01 } }
+			set_temp_variable = { cg_margin_temp = { value = global.company_profit@var:cm_cid divide = global.company_revenue@var:cm_cid clamp = { min = -1 max = 1 } } }
+		}
+		if = {
+			limit = { check_variable = { global.company_revenue_history@var:cm_cid^num = 0 } }
+			set_variable = { global.company_margin@var:cm_cid = cg_margin_temp }
+		}
+		else = {
+			set_variable = {
+				global.company_margin@var:cm_cid = {
+					value = cg_margin_temp
+					subtract = global.company_margin@var:cm_cid
+					multiply = global.industry_margin_weight
+					add = global.company_margin@var:cm_cid
+				}
+			}
+		}
+		if = { # Only months it worked, so a new company's first plant doesn't look like growth
+			limit = { check_variable = { global.company_revenue@var:cm_cid > 0.01 } }
+			add_to_array = { global.company_revenue_history@var:cm_cid = global.company_revenue@var:cm_cid }
+			if = {
+				limit = { check_variable = { global.company_revenue_history@var:cm_cid^num > 13 } }
+				remove_from_array = { array = global.company_revenue_history@var:cm_cid index = 0 }
+			}
+		}
+		set_temp_variable = { cg_growth_temp = 0 }
+		if = {
+			limit = { check_variable = { global.company_revenue_history@var:cm_cid^num > 3 } }
+			set_temp_variable = { cg_old_temp = global.company_revenue_history@var:cm_cid^0 }
+			set_temp_variable = { cg_growth_temp = { value = global.company_revenue@var:cm_cid divide = { value = cg_old_temp max = 0.01 } subtract = 1 clamp = { min = -0.5 max = 0.5 } } }
+		}
+		set_variable = {
+			global.company_growth@var:cm_cid = {
+				value = cg_growth_temp
+				subtract = global.company_growth@var:cm_cid
+				multiply = global.industry_margin_weight
+				add = global.company_growth@var:cm_cid
+			}
+		}
+		if = {
+			limit = { check_variable = { global.company_profit@var:cm_cid < 0 } }
+			set_variable = { global.company_profit_months@var:cm_cid = { value = global.company_profit_months@var:cm_cid min = 0 subtract = 1 } }
+		}
+		else = { set_variable = { global.company_profit_months@var:cm_cid = { value = global.company_profit_months@var:cm_cid max = 0 add = 1 } } }
+		if = {
+			limit = {
+				check_variable = { global.company_reputation_hit@var:cm_cid > 0 }
+				check_variable = { global.company_reorg_until@var:cm_cid = 0 }
+			}
+			multiply_variable = { global.company_reputation_hit@var:cm_cid = global.company_reputation_fade }
+			if = {
+				limit = { check_variable = { global.company_reputation_hit@var:cm_cid < 0.01 } }
+				set_variable = { global.company_reputation_hit@var:cm_cid = 0 }
+			}
+		}
+
+		# Research
+		set_temp_variable = {
+			cg_gain_temp = {
+				value = 1
+				add = modifier@company_research_factor
+				max = 0
+				multiply = global.company_research@var:cm_cid
+			}
+		}
+		if = {
+			limit = { check_variable = { global.company_type@var:cm_cid = token:company_type_soe } }
+			multiply_temp_variable = { cg_gain_temp = global.company_soe_research }
+		}
+		set_variable = {
+			global.company_knowledge@var:cm_cid = {
+				value = 1
+				subtract = global.company_knowledge_decay
+				multiply = global.company_knowledge@var:cm_cid
+				add = cg_gain_temp
+			}
+		}
+		set_variable = { global.company_research_level@var:cm_cid = 0 }
+		if = {
+			limit = { check_variable = { global.company_knowledge@var:cm_cid > 0.01 } }
+			set_variable = {
+				global.company_research_level@var:cm_cid = {
+					value = global.company_knowledge@var:cm_cid
+					divide = {
+						value = global.company_asset_value@var:cm_cid
+						multiply = global.company_knowledge_half
+						add = global.company_knowledge@var:cm_cid
+					}
+				}
+			}
+		}
+		if = {
+			limit = { check_variable = { cg_gain_temp > 0 } }
+			set_temp_variable = {
+				cg_cost_temp = {
+					value = gdp_amount
+					multiply = 12
+					multiply = global.company_breakthrough_cost
+					max = global.company_breakthrough_cost_min
+					multiply = { value = 1 add = global.company_breakthroughs@var:cm_cid } # Each takes more than the last
+				}
+			}
+			add_to_variable = { global.company_breakthrough@var:cm_cid = { value = cg_gain_temp divide = cg_cost_temp multiply = 100 } }
+			if = {
+				limit = { NOT = { check_variable = { global.company_breakthrough@var:cm_cid < 100 } } }
+				set_variable = { global.company_breakthrough@var:cm_cid = 0 }
+				set_temp_variable = { company_temp = cm_cid }
+				company_breakthrough_reward = yes
+			}
+		}
+
+		# Complacency
+		set_temp_variable = { cg_age_temp = { value = cm_now subtract = global.company_founded@var:cm_cid } }
+		set_temp_variable = { cg_share_temp = global.company_market_share@var:cm_cid }
+		set_temp_variable = { cg_step_temp = { value = cg_share_temp subtract = 0.1 max = 0 multiply = global.company_complacency_share subtract = global.company_complacency_decay } }
+		if = {
+			limit = {
+				check_variable = { global.company_market_first@var:cm_cid = 1 }
+				check_variable = { cg_share_temp > 0.1 }
+			}
+			add_to_temp_variable = { cg_step_temp = 0.3 }
+		}
+		if = { limit = { check_variable = { global.company_profit_months@var:cm_cid > 12 } } add_to_temp_variable = { cg_step_temp = 0.3 } }
+		set_temp_variable = { ss_cid = cm_cid }
+		company_shares_split = yes
+		add_to_temp_variable = { cg_step_temp = { value = ss_state_temp multiply = global.company_complacency_state } }
+		if = { limit = { check_variable = { global.company_grant_level@var:cm_cid > 0 } } add_to_temp_variable = { cg_step_temp = 0.2 } }
+		if = { limit = { check_variable = { cg_age_temp < 36 } } subtract_from_temp_variable = { cg_step_temp = 1 } }
+		if = { limit = { check_variable = { global.company_profit_months@var:cm_cid < 0 } } subtract_from_temp_variable = { cg_step_temp = 1.5 } }
+		if = {
+			limit = { check_variable = { cg_share_temp < global.company_share_trend@var:cm_cid } }
+			subtract_from_temp_variable = { cg_step_temp = { value = global.company_share_trend@var:cm_cid subtract = cg_share_temp multiply = 20 min = 1 } }
+		}
+		set_variable = { global.company_complacency@var:cm_cid = { value = global.company_complacency@var:cm_cid add = cg_step_temp clamp = { min = 0 max = 100 } } }
+		set_variable = { global.company_complacency_step@var:cm_cid = cg_step_temp }
+		set_variable = { # Its usual share, a year or so behind
+			global.company_share_trend@var:cm_cid = {
+				value = cg_share_temp
+				subtract = global.company_share_trend@var:cm_cid
+				multiply = 0.1
+				add = global.company_share_trend@var:cm_cid
+			}
+		}
+
+		company_behavior_update = yes
+
+		# What its departments supply each other
+		set_temp_variable = { cg_num_temp = global.company_department@var:cm_cid^num }
+		if = {
+			limit = { check_variable = { cg_num_temp > 1 } }
+			clear_temp_array = cg_sales_temp
+			clear_temp_array = cg_inputs_temp
+			for_each_loop = {
+				array = global.company_department@var:cm_cid
+				value = cg_b
+				index = cg_d
+				set_temp_variable = { cg_sales = 0 }
+				set_temp_variable = { cg_inputs = 0 }
+				for_each_loop = {
+					array = global.company_holding_state@var:cm_cid
+					value = cg_state
+					index = cg_h
+					set_temp_variable = { cg_hb = global.company_holding_industry@var:cm_cid^cg_h }
+					if = {
+						limit = { check_variable = { cg_hb = cg_b } }
+						set_temp_variable = { cg_held = global.company_holding_size@var:cm_cid^cg_h }
+						var:cg_state = {
+							if = {
+								limit = { check_variable = { size@var:cg_b > 0 } }
+								set_temp_variable = { cg_held = { value = cg_held divide = size@var:cg_b } }
+								add_to_temp_variable = { cg_sales = { value = revenue@var:cg_b multiply = cg_held } }
+								add_to_temp_variable = { cg_inputs = { value = expenses_input@var:cg_b multiply = cg_held } }
+							}
+						}
+					}
+				}
+				add_to_temp_array = { cg_sales_temp = cg_sales }
+				add_to_temp_array = { cg_inputs_temp = cg_inputs }
+			}
+			for_each_loop = {
+				array = global.company_department@var:cm_cid
+				value = vs_buyer
+				index = cg_d
+				set_temp_variable = { cg_inputs = cg_inputs_temp^cg_d }
+				set_temp_variable = { cg_covered = 0 }
+				if = {
+					limit = { check_variable = { cg_inputs > 0.01 } }
+					for_each_loop = {
+						array = global.company_department@var:cm_cid
+						value = vs_maker
+						index = cg_e
+						if = {
+							limit = { NOT = { check_variable = { cg_e = cg_d } } }
+							company_supply_calc = yes
+							set_temp_variable = { cg_sales = cg_sales_temp^cg_e }
+							add_to_temp_variable = { cg_covered = { value = cg_inputs multiply = vs_part_temp min = cg_sales } }
+						}
+					}
+					set_temp_variable = { cg_covered = { value = cg_covered divide = cg_inputs min = 1 } }
+				}
+				set_variable = { global.company_department_supply@var:cm_cid^cg_d = cg_covered }
+			}
+		}
+	}
+
+	# A company's breakthrough: its country gets a one-time 25% research bonus for technologies in its line of work, and a player
+	# hears of it (economy.202). Country scope. Input: company_temp
+	company_breakthrough_reward = {
+		set_temp_variable = { bk_b = global.company_focus@var:company_temp }
+		add_to_variable = { global.company_breakthroughs@var:company_temp = 1 }
+		if = {
+			limit = { check_variable = { global.building_type@var:bk_b = 4 } }
+			set_temp_variable = { bk_field_temp = 2 }
+			add_tech_bonus = { name = company_breakthrough_bonus bonus = 0.25 uses = 1 category = cat_agriculture_techs }
+		}
+		else_if = {
+			limit = { check_variable = { global.building_rgo@var:bk_b > 0 } }
+			set_temp_variable = { bk_field_temp = 1 }
+			add_tech_bonus = { name = company_breakthrough_bonus bonus = 0.25 uses = 1 category = cat_extraction_techs }
+		}
+		else_if = {
+			limit = { check_variable = { global.building_type@var:bk_b = 2 } }
+			set_temp_variable = { bk_field_temp = 3 }
+			add_tech_bonus = { name = company_breakthrough_bonus bonus = 0.25 uses = 1 category = cat_transportation_techs }
+		}
+		else = {
+			set_temp_variable = { bk_field_temp = 4 }
+			add_tech_bonus = { name = company_breakthrough_bonus bonus = 0.25 uses = 1 category = cat_industry_techs }
+		}
+		if = {
+			limit = { is_ai = no }
+			set_variable = { breakthrough_company = company_temp }
+			set_variable = { breakthrough_field = bk_field_temp }
+			country_event = { id = economy.202 }
+		}
+		set_temp_variable = { company_temp = 0 }
+	}
+
+	# Country scope, in company_strategy_monthly. Inputs: cm_cid, cm_now, cg_age_temp. Picks company_behavior@:
+	#   1 rapid growth, 2 monopolization, 3 expansion, 4 optimization, 5 crisis management
+	# What each does is in the global.company_behavior_* lists (_economy_setup.txt). A crisis comes with debt, unpaid bills or half a
+	# year of losses, and goes once it's out of them. The others last at least global.company_behavior_stay months. A state-owned
+	# company follows the government's order (company_behavior_order@) outside a crisis
+	# Outputs: company_behavior@, company_behavior_since@ (a month index)
+	company_behavior_update = {
+		set_temp_variable = { bv_old = global.company_behavior@var:cm_cid }
+		set_temp_variable = { bv_new = bv_old }
+		set_temp_variable = { bv_stay_temp = { value = cm_now subtract = global.company_behavior_since@var:cm_cid } }
+		set_temp_variable = { bv_margin_temp = global.company_margin@var:cm_cid }
+		set_temp_variable = { bv_lazy_temp = global.company_complacency@var:cm_cid }
+		set_temp_variable = { bv_limit_temp = { value = global.company_asset_value@var:cm_cid multiply = global.sector_debt_limit } }
+		set_temp_variable = { bv_safe_temp = { value = bv_limit_temp multiply = 0.6 } }
+		set_temp_variable = { bv_focus = global.company_focus@var:cm_cid }
+
+		if = {
+			limit = {
+				OR = {
+					check_variable = { global.company_reorg_until@var:cm_cid > 0 }
+					check_variable = { global.company_debt@var:cm_cid > bv_limit_temp }
+					check_variable = { global.company_unpaid@var:cm_cid > 0.001 }
+					AND = {
+						check_variable = { global.company_profit_months@var:cm_cid < -5 }
+						check_variable = { bv_margin_temp < -0.05 }
+					}
+				}
+			}
+			set_temp_variable = { bv_new = 5 }
+		}
+		else_if = {
+			limit = { check_variable = { bv_old = 5 } }
+			if = {
+				limit = {
+					NOT = { check_variable = { global.company_debt@var:cm_cid > bv_safe_temp } }
+					check_variable = { global.company_profit_months@var:cm_cid > 2 }
+				}
+				set_temp_variable = { bv_new = 4 }
+			}
+		}
+		else_if = {
+			limit = {
+				check_variable = { global.company_type@var:cm_cid = token:company_type_soe }
+				check_variable = { global.company_behavior_order@var:cm_cid > 0 }
+			}
+			set_temp_variable = { bv_new = global.company_behavior_order@var:cm_cid }
+		}
+		else_if = {
+			limit = { NOT = { check_variable = { bv_stay_temp < global.company_behavior_stay } } }
+			set_temp_variable = { bv_new = 3 }
+			set_temp_variable = { bv_idle_temp = { value = cm_now subtract = global.company_last_deal@var:cm_cid min = bv_stay_temp } }
+			if = { # Room to grow
+				limit = {
+					check_variable = { bv_lazy_temp < 40 }
+					check_variable = { bv_margin_temp > 0.1 }
+					OR = {
+						check_variable = { sector_headroom@var:bv_focus > 3 }
+						AND = {
+							check_variable = { cg_age_temp < 60 }
+							check_variable = { sector_headroom@var:bv_focus > 0.5 }
+						}
+					}
+				}
+				set_temp_variable = { bv_new = 1 }
+			}
+			else_if = {
+				limit = {
+					OR = {
+						check_variable = { bv_lazy_temp > 60 }
+						check_variable = { bv_margin_temp < 0.03 }
+					}
+				}
+				set_temp_variable = { bv_new = 4 }
+			}
+			else_if = { # Its market is full, so it buys its rivals. It gives up after 2 years without a deal
+				limit = {
+					check_variable = { bv_lazy_temp < 40 }
+					check_variable = { bv_margin_temp > 0.05 }
+					check_variable = { sector_headroom@var:bv_focus < 1 }
+					check_variable = { global.company_market_share@var:cm_cid > global.company_monopoly_share }
+					NOT = {
+						AND = {
+							check_variable = { bv_old = 2 }
+							check_variable = { bv_idle_temp > 24 }
+						}
+					}
+				}
+				set_temp_variable = { bv_new = 2 }
+			}
+		}
+		if = {
+			limit = { NOT = { check_variable = { bv_new = bv_old } } }
+			set_variable = { global.company_behavior@var:cm_cid = bv_new }
+			set_variable = { global.company_behavior_since@var:cm_cid = cm_now }
+		}
+	}
+
+	# The government tells a state-owned company how to behave. Country scope. Inputs: company_temp, x_temp (1-4, or 0 to let it
+	# decide for itself). A crisis comes first
+	company_order_behavior = {
+		if = {
+			limit = {
+				check_variable = { global.company_owner@var:company_temp = THIS }
+				check_variable = { global.company_type@var:company_temp = token:company_type_soe }
+			}
+			set_variable = { global.company_behavior_order@var:company_temp = { value = x_temp clamp = { min = 0 max = 4 } } }
+			if = {
+				limit = {
+					check_variable = { x_temp > 0 }
+					NOT = { check_variable = { global.company_behavior@var:company_temp = 5 } }
+					NOT = { check_variable = { global.company_behavior@var:company_temp = x_temp } }
+				}
+				set_variable = { global.company_behavior@var:company_temp = global.company_behavior_order@var:company_temp }
+				set_variable = { global.company_behavior_since@var:company_temp = { value = global.years_passed multiply = 12 add = global.month } }
+			}
+		}
+		set_temp_variable = { company_temp = 0 }
+	}
+
+	# How much of its bills a company must have in hand. Country scope, in investment_monthly. Input: cb_who
+	# Output: cb_bills_temp, conf_bills_temp (investment_confidence_calc) x what its behavior asks (global.company_behavior_cash)
+	company_bills_share = {
+		set_temp_variable = { cb_behavior_temp = global.company_behavior@var:cb_who }
+		set_temp_variable = { cb_bills_temp = global.company_behavior_cash^cb_behavior_temp }
+		multiply_temp_variable = { cb_bills_temp = conf_bills_temp }
+	}
+
+
+# MERGERS AND ACQUISITIONS (M16) -----------------------------------------------
+	# The most of an industry in its market a company may hold after buying more of it: global.company_share_limit, moved by the
+	# corporate affairs laws (company_market_share_limit). Country scope. Output: ql_limit_temp, 0-1 (1: no limit)
+	company_share_limit_calc = {
+		set_temp_variable = { ql_limit_temp = { value = global.company_share_limit add = modifier@company_market_share_limit clamp = { min = 0 max = 1 } } }
+	}
+
+	# Country scope, in investment_monthly, after the month's funding. Companies set on monopoly, or growing fast, buy other
+	# companies of their country in their own industries, or ones that supply or buy from their primary one. Those set on monopoly
+	# buy parts of plants from local owners when there's no such company (company_buy_plant)
+	# - It must be worth more than its target, and pays global.company_takeover_premium over the target's value. A company that
+	#   does worse than it, or is optimizing or in crisis, agrees to sell. Another public one is taken over anyway, for twice the
+	#   premium. State-owned and reorganizing companies aren't for sale, nor those the government has a majority of
+	# - It pays from its savings, then with loans, up to its limit against both companies' plants. A public company pays the rest
+	#   in new shares
+	# - It can't hold more of an industry in its market than the law allows (company_share_limit_calc)
+	# - After a merger it waits global.company_deal_wait months, and 3 after buying part of a plant
+	# Output: companies_merged
+	companies_acquire_monthly = {
+		set_variable = { companies_merged = 0 }
+		company_share_limit_calc = yes
+		set_temp_variable = { aq_now = { value = global.years_passed multiply = 12 add = global.month } }
+		set_temp_variable = { aq_leader = market_leader }
+		clear_temp_array = aq_buyers_temp # Collected first: a merger takes companies off the list
+		for_each_loop = {
+			array = companies
+			value = aq_cid
+			if = {
+				limit = {
+					check_variable = { global.company_behavior@var:aq_cid < 3 }
+					check_variable = { global.company_construction_paused@var:aq_cid = 0 }
+					check_variable = { global.company_treasury@var:aq_cid > 0 }
+					NOT = { check_variable = { aq_now < global.company_next_deal@var:aq_cid } }
+				}
+				add_to_temp_array = { aq_buyers_temp = aq_cid }
+			}
+		}
+		for_each_loop = {
+			array = aq_buyers_temp
+			value = aq_cid
+			index = aq_i
+			if = {
+				limit = { has_variable = global.company_hq_state@var:aq_cid } # Another company may just have bought it
+				set_temp_variable = { aq_best = 0 }
+				set_temp_variable = { aq_best_value = 0 }
+				for_each_loop = {
+					array = companies
+					value = aq_target
+					set_temp_variable = { aq_half_temp = { value = global.company_shares_private@var:aq_target add = global.company_shares_creditor@var:aq_target } }
+					if = {
+						limit = {
+							NOT = { check_variable = { aq_target = aq_cid } }
+							NOT = { check_variable = { global.company_type@var:aq_target = token:company_type_soe } }
+							check_variable = { global.company_reorg_until@var:aq_target = 0 }
+							check_variable = { global.company_shares_state@var:aq_target < aq_half_temp }
+							check_variable = { global.company_value@var:aq_target < global.company_value@var:aq_cid }
+							check_variable = { global.company_value@var:aq_target > aq_best_value }
+						}
+						set_temp_variable = { aq_b = global.company_focus@var:aq_target }
+						set_temp_variable = { fd_cid = aq_cid }
+						set_temp_variable = { fd_b = aq_b }
+						company_department_find = yes
+						set_temp_variable = { rl_ok_temp = 1 }
+						# What it would hold of its target's industry
+						set_temp_variable = { aq_share_temp = global.company_market_share@var:aq_target }
+						if = {
+							limit = { check_variable = { fd_idx > -1 } }
+							add_to_temp_variable = { aq_share_temp = global.company_department_share@var:aq_cid^fd_idx }
+						}
+						else = {
+							set_temp_variable = { rl_cid = aq_cid }
+							set_temp_variable = { rl_b = aq_b }
+							company_related_check = yes
+						}
+						# On what terms
+						set_temp_variable = { aq_premium_temp = 0 }
+						if = {
+							limit = {
+								OR = {
+									check_variable = { global.company_margin@var:aq_target < global.company_margin@var:aq_cid }
+									check_variable = { global.company_behavior@var:aq_target > 3 }
+								}
+							}
+							set_temp_variable = { aq_premium_temp = global.company_takeover_premium }
+						}
+						else_if = {
+							limit = { check_variable = { global.company_type@var:aq_target = token:company_type_public } }
+							set_temp_variable = { aq_premium_temp = { value = global.company_takeover_premium multiply = 2 } }
+						}
+						if = {
+							limit = {
+								check_variable = { rl_ok_temp = 1 }
+								check_variable = { aq_premium_temp > 0 }
+								NOT = { check_variable = { aq_share_temp > ql_limit_temp } }
+							}
+							company_takeover_quote = yes
+							if = {
+								limit = { check_variable = { aq_ok_temp = 1 } }
+								set_temp_variable = { aq_best = aq_target }
+								set_temp_variable = { aq_best_value = global.company_value@var:aq_target }
+								set_temp_variable = { aq_best_premium = aq_premium_temp }
+							}
+						}
+					}
+				}
+				if = {
+					limit = { check_variable = { aq_best > 0 } }
+					set_temp_variable = { aq_target = aq_best }
+					set_temp_variable = { aq_premium_temp = aq_best_premium }
+					company_takeover = yes
+				}
+				else_if = {
+					limit = { check_variable = { global.company_behavior@var:aq_cid = 2 } }
+					company_buy_plant = yes
+				}
+			}
+		}
+	}
+
+	# What buying a company takes. Country scope. Inputs: aq_cid (the buyer), aq_target, aq_premium_temp
+	# Outputs: aq_price_temp, how it's paid (aq_cash_temp, aq_loan_temp, aq_stock_temp), and aq_ok_temp, 1 if that covers it
+	company_takeover_quote = {
+		set_temp_variable = { aq_price_temp = { value = 1 add = aq_premium_temp multiply = global.company_value@var:aq_target } }
+		set_temp_variable = { aq_cash_temp = { value = global.company_treasury@var:aq_cid max = 0 min = aq_price_temp } }
+		set_temp_variable = { aq_rest_temp = { value = aq_price_temp subtract = aq_cash_temp } }
+		set_temp_variable = {
+			aq_loan_temp = {
+				value = global.company_asset_value@var:aq_cid
+				add = global.company_asset_value@var:aq_target
+				multiply = global.sector_debt_limit
+				multiply = global.company_takeover_debt
+				subtract = global.company_debt@var:aq_cid
+				subtract = global.company_debt@var:aq_target
+				min = aq_rest_temp
+				min = bank_credit_available
+				max = 0
+			}
+		}
+		subtract_from_temp_variable = { aq_rest_temp = aq_loan_temp }
+		set_temp_variable = { aq_stock_temp = 0 }
+		if = {
+			limit = {
+				check_variable = { global.company_type@var:aq_cid = token:company_type_public }
+				check_variable = { global.company_share_price@var:aq_cid > 0.0001 }
+			}
+			set_temp_variable = { aq_stock_temp = aq_rest_temp }
+			set_temp_variable = { aq_rest_temp = 0 }
+		}
+		set_temp_variable = { aq_ok_temp = 0 }
+		if = { limit = { check_variable = { aq_rest_temp < 0.01 } } set_temp_variable = { aq_ok_temp = 1 } }
+	}
+
+	# One company buys another and takes it over whole. Country scope. Inputs: aq_cid, aq_target, aq_premium_temp, aq_now
+	# Its target's owners are paid by share: investors' money goes to the investment fund, the government's to the treasury and the
+	# banks' to their capital. What's paid in shares makes them the buyer's owners. The rest is company_merge
+	company_takeover = {
+		company_takeover_quote = yes
+		set_temp_variable = { ss_cid = aq_target }
+		company_shares_split = yes
+		subtract_from_variable = { global.company_treasury@var:aq_cid = aq_cash_temp }
+		set_temp_variable = { bank_request = aq_loan_temp }
+		bank_borrow = yes
+		add_to_variable = { global.company_debt@var:aq_cid = bank_borrowed }
+		set_temp_variable = { aq_paid_temp = { value = aq_cash_temp add = bank_borrowed } }
+		add_to_variable = { investment_fund = { value = ss_upper_temp add = ss_fund_temp multiply = aq_paid_temp } }
+		add_to_variable = { bank_capital = { value = aq_paid_temp multiply = ss_creditor_temp } }
+		set_temp_variable = { x_temp = { value = aq_paid_temp multiply = ss_state_temp } }
+		if = { limit = { check_variable = { x_temp > 0 } } add_treasury = yes }
+		if = {
+			limit = { check_variable = { aq_stock_temp > 0 } }
+			set_temp_variable = { aq_shares_temp = { value = aq_stock_temp divide = global.company_share_price@var:aq_cid } }
+			add_to_variable = { global.company_shares_state@var:aq_cid = { value = aq_shares_temp multiply = ss_state_temp } }
+			add_to_variable = { global.company_shares_creditor@var:aq_cid = { value = aq_shares_temp multiply = ss_creditor_temp } }
+			add_to_variable = { global.company_shares_fund@var:aq_cid = { value = aq_shares_temp multiply = ss_fund_temp } }
+			add_to_variable = { global.company_shares_private@var:aq_cid = { value = ss_upper_temp add = ss_fund_temp multiply = aq_shares_temp } }
+			set_variable = { global.company_creditor_sale@var:aq_cid = { value = global.company_shares_creditor@var:aq_cid divide = global.company_creditor_sale_months } }
+		}
+		set_temp_variable = { mg_from = aq_target }
+		set_temp_variable = { mg_into = aq_cid }
+		company_merge = yes
+		set_variable = { global.company_last_deal@var:aq_cid = aq_now }
+		set_variable = { global.company_next_deal@var:aq_cid = { value = aq_now add = global.company_deal_wait } }
+		add_to_variable = { global.company_mergers@var:aq_cid = 1 }
+		add_to_variable = { companies_merged = 1 }
+	}
+
+	# Moves everything one company has into another and closes its record: plants, projects, savings, debts, departments and
+	# know-how. Country scope: their country. Inputs: mg_from, mg_into. What its owners get is the caller's business
+	company_merge = {
+		clear_temp_array = mg_states_temp
+		clear_temp_array = mg_industries_temp
+		clear_temp_array = mg_sizes_temp
+		for_each_loop = {
+			array = global.company_holding_state@var:mg_from
+			value = mg_state
+			index = mg_h
+			set_temp_variable = { mg_b = global.company_holding_industry@var:mg_from^mg_h }
+			set_temp_variable = { mg_size = global.company_holding_size@var:mg_from^mg_h }
+			add_to_temp_array = { mg_states_temp = mg_state }
+			add_to_temp_array = { mg_industries_temp = mg_b }
+			add_to_temp_array = { mg_sizes_temp = mg_size }
+		}
+		for_each_loop = {
+			array = mg_states_temp
+			value = mg_state
+			index = mg_h
+			set_temp_variable = { mg_b = mg_industries_temp^mg_h }
+			set_temp_variable = { mg_size = mg_sizes_temp^mg_h }
+			set_temp_variable = { company_temp = mg_from }
+			set_temp_variable = { holding_state_temp = mg_state }
+			set_temp_variable = { holding_building_temp = mg_b }
+			set_temp_variable = { holding_size_temp = mg_size }
+			company_remove_holding = yes
+			set_temp_variable = { company_temp = mg_into }
+			set_temp_variable = { holding_state_temp = mg_state }
+			set_temp_variable = { holding_building_temp = mg_b }
+			set_temp_variable = { holding_size_temp = mg_size }
+			company_add_holding = yes
+		}
+		for_each_loop = {
+			array = global.company_project_state@var:mg_from
+			value = mg_state
+			index = mg_h
+			set_temp_variable = { mg_b = global.company_project_industry@var:mg_from^mg_h }
+			var:mg_state = { set_variable = { construction_financier@var:mg_b = mg_into } }
+			add_to_array = { global.company_project_state@var:mg_into = mg_state }
+			add_to_array = { global.company_project_industry@var:mg_into = mg_b }
+		}
+		clear_array = global.company_project_state@var:mg_from # So closing its record doesn't stop them
+		clear_array = global.company_project_industry@var:mg_from
+		for_each_loop = {
+			array = global.company_department@var:mg_from
+			value = mg_b
+			index = mg_h
+			set_temp_variable = { fd_cid = mg_into }
+			set_temp_variable = { fd_b = mg_b }
+			company_department_add = yes
+			set_temp_variable = { mg_share_temp = global.company_department_share@var:mg_from^mg_h }
+			add_to_variable = { global.company_department_share@var:mg_into^fd_idx = mg_share_temp }
+		}
+		set_variable = { global.company_market_share@var:mg_into = global.company_department_share@var:mg_into^0 }
+		set_temp_variable = { mg_revenue_temp = global.company_revenue@var:mg_from }
+		for_each_loop = { # So the merger itself doesn't look like growth
+			array = global.company_revenue_history@var:mg_into
+			index = mg_h
+			add_to_variable = { global.company_revenue_history@var:mg_into^mg_h = mg_revenue_temp }
+		}
+		add_to_variable = { global.company_revenue@var:mg_into = global.company_revenue@var:mg_from }
+		add_to_variable = { global.company_expenses@var:mg_into = global.company_expenses@var:mg_from }
+		add_to_variable = { global.company_profit@var:mg_into = global.company_profit@var:mg_from }
+		add_to_variable = { global.company_profit_tax@var:mg_into = global.company_profit_tax@var:mg_from }
+		add_to_variable = { global.company_employees@var:mg_into = global.company_employees@var:mg_from }
+		add_to_variable = { global.company_dividends@var:mg_into = global.company_dividends@var:mg_from }
+		add_to_variable = { global.company_upper_dividends@var:mg_into = global.company_upper_dividends@var:mg_from }
+		add_to_variable = { global.company_research@var:mg_into = global.company_research@var:mg_from }
+		add_to_variable = { global.company_treasury@var:mg_into = global.company_treasury@var:mg_from }
+		add_to_variable = { global.company_treasury_held@var:mg_into = global.company_treasury_held@var:mg_from }
+		add_to_variable = { global.company_debt@var:mg_into = global.company_debt@var:mg_from }
+		add_to_variable = { global.company_unpaid@var:mg_into = global.company_unpaid@var:mg_from }
+		add_to_variable = { global.company_asset_value@var:mg_into = global.company_asset_value@var:mg_from }
+		add_to_variable = { global.company_construction_bill@var:mg_into = global.company_construction_bill@var:mg_from }
+		add_to_variable = { global.company_construction_remaining@var:mg_into = global.company_construction_remaining@var:mg_from }
+		add_to_variable = { global.company_knowledge@var:mg_into = global.company_knowledge@var:mg_from }
+		set_variable = { global.company_breakthrough@var:mg_into = { value = global.company_breakthrough@var:mg_into add = global.company_breakthrough@var:mg_from min = 99 } }
+		set_variable = { global.company_treasury@var:mg_from = 0 }
+		set_variable = { global.company_treasury_held@var:mg_from = 0 }
+		set_variable = { global.company_debt@var:mg_from = 0 }
+		set_variable = { global.company_unpaid@var:mg_from = 0 }
+		set_temp_variable = { cv_cid = mg_into }
+		company_valuation_update = yes
+		set_temp_variable = { company_temp = mg_from }
+		company_liquidate = yes
+	}
+
+	# A company buys local owners out of part of a plant in its primary industry, a level at most, where margins are best among the
+	# industry's biggest states. Country scope. Inputs: aq_cid, aq_now, aq_leader, ql_limit_temp
+	company_buy_plant = {
+		set_temp_variable = { bp_b = global.company_focus@var:aq_cid }
+		set_temp_variable = { bp_room_temp = { value = ql_limit_temp subtract = global.company_market_share@var:aq_cid max = 0 multiply = aq_leader:market_sector_size@var:bp_b min = 1 } }
+		set_temp_variable = { bp_found_temp = 0 }
+		set_temp_variable = { bp_margin_temp = 0.05 }
+		if = {
+			limit = { check_variable = { bp_room_temp > global.investment_min_project } }
+			for_each_loop = {
+				array = sector_states@var:bp_b
+				value = bp_s
+				if = {
+					limit = {
+						check_variable = { bp_s:owner_sizes_local@var:bp_b > global.investment_min_project }
+						check_variable = { bp_s:margin@var:bp_b > bp_margin_temp }
+					}
+					set_temp_variable = { bp_found_temp = 1 }
+					set_temp_variable = { bp_state = bp_s }
+					set_temp_variable = { bp_margin_temp = bp_s:margin@var:bp_b }
+				}
+			}
+		}
+		if = {
+			limit = { check_variable = { bp_found_temp = 1 } }
+			set_temp_variable = { bp_level_temp = 0 }
+			set_temp_variable = { bp_open_temp = 0 }
+			set_temp_variable = { bp_country = THIS }
+			var:bp_state = {
+				if = {
+					limit = {
+						is_owned_by = var:bp_country
+						is_controlled_by = var:bp_country
+						check_variable = { size@var:bp_b > 0 }
+					}
+					set_temp_variable = { bu_token = bp_b }
+					industry_asset_value_calc = yes
+					set_temp_variable = { bp_level_temp = { value = asset_value_temp divide = size@var:bp_b multiply = { value = 1 add = global.company_plant_premium } } }
+					set_temp_variable = { bp_open_temp = owner_sizes_local@var:bp_b }
+				}
+			}
+			if = {
+				limit = { check_variable = { bp_level_temp > 0 } }
+				set_temp_variable = { bp_size_temp = { value = global.company_treasury@var:aq_cid divide = bp_level_temp min = bp_room_temp min = bp_open_temp } }
+				if = {
+					limit = { check_variable = { bp_size_temp > global.investment_min_project } }
+					set_temp_variable = { bp_price_temp = { value = bp_size_temp multiply = bp_level_temp } }
+					subtract_from_variable = { global.company_treasury@var:aq_cid = bp_price_temp }
+					add_to_variable = { investment_fund = bp_price_temp }
+					add_to_variable = { global.company_asset_value@var:aq_cid = { value = bp_price_temp divide = { value = 1 add = global.company_plant_premium } } }
+					set_temp_variable = { company_temp = aq_cid }
+					set_temp_variable = { holding_state_temp = bp_state }
+					set_temp_variable = { holding_building_temp = bp_b }
+					set_temp_variable = { holding_size_temp = bp_size_temp }
+					company_add_holding = yes
+					var:bp_state = { subtract_from_variable = { owner_sizes_local@var:bp_b = bp_size_temp } }
+					set_variable = { global.company_last_deal@var:aq_cid = aq_now }
+					set_variable = { global.company_next_deal@var:aq_cid = { value = aq_now add = 3 } }
+				}
+			}
+		}
+	}
+
+
+# OWNERS OF A STATE-INDUSTRY ---------------------------------------------------
+	# What a company's slice of an industry makes and uses, against the generic owner's (Q130, M16). Any scope
+	# Inputs: bonus_cid (a company), bonus_token (an industry). Outputs: company_output_mult_temp, company_input_mult_temp, and
+	#   bonus_throughput_temp, bonus_output_temp and bonus_input_temp, its bonuses as shares
+	# Throughput scales both what it makes and what it uses; output and input each scale their own. In its departments' industries:
+	#   global.company_throughput_bonus in its primary one, less as it grows complacent, and none if it's state-owned (Q142);
+	#   global.company_scale_bonus x its share of that industry in its market (horizontal integration);
+	#   global.company_supply_bonus off its inputs x how much of them its other departments make (vertical integration);
+	#   and its research bonuses x company_research_level@. Plus the bonuses history and content give it. A reorganization halves them all
+	company_bonus_calc = {
+		set_temp_variable = { bonus_throughput_temp = global.company_throughput_factor@var:bonus_cid }
+		set_temp_variable = { bonus_output_temp = global.company_output_factor@var:bonus_cid }
+		set_temp_variable = { bonus_input_temp = global.company_input_factor@var:bonus_cid }
+		set_temp_variable = { fd_cid = bonus_cid }
+		set_temp_variable = { fd_b = bonus_token }
+		company_department_find = yes
+		if = {
+			limit = { check_variable = { fd_idx > -1 } }
+			set_temp_variable = { bonus_level_temp = global.company_research_level@var:bonus_cid }
+			set_temp_variable = { bonus_share_temp = global.company_department_share@var:bonus_cid^fd_idx }
+			set_temp_variable = { bonus_supply_temp = global.company_department_supply@var:bonus_cid^fd_idx }
+			add_to_temp_variable = {
+				bonus_throughput_temp = {
+					value = bonus_share_temp
+					multiply = global.company_scale_bonus
+					add = { value = bonus_level_temp multiply = global.company_research_throughput }
+				}
+			}
+			add_to_temp_variable = { bonus_output_temp = { value = bonus_level_temp multiply = global.company_research_output } }
+			subtract_from_temp_variable = {
+				bonus_input_temp = {
+					value = bonus_supply_temp
+					multiply = global.company_supply_bonus
+					add = { value = bonus_level_temp multiply = global.company_research_input }
+				}
+			}
+			if = {
+				limit = {
+					check_variable = { fd_idx = 0 }
+					NOT = { check_variable = { global.company_type@var:bonus_cid = token:company_type_soe } }
+				}
+				add_to_temp_variable = {
+					bonus_throughput_temp = {
+						value = global.company_complacency@var:bonus_cid
+						divide = -100
+						multiply = global.company_complacency_focus
+						add = 1
+						multiply = global.company_throughput_bonus
+					}
+				}
+			}
+		}
+		if = {
+			limit = { check_variable = { global.company_reorg_until@var:bonus_cid > 0 } }
+			multiply_temp_variable = { bonus_throughput_temp = 0.5 }
+			multiply_temp_variable = { bonus_output_temp = 0.5 }
+			multiply_temp_variable = { bonus_input_temp = 0.5 }
+		}
+		set_temp_variable = { company_output_mult_temp = { value = 1 add = bonus_output_temp multiply = { value = 1 add = bonus_throughput_temp } } }
+		set_temp_variable = { company_input_mult_temp = { value = 1 add = bonus_input_temp multiply = { value = 1 add = bonus_throughput_temp } } }
 	}
 
 	# A state-industry's owners, recombined (Q129). State scope. Input: bu_token, a state-industry companies hold part of
@@ -1369,7 +3167,10 @@
 	# - company_construction_paused@: 1 while its debt is above global.sector_debt_limit x its asset value, as for sectors (Q131)
 	# - Insolvency (Q140): debt above global.company_insolvency_limit x its asset value. The player hears of it (economy.200)
 	#   and chooses between a bailout and liquidation, unless company_bankruptcy_policy answers for them (1 close, 2 bail out,
-	#   while the treasury can pay and its last bailout is long enough ago), and an AI country liquidates (Q141)
+	#   while the treasury can pay and its last bailout is long enough ago, 3 reorganize while it can). An AI country reorganizes
+	#   it if its law allows that (company_reorganize_check, M15), and liquidates it otherwise (Q141)
+	# - Reorganizations that are over: a company still losing money is liquidated, and the others leave it (company_reorganize_end)
+	# - Each one's strategy (company_strategy_monthly, M16)
 	# - sector_companies@<sector>: how many of its companies each industry has (Q144)
 	companies_monthly = {
 		set_temp_variable = { cm_country = THIS }
@@ -1496,6 +3297,24 @@
 				# Debt
 				set_variable = { global.company_construction_paused@var:cm_cid = 0 }
 				if = {
+					limit = { check_variable = { global.company_reorg_until@var:cm_cid > 0 } }
+					set_variable = { global.company_construction_paused@var:cm_cid = 1 }
+					if = {
+						limit = { NOT = { check_variable = { cm_now < global.company_reorg_until@var:cm_cid } } }
+						if = {
+							limit = {
+								check_variable = { global.company_profit_months@var:cm_cid < 0 }
+								check_variable = { global.company_margin@var:cm_cid < -0.05 }
+							}
+							add_to_temp_array = { cm_liquidate_temp = cm_cid }
+						}
+						else = {
+							set_temp_variable = { ro_cid = cm_cid }
+							company_reorganize_end = yes
+						}
+					}
+				}
+				else_if = {
 					limit = { OR = { check_variable = { global.company_debt@var:cm_cid > 0 } check_variable = { global.company_unpaid@var:cm_cid > 0.001 } } }
 					set_temp_variable = { cm_limit_temp = { value = global.company_asset_value@var:cm_cid multiply = global.sector_debt_limit } }
 					if = {
@@ -1508,7 +3327,20 @@
 						set_temp_variable = { cb_cid = cm_cid }
 						company_bailout_quote = yes
 						set_temp_variable = { cm_bailout_temp = cb_cost_temp }
+						set_temp_variable = { rz_cid = cm_cid }
+						company_reorganize_check = yes
 						if = {
+							limit = {
+								check_variable = { rz_ok_temp = 1 }
+								OR = {
+									is_ai = yes
+									check_variable = { company_bankruptcy_policy = 3 }
+								}
+							}
+							set_temp_variable = { company_temp = cm_cid }
+							company_reorganize = yes
+						}
+						else_if = {
 							limit = { is_ai = yes }
 							add_to_temp_array = { cm_liquidate_temp = cm_cid }
 						}
@@ -1534,10 +3366,12 @@
 								limit = { NOT = { check_variable = { cm_now < global.company_bailout_until@var:cm_cid } } }
 								set_variable = { insolvent_company_bailout_ok = 1 }
 							}
+							set_variable = { insolvent_company_reorganize_ok = rz_ok_temp }
 							country_event = { id = economy.200 }
 						}
 					}
 				}
+				company_strategy_monthly = yes
 			}
 		}
 		for_each_loop = {
@@ -1577,21 +3411,28 @@
 	# and inputs by its share of the plant's output and inputs (owner_output_mix@, owner_input_mix@), and payroll and maintenance
 	# by size, since the workforce is shared. Only holdings in states its country controls count (Q135): the rest count with
 	# the controller's generic owner.
-	# Profit pays corporate tax when it's positive (Q86). The company keeps retained_share_temp of what's left in its treasury,
-	# and pays the rest as dividends, to its HQ state's upper class next month (industries_update), or to the government for
-	# a state-owned company (Q142). A loss is all retained, negative: it comes out of the treasury, then becomes debt
-	# (companies_cash_monthly, Q131). Retained earnings stay with the company: none go to the general pool (Q129).
+	# Profit pays corporate tax when it's positive (Q86). Its behavior sets how much of what's left goes to research and how much it
+	# keeps (M16), a multiple of retained_share_temp, both less as it grows complacent, and one in crisis keeps it all. The rest is
+	# dividends, by share (M15): its HQ state's upper class gets them next month (industries_update), and the government, the general
+	# pool and the banks this month (budget_update, investment_monthly). A loss is all retained, negative: it comes out of the
+	# treasury, then becomes debt (companies_cash_monthly, Q131). Retained earnings stay with the company (Q129).
+	# A company in a reorganization pays half its interest.
 	# Outputs, per company: company_revenue@, company_expenses@, company_profit@, company_profit_tax@, company_retained@,
 	#   company_dividends@, company_employees@, company_asset_value@ (its plants, wherever they are, at industry_asset_value_calc,
 	#   plus what it's building, at cost), company_construction_bill@ (this month's goods bills for its construction, and its
-	#   share of its plants' retooling, Q133)
+	#   share of its plants' retooling, Q133), company_research@, company_upper_dividends@ (the upper class's part of its dividends),
+	#   company_value@ and company_share_price@ (company_valuation_update)
 	#   Per sector: sector_company_size@ and sector_company_profit@, what this country's companies hold and earn in it, which
 	#   sectors_update takes off the generic owner's accounts
-	#   Country: companies_profit_tax, companies_dividends (paid to upper classes), state_enterprise_revenue (Q142)
+	#   Country: companies_profit_tax, companies_dividends (paid to anyone but the government), state_enterprise_revenue (the
+	#   government's, from state-owned companies and its shares in others), companies_fund_dividends and
+	#   companies_creditor_dividends (the general pool's and the banks' part, without surplus paid out on the spot)
 	companies_update = {
 		set_temp_variable = { cu_country = THIS }
 		set_variable = { companies_profit_tax = 0 }
 		set_variable = { companies_dividends = 0 }
+		set_variable = { companies_fund_dividends = 0 }
+		set_variable = { companies_creditor_dividends = 0 }
 		set_variable = { state_enterprise_revenue = 0 }
 		for_each_loop = {
 			array = sectors
@@ -1707,6 +3548,10 @@
 			}
 
 			set_variable = { global.company_interest@var:cid = { value = global.company_debt@var:cid multiply = bank_interest_rate divide = 1200 } }
+			if = {
+				limit = { check_variable = { global.company_reorg_until@var:cid > 0 } }
+				multiply_variable = { global.company_interest@var:cid = 0.5 }
+			}
 			add_to_variable = { global.company_expenses@var:cid = global.company_interest@var:cid }
 			set_temp_variable = { cu_focus = global.company_focus@var:cid }
 			add_to_variable = { sector_company_interest@var:cu_focus = global.company_interest@var:cid }
@@ -1714,24 +3559,51 @@
 			set_variable = { global.company_profit@var:cid = { value = global.company_revenue@var:cid subtract = global.company_expenses@var:cid } }
 			set_variable = { global.company_profit_tax@var:cid = { value = global.company_profit@var:cid max = 0 multiply = profit_tax_rate_temp } }
 			set_temp_variable = { cu_after_tax_temp = { value = global.company_profit@var:cid subtract = global.company_profit_tax@var:cid } }
+			set_variable = { global.company_research@var:cid = 0 }
+			set_variable = { global.company_retained@var:cid = cu_after_tax_temp }
 			if = {
-				limit = { check_variable = { cu_after_tax_temp > 0 } }
-				set_variable = { global.company_retained@var:cid = { value = cu_after_tax_temp multiply = retained_share_temp } }
-			}
-			else = {
-				set_variable = { global.company_retained@var:cid = cu_after_tax_temp }
+				limit = {
+					check_variable = { cu_after_tax_temp > 0 }
+					NOT = { check_variable = { global.company_behavior@var:cid = 5 } }
+				}
+				set_temp_variable = { cu_behavior_temp = global.company_behavior@var:cid }
+				set_temp_variable = { cu_lazy_temp = { value = global.company_complacency@var:cid divide = 100 } }
+				set_temp_variable = { cu_part_temp = global.company_behavior_research^cu_behavior_temp }
+				set_variable = { global.company_research@var:cid = { value = 1 subtract = cu_lazy_temp multiply = cu_part_temp multiply = cu_after_tax_temp } }
+				set_temp_variable = { cu_part_temp = global.company_behavior_retained^cu_behavior_temp }
+				set_temp_variable = { cu_weight_temp = global.company_complacency_payout }
+				if = { # Shareholders on the exchange want more of it
+					limit = { check_variable = { global.company_type@var:cid = token:company_type_public } }
+					set_temp_variable = { cu_weight_temp = global.company_complacency_payout_public }
+				}
+				set_variable = {
+					global.company_retained@var:cid = {
+						value = cu_lazy_temp
+						multiply = cu_weight_temp
+						multiply = -1
+						add = 1
+						multiply = cu_part_temp
+						multiply = retained_share_temp
+						min = 0.95
+						multiply = { value = cu_after_tax_temp subtract = global.company_research@var:cid }
+					}
+				}
 			}
 			# The surplus is 0 in the monthly tick. It counts when the interface reruns this
-			set_variable = { global.company_dividends@var:cid = { value = cu_after_tax_temp subtract = global.company_retained@var:cid add = global.company_surplus_dividends@var:cid } }
-
+			set_temp_variable = { cu_regular_temp = { value = cu_after_tax_temp subtract = global.company_research@var:cid subtract = global.company_retained@var:cid } }
+			set_variable = { global.company_dividends@var:cid = { value = cu_regular_temp add = global.company_surplus_dividends@var:cid } }
+			set_temp_variable = { ss_cid = cid }
+			company_shares_split = yes
+			set_variable = { global.company_upper_dividends@var:cid = { value = global.company_dividends@var:cid multiply = ss_upper_temp } }
+			set_temp_variable = { cu_state_temp = { value = global.company_dividends@var:cid multiply = ss_state_temp } }
+			add_to_variable = { state_enterprise_revenue = cu_state_temp }
+			add_to_variable = { companies_dividends = { value = global.company_dividends@var:cid subtract = cu_state_temp } }
+			add_to_variable = { companies_fund_dividends = { value = cu_regular_temp multiply = ss_fund_temp } }
+			add_to_variable = { companies_creditor_dividends = { value = cu_regular_temp multiply = ss_creditor_temp } }
 			add_to_variable = { companies_profit_tax = global.company_profit_tax@var:cid }
-			if = {
-				limit = { check_variable = { global.company_type@var:cid = token:company_type_soe } }
-				add_to_variable = { state_enterprise_revenue = global.company_dividends@var:cid }
-			}
-			else = {
-				add_to_variable = { companies_dividends = global.company_dividends@var:cid }
-			}
+
+			set_temp_variable = { cv_cid = cid }
+			company_valuation_update = yes
 		}
 	}
 
@@ -1775,9 +3647,10 @@
 
 	# Country scope, at the end of investment_monthly, after the month's funding. Pays out each company's surplus treasury as
 	# dividends, whatever its type (Q149): its treasury above a reserve, what its construction and its share of retooling still
-	# have to pay (company_construction_remaining@) plus conf_reserve_temp (investment_confidence_calc) x its asset value. They reach its HQ
-	# state's upper class next month with its other dividends, or the government this month for a state-owned company. A
-	# company in debt keeps its treasury
+	# have to pay (company_construction_remaining@) plus conf_reserve_temp (investment_confidence_calc) x its asset value x what its
+	# behavior keeps for growth and takeovers (global.company_behavior_reserve). A public company may buy its shares back with part of
+	# it (company_buyback). It goes to its owners by share: the upper class next month with its other dividends, the others now. A
+	# company in debt or in crisis keeps its treasury
 	# Output: company_surplus_dividends@, which company_dividends@ includes
 	companies_payout_monthly = {
 		for_each_loop = {
@@ -1790,11 +3663,15 @@
 				limit = {
 					check_variable = { global.company_treasury@var:cp_cid > 0 }
 					NOT = { check_variable = { global.company_debt@var:cp_cid > 0 } }
+					check_variable = { global.company_behavior@var:cp_cid < 5 }
 				}
+				set_temp_variable = { cp_behavior_temp = global.company_behavior@var:cp_cid }
+				set_temp_variable = { cp_part_temp = global.company_behavior_reserve^cp_behavior_temp }
 				set_temp_variable = {
 					cp_surplus_temp = {
 						value = global.company_asset_value@var:cp_cid
 						multiply = conf_reserve_temp
+						multiply = cp_part_temp
 						add = global.company_construction_remaining@var:cp_cid
 						multiply = -1
 						add = global.company_treasury@var:cp_cid
@@ -1802,16 +3679,18 @@
 				}
 				if = {
 					limit = { check_variable = { cp_surplus_temp > 0 } }
+					company_buyback = yes
 					subtract_from_variable = { global.company_treasury@var:cp_cid = cp_surplus_temp }
 					set_variable = { global.company_surplus_dividends@var:cp_cid = cp_surplus_temp }
 					add_to_variable = { global.company_dividends@var:cp_cid = cp_surplus_temp }
-					if = {
-						limit = { check_variable = { global.company_type@var:cp_cid = token:company_type_soe } }
-						add_to_variable = { state_enterprise_revenue = cp_surplus_temp }
-					}
-					else = {
-						add_to_variable = { companies_dividends = cp_surplus_temp }
-					}
+					set_temp_variable = { ss_cid = cp_cid }
+					company_shares_split = yes
+					set_temp_variable = { cp_state_temp = { value = cp_surplus_temp multiply = ss_state_temp } }
+					add_to_variable = { state_enterprise_revenue = cp_state_temp }
+					add_to_variable = { companies_dividends = { value = cp_surplus_temp subtract = cp_state_temp } }
+					add_to_variable = { global.company_upper_dividends@var:cp_cid = { value = cp_surplus_temp multiply = ss_upper_temp } }
+					add_to_variable = { investment_fund = { value = cp_surplus_temp multiply = ss_fund_temp } }
+					add_to_variable = { bank_interest_received = { value = cp_surplus_temp multiply = ss_creditor_temp } }
 				}
 			}
 		}
@@ -1828,11 +3707,13 @@
 				value = ch_cid
 				if = {
 					limit = { check_variable = { global.company_treasury@var:ch_cid > 0 } }
+					set_temp_variable = { cb_who = ch_cid }
+					company_bills_share = yes
 					set_temp_variable = {
 						ch_bills_temp = {
 							value = global.company_construction_remaining@var:ch_cid
 							max = 0
-							multiply = conf_bills_temp
+							multiply = cb_bills_temp
 							min = global.company_treasury@var:ch_cid
 						}
 					}
@@ -1853,17 +3734,23 @@
 	# Country scope. Inputs: cc_company_temp (a company), inv_commit_temp - the capital cost of what it just started. Sets aside
 	# the share of its bills it won't borrow for, as investment_sector_commit does for a sector
 	company_commit = {
-		multiply_temp_variable = { inv_commit_temp = conf_bills_temp }
+		set_temp_variable = { cb_who = cc_company_temp }
+		company_bills_share = yes
+		multiply_temp_variable = { inv_commit_temp = cb_bills_temp }
 		subtract_from_variable = { global.company_treasury@var:cc_company_temp = inv_commit_temp }
 		add_to_variable = { global.company_treasury_held@var:cc_company_temp = inv_commit_temp }
 	}
 
 	# Country scope, in investment_monthly's tier loop. Inputs: inv_t (the tier), inv_now_temp, inv_country
-	# Before the sectors fund the tier, each company, oldest first, funds its expansions, new plants and prospects in the
-	# company's primary industry, in states its country owns, whoever holds the plant (Q132). What it builds becomes its holding.
+	# Before the sectors fund the tier, each company, oldest first, funds expansions, new plants and prospects in its departments'
+	# industries, in states its country owns, whoever holds the plant (Q132). What it builds becomes its holding. Its behavior sets
+	# the worst tier it goes for (global.company_behavior_tiers) and how much of the bills it must have in hand (company_bills_share).
+	# A company that leads its market, has a department to spare (global.company_departments_max) and is growing fast or out of
+	# room opens a new one for an industry that supplies or buys from its primary one (company_related_check), when there's
+	# something there to build. That costs global.company_department_cost x its plants' value, which counts as research
 	# Its treasury pays an expansion's investment cost (global.start_construction_cost_multiplier), and the construction bills
-	# come later, from the treasury and then debt. How much of the bills it must have in hand to start depends on investor
-	# confidence, so it can take on its treasury / conf_own_share_temp of capital cost, as a sector's own capital can. A project it can only part-fund needs the company's minimum (Q126), and it builds only as much
+	# come later, from the treasury and then debt. How much of the bills it must have in hand to start also depends on investor
+	# confidence, so it can take on its treasury / ft_own_temp of capital cost, as a sector's own capital can. A project it can only part-fund needs the company's minimum (Q126), and it builds only as much
 	# as its market can still take (sector_headroom@, Q148). It pays a prospect whole. A company over its debt limit funds
 	# nothing (Q131). What a company starts is closed to the sectors
 	# Output: investment_funded_companies, what companies paid this month
@@ -1872,19 +3759,76 @@
 			array = companies
 			value = ft_cid
 			set_temp_variable = { ft_focus = global.company_focus@var:ft_cid }
+			set_temp_variable = { ft_behavior_temp = global.company_behavior@var:ft_cid }
+			set_temp_variable = { ft_tiers_temp = global.company_behavior_tiers^ft_behavior_temp }
 			if = {
 				limit = {
 					check_variable = { global.company_treasury@var:ft_cid > 0 }
 					check_variable = { global.company_construction_paused@var:ft_cid = 0 }
+					NOT = { check_variable = { inv_t > ft_tiers_temp } }
+				}
+				set_temp_variable = { cb_who = ft_cid }
+				company_bills_share = yes
+				set_temp_variable = { ft_own_temp = { value = cb_bills_temp add = global.start_construction_cost_multiplier } }
+				set_temp_variable = { ft_num_temp = global.company_department@var:ft_cid^num }
+				set_temp_variable = { ft_wide_temp = 0 } # Whether it's looking for a new department
+				set_temp_variable = { ft_open_cost = { value = global.company_asset_value@var:ft_cid multiply = global.company_department_cost } }
+				set_temp_variable = { ft_wait_temp = { value = inv_now_temp subtract = global.company_last_department@var:ft_cid } }
+				if = {
+					limit = {
+						check_variable = { ft_num_temp < global.company_departments_max }
+						check_variable = { global.company_complacency@var:ft_cid < 40 }
+						check_variable = { global.company_market_share@var:ft_cid > global.company_department_market }
+						check_variable = { global.company_treasury@var:ft_cid > ft_open_cost }
+						NOT = { check_variable = { ft_wait_temp < global.company_department_wait } }
+						OR = {
+							check_variable = { ft_behavior_temp < 3 }
+							check_variable = { sector_headroom@var:ft_focus < 1 }
+						}
+					}
+					set_temp_variable = { ft_wide_temp = 1 }
 				}
 				for_each_loop = {
 					array = investment_states@var:inv_t
 					value = inv_state
 					index = inv_k
 					set_temp_variable = { inv_b = investment_industries@var:inv_t^inv_k }
+					set_temp_variable = { fd_idx = -1 }
+					if = { limit = { check_variable = { inv_b = ft_focus } } set_temp_variable = { fd_idx = 0 } }
+					else_if = {
+						limit = { check_variable = { ft_num_temp > 1 } }
+						set_temp_variable = { fd_cid = ft_cid }
+						set_temp_variable = { fd_b = inv_b }
+						company_department_find = yes
+					}
+					if = { # A new department
+						limit = {
+							check_variable = { fd_idx < 0 }
+							check_variable = { ft_wide_temp = 1 }
+							check_variable = { inv_t < 3 }
+							check_variable = { inv_state:opportunity_type@var:inv_b = 1 }
+							check_variable = { inv_state:construction@var:inv_b = 0 }
+							check_variable = { sector_headroom@var:inv_b > global.investment_min_project }
+							NOT = { check_variable = { global.building_type@var:inv_b = 2 } }
+						}
+						set_temp_variable = { rl_cid = ft_cid }
+						set_temp_variable = { rl_b = inv_b }
+						company_related_check = yes
+						if = {
+							limit = { check_variable = { rl_ok_temp = 1 } }
+							set_temp_variable = { fd_cid = ft_cid }
+							set_temp_variable = { fd_b = inv_b }
+							company_department_add = yes
+							subtract_from_variable = { global.company_treasury@var:ft_cid = ft_open_cost }
+							add_to_variable = { global.company_research@var:ft_cid = ft_open_cost }
+							set_variable = { global.company_last_department@var:ft_cid = inv_now_temp }
+							add_to_temp_variable = { ft_num_temp = 1 }
+							set_temp_variable = { ft_wide_temp = 0 }
+						}
+					}
 					if = {
 						limit = {
-							check_variable = { inv_b = ft_focus }
+							check_variable = { fd_idx > -1 }
 							check_variable = { global.company_treasury@var:ft_cid > 0 }
 						}
 						set_temp_variable = { ft_open_temp = 0 }
@@ -1914,7 +3858,7 @@
 								set_temp_variable = {
 									inv_value_temp = {
 										value = global.company_treasury@var:ft_cid
-										divide = conf_own_share_temp
+										divide = ft_own_temp
 										min = inv_cost_temp
 									}
 								}
@@ -2112,7 +4056,7 @@
 	# Founds a company from this month's seed (Q136, Q138). Country scope. Inputs: company_found_state, company_found_industry
 	# (on the country), cf_cost_temp (its starting capital)
 	# A private company headquartered in the seed's state takes global.company_found_share of the seed's generic share at no
-	# charge, since the plant's owners take the company in exchange
+	# charge, since the plant's owners take shares in exchange, and the general pool gets the rest for its capital (M15)
 	company_incorporate = {
 		set_temp_variable = { cf_state = company_found_state }
 		set_temp_variable = { cf_b = company_found_industry }
@@ -2124,7 +4068,10 @@
 		if = { # What it takes, so companies_payout_monthly leaves it its starting capital this month
 			limit = { check_variable = { conf_reserve_temp > 0 } }
 			set_variable = { global.company_asset_value@var:cid = { value = cf_cost_temp divide = conf_reserve_temp } }
+			set_variable = { global.company_shares_fund@var:cid = { value = conf_reserve_temp divide = { value = 1 add = conf_reserve_temp } multiply = 100 } }
 		}
+		set_temp_variable = { cv_cid = cid }
+		company_valuation_update = yes
 		add_to_variable = { sector_companies@var:cf_b = 1 }
 
 		set_temp_variable = { company_temp = cid }
@@ -2163,6 +4110,13 @@
 			found_company = yes
 		}
 		set_variable = { global.company_num = 2 }
+		for_each_loop = { # They aren't new
+			array = global.companies
+			value = cid
+			set_variable = { global.company_founded@var:cid = -240 }
+			set_variable = { global.company_last_issue@var:cid = -240 }
+			set_variable = { global.company_last_department@var:cid = -240 }
+		}
 	}
 
 	# Global. Runs once at startup (_reset), after the states' init. Builds each company's list of holdings from state history:
@@ -2183,6 +4137,9 @@
 						add_to_array = { global.company_holding_industry@var:cs_cid = cs_b }
 						add_to_array = { global.company_holding_size@var:cs_cid = cs_size }
 						add_to_variable = { global.company_total_size@var:cs_cid = cs_size }
+						set_temp_variable = { fd_cid = cs_cid }
+						set_temp_variable = { fd_b = cs_b }
+						company_department_add = yes
 					}
 				}
 			}

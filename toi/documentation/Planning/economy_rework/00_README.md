@@ -24,8 +24,8 @@ Each one is a self-contained piece of work for a fresh session. Do them in order
 | M11 | [Banking, credit and base money](milestones/M11_banking_and_credit.md) | §14–16 | Q42–Q44, Q59, Q65, Q69, Q72 | Done; checked in-game (startup, June and July 1857 saves) |
 | M12 | [Money, inflation and currency](milestones/M12_money_and_currency.md) | §16–18 | Q45–Q49, Q52, Q67, Q69, Q70 | Simulator and in-game currency settlement verified; final investment tolerance sim-only |
 | M13 | [Government, laws and controls](milestones/M13_government_and_laws.md) | §20–22 | Q50–Q51, Q61 | Implemented/tested; universal AI solvency and in-game smoke test remain open |
-| M15 | [Shares and capital markets](milestones/M15_companies_completion.md) | §19, §21.3 | Q40, Q66, Q127, Q128, UQ23 | Not started; runs before M14 |
-| M16 | [Company strategy](milestones/M16_company_strategy.md) | §19 | Q127, Q128 | Not started; runs before M14 |
+| M15 | [Shares and capital markets](milestones/M15_companies_completion.md) | §19, §21.3 | Q40, Q66, Q127, Q128, UQ23; decisions.md, 2026-12-22 | Done in the simulator; in-game check to do |
+| M16 | [Company strategy](milestones/M16_company_strategy.md) | §19 | Q127, Q128; decisions.md, 2026-12-22 | Done in the simulator; in-game check to do |
 | M17 | [Branches and influence](milestones/M17_branches_and_influence.md) | §19, §21.3 | Q127, Q128 | Not started; runs before M14 |
 | M18 | [Development fund](milestones/M18_development_fund.md) | §13, §21 | Q51, Q122, UQ27, UQ30 | Not started; order not placed |
 | M14 | [Startup balance](milestones/M14_startup_balance.md) | all | — | Not started |
@@ -67,6 +67,7 @@ Q52 to Q54 apply across milestones.
 - **Committed** in `94005e41f`: M09 (opportunities in ROI tiers from sector capital and the general pool, construction bills and sector debt, the government's development fund and infrastructure lines, capacity decay on; the old opportunity system, the buckets prototype and company projects deleted), and the scoring system's O(n²) position search replaced.
 - **Implemented:** M10 (companies with their own accounts and with bonuses on their own slices, company investment, debt and failure, founding by incorporation, two startup companies on the test bed), and the split of M15 into M15–M17.
 - **Uncommitted:** M11 (banking, shared credit, base money, creditor losses and central-bank basics), verified in the simulator and in-game (startup, June and July 1857 saves; 13/13 finance checks). Simulator tooling is in its separate repository.
+- **Uncommitted:** M15 (shares, valuations, a stock exchange per market with bubbles and crashes, going public, share sales and buybacks, government stakes, reorganization) and M16 (behaviors, complacency, departments, research and breakthroughs, mergers), with their parts of Macro → Finance and Macro → Companies. Verified in the simulator (`tools/test_m15.py`), not in-game.
 - **Switched off:** debt (`global.eco_debt_enabled = 0`: starting debt, interest and bankruptcy), the economic cycle (`global.eco_cycle_enabled = 0`) only. Banking is on since M11: pops, sectors, companies, the general pool and foreign governments share each country bank's credit, with interest. Investment is on since M09, and its switch is deleted.
 - **Known bugs:**
   - Pops start in debt: the first three ticks overspend against startup's figures (Q81, accepted until M14).

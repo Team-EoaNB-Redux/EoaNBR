@@ -1203,16 +1203,18 @@ pops_calculate_taxation = {
 			clamp_variable = { var = administrative_capacity min = 0 max = 1 }
 		}
 	    set_variable = { welfare_eligible_heads = { value = pops@token:peasants add = pops@token:working_class } }
-    # Upper-class asset ownership proxy before M15's shareholder records: real private business assets and cash,
-    # net of business debt, distributed across the country's upper-class households. SOEs belong to the treasury.
+    # What the upper class owns: the sectors' assets and cash, net of their debts, and investors' shares in companies (M15),
+    # spread across the country's upper-class households. The government's and the banks' shares aren't theirs.
     set_temp_variable = { private_capital = 0 }
     for_each_loop = { array = sectors value = asset_sector index = asset_sector_index
         add_to_temp_variable = { private_capital = { value = sector_asset_value@var:asset_sector add = sector_capital@var:asset_sector subtract = sector_debt@var:asset_sector max = 0 } }
     }
     for_each_loop = { array = companies value = asset_company index = asset_company_index
-        if = { limit = { NOT = { check_variable = { global.company_type@var:asset_company = token:company_type_soe } } }
-            add_to_temp_variable = { private_capital = { value = global.company_asset_value@var:asset_company add = global.company_treasury@var:asset_company subtract = global.company_debt@var:asset_company max = 0 } }
-        }
+        set_temp_variable = { ce_cid = asset_company }
+        company_book_equity_calc = yes
+        set_temp_variable = { ss_cid = asset_company }
+        company_shares_split = yes
+        add_to_temp_variable = { private_capital = { value = ss_upper_temp add = ss_fund_temp multiply = ce_equity_temp } }
     }
     set_variable = { owned_capital_per_upper_pop = 0 }
     if = { limit = { check_variable = { pops@token:upper_class > 0 } }
@@ -3070,6 +3072,14 @@ pops_calculate_taxation = {
 		add_to_array = { currency_strength_quarterly = history_temp }
 		add_to_array = { lending_rate_quarterly = bank_interest_rate }
 		add_to_array = { bank_lending_quarterly = bank_loans }
+		if = { # Its market's stock exchange, once it has one (M15)
+			limit = { check_variable = { market_leader:stock_index > 0 } }
+			add_to_array = { stock_index_quarterly = market_leader:stock_index }
+			if = {
+				limit = { check_variable = { stock_index_quarterly^num > 41 } }
+				remove_from_array = { array = stock_index_quarterly index = 0 }
+			}
+		}
 		if = {
 			limit = { check_variable = { currency_strength_quarterly^num > 41 } }
 			remove_from_array = { array = currency_strength_quarterly index = 0 }

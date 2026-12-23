@@ -168,8 +168,8 @@
 	}
 	investment_fund_update = {
 		# Country scope. The general pool's income this month, for the budget screen after a tax change: pops' investment,
-		# the retained earnings moved in, and the development fund. investment_monthly moves the money
-		set_variable = { investment_fund_income = { value = pops_investment add = investment_retained_transfer add = development_fund_spending } }
+		# the retained earnings moved in, the development fund and its shares' dividends. investment_monthly moves the money
+		set_variable = { investment_fund_income = { value = pops_investment add = investment_retained_transfer add = development_fund_spending add = companies_fund_dividends } }
 	}
 
 
@@ -1166,7 +1166,8 @@
 		# Country scope. Runs once a tick, after sectors_update and update_country_pop_stats
 		# 1. Money in. Each sector's retained earnings (sector_retained@, sectors_update) repay its debt, then
 		#    sector_capital_mobility of them goes to the general pool and the rest to its capital. A loss comes out of capital.
-		#    The pool takes pops' investment and the development fund, and the infrastructure fund the infrastructure line.
+		#    The pool takes pops' investment, the development fund and its shares' dividends (M15), and the infrastructure fund the
+		#    infrastructure line. Companies sell plants and shares (companies_restructure_monthly, companies_capital_monthly).
 		# 2. M11 has already paid construction before progress (bank_construction_monthly), including the final bill.
 		#    A sector with nothing under way returns its unused reserve to capital. Interest is in retained earnings;
 		#    operating shortfalls borrow up to collateral and available bank credit. Companies settle the same way.
@@ -1176,7 +1177,8 @@
 		#    into capital and the treasury after the funding (investment_surplus_payout, companies_payout_monthly).
 		# 4. Funding, tier by tier (Q121): the companies' own industries first (companies_fund_tier, Q132), the month's
 		#    founding (company_found_fund, Q137), indivisible projects whole, then expansions, pro rata by sector, from their
-		#    sector's capital and the general pool. Then infrastructure. What's funded starts.
+		#    sector's capital and the general pool. Then infrastructure. What's funded starts. Then companies buy each other
+		#    (companies_acquire_monthly, M16), and surplus capital is paid out.
 		# Outputs: investment_retained_transfer, investment_fund_income, investment_fund_spending (what the pool paid),
 		#   investment_funded_retained (what sector capital paid), investment_funded_pool, investment_funded_companies (what
 		#   companies paid, M10), companies_founded, investment_projects_started,
@@ -1216,12 +1218,15 @@
 				set_variable = { sector_construction_reserve@var:s_token = 0 }
 			}
 		}
-		set_variable = { investment_fund_income = { value = pops_investment add = investment_retained_transfer add = development_fund_due } }
+		set_variable = { investment_fund_income = { value = pops_investment add = investment_retained_transfer add = development_fund_due add = companies_fund_dividends } }
 		add_to_variable = { investment_fund = investment_fund_income }
 		investment_confidence_calc = yes
 		bank_pool_monthly = yes
 		add_to_variable = { infrastructure_fund = infrastructure_investment_spending }
+		add_to_variable = { bank_interest_received = companies_creditor_dividends }
 		companies_cash_monthly = yes # Companies' retained earnings, losses and bills (M10)
+		companies_restructure_monthly = yes # Plants that reorganizing and optimizing companies sell (M15, M16)
+		companies_capital_monthly = yes # Shares sold (M15)
 
 		# Each searching sector's best new state
 		for_each_loop = {
@@ -1495,6 +1500,7 @@
 		}
 
 		# Surplus capital, after the month's funding, goes out as dividends (Q149, Q150)
+		companies_acquire_monthly = yes # Mergers and takeovers (M16)
 		companies_payout_monthly = yes
 		investment_surplus_payout = yes
 	}

@@ -1,6 +1,6 @@
 # M16: Company strategy
 
-**Spec:** §19. **Depends on:** M10, M15. **Questions:** Q127, Q128, decided 2026-11-16; [ui_planning.md](../ui_planning.md) UQ12; the open ones below. **Status:** not started.
+**Spec:** §19. **Depends on:** M10, M15. **Questions:** Q127, Q128, decided 2026-11-16; [ui_planning.md](../ui_planning.md) UQ12; [decisions.md](../decisions.md), "M15 and M16". **Status:** done in the simulator 2026-12-22, in-game check to do. See "Built" at the end.
 
 **Order:** after M15 and before M17 and M14. Strat split the companies work after M10 into three milestones on 2026-11-16 (Q127).
 
@@ -21,13 +21,29 @@ Make companies behave differently from each other and from the generic owner. M1
 5. **Mergers and acquisitions**, started by companies (Q128): horizontal, vertical, and hostile takeovers, priced from M15's valuations. The player's force-merger and block-merger controls stay content (Q51).
 6. **UI:** switch on the M16 parts of ui_planning.md.
 
-## Open questions (raise with Strat before starting)
-- Does R&D's "progress toward a tech bonus" mean HOI4 research bonuses for the country, or bonuses for the company only?
-- What moves complacency up and down?
-- Does company R&D feed the know-how Strat wants modelled (backlog), or is know-how national only?
-- In Strat's tests before the rework, companies bought out whole sectors even without bonuses (Q130). What stops one company owning a whole industry: the founding penalty (Q144), monopoly law (M17), or behaviour?
+## Open questions
+None left. Answered on 2026-12-22:
+- **Tech bonus:** a breakthrough is a one-time research bonus for the country. The rest of a company's research helps only its own plants.
+- **Complacency** rises with market share, being the biggest, steady profits, grants and government ownership. It falls while a company is young, loses money or loses ground.
+- **Know-how:** a company's own. National know-how stays in the backlog.
+- **One company owning everything:** laws limit how much of a market it can buy, and complacency wears a big company down.
 
 ## Done when
 - In the simulator, companies in different behaviour states spend and grow differently in the same sector.
 - R&D and departments change a company's margin against the generic owner's in the same sector.
 - A merger combines two companies' holdings, debt and treasuries.
+
+## Built (2026-12-22)
+All in `_economy_companies.txt`. Constants are in `_economy_setup.txt`, under "Behaviors (M16)".
+
+| Part | Effects | How it works |
+|---|---|---|
+| Behaviors | `company_behavior_update`, `company_order_behavior`, the `global.company_behavior_*` lists | Rapid growth, monopolization, expansion, optimization and crisis management. Each sets what the company keeps, what it spends on research, the worst opportunity it builds at, the cash it wants first and the savings it holds. It keeps one for at least 12 months. A crisis overrides everything, orders included |
+| Complacency | `company_strategy_monthly` | 0–100. Takes away up to half of the 10% bonus and half of what it keeps (80% if public), and slows research |
+| Departments | `company_department_add`, `company_related_check`, `companies_fund_tier` | Up to 4 opened, more through mergers. Up to +10% throughput for its share of the market, and up to −15% inputs for what its other departments supply |
+| Research | `company_strategy_monthly`, `company_breakthrough_reward` | Spending builds know-how, which ages 1% a month and gives up to +10% throughput, +10% output, −10% inputs and +30% construction speed. It also fills the breakthrough bar. `economy.202` tells players |
+| Mergers | `companies_acquire_monthly`, `company_takeover`, `company_merge`, `company_buy_plant`, `company_share_limit_calc` | Rivals, suppliers and customers in its own country, at 30% over their value, or 60% when they don't agree. Paid in cash, then loans, then new shares if it's public. A company after a monopoly also buys plants from local owners |
+
+**Verification:** see [M15](M15_companies_completion.md). In the 60-month run Britain ends with 4 companies instead of 7, since they merge, and its GDP is 10% higher.
+
+**For M14:** how often companies merge. On the stripped map there's little else to buy.

@@ -982,6 +982,10 @@ eco_ui_refresh_macro_graph = {
 		limit = { check_variable = { eco_ui_graph_pick = 13 } }
 		for_each_loop = { array = companies_debt_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
 	}
+	else_if = {
+		limit = { check_variable = { eco_ui_graph_pick = 14 } }
+		for_each_loop = { array = stock_index_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
+	}
 	else = {
 		for_each_loop = { array = bank_lending_quarterly value = graph_val add_to_temp_array = { graph_vals = graph_val } }
 	}
@@ -1059,11 +1063,58 @@ eco_ui_refresh_macro_graph = {
 	if = { limit = { check_variable = { eco_ui_graph_pick = 11 } check_variable = { eco_ui_com_chg_11 < -1 } } set_variable = { eco_ui_graph_bad = 1 } }
 	if = { limit = { check_variable = { eco_ui_graph_pick = 12 } check_variable = { eco_ui_com_chg_12 < -1 } } set_variable = { eco_ui_graph_bad = 1 } }
 	if = { limit = { check_variable = { eco_ui_graph_pick = 13 } check_variable = { eco_ui_com_chg_13 > 1 } } set_variable = { eco_ui_graph_bad = 1 } }
+	if = { limit = { check_variable = { eco_ui_graph_pick = 14 } check_variable = { eco_ui_stock_chg_year < -1 } } set_variable = { eco_ui_graph_bad = 1 } }
+}
+
+eco_ui_refresh_stocks = {
+	# Country scope (player). The stock exchange of the country's market. Outputs: eco_ui_stock_index, _cap, _listed, _bubble
+	# (0-100) and _bubble_bar, _mood (% prices stand above what companies are worth), _volatility (%), _gainer and _loser (company
+	# ids) with _gain and _loss (%, on a year ago); eco_ui_stock_chg_month and _chg_year (%) with eco_ui_stock_known (a year of
+	# history); eco_ui_warn_bubble (1 fine, 2 watch, 3 serious)
+	set_variable = { eco_ui_stock_index = market_leader:stock_index }
+	set_variable = { eco_ui_stock_cap = market_leader:stock_market_cap }
+	set_variable = { eco_ui_stock_listed = market_leader:stock_listed }
+	set_variable = { eco_ui_stock_bubble = market_leader:stock_bubble }
+	set_variable = { eco_ui_stock_bubble_bar = { value = market_leader:stock_bubble max = 1 } }
+	round_variable = eco_ui_stock_bubble_bar
+	set_variable = { eco_ui_stock_mood = { value = market_leader:stock_sentiment multiply = 100 } }
+	set_variable = { eco_ui_stock_volatility = market_leader:stock_volatility }
+	set_variable = { eco_ui_stock_gainer = market_leader:stock_top_gainer }
+	set_variable = { eco_ui_stock_loser = market_leader:stock_top_loser }
+	set_variable = { eco_ui_stock_gain = { value = market_leader:stock_top_gain multiply = 100 min = 999 } }
+	set_variable = { eco_ui_stock_loss = { value = market_leader:stock_top_loss multiply = 100 } }
+	# One of them may have closed since
+	if = { limit = { check_variable = { eco_ui_stock_gainer > 0 } NOT = { has_variable = global.company_hq_state@var:eco_ui_stock_gainer } } set_variable = { eco_ui_stock_gainer = 0 } }
+	if = { limit = { check_variable = { eco_ui_stock_loser > 0 } NOT = { has_variable = global.company_hq_state@var:eco_ui_stock_loser } } set_variable = { eco_ui_stock_loser = 0 } }
+
+	set_variable = { eco_ui_stock_known = 0 }
+	set_variable = { eco_ui_stock_chg_month = 0 }
+	set_variable = { eco_ui_stock_chg_year = 0 }
+	set_temp_variable = { stk_num = market_leader:stock_index_history^num }
+	if = {
+		limit = { check_variable = { stk_num > 1 } }
+		set_temp_variable = { stk_i = { value = stk_num subtract = 2 } }
+		set_temp_variable = { stk_ago = market_leader:stock_index_history^stk_i }
+		if = { limit = { check_variable = { stk_ago > 0.001 } } set_variable = { eco_ui_stock_chg_month = { value = eco_ui_stock_index divide = stk_ago subtract = 1 multiply = 100 min = 999 } } }
+	}
+	if = {
+		limit = { check_variable = { stk_num > 12 } }
+		set_variable = { eco_ui_stock_known = 1 }
+		set_temp_variable = { stk_ago = market_leader:stock_index_history^0 }
+		if = { limit = { check_variable = { stk_ago > 0.001 } } set_variable = { eco_ui_stock_chg_year = { value = eco_ui_stock_index divide = stk_ago subtract = 1 multiply = 100 min = 999 } } }
+	}
+
+	set_variable = { eco_ui_warn_bubble = 1 }
+	set_temp_variable = { stk_watch = { value = global.stock_bubble_danger multiply = 0.5 } }
+	if = { limit = { check_variable = { eco_ui_stock_bubble > global.stock_bubble_danger } } set_variable = { eco_ui_warn_bubble = 3 } }
+	else_if = { limit = { check_variable = { eco_ui_stock_bubble > stk_watch } } set_variable = { eco_ui_warn_bubble = 2 } }
 }
 
 eco_ui_refresh_macro_warnings = {
 	# Country scope (player), after eco_ui_refresh_macro_headlines. Each warning: 1 fine, 2 watch, 3 serious (the sprites' frames)
-	# Outputs: eco_ui_warn_<warning>, eco_ui_deficit_share (% of GDP), eco_ui_private_debt_months (months of GDP)
+	# Outputs: eco_ui_warn_<warning>, eco_ui_deficit_share (% of GDP), eco_ui_private_debt_months (months of GDP), and
+	# eco_ui_refresh_stocks'
+	eco_ui_refresh_stocks = yes
 	set_variable = { eco_ui_warn_growth = 1 }
 	set_variable = { eco_ui_warn_deficit = 1 }
 	set_variable = { eco_ui_warn_govt_debt = 1 }
@@ -2201,7 +2252,7 @@ eco_ui_finance_changed = {
 }
 
 # ==== Macro -> Companies (figures, list of companies, new companies, government) and its two side panels ====
-# eco_ui_com_graph: the figure on its graph. 9 revenue, 10 profit, 11 workforce, 12 investment, 13 debt
+# eco_ui_com_graph: the figure on its graph. 9 revenue, 10 profit, 11 workforce, 12 investment, 13 debt, 14 the stock index
 # eco_ui_com_filter: 0 all, 1 private, 2 public (M15), 3 state-owned, 4 foreign (other countries' companies in your market)
 # eco_ui_com_building_only, eco_ui_com_problems_only: 1 while ticked
 # eco_ui_com_sort: 1 age, 2 size, 3 market share, 4 revenue, 5 profit, 6 margin, 7 debt, 8 projects. eco_ui_com_sort_asc
@@ -2318,6 +2369,12 @@ eco_ui_push_company = {
 		if = { limit = { check_variable = { eco_ui_com_sort = 6 } } set_temp_variable = { cp_key = cf_margin } }
 		if = { limit = { check_variable = { eco_ui_com_sort = 7 } } set_temp_variable = { cp_key = cf_debt } }
 		if = { limit = { check_variable = { eco_ui_com_sort = 8 } } set_temp_variable = { cp_key = cf_projects } }
+		if = {
+			limit = { check_variable = { eco_ui_com_sort = 9 } }
+			set_temp_variable = { cp_key = -1000 } # Below every public company
+			if = { limit = { check_variable = { eco_ui_com_sort_asc = 1 } } set_temp_variable = { cp_key = 1000 } }
+			if = { limit = { check_variable = { global.company_type@var:cf_cid = token:company_type_public } } set_temp_variable = { cp_key = global.company_price_change@var:cf_cid } }
+		}
 		add_to_temp_array = { com_in = cf_cid }
 		add_to_temp_array = { com_key = cp_key }
 	}
@@ -2325,7 +2382,7 @@ eco_ui_push_company = {
 
 eco_ui_refresh_company_list = {
 	# Country scope (player). Outputs, one entry per row: eco_ui_com_ids (company ids), _shares, _margins, _debts (all %),
-	# _bars (its debt bar, 1-100), _projects. eco_ui_com_foreign_num (other countries' companies in the market)
+	# _bars (its debt bar, 1-100), _projects, _stocks (its share price on a year ago, %). eco_ui_com_foreign_num (other countries' companies in the market)
 	clear_temp_array = com_in
 	clear_temp_array = com_key
 	set_temp_variable = { com_age_temp = 0 }
@@ -2357,6 +2414,7 @@ eco_ui_refresh_company_list = {
 	clear_array = eco_ui_com_debts
 	clear_array = eco_ui_com_bars
 	clear_array = eco_ui_com_projects
+	clear_array = eco_ui_com_stocks
 	while_loop_effect = {
 		limit = { check_variable = { com_in^num > 0 } }
 		set_temp_variable = { best_idx = 0 }
@@ -2389,6 +2447,8 @@ eco_ui_refresh_company_list = {
 		add_to_array = { eco_ui_com_margins = cf_margin }
 		add_to_array = { eco_ui_com_debts = cf_debt }
 		add_to_array = { eco_ui_com_projects = cf_projects }
+		set_temp_variable = { cf_stock = { value = global.company_price_change@var:cf_cid multiply = 100 min = 999 } }
+		add_to_array = { eco_ui_com_stocks = cf_stock }
 		set_temp_variable = { cf_bar = { value = cf_debt clamp = { min = 1 max = 100 } } }
 		round_temp_variable = cf_bar
 		add_to_array = { eco_ui_com_bars = cf_bar }
@@ -2400,13 +2460,14 @@ eco_ui_refresh_company_list = {
 eco_ui_refresh_company_totals = {
 	# Country scope (player). The top box, and the two at the bottom. Outputs: companies_* (companies_totals_update);
 	# eco_ui_com_own_1-3 (the ownership bar's running totals, %); eco_ui_com_chg_9-13 (% on a year ago) and
-	# eco_ui_com_chg_known; eco_ui_warn_com_bankruptcy, _debt, _losses, _control (1 fine, 2 watch, 3 serious), with how many
+	# eco_ui_com_chg_known; eco_ui_warn_com_bankruptcy, _debt, _losses, _control, _complacency (1 fine, 2 watch, 3 serious), with how many
 	# companies each is about (eco_ui_com_n_*) and the worst of them (eco_ui_com_w_*);
 	# eco_ui_com_next (1 founded this month, 2 no candidate, 3 no room in its market, 4 not enough money, 5 ready),
 	# eco_ui_com_next_money; eco_ui_com_grants (everything the government gives companies); eco_ui_com_sell (what investors
 	# would pay for every state company) and eco_ui_com_sell_ok
 	companies_totals_update = yes
 	set_temp_variable = { com_num = companies^num }
+	eco_ui_refresh_stocks = yes
 	set_variable = { eco_ui_com_own_1 = 0 }
 	set_variable = { eco_ui_com_own_2 = 0 }
 	set_variable = { eco_ui_com_own_3 = 0 }
@@ -2448,18 +2509,22 @@ eco_ui_refresh_company_totals = {
 	set_variable = { eco_ui_warn_com_debt = 1 }
 	set_variable = { eco_ui_warn_com_losses = 1 }
 	set_variable = { eco_ui_warn_com_control = 1 }
+	set_variable = { eco_ui_warn_com_complacency = 1 }
 	set_variable = { eco_ui_com_n_bankruptcy = 0 }
 	set_variable = { eco_ui_com_n_debt = 0 }
 	set_variable = { eco_ui_com_n_losses = 0 }
 	set_variable = { eco_ui_com_n_control = 0 }
+	set_variable = { eco_ui_com_n_complacency = 0 }
 	set_variable = { eco_ui_com_w_bankruptcy = 0 }
 	set_variable = { eco_ui_com_w_debt = 0 }
 	set_variable = { eco_ui_com_w_losses = 0 }
 	set_variable = { eco_ui_com_w_control = 0 }
+	set_variable = { eco_ui_com_w_complacency = 0 }
 	set_temp_variable = { w_bankruptcy = -1 }
 	set_temp_variable = { w_debt = -1 }
 	set_temp_variable = { w_losses = 0 }
 	set_temp_variable = { w_control = 0 }
+	set_temp_variable = { w_complacency = 0 }
 	set_temp_variable = { com_limit_1 = { value = global.sector_debt_limit multiply = 100 } }
 	set_temp_variable = { com_limit_2 = { value = global.company_insolvency_limit multiply = 100 } }
 	set_variable = { eco_ui_com_grants = 0 }
@@ -2513,6 +2578,17 @@ eco_ui_refresh_company_totals = {
 				limit = { check_variable = { cf_share > w_control } }
 				set_temp_variable = { w_control = cf_share }
 				set_variable = { eco_ui_com_w_control = cf_cid }
+			}
+		}
+		if = {
+			limit = { check_variable = { global.company_complacency@var:cf_cid > 50 } }
+			add_to_variable = { eco_ui_com_n_complacency = 1 }
+			if = { limit = { check_variable = { eco_ui_warn_com_complacency = 1 } } set_variable = { eco_ui_warn_com_complacency = 2 } }
+			if = { limit = { check_variable = { global.company_complacency@var:cf_cid > 75 } } set_variable = { eco_ui_warn_com_complacency = 3 } }
+			if = {
+				limit = { check_variable = { global.company_complacency@var:cf_cid > w_complacency } }
+				set_temp_variable = { w_complacency = global.company_complacency@var:cf_cid }
+				set_variable = { eco_ui_com_w_complacency = cf_cid }
 			}
 		}
 		add_to_variable = { eco_ui_com_grants = company_government_grant@var:cf_cid }
@@ -2572,7 +2648,15 @@ eco_ui_refresh_company = {
 	#   _throughput, _output, _input (%); plants, biggest first: _states, _inds, _sizes, _shares, _revs; projects: _p_states,
 	#   _p_inds, _p_levels, _p_months; _next (1 ready, 2 saving up, 3 no room in its market, 4 too much debt, 5 nowhere to build),
 	#   _next_state, _next_tier, _next_levels; _price, _buy (1 can, 2 can't pay), _bail_cost, _bail (1 can, 2 no need, 3 too
-	#   soon, 4 can't pay), _bail_months, _close (1 can), _grants (^0-4, a month's cost by level)
+	#   soon, 4 can't pay), _bail_months, _bail_stake (% of it the government gets), _close (1 can), _grants (^0-4, a month's
+	#   cost by level)
+	#   Shares: _own_1-4 (% of it its upper class, the investment fund, the government and the banks hold) and the bar's running
+	#   totals _own_bar_1-4; _rest (% not the government's); _shares_num (thousands) and _shares_held (its own); _price_share (a share, in pounds or the market's own currency), _price_change (%, on a year ago);
+	#   _stake_buy (1 can, 2 not public, 3 no more to buy, 4 can't pay, 5 laws forbid it) and _stake_cost, _stake_sell (1 can,
+	#   2 nothing to sell, 3 investors can't pay) and _stake_price; _reorg (months it has left under the courts, 0 if it isn't)
+	#   Strategy: _behavior (1-5) and _behavior_frame_1-5 (each one's icon, gray unless it's chosen or can be), _behavior_months (how long), _order (0 none) and _ordering (1 if the government can give one);
+	#   _complacency, its bar and _complacency_step; _research (a month), _research_level (%) and what it gives (_rs_*, %), _breakthrough (%) and its bar, _breakthroughs;
+	#   departments: _deps (industries), _dep_shares and _dep_supplies (%)
 	if = {
 		limit = {
 			check_variable = { eco_ui_company > 0 }
@@ -2610,6 +2694,12 @@ eco_ui_refresh_company = {
 		}
 		else_if = { limit = { check_variable = { cf_debt > cf_limit } } set_variable = { eco_ui_cd_status = 3 } }
 		else_if = { limit = { check_variable = { cf_debt = 0 } } set_variable = { eco_ui_cd_status = 1 } }
+		set_temp_variable = { cd_now = { value = global.years_passed multiply = 12 add = global.month } }
+		set_variable = { eco_ui_cd_reorg = 0 }
+		if = {
+			limit = { check_variable = { global.company_reorg_until@var:cd_cid > 0 } }
+			set_variable = { eco_ui_cd_reorg = { value = global.company_reorg_until@var:cd_cid subtract = cd_now max = 1 } }
+		}
 
 		# Its plants, and what it spends on them (as in companies_update)
 		set_temp_variable = { cd_inputs = 0 }
@@ -2725,9 +2815,9 @@ eco_ui_refresh_company = {
 
 		set_temp_variable = { bonus_token = global.company_focus@var:cd_cid }
 		company_bonus_calc = yes
-		set_variable = { eco_ui_cd_throughput = { value = bonus_throughput_temp subtract = 1 multiply = 100 } }
-		set_variable = { eco_ui_cd_output = { value = global.company_output_factor@var:cd_cid multiply = 100 } }
-		set_variable = { eco_ui_cd_input = { value = global.company_input_factor@var:cd_cid multiply = 100 } }
+		set_variable = { eco_ui_cd_throughput = { value = bonus_throughput_temp multiply = 100 } }
+		set_variable = { eco_ui_cd_output = { value = bonus_output_temp multiply = 100 } }
+		set_variable = { eco_ui_cd_input = { value = bonus_input_temp multiply = 100 } }
 
 		# What it's building
 		clear_array = eco_ui_cd_p_states
@@ -2816,7 +2906,7 @@ eco_ui_refresh_company = {
 		# What the government can do with it
 		set_temp_variable = { ce_cid = cd_cid }
 		company_equity_calc = yes
-		set_variable = { eco_ui_cd_worth = ce_equity_temp }
+		set_variable = { eco_ui_cd_worth = global.company_value@var:cd_cid }
 		set_variable = { eco_ui_cd_law = { value = ce_law_temp multiply = 100 } }
 		set_variable = { eco_ui_cd_buy = 1 }
 		if = {
@@ -2836,9 +2926,95 @@ eco_ui_refresh_company = {
 		if = { limit = { check_variable = { cb_cost_temp < 0.01 } } set_variable = { eco_ui_cd_bail = 2 } }
 		else_if = { limit = { check_variable = { eco_ui_cd_bail_months > 0 } } set_variable = { eco_ui_cd_bail = 3 } }
 		else_if = { limit = { check_variable = { treasury < cb_cost_temp } } set_variable = { eco_ui_cd_bail = 4 } }
+		# What paying that would leave it worth (company_bailout)
+		set_variable = { eco_ui_cd_bail_stake = 0 }
+		if = {
+			limit = { check_variable = { eco_ui_cd_state = 0 } check_variable = { cb_cost_temp > 0.01 } }
+			set_temp_variable = { cd_after = { value = cb_cost_temp add = global.company_asset_value@var:cd_cid add = eco_ui_cd_treasury subtract = global.company_debt@var:cd_cid subtract = global.company_unpaid@var:cd_cid subtract = global.company_construction_remaining@var:cd_cid max = 0 multiply = cv_mult_temp max = 0.01 } }
+			set_variable = { eco_ui_cd_bail_stake = { value = cb_cost_temp divide = cd_after min = global.company_bailout_stake multiply = 100 } }
+		}
 		set_temp_variable = { cx_cid = cd_cid }
 		company_close_check = yes
 		set_variable = { eco_ui_cd_close = cx_ok_temp }
+
+		# Its shares
+		set_temp_variable = { ss_cid = cd_cid }
+		company_shares_split = yes
+		set_variable = { eco_ui_cd_own_1 = { value = ss_upper_temp multiply = 100 } }
+		set_variable = { eco_ui_cd_own_2 = { value = ss_fund_temp multiply = 100 } }
+		set_variable = { eco_ui_cd_own_3 = { value = ss_state_temp multiply = 100 } }
+		set_variable = { eco_ui_cd_own_4 = { value = ss_creditor_temp multiply = 100 } }
+		set_variable = { eco_ui_cd_own_bar_1 = eco_ui_cd_own_1 }
+		set_variable = { eco_ui_cd_own_bar_2 = { value = eco_ui_cd_own_1 add = eco_ui_cd_own_2 } }
+		set_variable = { eco_ui_cd_own_bar_3 = { value = eco_ui_cd_own_1 add = eco_ui_cd_own_2 add = eco_ui_cd_own_3 } }
+		set_variable = { eco_ui_cd_own_bar_4 = 100 }
+		round_variable = eco_ui_cd_own_bar_1
+		round_variable = eco_ui_cd_own_bar_2
+		round_variable = eco_ui_cd_own_bar_3
+		set_variable = { eco_ui_cd_price_share = global.company_share_price@var:cd_cid }
+		set_variable = { eco_ui_cd_shares_held = global.company_shares_treasury@var:cd_cid }
+		set_variable = { eco_ui_cd_shares_num = { value = ss_out_temp add = eco_ui_cd_shares_held } }
+		set_variable = { eco_ui_cd_rest = { value = 100 subtract = eco_ui_cd_own_3 } }
+		set_variable = { eco_ui_cd_price_change = { value = global.company_price_change@var:cd_cid multiply = 100 min = 999 } }
+		set_temp_variable = { st_cid = cd_cid }
+		company_stake_quote = yes
+		set_variable = { eco_ui_cd_stake_cost = st_buy_cost }
+		set_variable = { eco_ui_cd_stake_price = st_sell_price }
+		set_variable = { eco_ui_cd_stake_buy = 1 }
+		if = { limit = { NOT = { check_variable = { global.company_type@var:cd_cid = token:company_type_public } } } set_variable = { eco_ui_cd_stake_buy = 2 } }
+		else_if = { limit = { check_variable = { st_buy_shares < 0.001 } } set_variable = { eco_ui_cd_stake_buy = 3 } }
+		else_if = { limit = { check_variable = { modifier@eco_government_investment_disabled > 0 } } set_variable = { eco_ui_cd_stake_buy = 5 } }
+		else_if = { limit = { check_variable = { treasury < st_buy_cost } } set_variable = { eco_ui_cd_stake_buy = 4 } }
+		set_variable = { eco_ui_cd_stake_sell = 1 }
+		if = { limit = { check_variable = { st_sell_shares < 0.001 } } set_variable = { eco_ui_cd_stake_sell = 2 } }
+		else_if = { limit = { check_variable = { investment_fund < st_sell_price } } set_variable = { eco_ui_cd_stake_sell = 3 } }
+
+		# Its strategy
+		set_variable = { eco_ui_cd_behavior = global.company_behavior@var:cd_cid }
+		set_variable = { eco_ui_cd_behavior_months = { value = cd_now subtract = global.company_behavior_since@var:cd_cid max = 0 } }
+		set_variable = { eco_ui_cd_order = global.company_behavior_order@var:cd_cid }
+		set_variable = { eco_ui_cd_ordering = { value = eco_ui_cd_own multiply = eco_ui_cd_state } }
+		set_variable = { eco_ui_cd_behavior_frame_1 = 6 }
+		if = { limit = { OR = { check_variable = { eco_ui_cd_ordering = 1 } check_variable = { eco_ui_cd_behavior = 1 } } } set_variable = { eco_ui_cd_behavior_frame_1 = 1 } }
+		set_variable = { eco_ui_cd_behavior_frame_2 = 7 }
+		if = { limit = { OR = { check_variable = { eco_ui_cd_ordering = 1 } check_variable = { eco_ui_cd_behavior = 2 } } } set_variable = { eco_ui_cd_behavior_frame_2 = 2 } }
+		set_variable = { eco_ui_cd_behavior_frame_3 = 8 }
+		if = { limit = { OR = { check_variable = { eco_ui_cd_ordering = 1 } check_variable = { eco_ui_cd_behavior = 3 } } } set_variable = { eco_ui_cd_behavior_frame_3 = 3 } }
+		set_variable = { eco_ui_cd_behavior_frame_4 = 9 }
+		if = { limit = { OR = { check_variable = { eco_ui_cd_ordering = 1 } check_variable = { eco_ui_cd_behavior = 4 } } } set_variable = { eco_ui_cd_behavior_frame_4 = 4 } }
+		set_variable = { eco_ui_cd_behavior_frame_5 = 10 }
+		if = { limit = { OR = { check_variable = { eco_ui_cd_ordering = 1 } check_variable = { eco_ui_cd_behavior = 5 } } } set_variable = { eco_ui_cd_behavior_frame_5 = 5 } }
+		set_variable = { eco_ui_cd_complacency = global.company_complacency@var:cd_cid }
+		set_variable = { eco_ui_cd_complacency_bar = { value = eco_ui_cd_complacency max = 1 } }
+		round_variable = eco_ui_cd_complacency_bar
+		set_variable = { eco_ui_cd_complacency_step = global.company_complacency_step@var:cd_cid }
+		set_variable = { eco_ui_cd_research = global.company_research@var:cd_cid }
+		set_variable = { eco_ui_cd_research_level = { value = global.company_research_level@var:cd_cid multiply = 100 } }
+		set_variable = { eco_ui_cd_breakthrough = global.company_breakthrough@var:cd_cid }
+		set_variable = { eco_ui_cd_breakthroughs = global.company_breakthroughs@var:cd_cid }
+		set_variable = { eco_ui_cd_rs_throughput = { value = eco_ui_cd_research_level multiply = global.company_research_throughput } }
+		set_variable = { eco_ui_cd_rs_output = { value = eco_ui_cd_research_level multiply = global.company_research_output } }
+		set_variable = { eco_ui_cd_rs_input = { value = eco_ui_cd_research_level multiply = global.company_research_input multiply = -1 } }
+		set_variable = { eco_ui_cd_rs_construction = { value = eco_ui_cd_research_level multiply = global.company_research_construction } }
+		set_variable = { eco_ui_cd_breakthrough_bar = { value = eco_ui_cd_breakthrough max = 1 } }
+		round_variable = eco_ui_cd_breakthrough_bar
+		clear_array = eco_ui_cd_deps
+		clear_array = eco_ui_cd_dep_shares
+		clear_array = eco_ui_cd_dep_supplies
+		for_each_loop = {
+			array = global.company_department@var:cd_cid
+			value = cd_b
+			index = cd_h
+			add_to_array = { eco_ui_cd_deps = cd_b }
+			set_temp_variable = { cd_pick = global.company_department_share@var:cd_cid^cd_h }
+			set_temp_variable = { cd_pick = { value = cd_pick multiply = 100 } }
+			add_to_array = { eco_ui_cd_dep_shares = cd_pick }
+			set_temp_variable = { cd_pick = global.company_department_supply@var:cd_cid^cd_h }
+			set_temp_variable = { cd_pick = { value = cd_pick multiply = 100 } }
+			add_to_array = { eco_ui_cd_dep_supplies = cd_pick }
+		}
+
+		# Grants
 		clear_array = eco_ui_cd_grants
 		for_each_loop = {
 			array = global.company_grant_rates
@@ -3193,5 +3369,37 @@ eco_ui_toggle_class = {
 			set_variable = { eco_ui_class = v }
 			eco_ui_refresh_class = yes
 		}
+	}
+}
+
+eco_ui_order_behavior = {
+	# Click on a behavior of a state company: orders it, or lets the company decide again if that was the order already
+	# Input (temp): x_temp (1-4)
+	if = {
+		limit = { check_variable = { eco_ui_cd_order = x_temp } }
+		set_temp_variable = { x_temp = 0 }
+	}
+	set_temp_variable = { company_temp = eco_ui_company }
+	company_order_behavior = yes
+	eco_ui_companies_changed = yes
+}
+
+eco_ui_open_stocks = {
+	# Click on Bubble Risk: Macro -> Finance, with the stock index on its graph
+	set_country_flag = economy_macro_finance_open
+	clr_country_flag = economy_macro_sectors_open
+	clr_country_flag = economy_macro_companies_open
+	set_variable = { eco_ui_fin_graph = 14 }
+	eco_ui_refresh_finance = yes
+}
+
+eco_ui_open_stock_company = {
+	# Click on the top gainer or loser: that company on Macro -> Companies. Input (temp): v (a company id, 0 for none)
+	if = {
+		limit = { check_variable = { v > 0 } }
+		set_variable = { eco_ui_company = v }
+		set_variable = { eco_ui_company_tab = 1 }
+		set_variable = { eco_ui_found = 0 }
+		eco_ui_open_companies = yes
 	}
 }
