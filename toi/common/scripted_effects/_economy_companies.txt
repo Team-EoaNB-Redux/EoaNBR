@@ -1,5 +1,5 @@
 ##################################################
-## ECONOMY - COMPANIES (M10, M15, M16, spec §19) ##
+## ECONOMY - COMPANIES (M10, M15-M17, spec §19)  ##
 ##################################################
 
 # OVERVIEW
@@ -12,7 +12,8 @@
 #   generic owner, 1-10000 a company, above 10500 a government
 #   global.company_num - id allocation counter. global.companies - every company's id
 #   global.company_owner@cid - its country. global.company_hq_state@cid - its HQ state, whose upper class gets its dividends
-#   global.company_type@cid - token:company_type_private, _public (its shares trade on its market's exchange) or _soe (Q142)
+#   global.company_type@cid - token:company_type_private, _public (its shares trade on its market's exchange), _soe (Q142) or
+#     _branch (another country's company here, M17)
 #   global.company_focus@cid - its primary industry, where it invests (Q132) and where its base bonus applies (Q130)
 #   global.company_name_key@cid - a startup company's name token, or 0 for a generated name (GetCompanyName): its first word
 #     global.company_prefix@cid (a name token, or 0 for its HQ state's name) and its form global.company_form@cid (1-23)
@@ -26,6 +27,13 @@
 #     company_complacency@ (0-100), company_research@ (the month's spending), company_knowledge@, company_research_level@ (0-1)
 #     and company_breakthrough@ (%). Its departments, the industries it works in, in parallel arrays with its primary one first:
 #     company_department@cid^d, company_department_share@ (of its market) and company_department_supply@ (what its others supply)
+#   Branches (M17): company_parent@ (a branch's parent, 0 for others), company_branches@cid (its branches), company_branch_value@
+#     (what they're worth to it), company_branch_invested@ (what it put into them this month), company_branch_income@ (what they
+#     sent it, in this month's accounts) and company_branch_due@ (since then). A branch: company_repatriated@ (what the law lets it
+#     send, in its own money), company_branch_sent@ (that in its parent's). company_next_abroad@, company_abroad_asked@
+#   Monopoly (M17): company_monopoly@ (its industry, or 0) and company_royalty@ (what it pays the treasury for it)
+#   Lobbying (M17): company_lobbying@ (the month's spending), company_lobby_stock@, company_influence@ (0-100), company_group@ (the
+#     interest group it funds), company_law@ (the law it backs) and company_next_petition@
 #   Bonuses (Q130), which history and content set: global.company_throughput_factor@, company_output_factor@,
 #     company_input_factor@
 #   Money: company_treasury@ (its retained earnings), company_debt@ (bank principal, with interest in company_interest@, M11)
@@ -40,26 +48,31 @@
 #   Projects, parallel arrays: global.company_project_state@cid and company_project_industry@, the construction it pays for
 #   Country: companies (its companies' ids, oldest first), sector_companies@<sector> (how many of them each industry has),
 #     company_found_* (this month's best seed for a new company), insolvent_company (the one economy.200 asks about),
-#     company_bankruptcy_policy (the player's: 0 ask, 1 always close, 2 always bail out, 3 always reorganize)
-#   Market leader: market_sector_size@<industry> and the stock exchange, stock_* (stock_market_monthly)
+#     company_bankruptcy_policy (the player's: 0 ask, 1 always close, 2 always bail out, 3 always reorganize),
+#     sector_foreign_size@<sector> (what branches hold and are building), foreign_profits_sent, monopolies and
+#     sector_monopoly@<industry>, petition_company (the one economy.203 asks about), lobbied_laws and law_lobbying@<law>
+#   Market leader: market_sector_size@<industry>, monopoly_price@<good> and the stock exchange, stock_* (stock_market_monthly)
 #   State: company_hqs (the companies headquartered here), owner_companies@<industry> and owner_sizes@<industry> (its owners
 #     and their sizes, in parallel arrays), owner_sizes_local@<industry> (the controller's generic share, industries_update),
 #     owner_output_mix@<industry> and owner_input_mix@<industry> (company_owner_mix_calc)
 #
 # A holding works for its company only while the company's country controls the state. Otherwise it counts with the
-# controller's generic owner, and once the company's country no longer owns the state it passes to the new owner's (Q135).
+# controller's generic owner, and once the company's country no longer owns the state it goes to the company's branch in the new
+# owner, if its laws allow it, or else to the new owner's generic owner (Q135, company_move_holding).
 #
 # EACH MONTH
-#   market_companies_update and stock_market_monthly (market leader, before the countries): market shares, the stock exchange
+#   market_companies_update, market_monopolies_update and stock_market_monthly (market leader, before the countries): market
+#     shares, monopoly prices, the stock exchange
 #   companies_monthly (country, before the state loop): lost holdings, HQs, projects, the debt pause, insolvency, and each
-#     company's strategy (company_strategy_monthly)
+#     company's strategy (company_strategy_monthly) and lobbying (company_lobby_monthly)
 #   companies_update (country, in sectors_update after the state loop): the accounts
 #   companies_cash_monthly (country, in investment_monthly): retained earnings, losses and construction bills
 #   companies_restructure_monthly and companies_capital_monthly (country, in investment_monthly): plants sold, shares sold
 #   companies_hold_monthly (country, in investment_monthly): what investor confidence keeps them from spending
 #   companies_fund_tier (country, in investment_monthly): what companies fund in each tier, before the sectors (Q132)
 #   Founding (Q136, Q137, Q144): company_found_candidate in the state loop, company_found_fund in investment_monthly
-#   companies_acquire_monthly and companies_payout_monthly (country, in investment_monthly): takeovers, then surplus paid out
+#   companies_acquire_monthly, companies_abroad_monthly and companies_payout_monthly (country, in investment_monthly): takeovers,
+#     investment abroad, then surplus paid out and branches' profits sent home
 
 
 # ID ALLOCATION ----------------------------------------------------------------
@@ -602,7 +615,7 @@
 	# INPUT:
 	#   company_hq_state_temp  - state scope where the company is headquartered (dividends paid to its upper class)
 	#   company_focus_temp     - its primary industry
-	#   company_type_temp      - token:company_type_private (the default), _public or _soe
+	#   company_type_temp      - token:company_type_private (the default), _public, _soe or _branch (company_branch_open)
 	#   company_name_temp      - a name token, or 0 for a generated name
 	#   company_id_temp        - a fixed id (startup companies, which state history refers to), or 0 for the next free one
 	# OUTPUT:
@@ -631,7 +644,13 @@
 		set_variable = { global.company_prefix@var:cid = 0 }
 		set_variable = { global.company_form@var:cid = 0 }
 		set_variable = { global.company_grant_level@var:cid = 0 }
-		if = { limit = { check_variable = { company_name_temp = 0 } } company_name_pick = yes }
+		if = { # A branch goes by its parent's name (GetCompanyName)
+			limit = {
+				check_variable = { company_name_temp = 0 }
+				NOT = { check_variable = { company_type_temp = token:company_type_branch } }
+			}
+			company_name_pick = yes
+		}
 
 		set_variable = { global.company_throughput_factor@var:cid = 0 }
 		set_variable = { global.company_output_factor@var:cid = 0 }
@@ -717,6 +736,26 @@
 		add_to_array = { global.company_department@var:cid = company_focus_temp }
 		add_to_array = { global.company_department_share@var:cid = 0 }
 		add_to_array = { global.company_department_supply@var:cid = 0 }
+
+		# Its branches, monopoly and lobbying (M17)
+		set_variable = { global.company_parent@var:cid = 0 }
+		set_variable = { global.company_branch_value@var:cid = 0 }
+		set_variable = { global.company_branch_invested@var:cid = 0 }
+		set_variable = { global.company_branch_income@var:cid = 0 }
+		set_variable = { global.company_branch_due@var:cid = 0 }
+		set_variable = { global.company_repatriated@var:cid = 0 }
+		set_variable = { global.company_branch_sent@var:cid = 0 }
+		set_variable = { global.company_next_abroad@var:cid = 0 }
+		set_variable = { global.company_abroad_asked@var:cid = 0 }
+		set_variable = { global.company_monopoly@var:cid = 0 }
+		set_variable = { global.company_royalty@var:cid = 0 }
+		set_variable = { global.company_lobbying@var:cid = 0 }
+		set_variable = { global.company_lobby_stock@var:cid = 0 }
+		set_variable = { global.company_influence@var:cid = 0 }
+		set_variable = { global.company_group@var:cid = 0 }
+		set_variable = { global.company_law@var:cid = 0 }
+		set_variable = { global.company_next_petition@var:cid = 0 }
+		clear_array = global.company_branches@var:cid
 
 		clear_array = global.company_holding_state@var:cid
 		clear_array = global.company_holding_industry@var:cid
@@ -896,9 +935,29 @@
 	# Liquidates a company (Q141). Any scope. Input: company_temp
 	# Its holdings go to the generic owner at no charge (Q40), construction it was paying for stops and what was spent is lost,
 	# its debt is written off against bank capital (M11), what's left in its treasury goes to its owners (the government by its
-	# shares, and the country's general pool for the rest), and its record and id are freed
+	# shares, a branch's parent, and the country's general pool for the rest), and its record and id are freed. Its branches are
+	# sold to their countries' investors first, and become independent (company_branch_sell), and that pays its debt. A monopoly ends
 	company_liquidate = {
 		set_temp_variable = { cl_cid = company_temp }
+		clear_temp_array = cl_branches_temp
+		for_each_loop = {
+			array = global.company_branches@var:cl_cid
+			value = cl_bid
+			add_to_temp_array = { cl_branches_temp = cl_bid }
+		}
+		for_each_loop = {
+			array = cl_branches_temp
+			value = cl_bid
+			set_temp_variable = { bs_bid = cl_bid }
+			set_temp_variable = { bs_forced_temp = 1 }
+			company_branch_sell = yes
+			if = { # Its country is gone too
+				limit = { check_variable = { bs_ok_temp = 0 } }
+				set_variable = { global.company_parent@var:cl_bid = 0 }
+			}
+		}
+		set_temp_variable = { company_temp = cl_cid }
+		company_revoke_monopoly = yes
 		for_each_loop = {
 			array = global.company_holding_state@var:cl_cid
 			value = cl_state
@@ -942,6 +1001,13 @@
 		if = {
 			limit = { country_exists = var:cl_owner }
 			var:cl_owner = {
+				if = { # What its branches sold for
+					limit = { check_variable = { cl_branches_temp^num > 0 } }
+					set_temp_variable = { bank_payment = { value = global.company_debt@var:cl_cid min = global.company_treasury@var:cl_cid max = 0 } }
+					subtract_from_variable = { global.company_treasury@var:cl_cid = bank_payment }
+					subtract_from_variable = { global.company_debt@var:cl_cid = bank_payment }
+					bank_repay = yes
+				}
 				set_temp_variable = { bank_loss = global.company_debt@var:cl_cid }
 				bank_write_off = yes
 				remove_from_array = { companies = cl_cid }
@@ -954,7 +1020,21 @@
 					set_temp_variable = { ss_cid = cl_cid }
 					company_shares_split = yes
 					set_temp_variable = { x_temp = { value = global.company_treasury@var:cl_cid multiply = ss_state_temp } }
-					add_to_variable = { investment_fund = { value = global.company_treasury@var:cl_cid subtract = x_temp } }
+					set_temp_variable = { cl_parent_temp = 0 }
+					set_temp_variable = { cl_parent = global.company_parent@var:cl_cid }
+					if = { # A branch's parent gets its part, unless their countries are at war
+						limit = { check_variable = { cl_parent > 0 } }
+						set_temp_variable = { cl_home = global.company_owner@var:cl_parent }
+						if = {
+							limit = { NOT = { has_war_with = var:cl_home } }
+							set_temp_variable = { cl_parent_temp = { value = global.company_treasury@var:cl_cid multiply = ss_upper_temp } }
+							set_temp_variable = { ex_from = cl_owner }
+							set_temp_variable = { ex_to = cl_home }
+							company_exchange_calc = yes
+							add_to_variable = { global.company_treasury@var:cl_parent = { value = cl_parent_temp multiply = ex_rate_temp } }
+						}
+					}
+					add_to_variable = { investment_fund = { value = global.company_treasury@var:cl_cid subtract = x_temp subtract = cl_parent_temp } }
 					if = { limit = { check_variable = { x_temp > 0 } } add_treasury = yes }
 				}
 				clear_variable = company_government_grant@var:cl_cid
@@ -964,6 +1044,11 @@
 		set_temp_variable = { cl_hq = global.company_hq_state@var:cl_cid }
 		var:cl_hq = { remove_from_array = { company_hqs = cl_cid } }
 		remove_from_array = { global.companies = cl_cid }
+		set_temp_variable = { cl_parent = global.company_parent@var:cl_cid }
+		if = {
+			limit = { check_variable = { cl_parent > 0 } }
+			remove_from_array = { global.company_branches@var:cl_parent = cl_cid }
+		}
 
 		clear_variable = global.company_owner@var:cl_cid
 		clear_variable = global.company_hq_state@var:cl_cid # Frees the id (allocate_company_number)
@@ -1036,6 +1121,24 @@
 		clear_variable = global.company_last_deal@var:cl_cid
 		clear_variable = global.company_next_deal@var:cl_cid
 		clear_variable = global.company_last_department@var:cl_cid
+		clear_variable = global.company_parent@var:cl_cid
+		clear_variable = global.company_branch_value@var:cl_cid
+		clear_variable = global.company_branch_invested@var:cl_cid
+		clear_variable = global.company_branch_income@var:cl_cid
+		clear_variable = global.company_branch_due@var:cl_cid
+		clear_variable = global.company_repatriated@var:cl_cid
+		clear_variable = global.company_branch_sent@var:cl_cid
+		clear_variable = global.company_next_abroad@var:cl_cid
+		clear_variable = global.company_abroad_asked@var:cl_cid
+		clear_variable = global.company_monopoly@var:cl_cid
+		clear_variable = global.company_royalty@var:cl_cid
+		clear_variable = global.company_lobbying@var:cl_cid
+		clear_variable = global.company_lobby_stock@var:cl_cid
+		clear_variable = global.company_influence@var:cl_cid
+		clear_variable = global.company_group@var:cl_cid
+		clear_variable = global.company_law@var:cl_cid
+		clear_variable = global.company_next_petition@var:cl_cid
+		clear_array = global.company_branches@var:cl_cid
 		clear_array = global.company_price_history@var:cl_cid
 		clear_array = global.company_revenue_history@var:cl_cid
 		clear_array = global.company_department@var:cl_cid
@@ -1135,12 +1238,14 @@
 
 
 # GOVERNMENT AND COMPANIES -----------------------------------------------------
-	# What a company's owners have in it by its books: its plants, savings and what it has paid for so far, less its debt. Any scope
+	# What a company's owners have in it by its books: its plants, savings, branches and what it has paid for so far, less its debt.
+	# Any scope
 	# Input: ce_cid. Output: ce_equity_temp
 	company_book_equity_calc = {
 		set_temp_variable = {
 			ce_equity_temp = {
 				value = global.company_asset_value@var:ce_cid
+				add = global.company_branch_value@var:ce_cid
 				add = global.company_treasury@var:ce_cid
 				add = global.company_treasury_held@var:ce_cid
 				subtract = global.company_debt@var:ce_cid
@@ -1166,6 +1271,8 @@
 
 	# The government buys out a company's owners. It becomes state-owned: it loses its focus bonus, and its dividends go to the
 	# treasury (Q142). The price goes to the country's investors (investment_fund), and the banks' part to their capital
+	# A branch's parent gets its part instead, in its own money, unless their countries are at war, and the branch is cut off from
+	# it with a name of its own. Its parent's country thinks less of this one for it (M17)
 	# Country scope. Input: company_temp
 	company_nationalize = {
 		set_temp_variable = { ce_cid = company_temp }
@@ -1182,7 +1289,22 @@
 				set_temp_variable = { ce_banks_temp = { value = global.company_value@var:ce_cid multiply = ss_creditor_temp multiply = ce_law_temp } }
 				add_to_variable = { bank_capital = ce_banks_temp }
 			}
-			add_to_variable = { investment_fund = { value = ce_nationalize_temp subtract = ce_banks_temp } }
+			set_temp_variable = { ce_parent = global.company_parent@var:ce_cid }
+			set_temp_variable = { ce_parent_temp = 0 }
+			if = {
+				limit = { check_variable = { ce_parent > 0 } }
+				set_temp_variable = { ce_home = global.company_owner@var:ce_parent }
+				if = {
+					limit = { NOT = { has_war_with = var:ce_home } }
+					set_temp_variable = { ce_parent_temp = { value = global.company_value@var:ce_cid multiply = ss_upper_temp multiply = ce_law_temp } }
+					set_temp_variable = { ex_from = THIS }
+					set_temp_variable = { ex_to = ce_home }
+					company_exchange_calc = yes
+					add_to_variable = { global.company_treasury@var:ce_parent = { value = ce_parent_temp multiply = ex_rate_temp } }
+				}
+				var:ce_home = { add_opinion_modifier = { target = PREV modifier = nationalized_our_companies } }
+			}
+			add_to_variable = { investment_fund = { value = ce_nationalize_temp subtract = ce_banks_temp subtract = ce_parent_temp } }
 			set_temp_variable = { x_temp = { value = ce_nationalize_temp multiply = -1 } }
 			add_treasury = yes
 			set_variable = { global.company_type@var:ce_cid = token:company_type_soe }
@@ -1194,6 +1316,11 @@
 			set_variable = { global.company_share_price_prev@var:ce_cid = 0 }
 			clear_array = global.company_price_history@var:ce_cid
 			set_variable = { global.company_reorg_until@var:ce_cid = 0 }
+			if = {
+				limit = { check_variable = { ce_parent > 0 } }
+				set_temp_variable = { bd_bid = ce_cid }
+				company_branch_detach = yes
+			}
 			company_valuation_update = yes
 			# Its old owners still get the dividends it has declared (company_upper_dividends@)
 		}
@@ -1277,6 +1404,7 @@
 				limit = {
 					is_owned_by = var:fs_country
 					is_controlled_by = var:fs_country
+					check_variable = { fs_country:sector_monopoly@var:fs_b = 0 } # Someone's monopoly (M17)
 				}
 				set_temp_variable = { industry_token = fs_b }
 				set_temp_variable = { size_temp = 1 }
@@ -1385,7 +1513,7 @@
 	# What the country's companies add up to, from their accounts (companies_update). Country scope. Idempotent
 	# Outputs: companies_revenue, companies_profit, companies_employees, companies_debt, companies_assets, companies_investment
 	# (this month's construction bills), companies_research, companies_value, and how many of each type: companies_private_num,
-	# companies_public_num, companies_state_num
+	# companies_public_num, companies_state_num and companies_foreign_num (other countries' branches here)
 	companies_totals_update = {
 		set_variable = { companies_revenue = 0 }
 		set_variable = { companies_profit = 0 }
@@ -1398,6 +1526,7 @@
 		set_variable = { companies_private_num = 0 }
 		set_variable = { companies_public_num = 0 }
 		set_variable = { companies_state_num = 0 }
+		set_variable = { companies_foreign_num = 0 }
 		for_each_loop = {
 			array = companies
 			value = ct_cid
@@ -1411,6 +1540,7 @@
 			add_to_variable = { companies_value = global.company_value@var:ct_cid }
 			if = { limit = { check_variable = { global.company_type@var:ct_cid = token:company_type_soe } } add_to_variable = { companies_state_num = 1 } }
 			else_if = { limit = { check_variable = { global.company_type@var:ct_cid = token:company_type_public } } add_to_variable = { companies_public_num = 1 } }
+			else_if = { limit = { check_variable = { global.company_type@var:ct_cid = token:company_type_branch } } add_to_variable = { companies_foreign_num = 1 } }
 			else = { add_to_variable = { companies_private_num = 1 } }
 		}
 	}
@@ -1418,7 +1548,7 @@
 
 # SHARES AND THE STOCK MARKET (M15) --------------------------------------------
 	# How a company's dividends split between its owners. Any scope. Input: ss_cid
-	# Its own shares (treasury stock) get nothing. Outputs, 0-1 and adding up to 1: ss_upper_temp (its HQ state's upper class),
+	# Its own shares (treasury stock) get nothing. Outputs, 0-1 and adding up to 1: ss_upper_temp (its HQ state's upper class, or a branch's parent),
 	# ss_fund_temp (the investment fund), ss_state_temp (the government), ss_creditor_temp (the banks). ss_out_temp: its shares
 	# outside its own hands
 	company_shares_split = {
@@ -1732,7 +1862,8 @@
 	# Runs at startup and once a tick before the countries' ticks
 	# Outputs: market_sector_size@<industry> and market_top_company@<industry> (the company with most of it, 0 if none) on the
 	#   leader; per company company_department_share@cid^d (0-1), each department's share of its industry in the market,
-	#   company_market_share@ (its primary industry's) and company_market_first@ (1 when nobody has more)
+	#   company_market_share@ (its primary industry's) and company_market_first@ (1 when nobody has more). A company and its
+	#   branches in the same market count as one (M17), and market_top_company@ is the parent
 	market_companies_update = {
 		set_temp_variable = { mc_leader = THIS }
 		for_each_scope_loop = {
@@ -1758,18 +1889,39 @@
 			for_each_loop = {
 				array = companies
 				value = mc_cid
+				set_temp_variable = { mc_root = mc_cid }
+				if = { limit = { check_variable = { global.company_parent@var:mc_cid > 0 } } set_temp_variable = { mc_root = global.company_parent@var:mc_cid } }
+				set_temp_variable = { mc_group_temp = global.company_branches@var:mc_root^num }
 				for_each_loop = {
 					array = global.company_department@var:mc_cid
 					value = mc_b
 					index = mc_d
 					set_temp_variable = { mc_held_temp = 0 }
-					for_each_loop = {
-						array = global.company_holding_industry@var:mc_cid
-						value = mc_h
-						index = mc_hi
+					set_temp_variable = { ih_cid = mc_cid }
+					company_held_add = yes
+					if = { # The rest of the family in this market
+						limit = { check_variable = { mc_group_temp > 0 } }
 						if = {
-							limit = { check_variable = { mc_h = mc_b } }
-							add_to_temp_variable = { mc_held_temp = global.company_holding_size@var:mc_cid^mc_hi }
+							limit = { NOT = { check_variable = { mc_root = mc_cid } } }
+							set_temp_variable = { mc_owner = global.company_owner@var:mc_root }
+							if = {
+								limit = { check_variable = { mc_owner:market_leader = mc_leader } }
+								set_temp_variable = { ih_cid = mc_root }
+								company_held_add = yes
+							}
+						}
+						for_each_loop = {
+							array = global.company_branches@var:mc_root
+							value = mc_other
+							if = {
+								limit = { NOT = { check_variable = { mc_other = mc_cid } } }
+								set_temp_variable = { mc_owner = global.company_owner@var:mc_other }
+								if = {
+									limit = { check_variable = { mc_owner:market_leader = mc_leader } }
+									set_temp_variable = { ih_cid = mc_other }
+									company_held_add = yes
+								}
+							}
 						}
 					}
 					set_temp_variable = { mc_share_temp = 0 }
@@ -1781,7 +1933,7 @@
 					if = {
 						limit = { check_variable = { mc_held_temp > mc_leader:market_top_size@var:mc_b } }
 						set_variable = { mc_leader:market_top_size@var:mc_b = mc_held_temp }
-						set_variable = { mc_leader:market_top_company@var:mc_b = mc_cid }
+						set_variable = { mc_leader:market_top_company@var:mc_b = mc_root }
 					}
 				}
 				set_variable = { global.company_market_share@var:mc_cid = global.company_department_share@var:mc_cid^0 }
@@ -1794,10 +1946,25 @@
 				value = mc_cid
 				set_temp_variable = { mc_b = global.company_focus@var:mc_cid }
 				set_variable = { global.company_market_first@var:mc_cid = 0 }
+				set_temp_variable = { mc_root = mc_cid }
+				if = { limit = { check_variable = { global.company_parent@var:mc_cid > 0 } } set_temp_variable = { mc_root = global.company_parent@var:mc_cid } }
 				if = {
-					limit = { check_variable = { mc_leader:market_top_company@var:mc_b = mc_cid } }
+					limit = { check_variable = { mc_leader:market_top_company@var:mc_b = mc_root } }
 					set_variable = { global.company_market_first@var:mc_cid = 1 }
 				}
+			}
+		}
+	}
+
+	# Any scope. Adds what a company holds of an industry to mc_held_temp. Inputs: ih_cid, mc_b
+	company_held_add = {
+		for_each_loop = {
+			array = global.company_holding_industry@var:ih_cid
+			value = mc_h
+			index = mc_hi
+			if = {
+				limit = { check_variable = { mc_h = mc_b } }
+				add_to_temp_variable = { mc_held_temp = global.company_holding_size@var:ih_cid^mc_hi }
 			}
 		}
 	}
@@ -2128,17 +2295,37 @@
 	# Country scope, in investment_monthly, after companies_cash_monthly. Companies sell plants to local owners, who pay from the
 	# investment fund: a reorganizing one its worst plants, those outside its primary industry first, up to what the courts allow
 	# (company_reorg_sales@), and an optimizing one or one in crisis those that lose money (global.company_sell_margin). One
-	# plant a month each, and never the last. The money pays off its debt first. Output: companies_plants_sold
+	# plant a month each, and never the last. The money pays off its debt first. One in crisis with debt sells a foreign branch
+	# instead, if the investors there can pay for it (company_branch_sell, M17). Output: companies_plants_sold
 	companies_restructure_monthly = {
 		set_variable = { companies_plants_sold = 0 }
 		for_each_loop = {
 			array = companies
 			value = cr_cid
 			set_temp_variable = { cr_num_temp = global.company_holding_state@var:cr_cid^num }
+			set_temp_variable = { bs_ok_temp = 0 }
+			if = {
+				limit = {
+					check_variable = { global.company_behavior@var:cr_cid = 5 }
+					check_variable = { global.company_debt@var:cr_cid > 0 }
+					check_variable = { global.company_branches@var:cr_cid^num > 0 }
+				}
+				set_temp_variable = { bs_bid = global.company_branches@var:cr_cid^0 }
+				set_temp_variable = { bs_forced_temp = 0 }
+				company_branch_sell = yes
+				if = {
+					limit = { check_variable = { bs_ok_temp = 1 } }
+					set_temp_variable = { bank_payment = { value = global.company_debt@var:cr_cid min = global.company_treasury@var:cr_cid max = 0 } }
+					subtract_from_variable = { global.company_treasury@var:cr_cid = bank_payment }
+					subtract_from_variable = { global.company_debt@var:cr_cid = bank_payment }
+					bank_repay = yes
+				}
+			}
 			if = {
 				limit = {
 					check_variable = { global.company_behavior@var:cr_cid > 3 }
 					check_variable = { cr_num_temp > 1 }
+					check_variable = { bs_ok_temp = 0 }
 				}
 				set_temp_variable = { cr_courts_temp = 0 }
 				set_temp_variable = { cr_floor_temp = global.company_sell_margin }
@@ -2307,6 +2494,9 @@
 	# - Its behavior (company_behavior_update), and company_department_supply@cid^d, how much of what each department buys the
 	#   others make (0-1)
 	# - A bad name from a reorganization fades
+	# - A branch has its parent's know-how, does no research, and does what its parent does outside a crisis (M17). What branches
+	#   sent a company counts in whether it makes money
+	# - Its lobbying (company_lobby_monthly, M17)
 	company_strategy_monthly = {
 		# Margin and history
 		set_temp_variable = { cg_margin_temp = 0 }
@@ -2350,8 +2540,9 @@
 				add = global.company_growth@var:cm_cid
 			}
 		}
+		set_temp_variable = { cg_result_temp = { value = global.company_profit@var:cm_cid add = global.company_branch_income@var:cm_cid } }
 		if = {
-			limit = { check_variable = { global.company_profit@var:cm_cid < 0 } }
+			limit = { check_variable = { cg_result_temp < 0 } }
 			set_variable = { global.company_profit_months@var:cm_cid = { value = global.company_profit_months@var:cm_cid min = 0 subtract = 1 } }
 		}
 		else = { set_variable = { global.company_profit_months@var:cm_cid = { value = global.company_profit_months@var:cm_cid max = 0 add = 1 } } }
@@ -2390,6 +2581,11 @@
 		}
 		set_variable = { global.company_research_level@var:cm_cid = 0 }
 		if = {
+			limit = { check_variable = { global.company_parent@var:cm_cid > 0 } }
+			set_temp_variable = { cg_parent = global.company_parent@var:cm_cid }
+			set_variable = { global.company_research_level@var:cm_cid = global.company_research_level@var:cg_parent }
+		}
+		else_if = {
 			limit = { check_variable = { global.company_knowledge@var:cm_cid > 0.01 } }
 			set_variable = {
 				global.company_research_level@var:cm_cid = {
@@ -2438,6 +2634,7 @@
 		company_shares_split = yes
 		add_to_temp_variable = { cg_step_temp = { value = ss_state_temp multiply = global.company_complacency_state } }
 		if = { limit = { check_variable = { global.company_grant_level@var:cm_cid > 0 } } add_to_temp_variable = { cg_step_temp = 0.2 } }
+		if = { limit = { NOT = { check_variable = { global.company_monopoly@var:cm_cid = 0 } } } add_to_temp_variable = { cg_step_temp = global.company_complacency_monopoly } }
 		if = { limit = { check_variable = { cg_age_temp < 36 } } subtract_from_temp_variable = { cg_step_temp = 1 } }
 		if = { limit = { check_variable = { global.company_profit_months@var:cm_cid < 0 } } subtract_from_temp_variable = { cg_step_temp = 1.5 } }
 		if = {
@@ -2456,6 +2653,7 @@
 		}
 
 		company_behavior_update = yes
+		company_lobby_monthly = yes
 
 		# What its departments supply each other
 		set_temp_variable = { cg_num_temp = global.company_department@var:cm_cid^num }
@@ -2553,7 +2751,8 @@
 	#   1 rapid growth, 2 monopolization, 3 expansion, 4 optimization, 5 crisis management
 	# What each does is in the global.company_behavior_* lists (_economy_setup.txt). A crisis comes with debt, unpaid bills or half a
 	# year of losses, and goes once it's out of them. The others last at least global.company_behavior_stay months. A state-owned
-	# company follows the government's order (company_behavior_order@) outside a crisis
+	# company follows the government's order (company_behavior_order@) outside a crisis, and a branch its parent, optimizing while the
+	# parent is in one
 	# Outputs: company_behavior@, company_behavior_since@ (a month index)
 	company_behavior_update = {
 		set_temp_variable = { bv_old = global.company_behavior@var:cm_cid }
@@ -2595,6 +2794,12 @@
 				check_variable = { global.company_behavior_order@var:cm_cid > 0 }
 			}
 			set_temp_variable = { bv_new = global.company_behavior_order@var:cm_cid }
+		}
+		else_if = {
+			limit = { check_variable = { global.company_parent@var:cm_cid > 0 } }
+			set_temp_variable = { bv_parent = global.company_parent@var:cm_cid }
+			set_temp_variable = { bv_new = { value = global.company_behavior@var:bv_parent max = 1 } }
+			if = { limit = { check_variable = { bv_new = 5 } } set_temp_variable = { bv_new = 4 } }
 		}
 		else_if = {
 			limit = { NOT = { check_variable = { bv_stay_temp < global.company_behavior_stay } } }
@@ -2692,7 +2897,8 @@
 	#   premium. State-owned and reorganizing companies aren't for sale, nor those the government has a majority of
 	# - It pays from its savings, then with loans, up to its limit against both companies' plants. A public company pays the rest
 	#   in new shares
-	# - It can't hold more of an industry in its market than the law allows (company_share_limit_calc)
+	# - It can't hold more of an industry in its market than the law allows (company_share_limit_calc), unless it has its monopoly
+	# - Branches neither buy companies nor are bought. A company's branches go with it (company_branches_transfer, M17)
 	# - After a merger it waits global.company_deal_wait months, and 3 after buying part of a plant
 	# Output: companies_merged
 	companies_acquire_monthly = {
@@ -2709,6 +2915,7 @@
 					check_variable = { global.company_behavior@var:aq_cid < 3 }
 					check_variable = { global.company_construction_paused@var:aq_cid = 0 }
 					check_variable = { global.company_treasury@var:aq_cid > 0 }
+					check_variable = { global.company_parent@var:aq_cid = 0 }
 					NOT = { check_variable = { aq_now < global.company_next_deal@var:aq_cid } }
 				}
 				add_to_temp_array = { aq_buyers_temp = aq_cid }
@@ -2731,6 +2938,7 @@
 							NOT = { check_variable = { aq_target = aq_cid } }
 							NOT = { check_variable = { global.company_type@var:aq_target = token:company_type_soe } }
 							check_variable = { global.company_reorg_until@var:aq_target = 0 }
+							check_variable = { global.company_parent@var:aq_target = 0 }
 							check_variable = { global.company_shares_state@var:aq_target < aq_half_temp }
 							check_variable = { global.company_value@var:aq_target < global.company_value@var:aq_cid }
 							check_variable = { global.company_value@var:aq_target > aq_best_value }
@@ -2770,7 +2978,10 @@
 							limit = {
 								check_variable = { rl_ok_temp = 1 }
 								check_variable = { aq_premium_temp > 0 }
-								NOT = { check_variable = { aq_share_temp > ql_limit_temp } }
+								OR = {
+									NOT = { check_variable = { aq_share_temp > ql_limit_temp } }
+									check_variable = { global.company_monopoly@var:aq_cid = aq_b }
+								}
 							}
 							company_takeover_quote = yes
 							if = {
@@ -2854,6 +3065,9 @@
 			add_to_variable = { global.company_shares_private@var:aq_cid = { value = ss_upper_temp add = ss_fund_temp multiply = aq_shares_temp } }
 			set_variable = { global.company_creditor_sale@var:aq_cid = { value = global.company_shares_creditor@var:aq_cid divide = global.company_creditor_sale_months } }
 		}
+		set_temp_variable = { tr_from = aq_target }
+		set_temp_variable = { tr_into = aq_cid }
+		company_branches_transfer = yes
 		set_temp_variable = { mg_from = aq_target }
 		set_temp_variable = { mg_into = aq_cid }
 		company_merge = yes
@@ -2864,8 +3078,21 @@
 	}
 
 	# Moves everything one company has into another and closes its record: plants, projects, savings, debts, departments and
-	# know-how. Country scope: their country. Inputs: mg_from, mg_into. What its owners get is the caller's business
+	# know-how, and a monopoly if the other has none. Country scope: their country. Inputs: mg_from, mg_into. What its owners get is
+	# the caller's business, and so are its branches (company_branches_transfer, first)
 	company_merge = {
+		set_temp_variable = { mg_b = global.company_monopoly@var:mg_from }
+		if = {
+			limit = {
+				NOT = { check_variable = { mg_b = 0 } }
+				check_variable = { global.company_monopoly@var:mg_into = 0 }
+			}
+			set_temp_variable = { company_temp = mg_from }
+			company_revoke_monopoly = yes
+			set_variable = { sector_monopoly@var:mg_b = mg_into }
+			set_variable = { global.company_monopoly@var:mg_into = mg_b }
+			add_to_array = { monopolies = mg_into }
+		}
 		clear_temp_array = mg_states_temp
 		clear_temp_array = mg_industries_temp
 		clear_temp_array = mg_sizes_temp
@@ -2940,6 +3167,9 @@
 		add_to_variable = { global.company_construction_bill@var:mg_into = global.company_construction_bill@var:mg_from }
 		add_to_variable = { global.company_construction_remaining@var:mg_into = global.company_construction_remaining@var:mg_from }
 		add_to_variable = { global.company_knowledge@var:mg_into = global.company_knowledge@var:mg_from }
+		add_to_variable = { global.company_lobbying@var:mg_into = global.company_lobbying@var:mg_from }
+		add_to_variable = { global.company_lobby_stock@var:mg_into = global.company_lobby_stock@var:mg_from }
+		add_to_variable = { global.company_repatriated@var:mg_into = global.company_repatriated@var:mg_from }
 		set_variable = { global.company_breakthrough@var:mg_into = { value = global.company_breakthrough@var:mg_into add = global.company_breakthrough@var:mg_from min = 99 } }
 		set_variable = { global.company_treasury@var:mg_from = 0 }
 		set_variable = { global.company_treasury_held@var:mg_from = 0 }
@@ -2955,7 +3185,13 @@
 	# industry's biggest states. Country scope. Inputs: aq_cid, aq_now, aq_leader, ql_limit_temp
 	company_buy_plant = {
 		set_temp_variable = { bp_b = global.company_focus@var:aq_cid }
-		set_temp_variable = { bp_room_temp = { value = ql_limit_temp subtract = global.company_market_share@var:aq_cid max = 0 multiply = aq_leader:market_sector_size@var:bp_b min = 1 } }
+		set_temp_variable = { bp_limit_temp = ql_limit_temp }
+		if = { # Its own monopoly has no limit, and someone else's keeps it out (M17)
+			limit = { check_variable = { sector_monopoly@var:bp_b > 0 } }
+			set_temp_variable = { bp_limit_temp = 0 }
+			if = { limit = { check_variable = { sector_monopoly@var:bp_b = aq_cid } } set_temp_variable = { bp_limit_temp = 1 } }
+		}
+		set_temp_variable = { bp_room_temp = { value = bp_limit_temp subtract = global.company_market_share@var:aq_cid max = 0 multiply = aq_leader:market_sector_size@var:bp_b min = 1 } }
 		set_temp_variable = { bp_found_temp = 0 }
 		set_temp_variable = { bp_margin_temp = 0.05 }
 		if = {
@@ -3012,6 +3248,1096 @@
 				}
 			}
 		}
+	}
+
+
+# FOREIGN BRANCHES (M17) -------------------------------------------------------
+# A company invests abroad through a branch: a company record of its own in the country it's in (token:company_type_branch), so
+# that country's accounts, bonuses, sectors, corporate tax and banks treat it like any other company there. global.company_parent@
+# is its parent, and global.company_branches@<parent> a company's branches, one per country. Its investors' shares are its
+# parent's. It uses its parent's name, strategy and know-how, does no research of its own, isn't on the stock exchange, and
+# builds in its country with its own savings like the others there (companies_fund_tier), up to what foreign investment laws allow
+# (company_foreign_room_calc). It pays corporate tax where it is. Of its parent's part of its dividends, the laws let a share go
+# home (company_repatriated@), where it isn't taxed again until the parent's owners get it as dividends. The rest stays with the
+# branch's own upper class. Between countries at war nothing goes either way
+	# What a unit of one country's money is in another's. Any scope. Inputs: ex_from, ex_to (countries). Output: ex_rate_temp
+	company_exchange_calc = {
+		set_temp_variable = { ex_rate_temp = 1 }
+		if = {
+			limit = {
+				NOT = { check_variable = { ex_from = ex_to } }
+				country_exists = var:ex_from
+				country_exists = var:ex_to
+			}
+			set_temp_variable = {
+				ex_rate_temp = {
+					value = ex_from:market_leader:exchange_rate
+					max = 0.25
+					divide = { value = ex_to:market_leader:exchange_rate max = 0.25 }
+				}
+			}
+		}
+	}
+
+	# What this country's laws allow foreign companies. Country scope. Outputs: fl_limit_temp, the most of an industry they can
+	# build or buy their way to (1: no limit), and fl_sent_temp, the share of a branch's dividends it can send home, both 0-1. A
+	# country with no foreign investment law has the regulated one's
+	company_foreign_law_calc = {
+		set_temp_variable = { fl_limit_temp = { value = global.company_foreign_limit add = modifier@foreign_company_limit clamp = { min = 0 max = 1 } } }
+		set_temp_variable = { fl_sent_temp = { value = global.company_repatriation_share add = modifier@profit_repatriation clamp = { min = 0 max = 1 } } }
+	}
+
+	# How many more levels of an industry foreign companies can hold here. Country scope. Input: fl_b. Output: fl_room_temp
+	# An industry smaller than global.company_foreign_min_industry counts as that big, so they can open one where there's none.
+	# sector_foreign_size@ is what branches here hold and are building
+	company_foreign_room_calc = {
+		company_foreign_law_calc = yes
+		if = {
+			limit = { check_variable = { fl_limit_temp > 0.99 } }
+			set_temp_variable = { fl_room_temp = global.investment_headroom_unlimited }
+		}
+		else = {
+			set_temp_variable = {
+				fl_room_temp = {
+					value = sector_size@var:fl_b
+					max = global.company_foreign_min_industry
+					multiply = fl_limit_temp
+					subtract = sector_foreign_size@var:fl_b
+					max = 0
+				}
+			}
+		}
+	}
+
+	# A company's branch in a country. Any scope. Inputs: bf_parent, bf_host. Output: bf_bid, 0 if it has none
+	company_branch_find = {
+		set_temp_variable = { bf_bid = 0 }
+		for_each_loop = {
+			array = global.company_branches@var:bf_parent
+			value = bf_other
+			if = {
+				limit = { check_variable = { global.company_owner@var:bf_other = bf_host } }
+				set_temp_variable = { bf_bid = bf_other }
+			}
+		}
+	}
+
+	# Opens a branch in THIS country. Country scope. Inputs: bo_parent, bo_state (its HQ), bo_b (its industry). Output: cid
+	company_branch_open = {
+		set_temp_variable = { company_hq_state_temp = bo_state }
+		set_temp_variable = { company_focus_temp = bo_b }
+		set_temp_variable = { company_type_temp = token:company_type_branch }
+		set_temp_variable = { company_name_temp = 0 }
+		set_temp_variable = { company_id_temp = 0 }
+		found_company = yes
+		set_variable = { global.company_parent@var:cid = bo_parent }
+		set_variable = { global.company_research_level@var:cid = global.company_research_level@var:bo_parent }
+		add_to_array = { global.company_branches@var:bo_parent = cid }
+		add_to_variable = { sector_companies@var:bo_b = 1 }
+	}
+
+	# Cuts a branch off from its parent, and gives it a name of its own. Any scope. Input: bd_bid, with the type it's getting set
+	company_branch_detach = {
+		set_temp_variable = { bd_parent = global.company_parent@var:bd_bid }
+		remove_from_array = { global.company_branches@var:bd_parent = bd_bid }
+		set_variable = { global.company_parent@var:bd_bid = 0 }
+		set_variable = { global.company_repatriated@var:bd_bid = 0 }
+		set_variable = { global.company_branch_sent@var:bd_bid = 0 }
+		set_variable = { global.company_name_key@var:bd_bid = 0 }
+		set_variable = { global.company_prefix@var:bd_bid = 0 }
+		set_temp_variable = { cid = bd_bid }
+		company_name_pick = yes
+	}
+
+	# Makes a branch a company of its own, on its market's stock exchange. Its parent's shares go to the country's investors
+	# (investment_fund). Any scope. Input: bi_bid. The parent gets nothing for it here (company_branch_sell pays it)
+	company_branch_independent = {
+		set_temp_variable = { bi_host = global.company_owner@var:bi_bid }
+		set_variable = { global.company_type@var:bi_bid = token:company_type_public }
+		set_temp_variable = { bd_bid = bi_bid }
+		company_branch_detach = yes
+		set_variable = { global.company_shares_fund@var:bi_bid = global.company_shares_private@var:bi_bid }
+		set_variable = { global.company_share_price_prev@var:bi_bid = 0 }
+		set_variable = { global.company_last_issue@var:bi_bid = { value = global.years_passed multiply = 12 add = global.month } }
+		if = {
+			limit = { country_exists = var:bi_host }
+			var:bi_host = {
+				set_temp_variable = { cv_cid = bi_bid }
+				company_valuation_update = yes
+			}
+		}
+	}
+
+	# For content: every branch here of another country's companies is cut off from its parent. Country scope. Input: co_home, that
+	# country, or 0 for every country's. Each becomes an independent company here, listed on the stock exchange, and its parent gets
+	# nothing for it
+	company_branches_cut_off = {
+		clear_temp_array = co_list_temp
+		for_each_loop = {
+			array = companies
+			value = co_cid
+			if = {
+				limit = { check_variable = { global.company_type@var:co_cid = token:company_type_branch } }
+				set_temp_variable = { co_parent = global.company_parent@var:co_cid }
+				if = {
+					limit = {
+						OR = {
+							check_variable = { co_home = 0 }
+							check_variable = { global.company_owner@var:co_parent = co_home }
+						}
+					}
+					add_to_temp_array = { co_list_temp = co_cid }
+				}
+			}
+		}
+		for_each_loop = {
+			array = co_list_temp
+			value = bi_bid
+			company_branch_independent = yes
+		}
+		set_temp_variable = { co_home = 0 }
+	}
+
+	# The investors of a branch's country buy it from its parent, for global.company_sell_price of what the parent's part of it is
+	# worth, and it becomes independent (company_branch_independent). Any scope. Inputs: bs_bid, bs_forced_temp (1: for whatever
+	# they have, and for nothing between countries at war). Output: bs_ok_temp, 1 if it was sold
+	company_branch_sell = {
+		set_temp_variable = { bs_ok_temp = 0 }
+		set_temp_variable = { bs_parent = global.company_parent@var:bs_bid }
+		set_temp_variable = { bs_host = global.company_owner@var:bs_bid }
+		set_temp_variable = { bs_home = global.company_owner@var:bs_parent }
+		if = {
+			limit = { country_exists = var:bs_host }
+			var:bs_host = {
+				set_temp_variable = { cv_cid = bs_bid }
+				company_valuation_update = yes
+				set_temp_variable = { bs_price_temp = { value = global.company_value@var:bs_bid multiply = ss_upper_temp multiply = global.company_sell_price } }
+				if = {
+					limit = { OR = { has_war_with = var:bs_home NOT = { country_exists = var:bs_home } } }
+					set_temp_variable = { bs_price_temp = 0 }
+					set_temp_variable = { bs_ok_temp = bs_forced_temp }
+				}
+				else_if = {
+					limit = { check_variable = { bs_forced_temp = 1 } }
+					set_temp_variable = { bs_price_temp = { value = investment_fund max = 0 min = bs_price_temp } }
+					set_temp_variable = { bs_ok_temp = 1 }
+				}
+				else_if = {
+					limit = { NOT = { check_variable = { investment_fund < bs_price_temp } } }
+					set_temp_variable = { bs_ok_temp = 1 }
+				}
+				if = {
+					limit = { check_variable = { bs_ok_temp = 1 } }
+					subtract_from_variable = { investment_fund = bs_price_temp }
+					set_temp_variable = { ex_from = bs_host }
+					set_temp_variable = { ex_to = bs_home }
+					company_exchange_calc = yes
+					add_to_variable = { global.company_treasury@var:bs_parent = { value = bs_price_temp multiply = ex_rate_temp } }
+					set_temp_variable = { bi_bid = bs_bid }
+					company_branch_independent = yes
+				}
+			}
+		}
+	}
+
+	# Hands one company's branches to another that is taking it over (company_takeover). Any scope. Inputs: tr_from, tr_into, companies
+	# of the same country. Where both have one, they merge
+	company_branches_transfer = {
+		clear_temp_array = tr_list_temp
+		for_each_loop = {
+			array = global.company_branches@var:tr_from
+			value = tr_bid
+			add_to_temp_array = { tr_list_temp = tr_bid }
+		}
+		clear_array = global.company_branches@var:tr_from
+		for_each_loop = {
+			array = tr_list_temp
+			value = tr_bid
+			set_temp_variable = { bf_parent = tr_into }
+			set_temp_variable = { bf_host = global.company_owner@var:tr_bid }
+			company_branch_find = yes
+			if = {
+				limit = {
+					check_variable = { bf_bid > 0 }
+					country_exists = var:bf_host
+				}
+				var:bf_host = {
+					set_temp_variable = { mg_from = tr_bid }
+					set_temp_variable = { mg_into = bf_bid }
+					company_merge = yes
+				}
+			}
+			else = {
+				set_variable = { global.company_parent@var:tr_bid = tr_into }
+				add_to_array = { global.company_branches@var:tr_into = tr_bid }
+			}
+		}
+		add_to_variable = { global.company_branch_due@var:tr_into = global.company_branch_due@var:tr_from }
+		add_to_variable = { global.company_branch_income@var:tr_into = global.company_branch_income@var:tr_from }
+		set_variable = { global.company_branch_due@var:tr_from = 0 }
+		set_variable = { global.company_branch_income@var:tr_from = 0 }
+	}
+
+	# A company's plant in a state that has changed hands (Q135). Any scope. Inputs: mh_cid, mh_state, mh_b
+	# It stays with the company, or a branch's parent, if the new owner is the company's own country. Elsewhere it goes to the
+	# company's branch there, opening one if it has none, as far as the new owner's laws let foreigners hold the industry
+	# (company_foreign_room_calc). The rest passes to the new owner's generic owner, as do a state-owned company's plants and any
+	# between countries at war
+	company_move_holding = {
+		set_temp_variable = { mh_root = mh_cid }
+		if = {
+			limit = { check_variable = { global.company_parent@var:mh_cid > 0 } }
+			set_temp_variable = { mh_root = global.company_parent@var:mh_cid }
+		}
+		set_temp_variable = { mh_home = global.company_owner@var:mh_root }
+		set_temp_variable = { mh_new = 0 }
+		var:mh_state = { owner = { set_temp_variable = { mh_new = THIS } } }
+		set_temp_variable = { mh_size = 0 }
+		for_each_loop = {
+			array = global.company_holding_state@var:mh_cid
+			value = mh_s
+			index = mh_h
+			set_temp_variable = { mh_i = global.company_holding_industry@var:mh_cid^mh_h }
+			if = {
+				limit = {
+					check_variable = { mh_s = mh_state }
+					check_variable = { mh_i = mh_b }
+				}
+				set_temp_variable = { mh_size = global.company_holding_size@var:mh_cid^mh_h }
+			}
+		}
+		set_temp_variable = { company_temp = mh_cid }
+		set_temp_variable = { holding_state_temp = mh_state }
+		set_temp_variable = { holding_building_temp = mh_b }
+		set_temp_variable = { holding_size_temp = mh_size }
+		company_remove_holding = yes
+
+		set_temp_variable = { mh_to = 0 }
+		if = {
+			limit = {
+				NOT = { check_variable = { mh_new = 0 } }
+				country_exists = var:mh_home
+			}
+			if = {
+				limit = { check_variable = { mh_new = mh_home } }
+				set_temp_variable = { mh_to = mh_root }
+			}
+			else_if = {
+				limit = { NOT = { check_variable = { global.company_type@var:mh_root = token:company_type_soe } } }
+				var:mh_new = {
+					if = {
+						limit = {
+							NOT = { has_war_with = var:mh_home }
+							check_variable = { sector_monopoly@var:mh_b = 0 }
+						}
+						set_temp_variable = { fl_b = mh_b }
+						company_foreign_room_calc = yes
+						set_temp_variable = { mh_size = { value = mh_size min = fl_room_temp } }
+						if = {
+							limit = { check_variable = { mh_size > global.investment_min_project } }
+							set_temp_variable = { bf_parent = mh_root }
+							set_temp_variable = { bf_host = mh_new }
+							company_branch_find = yes
+							set_temp_variable = { mh_to = bf_bid }
+							if = {
+								limit = { check_variable = { mh_to = 0 } }
+								set_temp_variable = { bo_parent = mh_root }
+								set_temp_variable = { bo_state = mh_state }
+								set_temp_variable = { bo_b = mh_b }
+								company_branch_open = yes
+								set_temp_variable = { mh_to = cid }
+							}
+							add_to_variable = { sector_foreign_size@var:mh_b = mh_size }
+						}
+					}
+				}
+			}
+		}
+		if = {
+			limit = { check_variable = { mh_to > 0 } }
+			set_temp_variable = { fd_cid = mh_to }
+			set_temp_variable = { fd_b = mh_b }
+			company_department_add = yes
+			set_temp_variable = { company_temp = mh_to }
+			set_temp_variable = { holding_state_temp = mh_state }
+			set_temp_variable = { holding_building_temp = mh_b }
+			set_temp_variable = { holding_size_temp = mh_size }
+			company_add_holding = yes
+		}
+	}
+
+	# What a foreign company could build here with some money. Country scope, the branch's. Inputs: bq_state, bq_b (one of the
+	# month's opportunities), bq_money, bq_for (its branch, or 0 if it has none yet)
+	# Outputs: bq_size_temp (levels, 0 if it can't), bq_value_temp (their capital cost), bq_cost_temp (that and the investment cost)
+	company_branch_quote = {
+		set_temp_variable = { bq_size_temp = 0 }
+		set_temp_variable = { bq_value_temp = 0 }
+		set_temp_variable = { bq_cost_temp = 0 }
+		set_temp_variable = { bq_here = THIS }
+		set_temp_variable = { bq_max_temp = 0 }
+		set_temp_variable = { bq_full_temp = 0 }
+		var:bq_state = {
+			if = {
+				limit = {
+					is_owned_by = var:bq_here
+					is_controlled_by = var:bq_here
+					check_variable = { opportunity_type@var:bq_b = 1 }
+					check_variable = { construction@var:bq_b = 0 }
+					check_variable = { prospecting@var:bq_b = 0 }
+				}
+				set_temp_variable = { bq_max_temp = opportunity_size@var:bq_b }
+				set_temp_variable = { bq_full_temp = opportunity_cost@var:bq_b }
+			}
+		}
+		if = {
+			limit = {
+				check_variable = { bq_max_temp > 0 }
+				check_variable = { bq_full_temp > 0 }
+				OR = {
+					check_variable = { sector_monopoly@var:bq_b = 0 }
+					check_variable = { sector_monopoly@var:bq_b = bq_for }
+				}
+			}
+			set_temp_variable = { fl_b = bq_b }
+			company_foreign_room_calc = yes
+			set_temp_variable = { bq_level_temp = { value = bq_full_temp divide = bq_max_temp } }
+			if = {
+				limit = { check_variable = { bq_level_temp > 0 } }
+				set_temp_variable = {
+					bq_size_temp = {
+						value = bq_money
+						divide = { value = 1 add = global.start_construction_cost_multiplier multiply = bq_level_temp }
+						min = bq_max_temp
+						min = sector_headroom@var:bq_b
+						min = fl_room_temp
+					}
+				}
+			}
+			if = {
+				limit = { check_variable = { bq_size_temp < global.company_branch_min_build } }
+				set_temp_variable = { bq_size_temp = 0 }
+			}
+			set_temp_variable = { bq_value_temp = { value = bq_level_temp multiply = bq_size_temp } }
+			set_temp_variable = { bq_cost_temp = { value = 1 add = global.start_construction_cost_multiplier multiply = bq_value_temp } }
+		}
+	}
+
+	# Builds what company_branch_quote worked out. Country scope, the branch's. Inputs: bb_bid (the branch), and the quote's inputs
+	# and outputs. Its parent pays (bq_cost_temp): the investment cost now, and the bills into the branch's savings
+	company_branch_build = {
+		add_to_variable = { global.company_treasury@var:bb_bid = bq_value_temp }
+		add_to_variable = { global.company_construction_remaining@var:bb_bid = bq_value_temp }
+		add_to_variable = { global.company_asset_value@var:bb_bid = bq_value_temp }
+		set_variable = { global.company_last_investment@var:bb_bid = { value = global.years_passed multiply = 12 add = global.month } }
+		add_to_variable = { sector_foreign_size@var:bq_b = bq_size_temp }
+		subtract_from_variable = { sector_headroom@var:bq_b = bq_size_temp }
+		set_temp_variable = { s_token = bq_b }
+		investment_level_bundles = yes
+		multiply_temp_variable = { hr_bundles = bq_size_temp }
+		set_temp_variable = { hr_leader = market_leader }
+		investment_headroom_take = yes
+		set_temp_variable = { industry_token = bq_b }
+		set_temp_variable = { x_temp = bq_size_temp }
+		set_temp_variable = { inv_financer_temp = bb_bid }
+		var:bq_state = { investment_start_construction = yes }
+		set_temp_variable = { inv_financer_temp = 0 }
+		add_to_array = { global.company_project_state@var:bb_bid = bq_state }
+		add_to_array = { global.company_project_industry@var:bb_bid = bq_b }
+	}
+
+	# A foreign company buys local owners out of up to a level of a plant, where margins are best among the industry's biggest
+	# states, opening a branch if it has none here. Country scope, the branch's. Inputs: bv_parent, bv_bid (its branch, or 0), bv_b,
+	# bv_money. Outputs: bv_spent_temp (0 if it bought nothing), bv_bid
+	company_branch_buy = {
+		set_temp_variable = { bv_spent_temp = 0 }
+		set_temp_variable = { bv_here = THIS }
+		set_temp_variable = { bv_state = 0 }
+		set_temp_variable = { bv_margin_temp = global.company_branch_margin }
+		if = {
+			limit = { check_variable = { sector_monopoly@var:bv_b = 0 } }
+			for_each_loop = {
+				array = sector_states@var:bv_b
+				value = bv_s
+				var:bv_s = {
+					if = {
+						limit = {
+							is_owned_by = var:bv_here
+							is_controlled_by = var:bv_here
+							check_variable = { size@var:bv_b > 0 }
+							check_variable = { owner_sizes_local@var:bv_b > global.company_branch_min_build }
+							check_variable = { margin@var:bv_b > bv_margin_temp }
+						}
+						set_temp_variable = { bv_state = bv_s }
+						set_temp_variable = { bv_margin_temp = margin@var:bv_b }
+					}
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { check_variable = { bv_state = 0 } } }
+			var:bv_state = {
+				set_temp_variable = { bu_token = bv_b }
+				industry_asset_value_calc = yes
+				set_temp_variable = { bv_level_temp = { value = asset_value_temp divide = size@var:bv_b } }
+				set_temp_variable = { bv_open_temp = owner_sizes_local@var:bv_b }
+			}
+			set_temp_variable = { fl_b = bv_b }
+			company_foreign_room_calc = yes
+			set_temp_variable = { bv_size_temp = 0 }
+			if = {
+				limit = { check_variable = { bv_level_temp > 0 } }
+				set_temp_variable = {
+					bv_size_temp = {
+						value = bv_money
+						divide = { value = 1 add = global.company_plant_premium multiply = bv_level_temp }
+						min = fl_room_temp
+						min = bv_open_temp
+						min = 1
+					}
+				}
+			}
+			if = {
+				limit = { NOT = { check_variable = { bv_size_temp < global.company_branch_min_build } } }
+				set_temp_variable = { bv_value_temp = { value = bv_level_temp multiply = bv_size_temp } }
+				set_temp_variable = { bv_spent_temp = { value = 1 add = global.company_plant_premium multiply = bv_value_temp } }
+				if = {
+					limit = { check_variable = { bv_bid = 0 } }
+					set_temp_variable = { bo_parent = bv_parent }
+					set_temp_variable = { bo_state = bv_state }
+					set_temp_variable = { bo_b = bv_b }
+					company_branch_open = yes
+					set_temp_variable = { bv_bid = cid }
+				}
+				add_to_variable = { investment_fund = bv_spent_temp }
+				add_to_variable = { global.company_asset_value@var:bv_bid = bv_value_temp }
+				add_to_variable = { sector_foreign_size@var:bv_b = bv_size_temp }
+				set_temp_variable = { company_temp = bv_bid }
+				set_temp_variable = { holding_state_temp = bv_state }
+				set_temp_variable = { holding_building_temp = bv_b }
+				set_temp_variable = { holding_size_temp = bv_size_temp }
+				company_add_holding = yes
+				var:bv_state = { subtract_from_variable = { owner_sizes_local@var:bv_b = bv_size_temp } }
+			}
+		}
+	}
+
+	# Country scope, in investment_monthly, after companies_acquire_monthly. Companies with money to spare, that aren't state-owned,
+	# optimizing or in crisis, put it into other countries. What isn't spent is paid out with the rest (companies_payout_monthly)
+	# First their branches (company_abroad_grow), then a new one now and then (company_abroad_look), for a company at least
+	# global.company_branch_age months old that makes money, isn't complacent, and leads its market, is growing fast or set on
+	# monopoly, or has run out of room at home
+	# Outputs: companies_sent_abroad, what they put into branches this month. Per company, company_branch_invested@
+	companies_abroad_monthly = {
+		set_variable = { companies_sent_abroad = 0 }
+		set_temp_variable = { ab_home = THIS }
+		set_temp_variable = { ab_leader = market_leader }
+		for_each_loop = {
+			array = companies
+			value = ab_cid
+			set_variable = { global.company_branch_invested@var:ab_cid = 0 }
+			if = {
+				limit = {
+					NOT = { check_variable = { global.company_type@var:ab_cid = token:company_type_branch } }
+					NOT = { check_variable = { global.company_type@var:ab_cid = token:company_type_soe } }
+					check_variable = { global.company_construction_paused@var:ab_cid = 0 }
+					check_variable = { global.company_behavior@var:ab_cid < 4 }
+					check_variable = { global.company_treasury@var:ab_cid > 1 }
+				}
+				set_temp_variable = { ab_behavior_temp = global.company_behavior@var:ab_cid }
+				set_temp_variable = { ab_tiers_temp = global.company_behavior_tiers^ab_behavior_temp }
+				if = {
+					limit = { check_variable = { global.company_branches@var:ab_cid^num > 0 } }
+					company_abroad_grow = yes
+				}
+				set_temp_variable = { ab_b = global.company_focus@var:ab_cid }
+				set_temp_variable = { ab_age_temp = { value = inv_now_temp subtract = global.company_founded@var:ab_cid } }
+				if = {
+					limit = {
+						NOT = { check_variable = { inv_now_temp < global.company_next_abroad@var:ab_cid } }
+						NOT = { check_variable = { ab_age_temp < global.company_branch_age } }
+						check_variable = { global.company_branches@var:ab_cid^num < global.company_branches_max }
+						check_variable = { global.company_margin@var:ab_cid > global.company_branch_margin }
+						check_variable = { global.company_complacency@var:ab_cid < 60 }
+						OR = {
+							check_variable = { ab_behavior_temp < 3 }
+							check_variable = { global.company_market_first@var:ab_cid = 1 }
+							check_variable = { sector_headroom@var:ab_b < 1 }
+						}
+					}
+					company_abroad_look = yes
+				}
+			}
+		}
+	}
+
+	# What a company can send abroad now: its savings, less the bills to come that it hasn't set money aside for. Any scope
+	# Input: ab_cid. Output: ab_money_temp
+	company_abroad_money = {
+		set_temp_variable = {
+			ab_money_temp = {
+				value = global.company_construction_remaining@var:ab_cid
+				subtract = global.company_treasury_held@var:ab_cid
+				max = 0
+				multiply = -1
+				add = global.company_treasury@var:ab_cid
+				max = 0
+			}
+		}
+	}
+
+	# Takes what a company has just put into a branch from its savings. Country scope: its country. Inputs: ab_cid, ab_spent_temp (in
+	# the branch's money), ex_rate_temp (a unit of its own money in the branch's)
+	company_abroad_pay = {
+		set_temp_variable = { ab_paid_temp = { value = ab_spent_temp divide = { value = ex_rate_temp max = 0.001 } } }
+		subtract_from_variable = { global.company_treasury@var:ab_cid = ab_paid_temp }
+		add_to_variable = { global.company_branch_invested@var:ab_cid = ab_paid_temp }
+		add_to_variable = { companies_sent_abroad = ab_paid_temp }
+	}
+
+	# A company puts up to global.company_branch_send of its spare money into each branch that isn't in trouble and has something
+	# good to build this month, or, set on monopoly, buys into local plants. Country scope: its country. Inputs: ab_cid,
+	# ab_behavior_temp, ab_tiers_temp, ab_home, inv_now_temp
+	company_abroad_grow = {
+		for_each_loop = {
+			array = global.company_branches@var:ab_cid
+			value = ab_bid
+			set_temp_variable = { ab_host = global.company_owner@var:ab_bid }
+			set_temp_variable = { ab_spent_temp = 0 }
+			company_abroad_money = yes
+			if = {
+				limit = {
+					check_variable = { ab_money_temp > 1 }
+					country_exists = var:ab_host
+					check_variable = { global.company_construction_paused@var:ab_bid = 0 }
+					check_variable = { global.company_behavior@var:ab_bid < 5 }
+				}
+				set_temp_variable = { ex_from = ab_home }
+				set_temp_variable = { ex_to = ab_host }
+				company_exchange_calc = yes
+				var:ab_host = {
+					set_temp_variable = { ab_bb = global.company_focus@var:ab_bid }
+					if = {
+						limit = {
+							NOT = { has_war_with = var:ab_home }
+							check_variable = { open_tier@var:ab_bb > 0 }
+							NOT = { check_variable = { open_tier@var:ab_bb > ab_tiers_temp } }
+						}
+						set_temp_variable = { bq_state = open_state@var:ab_bb }
+						set_temp_variable = { bq_b = ab_bb }
+						set_temp_variable = { bq_money = { value = ab_money_temp multiply = global.company_branch_send multiply = ex_rate_temp } }
+						set_temp_variable = { bq_for = ab_bid }
+						company_branch_quote = yes
+						if = {
+							limit = { check_variable = { bq_size_temp > 0 } }
+							set_temp_variable = { bb_bid = ab_bid }
+							company_branch_build = yes
+							set_temp_variable = { ab_spent_temp = bq_cost_temp }
+						}
+					}
+					else_if = {
+						limit = {
+							NOT = { has_war_with = var:ab_home }
+							check_variable = { ab_behavior_temp = 2 }
+							NOT = { check_variable = { inv_now_temp < global.company_next_deal@var:ab_bid } }
+						}
+						set_temp_variable = { bv_parent = ab_cid }
+						set_temp_variable = { bv_bid = ab_bid }
+						set_temp_variable = { bv_b = ab_bb }
+						set_temp_variable = { bv_money = { value = ab_money_temp multiply = global.company_branch_send multiply = ex_rate_temp } }
+						company_branch_buy = yes
+						set_temp_variable = { ab_spent_temp = bv_spent_temp }
+						set_variable = { global.company_next_deal@var:ab_bid = { value = inv_now_temp add = 3 } }
+					}
+				}
+				if = { limit = { check_variable = { ab_spent_temp > 0 } } company_abroad_pay = yes }
+			}
+		}
+	}
+
+	# A company looks for a country to open its next branch in. Country scope: its country. Inputs: ab_cid, ab_b (its industry),
+	# ab_behavior_temp, ab_tiers_temp, ab_home, ab_leader, inv_now_temp
+	# - It opens one where its industry has the best place to build this month (open_tier@), in a country that lets foreigners in and
+	#   that it isn't at war with. Its own country's subjects come first among equals
+	# - One set on monopoly, with nowhere to build, buys part of a local plant instead
+	# - Otherwise it asks about one country where its goods sell well, which then looks for the best state for the industry
+	#   (foreign_search, investment_prepare), and it looks again next month. After global.company_branch_asks months of that
+	#   (company_abroad_asked@) it gives up until its next look
+	company_abroad_look = {
+		company_abroad_money = yes
+		set_temp_variable = { ab_roll_temp = random }
+		set_variable = { global.company_next_abroad@var:ab_cid = { value = ab_roll_temp add = 1 multiply = global.company_branch_look add = inv_now_temp } }
+		round_variable = global.company_next_abroad@var:ab_cid
+		set_temp_variable = { ab_room_temp = sector_headroom@var:ab_b }
+		set_temp_variable = { ab_open = 0 }
+		set_temp_variable = { ab_open_score = 0 }
+		set_temp_variable = { ab_buy = 0 }
+		set_temp_variable = { ab_buy_score = global.company_branch_margin }
+		set_temp_variable = { ab_ask = 0 }
+		set_temp_variable = { ab_ask_score = 0 }
+		set_temp_variable = { ab_good = global.building_base_production@var:ab_b^0 }
+		if = {
+			limit = { check_variable = { ab_money_temp > 1 } }
+			for_each_scope_loop = {
+				array = global.econ_order_array
+				if = {
+					limit = {
+						exists = yes
+						NOT = { check_variable = { ab_home = THIS } }
+						NOT = { has_war_with = var:ab_home }
+						check_variable = { sector_monopoly@var:ab_b = 0 }
+					}
+					set_temp_variable = { ab_host = THIS }
+					set_temp_variable = { bf_parent = ab_cid }
+					set_temp_variable = { bf_host = ab_host }
+					company_branch_find = yes
+					set_temp_variable = { fl_b = ab_b }
+					company_foreign_room_calc = yes
+					if = {
+						limit = {
+							check_variable = { bf_bid = 0 }
+							NOT = { check_variable = { fl_room_temp < global.company_branch_min_build } }
+						}
+						set_temp_variable = { ab_roll_temp = random }
+						set_temp_variable = { ab_score = { value = ab_roll_temp multiply = 0.5 } }
+						if = { limit = { is_subject_of = var:ab_home } add_to_temp_variable = { ab_score = 0.5 } }
+						if = {
+							limit = {
+								check_variable = { open_tier@var:ab_b > 0 }
+								NOT = { check_variable = { open_tier@var:ab_b > ab_tiers_temp } }
+								NOT = { check_variable = { sector_headroom@var:ab_b < global.company_branch_min_build } }
+							}
+							add_to_temp_variable = { ab_score = { value = 5 subtract = open_tier@var:ab_b } }
+							if = {
+								limit = { check_variable = { ab_score > ab_open_score } }
+								set_temp_variable = { ab_open = ab_host }
+								set_temp_variable = { ab_open_score = ab_score }
+							}
+						}
+						else_if = { # It could be built here, so far as anyone knows
+							limit = {
+								OR = {
+									NOT = { check_variable = { market_leader = ab_leader } }
+									check_variable = { ab_room_temp > 1 }
+								}
+								NOT = { check_variable = { latest_production_method@var:ab_b = 0 } }
+								OR = {
+									check_variable = { global.building_tech_unlock@var:ab_b = 0 }
+									has_tech = var:global.building_tech_unlock@var:ab_b
+								}
+								OR = {
+									NOT = { check_variable = { global.building_rgo@var:ab_b > 0 } }
+									check_variable = { sector_known_deposits@var:ab_b > sector_size@var:ab_b }
+								}
+								check_variable = { global.base_price@var:ab_good > 0 }
+							}
+							add_to_temp_variable = { ab_score = { value = price@var:ab_good divide = global.base_price@var:ab_good } }
+							if = { # Better where there's more in the ground
+								limit = { check_variable = { global.building_rgo@var:ab_b > 0 } }
+								add_to_temp_variable = { ab_score = { value = sector_known_deposits@var:ab_b subtract = sector_size@var:ab_b divide = 10 min = 1 } }
+							}
+							if = {
+								limit = { check_variable = { ab_score > ab_ask_score } }
+								set_temp_variable = { ab_ask = ab_host }
+								set_temp_variable = { ab_ask_score = ab_score }
+							}
+						}
+						if = {
+							limit = {
+								check_variable = { ab_behavior_temp = 2 }
+								check_variable = { sector_size@var:ab_b > 1 }
+								check_variable = { sector_margin@var:ab_b > ab_buy_score }
+							}
+							set_temp_variable = { ab_buy = ab_host }
+							set_temp_variable = { ab_buy_score = sector_margin@var:ab_b }
+						}
+					}
+				}
+			}
+
+			set_temp_variable = { ab_spent_temp = 0 }
+			if = {
+				limit = { NOT = { check_variable = { ab_open = 0 } } }
+				set_temp_variable = { ex_from = ab_home }
+				set_temp_variable = { ex_to = ab_open }
+				company_exchange_calc = yes
+				var:ab_open = {
+					set_temp_variable = { bq_state = open_state@var:ab_b }
+					set_temp_variable = { bq_b = ab_b }
+					set_temp_variable = { bq_money = { value = ab_money_temp multiply = ex_rate_temp } }
+					set_temp_variable = { bq_for = 0 }
+					company_branch_quote = yes
+					if = {
+						limit = { check_variable = { bq_size_temp > 0 } }
+						set_temp_variable = { bo_parent = ab_cid }
+						set_temp_variable = { bo_state = bq_state }
+						set_temp_variable = { bo_b = ab_b }
+						company_branch_open = yes
+						set_temp_variable = { bb_bid = cid }
+						company_branch_build = yes
+						set_temp_variable = { ab_spent_temp = bq_cost_temp }
+					}
+				}
+			}
+			else_if = {
+				limit = { NOT = { check_variable = { ab_buy = 0 } } }
+				set_temp_variable = { ex_from = ab_home }
+				set_temp_variable = { ex_to = ab_buy }
+				company_exchange_calc = yes
+				var:ab_buy = {
+					set_temp_variable = { bv_parent = ab_cid }
+					set_temp_variable = { bv_bid = 0 }
+					set_temp_variable = { bv_b = ab_b }
+					set_temp_variable = { bv_money = { value = ab_money_temp multiply = ex_rate_temp } }
+					company_branch_buy = yes
+					set_temp_variable = { ab_spent_temp = bv_spent_temp }
+				}
+			}
+			if = {
+				limit = { check_variable = { ab_spent_temp > 0 } }
+				company_abroad_pay = yes
+				set_variable = { global.company_next_abroad@var:ab_cid = { value = inv_now_temp add = global.company_branch_wait } }
+				set_variable = { global.company_abroad_asked@var:ab_cid = 0 }
+			}
+			else_if = { # One country at a time, for a few months
+				limit = {
+					NOT = { check_variable = { ab_ask = 0 } }
+					check_variable = { global.company_abroad_asked@var:ab_cid < global.company_branch_asks }
+				}
+				var:ab_ask = {
+					if = {
+						limit = { NOT = { is_in_array = { foreign_search = ab_b } } }
+						add_to_array = { foreign_search = ab_b }
+					}
+				}
+				add_to_variable = { global.company_abroad_asked@var:ab_cid = 1 }
+				set_variable = { global.company_next_abroad@var:ab_cid = { value = inv_now_temp add = 1 } }
+			}
+			else = { set_variable = { global.company_abroad_asked@var:ab_cid = 0 } }
+		}
+	}
+
+	# Country scope, the branch's, once a month, when its dividends are final (companies_payout_monthly). Input: rp_bid
+	# Sends its parent what the laws let it (company_repatriated@), in the parent's own money. The parent counts it from its next
+	# monthly pass (companies_monthly). Outputs: company_branch_sent@ (in the parent's money), foreign_profits_sent (the country's total)
+	company_branch_repatriate = {
+		set_temp_variable = { rp_parent = global.company_parent@var:rp_bid }
+		set_temp_variable = { ex_from = THIS }
+		set_temp_variable = { ex_to = global.company_owner@var:rp_parent }
+		company_exchange_calc = yes
+		set_variable = { global.company_branch_sent@var:rp_bid = { value = global.company_repatriated@var:rp_bid multiply = ex_rate_temp } }
+		add_to_variable = { global.company_branch_due@var:rp_parent = global.company_branch_sent@var:rp_bid }
+		add_to_variable = { foreign_profits_sent = global.company_repatriated@var:rp_bid }
+	}
+
+	# What a company's branches are worth to it (company_branch_value@), in its own money: its part of each one's value, less where
+	# the law keeps some of its dividends there (global.company_branch_trapped). Country scope: its country. Input: bw_cid. Idempotent
+	company_branches_value = {
+		set_variable = { global.company_branch_value@var:bw_cid = 0 }
+		set_temp_variable = { bw_home = THIS }
+		for_each_loop = {
+			array = global.company_branches@var:bw_cid
+			value = bw_bid
+			set_temp_variable = { bw_host = global.company_owner@var:bw_bid }
+			if = {
+				limit = { country_exists = var:bw_host }
+				var:bw_host = { company_foreign_law_calc = yes }
+				set_temp_variable = { ss_cid = bw_bid }
+				company_shares_split = yes
+				set_temp_variable = { ex_from = bw_host }
+				set_temp_variable = { ex_to = bw_home }
+				company_exchange_calc = yes
+				add_to_variable = {
+					global.company_branch_value@var:bw_cid = {
+						value = 1
+						subtract = global.company_branch_trapped
+						multiply = fl_sent_temp
+						add = global.company_branch_trapped
+						multiply = global.company_value@var:bw_bid
+						multiply = ss_upper_temp
+						multiply = ex_rate_temp
+					}
+				}
+			}
+		}
+	}
+
+
+# MONOPOLIES (M17) -------------------------------------------------------------
+# The government can give one company the monopoly of its primary industry in the country (sector_monopoly@<industry>, the
+# company's id; company_monopoly@, its industry; monopolies, the country's holders). Nobody else can build there or buy in, except
+# the government with its own money. The more of a good it makes in its market, the more it adds to its price
+# (market_monopolies_update). It pays the treasury global.company_monopoly_royalty of its revenue there, may hold more of its
+# market than the law allows others, and grows complacent faster
+	# Whether a company can get the monopoly of its primary industry. Country scope: its country. Input: mk_cid. Output: mk_ok_temp
+	company_monopoly_check = {
+		set_temp_variable = { mk_ok_temp = 0 }
+		set_temp_variable = { mk_b = global.company_focus@var:mk_cid }
+		if = {
+			limit = {
+				check_variable = { global.company_owner@var:mk_cid = THIS }
+				check_variable = { global.company_monopoly@var:mk_cid = 0 }
+				check_variable = { sector_monopoly@var:mk_b = 0 }
+			}
+			set_temp_variable = { mk_ok_temp = 1 }
+		}
+	}
+
+	# Gives a company the monopoly of its primary industry. Country scope: its country. Input: company_temp
+	company_grant_monopoly = {
+		set_temp_variable = { mk_cid = company_temp }
+		company_monopoly_check = yes
+		if = {
+			limit = { check_variable = { mk_ok_temp = 1 } }
+			set_variable = { sector_monopoly@var:mk_b = mk_cid }
+			set_variable = { global.company_monopoly@var:mk_cid = mk_b }
+			add_to_array = { monopolies = mk_cid }
+			if = {
+				limit = { check_variable = { petition_company = mk_cid } }
+				set_variable = { petition_company = 0 }
+			}
+		}
+		set_temp_variable = { company_temp = 0 }
+	}
+
+	# Ends a company's monopoly. Any scope. Input: company_temp
+	company_revoke_monopoly = {
+		set_temp_variable = { mk_cid = company_temp }
+		set_temp_variable = { mk_b = global.company_monopoly@var:mk_cid }
+		set_temp_variable = { mk_owner = global.company_owner@var:mk_cid }
+		if = {
+			limit = { NOT = { check_variable = { mk_b = 0 } } }
+			set_variable = { global.company_monopoly@var:mk_cid = 0 }
+			set_variable = { global.company_royalty@var:mk_cid = 0 }
+			var:mk_owner = {
+				set_variable = { sector_monopoly@var:mk_b = 0 }
+				remove_from_array = { monopolies = mk_cid }
+			}
+		}
+		set_temp_variable = { company_temp = 0 }
+	}
+
+	# Market leader scope, after market_companies_update. monopoly_price@<good>: what monopolies in its market add to the good's
+	# target price (market_calculations), global.company_monopoly_price x the share of its supply their holders make. Idempotent
+	market_monopolies_update = {
+		for_each_loop = {
+			array = global.resource_token_array
+			value = r_type
+			set_variable = { monopoly_price@var:r_type = 0 }
+		}
+		set_temp_variable = { mp_leader = THIS }
+		for_each_scope_loop = {
+			array = market_countries
+			for_each_loop = {
+				array = monopolies
+				value = mp_cid
+				set_temp_variable = { mp_b = global.company_monopoly@var:mp_cid }
+				set_temp_variable = { mp_made_temp = 0 }
+				for_each_loop = {
+					array = global.company_holding_state@var:mp_cid
+					value = mp_state
+					index = mp_h
+					set_temp_variable = { mp_i = global.company_holding_industry@var:mp_cid^mp_h }
+					set_temp_variable = { mp_held = global.company_holding_size@var:mp_cid^mp_h }
+					if = {
+						limit = { check_variable = { mp_i = mp_b } }
+						var:mp_state = {
+							if = {
+								limit = { check_variable = { size@var:mp_b > 0 } }
+								add_to_temp_variable = { mp_made_temp = { value = output@var:mp_b multiply = mp_held divide = size@var:mp_b } }
+							}
+						}
+					}
+				}
+				for_each_loop = {
+					array = global.building_base_production@var:mp_b
+					value = r_type
+					index = mp_g
+					set_temp_variable = { mp_amount_temp = global.building_base_production_amount@var:mp_b^mp_g }
+					multiply_temp_variable = { mp_amount_temp = mp_made_temp }
+					if = {
+						limit = { check_variable = { mp_leader:supply@var:r_type > 0.01 } }
+						add_to_variable = { mp_leader:monopoly_price@var:r_type = { value = mp_amount_temp divide = mp_leader:supply@var:r_type min = 1 multiply = global.company_monopoly_price } }
+					}
+				}
+			}
+		}
+	}
+
+
+# LOBBYING (M17) ---------------------------------------------------------------
+	# Country scope, in company_strategy_monthly, for each company. Inputs: cm_cid, cm_now, cg_share_temp (its share of its market)
+	# - What it spends on lobbying (company_lobbying@, companies_update) builds up company_lobby_stock@, which fades.
+	#   company_influence@ (0-100) is that against its country's GDP. State-owned companies don't lobby
+	# - It funds an interest group, company_group@: the landowners for farms, foreign interests for branches, the capitalists for
+	#   the others. Each gets strength for its companies' influence (company_lobby_<group>, budgetary_spending), which counts once the
+	#   politics rework uses the interest groups
+	# - It backs the law that would help it most, company_law@ (company_law_pick). law_lobbying@<law>: the influence behind each
+	#   in the country. lobbied_laws: which ones. Nothing passes laws from that yet
+	# - One with enough influence that has a good share of its market or is set on monopoly asks for the monopoly of its industry now
+	#   and then: a player is asked (economy.203), and an AI country decides here
+	company_lobby_monthly = {
+		set_variable = { global.company_lobby_stock@var:cm_cid = { value = 1 subtract = global.company_lobby_decay multiply = global.company_lobby_stock@var:cm_cid add = global.company_lobbying@var:cm_cid } }
+		set_variable = { global.company_influence@var:cm_cid = 0 }
+		set_variable = { global.company_law@var:cm_cid = 0 }
+		set_variable = { global.company_group@var:cm_cid = 0 }
+		if = {
+			limit = { check_variable = { global.company_lobby_stock@var:cm_cid > 0.01 } }
+			set_variable = {
+				global.company_influence@var:cm_cid = {
+					value = global.company_lobby_stock@var:cm_cid
+					divide = { value = gdp_amount max = 0 multiply = global.company_lobby_half add = global.company_lobby_stock@var:cm_cid }
+					multiply = 100
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { check_variable = { global.company_type@var:cm_cid = token:company_type_soe } } }
+			set_temp_variable = { lb_b = global.company_focus@var:cm_cid }
+			set_temp_variable = { lb_points_temp = { value = global.company_influence@var:cm_cid multiply = global.company_lobby_strength } }
+			if = {
+				limit = { check_variable = { global.company_type@var:cm_cid = token:company_type_branch } }
+				set_variable = { global.company_group@var:cm_cid = token:ig_foreign_interests }
+				add_to_variable = { company_lobby_foreign_interests = lb_points_temp }
+			}
+			else_if = {
+				limit = { check_variable = { global.building_type@var:lb_b = 4 } }
+				set_variable = { global.company_group@var:cm_cid = token:ig_landowners }
+				add_to_variable = { company_lobby_landowners = lb_points_temp }
+			}
+			else = {
+				set_variable = { global.company_group@var:cm_cid = token:ig_capitalists }
+				add_to_variable = { company_lobby_capitalists = lb_points_temp }
+			}
+
+			company_law_pick = yes
+			set_temp_variable = { lb_law = global.company_law@var:cm_cid }
+			if = {
+				limit = {
+					NOT = { check_variable = { lb_law = 0 } }
+					check_variable = { global.company_influence@var:cm_cid > 0 }
+				}
+				if = {
+					limit = { NOT = { is_in_array = { lobbied_laws = lb_law } } }
+					add_to_array = { lobbied_laws = lb_law }
+				}
+				add_to_variable = { law_lobbying@var:lb_law = global.company_influence@var:cm_cid }
+			}
+
+			set_temp_variable = { lb_roll_temp = random }
+			if = {
+				limit = {
+					check_variable = { lb_roll_temp < global.company_petition_chance }
+					check_variable = { global.company_influence@var:cm_cid > global.company_petition_influence }
+					NOT = { check_variable = { cm_now < global.company_next_petition@var:cm_cid } }
+					check_variable = { global.company_behavior@var:cm_cid < 5 }
+					NOT = { check_variable = { modifier@company_market_share_limit < 0 } } # Not under anti-trust laws
+					OR = {
+						check_variable = { global.company_behavior@var:cm_cid = 2 }
+						check_variable = { cg_share_temp > global.company_petition_share }
+					}
+				}
+				set_temp_variable = { mk_cid = cm_cid }
+				company_monopoly_check = yes
+				if = {
+					limit = {
+						check_variable = { mk_ok_temp = 1 }
+						check_variable = { petition_company = 0 }
+					}
+					set_variable = { global.company_next_petition@var:cm_cid = { value = cm_now add = global.company_petition_wait } }
+					if = {
+						limit = { is_ai = no }
+						set_variable = { petition_company = cm_cid }
+						country_event = { id = economy.203 }
+					}
+					else = { # Likely where the law favors monopolies, and rare elsewhere
+						set_temp_variable = { lb_roll_temp = random }
+						if = {
+							limit = {
+								OR = {
+									check_variable = { lb_roll_temp < 0.1 }
+									AND = {
+										check_variable = { modifier@company_market_share_limit > 0 }
+										check_variable = { lb_roll_temp < 0.5 }
+									}
+								}
+							}
+							set_temp_variable = { company_temp = cm_cid }
+							company_grant_monopoly = yes
+						}
+					}
+				}
+			}
+		}
+	}
+
+	# The law that would help a company most: the first of these its country doesn't have. Country scope. Inputs: cm_cid, lb_b (its
+	# industry). Output: company_law@, 0 if there's none
+	company_law_pick = {
+		set_temp_variable = { lw_pick = 0 }
+		set_temp_variable = { lw_foreign_temp = 0 }
+		if = {
+			limit = { check_variable = { sector_size@var:lb_b > 0 } }
+			set_temp_variable = { lw_foreign_temp = { value = sector_foreign_size@var:lb_b divide = sector_size@var:lb_b } }
+		}
+		if = { # A branch wants foreigners let in
+			limit = { check_variable = { global.company_type@var:cm_cid = token:company_type_branch } }
+			if = {
+				limit = { check_variable = { current_law@token:foreign_direct_investment_tokens = token:law_fdi_encouraged } }
+				set_temp_variable = { lw_pick = token:law_foreign_concessions }
+			}
+			else_if = {
+				limit = { NOT = { check_variable = { current_law@token:foreign_direct_investment_tokens = token:law_foreign_concessions } } }
+				set_temp_variable = { lw_pick = token:law_fdi_encouraged }
+			}
+		}
+		else_if = { # One that owes too much wants the courts' protection
+			limit = {
+				check_variable = { global.company_construction_paused@var:cm_cid = 1 }
+				check_variable = { modifier@company_reorganization_allowed = 0 }
+			}
+			set_temp_variable = { lw_pick = token:law_debt_restructuring }
+		}
+		else_if = { # Foreigners are taking over its industry
+			limit = {
+				check_variable = { lw_foreign_temp > 0.15 }
+				NOT = { check_variable = { current_law@token:foreign_direct_investment_tokens = token:law_foreign_investment_banned } }
+			}
+			set_temp_variable = { lw_pick = token:law_capital_controls }
+			if = {
+				limit = { check_variable = { current_law@token:foreign_direct_investment_tokens = token:law_capital_controls } }
+				set_temp_variable = { lw_pick = token:law_foreign_investment_banned }
+			}
+		}
+		else_if = { # One that wants its market for itself
+			limit = {
+				OR = {
+					check_variable = { global.company_behavior@var:cm_cid = 2 }
+					NOT = { check_variable = { global.company_monopoly@var:cm_cid = 0 } }
+				}
+				check_variable = { modifier@company_market_share_limit < 0.5 }
+			}
+			set_temp_variable = { lw_pick = token:law_industry_titans }
+			if = { limit = { date < 1870.1.1 } set_temp_variable = { lw_pick = token:law_royal_monopolies } }
+		}
+		else_if = { # A growing one wants its research to pay
+			limit = {
+				check_variable = { global.company_behavior@var:cm_cid = 1 }
+				check_variable = { modifier@company_research_factor = 0 }
+			}
+			set_temp_variable = { lw_pick = token:law_corporate_laboratories }
+		}
+		else_if = { # Its owners want to keep what they have
+			limit = { check_variable = { modifier@nationalization_cost_factor < 0.1 } }
+			set_temp_variable = { lw_pick = token:law_property_rights }
+		}
+		else_if = {
+			limit = {
+				check_variable = { global.company_grant_level@var:cm_cid = 0 }
+				NOT = { check_variable = { current_law@token:economic_system_tokens = token:law_free_market_capitalism } }
+			}
+			set_temp_variable = { lw_pick = token:law_free_market_capitalism }
+		}
+		set_variable = { global.company_law@var:cm_cid = lw_pick }
 	}
 
 
@@ -3159,8 +4485,9 @@
 
 # MONTHLY (before the state loop) ----------------------------------------------
 	# Country scope. Runs once a tick, after sectors_monthly and before the state loop, from last month's accounts
-	# - A holding in a state its country no longer owns passes to the new owner's generic owner, and construction it pays for
-	#   there stops (Q135). Its HQ moves to the capital if its country has lost the HQ state. A company left with no holdings
+	# - What its foreign branches have sent since its last month becomes its income from them (company_branch_income@, M17)
+	# - A holding in a state its country no longer owns goes to its branch in the new owner if the laws there allow it, or else to the
+	#   new owner's generic owner (Q135, company_move_holding), and construction it pays for there stops. Its HQ moves to the capital if its country has lost the HQ state. A company left with no holdings
 	#   and nothing under construction is liquidated (Q141)
 	# - company_investment_min@: its minimum for a partly funded project this month (Q126), as investment_sector_min works it
 	#   out from its own clock
@@ -3172,7 +4499,24 @@
 	# - Reorganizations that are over: a company still losing money is liquidated, and the others leave it (company_reorganize_end)
 	# - Each one's strategy (company_strategy_monthly, M16)
 	# - sector_companies@<sector>: how many of its companies each industry has (Q144)
+	# - The country's lobbying totals (company_lobby_monthly, M17)
 	companies_monthly = {
+		set_variable = { company_lobby_capitalists = 0 }
+		set_variable = { company_lobby_landowners = 0 }
+		set_variable = { company_lobby_foreign_interests = 0 }
+		for_each_loop = {
+			array = lobbied_laws
+			value = cm_law
+			clear_variable = law_lobbying@var:cm_law
+		}
+		clear_array = lobbied_laws
+		if = { # The company it was asked about is gone
+			limit = {
+				check_variable = { petition_company > 0 }
+				NOT = { has_variable = global.company_hq_state@var:petition_company }
+			}
+			set_variable = { petition_company = 0 }
+		}
 		set_temp_variable = { cm_country = THIS }
 		set_temp_variable = { cm_now = { value = global.years_passed multiply = 12 add = global.month } }
 		clear_temp_array = cm_liquidate_temp
@@ -3184,6 +4528,9 @@
 		for_each_loop = {
 			array = companies
 			value = cm_cid
+
+			set_variable = { global.company_branch_income@var:cm_cid = global.company_branch_due@var:cm_cid }
+			set_variable = { global.company_branch_due@var:cm_cid = 0 }
 
 			# Holdings in states it no longer owns, collected first, since removing one changes the arrays
 			clear_temp_array = cm_states_temp
@@ -3210,11 +4557,10 @@
 				array = cm_states_temp
 				value = cm_state
 				index = cm_k
-				set_temp_variable = { company_temp = cm_cid }
-				set_temp_variable = { holding_state_temp = cm_state }
-				set_temp_variable = { holding_building_temp = cm_industries_temp^cm_k }
-				set_temp_variable = { holding_size_temp = global.company_total_size@var:cm_cid } # All of it
-				company_remove_holding = yes
+				set_temp_variable = { mh_cid = cm_cid }
+				set_temp_variable = { mh_state = cm_state }
+				set_temp_variable = { mh_b = cm_industries_temp^cm_k }
+				company_move_holding = yes
 			}
 
 			set_variable = { global.company_surplus_dividends@var:cm_cid = 0 } # Paid in this month's state loop with its other dividends
@@ -3274,6 +4620,7 @@
 				limit = {
 					check_variable = { global.company_holding_state@var:cm_cid^num = 0 }
 					check_variable = { global.company_project_state@var:cm_cid^num = 0 }
+					check_variable = { global.company_branches@var:cm_cid^num = 0 }
 				}
 				add_to_temp_array = { cm_liquidate_temp = cm_cid }
 			}
@@ -3383,7 +4730,8 @@
 	}
 
 	# Global. Runs once a tick, before the countries' ticks. Liquidates the companies of countries that no longer exist, whose
-	# own monthly pass doesn't run (Q135)
+	# own monthly pass doesn't run (Q135). A branch's plants there go to its parent, or its branch in their new owner, first
+	# (company_move_holding, M17)
 	companies_cleanup = {
 		clear_temp_array = cc_liquidate_temp
 		for_each_loop = {
@@ -3398,6 +4746,28 @@
 		for_each_loop = {
 			array = cc_liquidate_temp
 			value = cc_cid
+			if = {
+				limit = { check_variable = { global.company_parent@var:cc_cid > 0 } }
+				clear_temp_array = cc_states_temp
+				clear_temp_array = cc_industries_temp
+				for_each_loop = {
+					array = global.company_holding_state@var:cc_cid
+					value = cc_state
+					index = cc_h
+					set_temp_variable = { cc_b = global.company_holding_industry@var:cc_cid^cc_h }
+					add_to_temp_array = { cc_states_temp = cc_state }
+					add_to_temp_array = { cc_industries_temp = cc_b }
+				}
+				for_each_loop = {
+					array = cc_states_temp
+					value = cc_state
+					index = cc_h
+					set_temp_variable = { mh_cid = cc_cid }
+					set_temp_variable = { mh_state = cc_state }
+					set_temp_variable = { mh_b = cc_industries_temp^cc_h }
+					company_move_holding = yes
+				}
+			}
 			set_temp_variable = { company_temp = cc_cid }
 			company_liquidate = yes
 		}
@@ -3417,6 +4787,10 @@
 	# pool and the banks this month (budget_update, investment_monthly). A loss is all retained, negative: it comes out of the
 	# treasury, then becomes debt (companies_cash_monthly, Q131). Retained earnings stay with the company (Q129).
 	# A company in a reorganization pays half its interest.
+	# What its foreign branches sent it (company_branch_income@) has paid tax where they are, so it's added after tax (M17). Lobbying
+	# comes out of profit like research. A branch sends its parent what the law lets it of the parent's part of its dividends
+	# (company_repatriated@), and the rest goes to its own HQ's upper class. While their countries are at war it keeps everything.
+	# A monopoly's holder pays the treasury for it (company_royalty@), which is an expense.
 	# Outputs, per company: company_revenue@, company_expenses@, company_profit@, company_profit_tax@, company_retained@,
 	#   company_dividends@, company_employees@, company_asset_value@ (its plants, wherever they are, at industry_asset_value_calc,
 	#   plus what it's building, at cost), company_construction_bill@ (this month's goods bills for its construction, and its
@@ -3424,7 +4798,8 @@
 	#   company_value@ and company_share_price@ (company_valuation_update)
 	#   Per sector: sector_company_size@ and sector_company_profit@, what this country's companies hold and earn in it, which
 	#   sectors_update takes off the generic owner's accounts
-	#   Country: companies_profit_tax, companies_dividends (paid to anyone but the government), state_enterprise_revenue (the
+	#   sector_foreign_size@, what foreign branches here hold and are building of it (M17)
+	#   Country: monopoly_royalties, companies_profit_tax, companies_dividends (paid here to anyone but the government), state_enterprise_revenue (the
 	#   government's, from state-owned companies and its shares in others), companies_fund_dividends and
 	#   companies_creditor_dividends (the general pool's and the banks' part, without surplus paid out on the spot)
 	companies_update = {
@@ -3434,12 +4809,16 @@
 		set_variable = { companies_fund_dividends = 0 }
 		set_variable = { companies_creditor_dividends = 0 }
 		set_variable = { state_enterprise_revenue = 0 }
+		set_variable = { monopoly_royalties = 0 }
+		company_foreign_law_calc = yes
+		set_temp_variable = { cu_sent_share = fl_sent_temp }
 		for_each_loop = {
 			array = sectors
 			value = s_token
 			set_variable = { sector_company_size@var:s_token = 0 }
 			set_variable = { sector_company_profit@var:s_token = 0 }
 			set_variable = { sector_company_interest@var:s_token = 0 }
+			set_variable = { sector_foreign_size@var:s_token = 0 }
 		}
 
 		for_each_loop = {
@@ -3452,6 +4831,9 @@
 			set_variable = { global.company_asset_value@var:cid = 0 }
 			set_variable = { global.company_construction_bill@var:cid = 0 }
 			set_variable = { global.company_construction_remaining@var:cid = 0 }
+			set_variable = { global.company_royalty@var:cid = 0 }
+			set_temp_variable = { cu_parent = global.company_parent@var:cid }
+			set_temp_variable = { cu_monopoly = global.company_monopoly@var:cid }
 			set_temp_variable = { bonus_cid = cid }
 
 			for_each_loop = {
@@ -3461,6 +4843,7 @@
 				set_temp_variable = { cu_state = global.company_holding_state@var:cid^cu_h }
 				set_temp_variable = { cu_held = global.company_holding_size@var:cid^cu_h }
 				set_temp_variable = { cu_active = 0 }
+				if = { limit = { check_variable = { cu_parent > 0 } } add_to_variable = { sector_foreign_size@var:cu_b = cu_held } }
 				var:cu_state = {
 					if = {
 						limit = { check_variable = { size@var:cu_b > 0 } }
@@ -3513,6 +4896,10 @@
 					limit = { check_variable = { cu_active = 1 } }
 					add_to_variable = { global.company_revenue@var:cid = cu_revenue_temp }
 					add_to_variable = { global.company_expenses@var:cid = cu_expenses_temp }
+					if = {
+						limit = { check_variable = { cu_b = cu_monopoly } }
+						add_to_variable = { global.company_royalty@var:cid = { value = cu_revenue_temp max = 0 multiply = global.company_monopoly_royalty } }
+					}
 					add_to_variable = { sector_company_size@var:cu_b = cu_held }
 					add_to_variable = { sector_company_profit@var:cu_b = { value = cu_revenue_temp subtract = cu_expenses_temp } }
 				}
@@ -3524,6 +4911,11 @@
 				value = cu_state
 				index = cu_h
 				set_temp_variable = { cu_b = global.company_project_industry@var:cid^cu_h }
+				if = {
+					limit = { check_variable = { cu_parent > 0 } }
+					set_temp_variable = { cu_building_temp = cu_state:construction@var:cu_b }
+					add_to_variable = { sector_foreign_size@var:cu_b = cu_building_temp }
+				}
 				var:cu_state = {
 					if = {
 						limit = {
@@ -3553,23 +4945,41 @@
 				multiply_variable = { global.company_interest@var:cid = 0.5 }
 			}
 			add_to_variable = { global.company_expenses@var:cid = global.company_interest@var:cid }
+			add_to_variable = { global.company_expenses@var:cid = global.company_royalty@var:cid }
+			add_to_variable = { monopoly_royalties = global.company_royalty@var:cid }
 			set_temp_variable = { cu_focus = global.company_focus@var:cid }
 			add_to_variable = { sector_company_interest@var:cu_focus = global.company_interest@var:cid }
 			subtract_from_variable = { sector_company_profit@var:cu_focus = global.company_interest@var:cid }
 			set_variable = { global.company_profit@var:cid = { value = global.company_revenue@var:cid subtract = global.company_expenses@var:cid } }
 			set_variable = { global.company_profit_tax@var:cid = { value = global.company_profit@var:cid max = 0 multiply = profit_tax_rate_temp } }
-			set_temp_variable = { cu_after_tax_temp = { value = global.company_profit@var:cid subtract = global.company_profit_tax@var:cid } }
+			set_temp_variable = { cu_after_tax_temp = { value = global.company_profit@var:cid subtract = global.company_profit_tax@var:cid add = global.company_branch_income@var:cid } }
+			set_temp_variable = { cu_war_temp = 0 }
+			if = {
+				limit = { check_variable = { cu_parent > 0 } }
+				set_temp_variable = { cu_home = global.company_owner@var:cu_parent }
+				if = { limit = { has_war_with = var:cu_home } set_temp_variable = { cu_war_temp = 1 } }
+			}
+			set_variable = { global.company_lobbying@var:cid = 0 }
 			set_variable = { global.company_research@var:cid = 0 }
 			set_variable = { global.company_retained@var:cid = cu_after_tax_temp }
 			if = {
 				limit = {
 					check_variable = { cu_after_tax_temp > 0 }
 					NOT = { check_variable = { global.company_behavior@var:cid = 5 } }
+					check_variable = { cu_war_temp = 0 }
 				}
 				set_temp_variable = { cu_behavior_temp = global.company_behavior@var:cid }
 				set_temp_variable = { cu_lazy_temp = { value = global.company_complacency@var:cid divide = 100 } }
-				set_temp_variable = { cu_part_temp = global.company_behavior_research^cu_behavior_temp }
-				set_variable = { global.company_research@var:cid = { value = 1 subtract = cu_lazy_temp multiply = cu_part_temp multiply = cu_after_tax_temp } }
+				if = {
+					limit = { check_variable = { cu_parent = 0 } }
+					set_temp_variable = { cu_part_temp = global.company_behavior_research^cu_behavior_temp }
+					set_variable = { global.company_research@var:cid = { value = 1 subtract = cu_lazy_temp multiply = cu_part_temp multiply = cu_after_tax_temp } }
+				}
+				if = {
+					limit = { NOT = { check_variable = { global.company_type@var:cid = token:company_type_soe } } }
+					set_temp_variable = { cu_part_temp = global.company_behavior_lobbying^cu_behavior_temp }
+					set_variable = { global.company_lobbying@var:cid = { value = cu_part_temp multiply = cu_after_tax_temp } }
+				}
 				set_temp_variable = { cu_part_temp = global.company_behavior_retained^cu_behavior_temp }
 				set_temp_variable = { cu_weight_temp = global.company_complacency_payout }
 				if = { # Shareholders on the exchange want more of it
@@ -3585,23 +4995,38 @@
 						multiply = cu_part_temp
 						multiply = retained_share_temp
 						min = 0.95
-						multiply = { value = cu_after_tax_temp subtract = global.company_research@var:cid }
+						multiply = { value = cu_after_tax_temp subtract = global.company_research@var:cid subtract = global.company_lobbying@var:cid }
 					}
 				}
 			}
 			# The surplus is 0 in the monthly tick. It counts when the interface reruns this
-			set_temp_variable = { cu_regular_temp = { value = cu_after_tax_temp subtract = global.company_research@var:cid subtract = global.company_retained@var:cid } }
+			set_temp_variable = { cu_regular_temp = { value = cu_after_tax_temp subtract = global.company_research@var:cid subtract = global.company_lobbying@var:cid subtract = global.company_retained@var:cid } }
 			set_variable = { global.company_dividends@var:cid = { value = cu_regular_temp add = global.company_surplus_dividends@var:cid } }
 			set_temp_variable = { ss_cid = cid }
 			company_shares_split = yes
 			set_variable = { global.company_upper_dividends@var:cid = { value = global.company_dividends@var:cid multiply = ss_upper_temp } }
+			set_variable = { global.company_repatriated@var:cid = 0 }
+			if = { # What a branch sends its parent
+				limit = {
+					check_variable = { cu_parent > 0 }
+					check_variable = { cu_war_temp = 0 }
+				}
+				set_variable = { global.company_repatriated@var:cid = { value = global.company_upper_dividends@var:cid multiply = cu_sent_share } }
+				subtract_from_variable = { global.company_upper_dividends@var:cid = global.company_repatriated@var:cid }
+			}
 			set_temp_variable = { cu_state_temp = { value = global.company_dividends@var:cid multiply = ss_state_temp } }
 			add_to_variable = { state_enterprise_revenue = cu_state_temp }
-			add_to_variable = { companies_dividends = { value = global.company_dividends@var:cid subtract = cu_state_temp } }
+			add_to_variable = { companies_dividends = { value = global.company_dividends@var:cid subtract = cu_state_temp subtract = global.company_repatriated@var:cid } }
 			add_to_variable = { companies_fund_dividends = { value = cu_regular_temp multiply = ss_fund_temp } }
 			add_to_variable = { companies_creditor_dividends = { value = cu_regular_temp multiply = ss_creditor_temp } }
 			add_to_variable = { companies_profit_tax = global.company_profit_tax@var:cid }
 
+			if = {
+				limit = { check_variable = { global.company_branches@var:cid^num > 0 } }
+				set_temp_variable = { bw_cid = cid }
+				company_branches_value = yes
+			}
+			else = { set_variable = { global.company_branch_value@var:cid = 0 } }
 			set_temp_variable = { cv_cid = cid }
 			company_valuation_update = yes
 		}
@@ -3650,17 +5075,29 @@
 	# have to pay (company_construction_remaining@) plus conf_reserve_temp (investment_confidence_calc) x its asset value x what its
 	# behavior keeps for growth and takeovers (global.company_behavior_reserve). A public company may buy its shares back with part of
 	# it (company_buyback). It goes to its owners by share: the upper class next month with its other dividends, the others now. A
-	# company in debt or in crisis keeps its treasury
-	# Output: company_surplus_dividends@, which company_dividends@ includes
+	# company in debt or in crisis keeps its treasury, and so does a branch while its parent's country is at war with this one
+	# Then each branch sends its parent what the law lets it of its month's dividends (company_branch_repatriate, M17)
+	# Outputs: company_surplus_dividends@, which company_dividends@ includes, and foreign_profits_sent
 	companies_payout_monthly = {
+		set_variable = { foreign_profits_sent = 0 }
+		company_foreign_law_calc = yes
+		set_temp_variable = { cp_sent_share = fl_sent_temp }
 		for_each_loop = {
 			array = companies
 			value = cp_cid
 			set_variable = { global.company_surplus_dividends@var:cp_cid = 0 }
 			add_to_variable = { global.company_treasury@var:cp_cid = global.company_treasury_held@var:cp_cid } # What it didn't spend this month (companies_hold_monthly)
 			set_variable = { global.company_treasury_held@var:cp_cid = 0 }
+			set_temp_variable = { cp_parent = global.company_parent@var:cp_cid }
+			set_temp_variable = { cp_war_temp = 0 }
+			if = {
+				limit = { check_variable = { cp_parent > 0 } }
+				set_temp_variable = { cp_home = global.company_owner@var:cp_parent }
+				if = { limit = { has_war_with = var:cp_home } set_temp_variable = { cp_war_temp = 1 } }
+			}
 			if = {
 				limit = {
+					check_variable = { cp_war_temp = 0 }
 					check_variable = { global.company_treasury@var:cp_cid > 0 }
 					NOT = { check_variable = { global.company_debt@var:cp_cid > 0 } }
 					check_variable = { global.company_behavior@var:cp_cid < 5 }
@@ -3687,11 +5124,25 @@
 					company_shares_split = yes
 					set_temp_variable = { cp_state_temp = { value = cp_surplus_temp multiply = ss_state_temp } }
 					add_to_variable = { state_enterprise_revenue = cp_state_temp }
-					add_to_variable = { companies_dividends = { value = cp_surplus_temp subtract = cp_state_temp } }
-					add_to_variable = { global.company_upper_dividends@var:cp_cid = { value = cp_surplus_temp multiply = ss_upper_temp } }
+					set_temp_variable = { cp_sent_temp = 0 }
+					if = {
+						limit = { check_variable = { cp_parent > 0 } }
+						set_temp_variable = { cp_sent_temp = { value = cp_surplus_temp multiply = ss_upper_temp multiply = cp_sent_share } }
+						add_to_variable = { global.company_repatriated@var:cp_cid = cp_sent_temp }
+					}
+					add_to_variable = { companies_dividends = { value = cp_surplus_temp subtract = cp_state_temp subtract = cp_sent_temp } }
+					add_to_variable = { global.company_upper_dividends@var:cp_cid = { value = cp_surplus_temp multiply = ss_upper_temp subtract = cp_sent_temp } }
 					add_to_variable = { investment_fund = { value = cp_surplus_temp multiply = ss_fund_temp } }
 					add_to_variable = { bank_interest_received = { value = cp_surplus_temp multiply = ss_creditor_temp } }
 				}
+			}
+			if = {
+				limit = {
+					check_variable = { cp_parent > 0 }
+					check_variable = { cp_war_temp = 0 }
+				}
+				set_temp_variable = { rp_bid = cp_cid }
+				company_branch_repatriate = yes
 			}
 		}
 	}
@@ -3753,11 +5204,32 @@
 	# confidence, so it can take on its treasury / ft_own_temp of capital cost, as a sector's own capital can. A project it can only part-fund needs the company's minimum (Q126), and it builds only as much
 	# as its market can still take (sector_headroom@, Q148). It pays a prospect whole. A company over its debt limit funds
 	# nothing (Q131). What a company starts is closed to the sectors
+	# Nobody builds in an industry another company has the monopoly of. Foreign branches build only up to what the law lets foreigners
+	# hold (company_foreign_room_calc), and open no departments. Where it sets no limit (concessions), they go before local ones (M17)
 	# Output: investment_funded_companies, what companies paid this month
 	companies_fund_tier = {
+		clear_temp_array = ft_order_temp
+		company_foreign_law_calc = yes
+		if = {
+			limit = { check_variable = { fl_limit_temp > 0.99 } }
+			for_each_loop = {
+				array = companies
+				value = ft_cid
+				if = { limit = { check_variable = { global.company_parent@var:ft_cid > 0 } } add_to_temp_array = { ft_order_temp = ft_cid } }
+			}
+		}
 		for_each_loop = {
 			array = companies
 			value = ft_cid
+			if = {
+				limit = { OR = { check_variable = { global.company_parent@var:ft_cid = 0 } NOT = { check_variable = { fl_limit_temp > 0.99 } } } }
+				add_to_temp_array = { ft_order_temp = ft_cid }
+			}
+		}
+		for_each_loop = {
+			array = ft_order_temp
+			value = ft_cid
+			set_temp_variable = { ft_parent = global.company_parent@var:ft_cid }
 			set_temp_variable = { ft_focus = global.company_focus@var:ft_cid }
 			set_temp_variable = { ft_behavior_temp = global.company_behavior@var:ft_cid }
 			set_temp_variable = { ft_tiers_temp = global.company_behavior_tiers^ft_behavior_temp }
@@ -3776,6 +5248,7 @@
 				set_temp_variable = { ft_wait_temp = { value = inv_now_temp subtract = global.company_last_department@var:ft_cid } }
 				if = {
 					limit = {
+						check_variable = { ft_parent = 0 }
 						check_variable = { ft_num_temp < global.company_departments_max }
 						check_variable = { global.company_complacency@var:ft_cid < 40 }
 						check_variable = { global.company_market_share@var:ft_cid > global.company_department_market }
@@ -3810,6 +5283,7 @@
 							check_variable = { inv_state:construction@var:inv_b = 0 }
 							check_variable = { sector_headroom@var:inv_b > global.investment_min_project }
 							NOT = { check_variable = { global.building_type@var:inv_b = 2 } }
+							check_variable = { sector_monopoly@var:inv_b = 0 }
 						}
 						set_temp_variable = { rl_cid = ft_cid }
 						set_temp_variable = { rl_b = inv_b }
@@ -3830,6 +5304,10 @@
 						limit = {
 							check_variable = { fd_idx > -1 }
 							check_variable = { global.company_treasury@var:ft_cid > 0 }
+							OR = {
+								check_variable = { sector_monopoly@var:inv_b = 0 }
+								check_variable = { sector_monopoly@var:inv_b = ft_cid }
+							}
 						}
 						set_temp_variable = { ft_open_temp = 0 }
 						var:inv_state = {
@@ -3848,6 +5326,12 @@
 							set_temp_variable = { inv_cost_temp = inv_state:opportunity_cost@var:inv_b }
 							set_temp_variable = { inv_size_temp = inv_state:opportunity_size@var:inv_b }
 							set_temp_variable = { inv_room_temp = { value = sector_headroom@var:inv_b max = 0 min = inv_size_temp } }
+							if = {
+								limit = { check_variable = { ft_parent > 0 } }
+								set_temp_variable = { fl_b = inv_b }
+								company_foreign_room_calc = yes
+								set_temp_variable = { inv_room_temp = { value = inv_room_temp min = fl_room_temp } }
+							}
 							if = { # Only as much as its market can still take (Q148)
 								limit = {
 									check_variable = { inv_type_temp = 1 }
@@ -3880,6 +5364,7 @@
 									company_commit = yes
 									subtract_from_variable = { sector_headroom@var:inv_b = x_temp }
 									add_to_variable = { sector_headroom_used@var:inv_b = x_temp }
+									if = { limit = { check_variable = { ft_parent > 0 } } add_to_variable = { sector_foreign_size@var:inv_b = x_temp } }
 									set_variable = { global.company_last_investment@var:ft_cid = inv_now_temp }
 									set_temp_variable = { industry_token = inv_b }
 									set_temp_variable = { inv_financer_temp = ft_cid }

@@ -63,6 +63,11 @@
 # expansions, new plants and prospects from its treasury, and what it builds is its own (companies_fund_tier, Q132). Then
 # the month's founding, if its seed is in this tier, from the general pool (company_found_fund, Q137). What a company
 # starts is closed to the sectors.
+# Foreign companies (M17): each country keeps the best expansion or new plant its own investors left in each industry (open_tier@), where
+# foreign companies looking abroad can build (companies_abroad_monthly). It also looks for new states for the industries
+# they asked about (foreign_search), and the first expansion or new plant of one that turns up is theirs for the month
+# (foreign_reserved): it's listed apart from the tiers, as list 6. While a company has the monopoly of an industry (sector_monopoly@), only it expands it or
+# opens new plants or deposits of it. Upgrades, and what the infrastructure fund builds, aren't bound by that.
 #
 # Investor confidence (investment_confidence_modifier, 100 is normal): what investors do with the money they have, where
 # incentives set how much of it they put in. It works on the general pool, sectors' capital and companies' treasuries alike
@@ -263,7 +268,8 @@
 # Before the state loop
 	investment_prepare = {
 		# Country scope. Runs once a tick, after sectors_monthly
-		# - Clears last month's opportunities: the lists, and the state records they point to
+		# - Clears last month's opportunities: the lists, and the state records they point to, and the best left for foreign
+		#   companies (open_tier@, open_state@ by industry, investment_monthly)
 		# - sector_construction_paused@<sector>: 1 while the sector's debt is above its limit (Q118)
 		# - investment_search: the sectors that look for a new state this month (§13.5). First the sectors that want to grow,
 		#   best margin first, then, while the general pool holds global.investment_new_sector_min_pool, the sectors new to
@@ -286,6 +292,8 @@
 					clear_variable = opportunity_size@var:inv_b
 					clear_variable = opportunity_cost@var:inv_b
 				}
+				clear_variable = open_tier@var:inv_b
+				clear_variable = open_state@var:inv_b
 			}
 			clear_array = investment_states@var:inv_t
 			clear_array = investment_industries@var:inv_t
@@ -453,6 +461,20 @@
 			add_to_array = { investment_search = token:port }
 			add_to_array = { investment_search_key = -1 }
 		}
+
+		# So do the industries foreign companies asked about (company_abroad_look, M17), and one of what's found is theirs
+		clear_array = foreign_reserved
+		for_each_loop = {
+			array = foreign_search
+			value = inv_sector
+			if = {
+				limit = { NOT = { is_in_array = { investment_search = inv_sector } } }
+				add_to_array = { investment_search = inv_sector }
+				add_to_array = { investment_search_key = -1 }
+			}
+			add_to_array = { foreign_reserved = inv_sector }
+		}
+		clear_array = foreign_search
 
 		# What a new plant of each searching sector makes and costs, and where its best new state stands so far
 		for_each_loop = {
@@ -726,6 +748,7 @@
 			if = { # A seed for a new company (M10, Q137)
 				limit = {
 					check_variable = { inv_found_here = 1 }
+					check_variable = { controller:sector_monopoly@var:bu_token = 0 }
 					NOT = { check_variable = { owner_sizes_local@var:bu_token < global.company_found_min_size } }
 					is_sector = yes
 					NOT = { check_variable = { global.building_type@var:bu_token = 2 } }
@@ -1132,11 +1155,25 @@
 	}
 	investment_record = {
 		# State scope. Input: bu_token, inv_tier_temp, inv_type_temp, inv_size_temp, inv_cost_temp
-		# Writes the state-industry's opportunity and lists it on the controller under its tier
+		# Writes the state-industry's opportunity and lists it on the controller under its tier. The first
+		# expansion or new plant of an industry foreign companies asked about is kept for them (open_tier@, open_state@ on the
+		# controller, list 6, M17)
 		set_variable = { opportunity_tier@var:bu_token = inv_tier_temp }
 		set_variable = { opportunity_type@var:bu_token = inv_type_temp }
 		set_variable = { opportunity_size@var:bu_token = inv_size_temp }
 		set_variable = { opportunity_cost@var:bu_token = inv_cost_temp }
+		if = {
+			limit = {
+				check_variable = { inv_type_temp = 1 }
+				check_variable = { inv_tier_temp < 5 }
+				check_variable = { inv_country:open_tier@var:bu_token = 0 }
+				is_owned_by = var:inv_country
+				is_in_array = { array = inv_country:foreign_reserved value = bu_token }
+			}
+			set_variable = { inv_country:open_tier@var:bu_token = inv_tier_temp }
+			set_variable = { inv_country:open_state@var:bu_token = THIS }
+			set_temp_variable = { inv_tier_temp = 6 }
+		}
 		add_to_array = { inv_country:investment_states@var:inv_tier_temp = THIS }
 		add_to_array = { inv_country:investment_industries@var:inv_tier_temp = bu_token }
 	}
@@ -1178,7 +1215,7 @@
 		# 4. Funding, tier by tier (Q121): the companies' own industries first (companies_fund_tier, Q132), the month's
 		#    founding (company_found_fund, Q137), indivisible projects whole, then expansions, pro rata by sector, from their
 		#    sector's capital and the general pool. Then infrastructure. What's funded starts. Then companies buy each other
-		#    (companies_acquire_monthly, M16), and surplus capital is paid out.
+		#    (companies_acquire_monthly, M16) and invest abroad (companies_abroad_monthly, M17), and surplus capital is paid out.
 		# Outputs: investment_retained_transfer, investment_fund_income, investment_fund_spending (what the pool paid),
 		#   investment_funded_retained (what sector capital paid), investment_funded_pool, investment_funded_companies (what
 		#   companies paid, M10), companies_founded, investment_projects_started,
@@ -1325,6 +1362,16 @@
 				set_temp_variable = { inv_taken_temp = inv_state:construction@var:inv_b }
 				set_temp_variable = { inv_prospecting_temp = inv_state:prospecting@var:inv_b }
 				add_to_temp_variable = { inv_taken_temp = inv_prospecting_temp }
+				if = { # Someone has the monopoly (M17). It may still be upgraded
+					limit = {
+						check_variable = { sector_monopoly@var:inv_b > 0 }
+						OR = {
+							check_variable = { inv_type_temp = 1 }
+							check_variable = { inv_type_temp = 4 }
+						}
+					}
+					set_temp_variable = { inv_taken_temp = 1 }
+				}
 				add_to_variable = { sector_opportunity_value@var:inv_b^inv_ti = inv_cost_temp }
 				add_to_variable = { investment_opportunities_value = inv_cost_temp }
 				if = {
@@ -1458,6 +1505,24 @@
 				set_temp_variable = { inv_second_walk = 0 }
 				add_to_temp_variable = { inv_pool_held_temp = inv_pool_left_temp }
 			}
+
+			# The first expansion or new plant nobody started in each industry is open to foreign companies (M17)
+			for_each_loop = {
+				array = investment_states@var:inv_t
+				value = inv_state
+				index = inv_k
+				set_temp_variable = { inv_b = investment_industries@var:inv_t^inv_k }
+				if = {
+					limit = {
+						check_variable = { open_tier@var:inv_b = 0 }
+						check_variable = { inv_state:opportunity_type@var:inv_b = 1 }
+						check_variable = { inv_state:construction@var:inv_b = 0 }
+						check_variable = { inv_state:prospecting@var:inv_b = 0 }
+					}
+					set_variable = { open_tier@var:inv_b = inv_t }
+					set_variable = { open_state@var:inv_b = inv_state }
+				}
+			}
 		}
 
 		bank_pool_return_unused = yes
@@ -1501,6 +1566,7 @@
 
 		# Surplus capital, after the month's funding, goes out as dividends (Q149, Q150)
 		companies_acquire_monthly = yes # Mergers and takeovers (M16)
+		companies_abroad_monthly = yes # Foreign branches (M17)
 		companies_payout_monthly = yes
 		investment_surplus_payout = yes
 	}
@@ -1532,7 +1598,10 @@
 		set_temp_variable = { inv_size_temp = inv_state:opportunity_size@var:inv_b }
 		set_temp_variable = { inv_room_temp = { value = sector_headroom@var:inv_b max = 0 min = inv_size_temp } }
 		if = {
-			limit = { check_variable = { inv_room_temp > global.investment_min_project } }
+			limit = {
+				check_variable = { inv_room_temp > global.investment_min_project }
+				check_variable = { sector_monopoly@var:inv_b = 0 }
+			}
 			set_temp_variable = { inv_cost_temp = { value = inv_cost_temp multiply = inv_room_temp divide = inv_size_temp } }
 			set_temp_variable = { inv_size_temp = inv_room_temp }
 			set_temp_variable = { inv_value_temp = { value = inv_value_temp min = inv_cost_temp } }

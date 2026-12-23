@@ -1382,3 +1382,19 @@ All effects below run in country scope. They enforce law restrictions; none chan
 Line ids: 0 income tax, 1 asset tax, 2 corporate tax, 3 sales tax, 4 operations, 5 procurement, 6 maintenance, 7 personnel, 8 patronage, 9 intelligence, 10 bureaucracy, 11 construction, 12 law/order, 13 education, 14 healthcare, 15 welfare, 16 public works, 17 research, 18 infrastructure, 19 sector subsidies, 20 development fund.
 
 The legacy `change_*` budget effects now use the sign of `percent_change_temp` to move one adjustment, with no click PP fee. Legacy general tariff changes move every good one step. For exact settings, use the wrappers above. Endpoint modifier names, units and defaults are documented in the M13 milestone and `budget_clamp`; never infer pounds-per-person from a per-thousand coefficient.
+
+## M17 branches and monopolies
+
+Call these from the country's scope. Companies are ids in the country's `companies` array.
+
+| Effect | Temp inputs | Behaviour |
+|---|---|---|
+| `company_nationalize` | `company_temp` | The government buys a company here. A foreign branch is cut off from its parent, which gets the price unless the countries are at war, and the parent's country gets the `nationalized_our_companies` opinion. |
+| `company_branches_cut_off` | `co_home`: a country, or 0 for all | Every branch here of that country's companies becomes an independent public company. Their parents get nothing. |
+| `company_grant_monopoly` | `company_temp` | Gives a company the monopoly of its primary industry here. Does nothing if another company has it. |
+| `company_revoke_monopoly` | `company_temp` | Ends its monopoly. |
+
+| Modifier | What it does |
+|---|---|
+| `foreign_company_limit` | Added to the share of an industry foreign branches can hold here (0.25). At 1 there's no limit. |
+| `profit_repatriation` | Added to the share of their dividends branches can send home (0.6). |

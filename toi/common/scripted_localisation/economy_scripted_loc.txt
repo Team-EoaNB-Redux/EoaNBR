@@ -3723,6 +3723,10 @@ defined_text = {
             text = {
                 trigger = {
 					set_temp_variable = { cid = v }
+					if = { # A foreign branch goes by its parent's (M17)
+						limit = { check_variable = { global.company_parent@var:cid > 0 } }
+						set_temp_variable = { cid = global.company_parent@var:v }
+					}
 					set_temp_variable = { company_name = global.company_name_key@var:cid }
                     NOT = { check_variable = { company_name = 0 } }
                 }
@@ -3818,6 +3822,24 @@ defined_text = {
             }
             text = {
                 localization_key = company_form_6
+            }
+        }
+        defined_text = { # The company economy.203 asks about (company_lobby_monthly)
+            name = GetPetitionCompanyName
+            text = {
+                trigger = {
+                    set_temp_variable = { v = petition_company }
+                }
+                localization_key = "[GetCompanyName]"
+            }
+        }
+        defined_text = {
+            name = GetPetitionIndustry
+            text = {
+                trigger = {
+                    set_temp_variable = { petition_b = global.company_focus@var:petition_company }
+                }
+                localization_key = "[?petition_b.GetTokenLocalizedKey]"
             }
         }
         defined_text = { # The company economy.200 asks about (companies_monthly)
@@ -10955,10 +10977,12 @@ defined_text = {
 }
 defined_text = {
 	name = GetComRowFlag
-	text = { trigger = { set_temp_variable = { com_t = global.company_owner@var:v } } localization_key = "[?com_t.GetFlag]" }
+	text = { trigger = { check_variable = { global.company_parent@var:v > 0 } set_temp_variable = { com_p = global.company_parent@var:v } set_temp_variable = { com_t = global.company_owner@var:com_p } } localization_key = com_t_flag }
+	text = { trigger = { set_temp_variable = { com_t = global.company_owner@var:v } } localization_key = com_t_flag }
 }
 defined_text = {
 	name = GetComRowType
+	text = { trigger = { check_variable = { global.company_type@var:v = token:company_type_branch } } localization_key = com_type_branch }
 	text = { trigger = { check_variable = { global.company_type@var:v = token:company_type_soe } } localization_key = com_type_state }
 	text = { trigger = { check_variable = { global.company_type@var:v = token:company_type_public } } localization_key = com_type_public }
 	text = { localization_key = com_type_private }
@@ -11138,6 +11162,7 @@ defined_text = {
 }
 defined_text = {
 	name = GetComCdType
+	text = { trigger = { check_variable = { global.company_type@var:eco_ui_company = token:company_type_branch } } localization_key = com_type_branch }
 	text = { trigger = { check_variable = { global.company_type@var:eco_ui_company = token:company_type_soe } } localization_key = com_type_state }
 	text = { trigger = { check_variable = { global.company_type@var:eco_ui_company = token:company_type_public } } localization_key = com_type_public }
 	text = { localization_key = com_type_private }
@@ -11209,7 +11234,7 @@ defined_text = {
 defined_text = {
 	name = GetComCdInterestShare
 	text = { trigger = { check_variable = { global.company_revenue@var:eco_ui_company < 0.001 } } localization_key = macro_dash }
-	text = { trigger = { set_temp_variable = { com_pct = eco_ui_cd_interest } multiply_temp_variable = { com_pct = 100 } divide_temp_variable = { com_pct = global.company_revenue@var:eco_ui_company } } localization_key = com_pct_val }
+	text = { trigger = { set_temp_variable = { com_pct = eco_ui_cd_charges } multiply_temp_variable = { com_pct = 100 } divide_temp_variable = { com_pct = global.company_revenue@var:eco_ui_company } } localization_key = com_pct_val }
 }
 defined_text = {
 	name = GetComCdProfit
@@ -11676,6 +11701,178 @@ defined_text = {
 	name = GetComDepartmentSupply
 	text = { trigger = { check_variable = { eco_ui_cd_dep_supplies^p_idx > 0.5 } } localization_key = com_dep_supply_val }
 	text = { localization_key = macro_dash }
+}
+# Foreign branches, influence and monopolies (M17)
+defined_text = {
+	name = GetComWarnForeign
+	text = { trigger = { check_variable = { eco_ui_warn_com_foreign = 3 } } localization_key = macro_warn_state_serious }
+	text = { trigger = { check_variable = { eco_ui_warn_com_foreign = 2 } } localization_key = macro_warn_state_watch }
+	text = { localization_key = macro_warn_state_fine }
+}
+defined_text = {
+	name = GetComWorstForeign
+	text = { trigger = { NOT = { check_variable = { eco_ui_com_w_foreign = 0 } } set_temp_variable = { com_t = eco_ui_com_w_foreign } } localization_key = com_worst_foreign }
+	text = { localization_key = sec_empty_str }
+}
+defined_text = {
+	name = GetComForeignSent
+	text = { trigger = { set_temp_variable = { amount_temp = foreign_profits_sent } } localization_key = macro_money_amber }
+}
+defined_text = {
+	name = GetComRowParent
+	text = { trigger = { check_variable = { global.company_parent@var:v > 0 } set_temp_variable = { com_p = global.company_parent@var:v } set_temp_variable = { com_t = global.company_owner@var:com_p } } localization_key = com_row_parent }
+	text = { localization_key = sec_empty_str }
+}
+defined_text = {
+	name = GetComCdCharges
+	text = { trigger = { check_variable = { eco_ui_cd_charges > 0.001 } set_temp_variable = { amount_temp = eco_ui_cd_charges } } localization_key = macro_money_red_nosign_icon }
+	text = { trigger = { set_temp_variable = { amount_temp = eco_ui_cd_charges } } localization_key = macro_money_plain }
+}
+defined_text = {
+	name = GetComCdChargesLabel
+	text = { trigger = { check_variable = { eco_ui_cd_royalty > 0.001 } } localization_key = com_cd_charges_fee }
+	text = { localization_key = com_cd_charges_interest }
+}
+defined_text = {
+	name = GetComCdFeeLine
+	text = { trigger = { check_variable = { eco_ui_cd_royalty > 0.001 } } localization_key = com_cd_fee_line }
+	text = { localization_key = sec_empty_str }
+}
+defined_text = {
+	name = GetComCdFee
+	text = { trigger = { set_temp_variable = { amount_temp = eco_ui_cd_royalty } } localization_key = macro_money_amber }
+}
+defined_text = {
+	name = GetComCdIncomeLine
+	text = { trigger = { check_variable = { eco_ui_cd_br_income > 0.001 } } localization_key = com_cd_income_line }
+	text = { localization_key = sec_empty_str }
+}
+defined_text = {
+	name = GetComCdBrIncome
+	text = { trigger = { set_temp_variable = { amount_temp = eco_ui_cd_br_income } } localization_key = macro_money_amber }
+}
+defined_text = {
+	name = GetComCdSentLine
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } } localization_key = com_cd_sent_line }
+	text = { localization_key = sec_empty_str }
+}
+defined_text = {
+	name = GetComCdSent
+	text = { trigger = { set_temp_variable = { amount_temp = eco_ui_cd_sent } } localization_key = macro_money_amber }
+}
+defined_text = {
+	name = GetComCdLobbying
+	text = { trigger = { set_temp_variable = { amount_temp = eco_ui_cd_lobbying } } localization_key = macro_money_amber }
+}
+defined_text = {
+	name = GetComCdOwn1Label
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } } localization_key = com_cd_own_1_parent }
+	text = { localization_key = com_cd_own_1_upper }
+}
+defined_text = {
+	name = GetComCdOwn1TT
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } } localization_key = com_cd_own_1_parent_tip }
+	text = { localization_key = com_cd_own_1_upper_tip }
+}
+defined_text = {
+	name = GetComCdOwn1Long
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } } localization_key = com_cd_own_1_parent_long }
+	text = { localization_key = com_cd_own_1_upper_long }
+}
+defined_text = {
+	name = GetComBuyBranchNote
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } } localization_key = com_cd_buy_branch_note }
+	text = { localization_key = sec_empty_str }
+}
+defined_text = {
+	name = GetComCdBacks
+	text = { trigger = { NOT = { check_variable = { eco_ui_cd_backs = 0 } } set_temp_variable = { com_t = eco_ui_cd_backs } } localization_key = com_cd_backs_law }
+	text = { localization_key = com_cd_backs_none }
+}
+defined_text = {
+	name = GetComCdBacksName
+	text = { trigger = { NOT = { check_variable = { eco_ui_cd_backs = 0 } } set_temp_variable = { com_t = eco_ui_cd_backs } } localization_key = com_t_token }
+	text = { localization_key = com_none }
+}
+defined_text = {
+	name = GetComCdGroup
+	text = { trigger = { NOT = { check_variable = { eco_ui_cd_group = 0 } } set_temp_variable = { com_t = eco_ui_cd_group } } localization_key = com_t_token }
+	text = { localization_key = com_none }
+}
+defined_text = {
+	name = GetComCdMono
+	text = { trigger = { check_variable = { eco_ui_cd_mono = 2 } } localization_key = com_cd_mono_has }
+	text = { localization_key = com_cd_mono_no }
+}
+defined_text = {
+	name = GetComCdMonoLine
+	text = { trigger = { check_variable = { eco_ui_cd_mono = 2 } } localization_key = com_cd_mono_line_fee }
+	text = { trigger = { check_variable = { eco_ui_cd_mono = 3 } set_temp_variable = { v = eco_ui_cd_mono_holder } } localization_key = com_cd_mono_line_other }
+	text = { localization_key = com_cd_mono_line_free }
+}
+defined_text = {
+	name = GetComCdMonoTxt
+	text = { trigger = { check_variable = { eco_ui_cd_mono = 2 } } localization_key = com_cd_mono_end }
+	text = { trigger = { check_variable = { eco_ui_cd_mono = 3 } } localization_key = com_cd_mono_grant_off }
+	text = { localization_key = com_cd_mono_grant }
+}
+defined_text = {
+	name = GetComCdMonoTT
+	text = { trigger = { check_variable = { eco_ui_cd_mono = 2 } } localization_key = com_cd_mono_end_tip }
+	text = { localization_key = com_cd_mono_grant_tip }
+}
+defined_text = {
+	name = GetComCdMonoLock
+	text = { trigger = { check_variable = { eco_ui_cd_mono = 3 } } localization_key = com_cd_mono_lock }
+	text = { localization_key = sec_empty_str }
+}
+defined_text = {
+	name = GetComBranchesTitle
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } } localization_key = com_cd_branches_title_parent }
+	text = { localization_key = com_cd_branches_title_own }
+}
+defined_text = {
+	name = GetComBranchesValue
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } set_temp_variable = { amount_temp = eco_ui_cd_sent } } localization_key = macro_money_plain }
+	text = { trigger = { check_variable = { eco_ui_cd_br_ids^num = 0 } } localization_key = macro_dash }
+	text = { trigger = { set_temp_variable = { amount_temp = eco_ui_cd_br_income } } localization_key = macro_money_amber }
+}
+defined_text = {
+	name = GetComBranchesTT
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } } localization_key = com_cd_branches_tip_parent }
+	text = { localization_key = com_cd_branches_tip_own }
+}
+defined_text = {
+	name = GetComBranchesLong
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } } localization_key = com_cd_branches_long_parent }
+	text = { localization_key = com_cd_branches_long_own }
+}
+defined_text = {
+	name = GetComBranchName
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } } localization_key = com_row_name }
+	text = { trigger = { set_temp_variable = { com_t = global.company_owner@var:v } } localization_key = com_t_name }
+}
+defined_text = {
+	name = GetComBranchFlag
+	text = { trigger = { set_temp_variable = { com_t = global.company_owner@var:v } } localization_key = com_t_flag }
+}
+defined_text = {
+	name = GetComBranchIcon
+	text = { trigger = { set_temp_variable = { com_t = global.company_focus@var:v } } localization_key = "GFX_[?com_t.GetTokenKey]" }
+}
+defined_text = {
+	name = GetComBranchSent
+	text = { trigger = { check_variable = { global.company_branch_sent@var:v > 0.001 } set_temp_variable = { amount_temp = global.company_branch_sent@var:v } } localization_key = macro_money_amber }
+	text = { localization_key = macro_dash }
+}
+defined_text = {
+	name = GetComBranchTT
+	text = { trigger = { check_variable = { eco_ui_cd_branch = 1 } } localization_key = com_branch_tip_parent }
+	text = { localization_key = com_branch_tip_own }
+}
+defined_text = {
+	name = GetMonopolyFees
+	text = { trigger = { set_temp_variable = { amount_temp = monopoly_royalties } } localization_key = macro_money_amber }
 }
 defined_text = {
 	name = GetComStakeBuyTxt

@@ -1516,3 +1516,30 @@ Other defaults taken:
 - **Know-how:** a company's research improves only its own plants. National know-how stays in the backlog.
 - **No Reorganize button** on the side panel: it's a choice in the bankruptcy event, and a bankruptcy policy.
 - **The AI** reorganizes bankrupt companies when its law allows it. It doesn't buy or sell shares, or give orders.
+
+## M17: branches and influence (Strat, 2026-12-23)
+
+1. **Dividends** are split, mostly by how much the company gets to send home. A branch's profit is taxed where it's earned. The personal income tax on dividends is paid where they're sent.
+2. **The stock market** lists only the company, not its branches. A branch cut off from its parent, by nationalization or an event, becomes an independent company, and can be listed then.
+3. **In the host's sectors** a branch is a company slice.
+4. **Lobbying:** the full economy side now. Companies spend on it, gain influence, fund an interest group and back a law. The politics rework decides what that does.
+5. **Monopolies:** nobody else can build in the industry, its goods cost more, and the company pays the treasury a fee.
+6. **No foreign investment law** works like Regulated Foreign Investment.
+
+Defaults taken:
+
+| Law | Of an industry foreigners can hold | Of a branch's dividends that can go home |
+|---|---|---|
+| Foreign Investment Banned | 0% | 25% |
+| Capital Controls | 15% | 20% |
+| Regulated, or none | 25% | 60% |
+| FDI Encouraged | 50% | 90% |
+| Foreign Concessions | no limit | 100% |
+
+- **An industry counts as at least 8 levels** for that limit, so foreigners can open one where there's none.
+- **Going abroad:** a company needs to be two years old and make 5% or more. It opens one branch per country, at most one a year and eight in all. Local investors choose first.
+- **Nationalizing a branch** pays its parent and makes it state-owned. It can be listed once it's privatized. A branch that's cut off or sold is listed at once.
+- **Opinion:** −30 from the parent's country, fading by 1 a month.
+- **War:** nothing goes home, and a branch nationalized in wartime isn't paid for.
+- **Monopolies:** up to 25% dearer goods, a fee of 5% of revenue, and complacency grows faster. A company needs 35 influence to ask for one, and asks at most every five years.
+- **Lobbying** costs 0–4% of profit, by behavior. State-owned companies don't lobby.

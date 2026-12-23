@@ -2253,7 +2253,7 @@ eco_ui_finance_changed = {
 
 # ==== Macro -> Companies (figures, list of companies, new companies, government) and its two side panels ====
 # eco_ui_com_graph: the figure on its graph. 9 revenue, 10 profit, 11 workforce, 12 investment, 13 debt, 14 the stock index
-# eco_ui_com_filter: 0 all, 1 private, 2 public (M15), 3 state-owned, 4 foreign (other countries' companies in your market)
+# eco_ui_com_filter: 0 all, 1 private, 2 public (M15), 3 state-owned, 4 foreign (foreign branches in your country, and other countries' companies in your market)
 # eco_ui_com_building_only, eco_ui_com_problems_only: 1 while ticked
 # eco_ui_com_sort: 1 age, 2 size, 3 market share, 4 revenue, 5 profit, 6 margin, 7 debt, 8 projects. eco_ui_com_sort_asc
 # eco_ui_company: the company open in the side panel, 0 when it's closed. eco_ui_company_tab: 1 overview, 2 plants, 3 strategy
@@ -2314,6 +2314,7 @@ eco_ui_push_company = {
 		limit = {
 			check_variable = { eco_ui_com_filter = 4 }
 			check_variable = { global.company_owner@var:cf_cid = THIS }
+			NOT = { check_variable = { global.company_type@var:cf_cid = token:company_type_branch } }
 		}
 		set_temp_variable = { cp_ok = 0 }
 	}
@@ -2382,17 +2383,22 @@ eco_ui_push_company = {
 
 eco_ui_refresh_company_list = {
 	# Country scope (player). Outputs, one entry per row: eco_ui_com_ids (company ids), _shares, _margins, _debts (all %),
-	# _bars (its debt bar, 1-100), _projects, _stocks (its share price on a year ago, %). eco_ui_com_foreign_num (other countries' companies in the market)
+	# _bars (its debt bar, 1-100), _projects, _stocks (its share price on a year ago, %). eco_ui_com_foreign_num (foreign branches here, and other
+	# countries' companies in the market). Your companies' own branches abroad aren't listed: their side panels have them
 	clear_temp_array = com_in
 	clear_temp_array = com_key
 	set_temp_variable = { com_age_temp = 0 }
+	set_variable = { eco_ui_com_foreign_num = 0 }
 	for_each_loop = {
 		array = companies
 		value = cf_cid
 		add_to_temp_variable = { com_age_temp = -1 }
+		if = {
+			limit = { check_variable = { global.company_type@var:cf_cid = token:company_type_branch } }
+			add_to_variable = { eco_ui_com_foreign_num = 1 }
+		}
 		eco_ui_push_company = yes
 	}
-	set_variable = { eco_ui_com_foreign_num = 0 }
 	for_each_loop = {
 		array = market_leader:market_countries
 		value = com_member
@@ -2401,9 +2407,18 @@ eco_ui_refresh_company_list = {
 			for_each_loop = {
 				array = com_member:companies
 				value = cf_cid
-				add_to_variable = { eco_ui_com_foreign_num = 1 }
-				add_to_temp_variable = { com_age_temp = -1 }
-				eco_ui_push_company = yes
+				set_temp_variable = { com_ours = 0 }
+				if = {
+					limit = { check_variable = { global.company_parent@var:cf_cid > 0 } }
+					set_temp_variable = { com_parent = global.company_parent@var:cf_cid }
+					if = { limit = { check_variable = { global.company_owner@var:com_parent = THIS } } set_temp_variable = { com_ours = 1 } }
+				}
+				if = {
+					limit = { check_variable = { com_ours = 0 } }
+					add_to_variable = { eco_ui_com_foreign_num = 1 }
+					add_to_temp_variable = { com_age_temp = -1 }
+					eco_ui_push_company = yes
+				}
 			}
 		}
 	}
@@ -2459,9 +2474,11 @@ eco_ui_refresh_company_list = {
 
 eco_ui_refresh_company_totals = {
 	# Country scope (player). The top box, and the two at the bottom. Outputs: companies_* (companies_totals_update);
-	# eco_ui_com_own_1-3 (the ownership bar's running totals, %); eco_ui_com_chg_9-13 (% on a year ago) and
+	# eco_ui_com_own_1-4 (the ownership bar's running totals, %, foreign branches last); eco_ui_com_chg_9-13 (% on a year ago) and
 	# eco_ui_com_chg_known; eco_ui_warn_com_bankruptcy, _debt, _losses, _control, _complacency (1 fine, 2 watch, 3 serious), with how many
 	# companies each is about (eco_ui_com_n_*) and the worst of them (eco_ui_com_w_*);
+	# eco_ui_warn_com_foreign, with eco_ui_com_n_foreign (industries foreign branches own much of), eco_ui_com_w_foreign (the one they
+	# own the most of) and eco_ui_com_w_foreign_share (%);
 	# eco_ui_com_next (1 founded this month, 2 no candidate, 3 no room in its market, 4 not enough money, 5 ready),
 	# eco_ui_com_next_money; eco_ui_com_grants (everything the government gives companies); eco_ui_com_sell (what investors
 	# would pay for every state company) and eco_ui_com_sell_ok
@@ -2471,13 +2488,16 @@ eco_ui_refresh_company_totals = {
 	set_variable = { eco_ui_com_own_1 = 0 }
 	set_variable = { eco_ui_com_own_2 = 0 }
 	set_variable = { eco_ui_com_own_3 = 0 }
+	set_variable = { eco_ui_com_own_4 = 0 }
 	if = {
 		limit = { check_variable = { com_num > 0 } }
 		set_variable = { eco_ui_com_own_1 = { value = companies_private_num divide = com_num multiply = 100 } }
 		set_variable = { eco_ui_com_own_2 = { value = companies_private_num add = companies_public_num divide = com_num multiply = 100 } }
-		set_variable = { eco_ui_com_own_3 = 100 }
+		set_variable = { eco_ui_com_own_3 = { value = com_num subtract = companies_foreign_num divide = com_num multiply = 100 } }
+		set_variable = { eco_ui_com_own_4 = 100 }
 		round_variable = eco_ui_com_own_1
 		round_variable = eco_ui_com_own_2
+		round_variable = eco_ui_com_own_3
 	}
 
 	# Changes on a year ago
@@ -2608,6 +2628,28 @@ eco_ui_refresh_company_totals = {
 		set_variable = { eco_ui_warn_com_losses = 3 }
 	}
 
+	# Foreign companies: what their branches own of each industry, against at least global.company_foreign_min_industry levels
+	set_variable = { eco_ui_warn_com_foreign = 1 }
+	set_variable = { eco_ui_com_n_foreign = 0 }
+	set_variable = { eco_ui_com_w_foreign = 0 }
+	set_variable = { eco_ui_com_w_foreign_share = 0 }
+	for_each_loop = {
+		array = sectors
+		value = wf_b
+		if = {
+			limit = { check_variable = { sector_foreign_size@var:wf_b > 0 } }
+			set_temp_variable = { wf_share = { value = sector_foreign_size@var:wf_b divide = { value = sector_size@var:wf_b max = global.company_foreign_min_industry } multiply = 100 min = 100 } }
+			if = {
+				limit = { check_variable = { wf_share > eco_ui_com_w_foreign_share } }
+				set_variable = { eco_ui_com_w_foreign_share = wf_share }
+				set_variable = { eco_ui_com_w_foreign = wf_b }
+			}
+			if = { limit = { check_variable = { wf_share > 25 } } add_to_variable = { eco_ui_com_n_foreign = 1 } }
+		}
+	}
+	if = { limit = { check_variable = { eco_ui_com_w_foreign_share > 25 } } set_variable = { eco_ui_warn_com_foreign = 2 } }
+	if = { limit = { check_variable = { eco_ui_com_w_foreign_share > 50 } } set_variable = { eco_ui_warn_com_foreign = 3 } }
+
 	# The next company (company_found_candidate, company_found_fund)
 	set_variable = { eco_ui_com_next = 2 }
 	set_variable = { eco_ui_com_next_money = 0 }
@@ -2657,6 +2699,11 @@ eco_ui_refresh_company = {
 	#   Strategy: _behavior (1-5) and _behavior_frame_1-5 (each one's icon, gray unless it's chosen or can be), _behavior_months (how long), _order (0 none) and _ordering (1 if the government can give one);
 	#   _complacency, its bar and _complacency_step; _research (a month), _research_level (%) and what it gives (_rs_*, %), _breakthrough (%) and its bar, _breakthroughs;
 	#   departments: _deps (industries), _dep_shares and _dep_supplies (%)
+	#   Abroad (M17): _branch (1 if it's a foreign company's branch), _br_ids (its branches, or a branch's parent) and
+	#   _br_projects (how many plants each is building), _br_income (what
+	#   branches sent it), _sent (what a branch sent its parent, in its own money)
+	#   Influence and monopoly (M17): _lobbying (a month), _influence and its bar, _group, _backs (the law it backs); _royalty;
+	#   _charges (interest and that); _mono (1 it can get one, 2 it has one, 3 another company has its industry's), _mono_holder
 	if = {
 		limit = {
 			check_variable = { eco_ui_company > 0 }
@@ -2677,6 +2724,10 @@ eco_ui_refresh_company = {
 		eco_ui_company_market = yes
 		eco_ui_company_figures = yes
 		set_variable = { eco_ui_cd_share = cf_share }
+		if = { # In another market: of that one
+			limit = { NOT = { check_variable = { cd_owner:market_leader = market_leader } } }
+			set_variable = { eco_ui_cd_share = { value = global.company_market_share@var:cd_cid multiply = 100 } }
+		}
 		set_variable = { eco_ui_cd_margin = cf_margin }
 		set_variable = { eco_ui_cd_debt = cf_debt }
 		set_variable = { eco_ui_cd_risk = { value = cf_debt divide = 1.25 clamp = { min = 0 max = 100 } } }
@@ -2784,12 +2835,14 @@ eco_ui_refresh_company = {
 		set_variable = { eco_ui_cd_payroll = cd_payroll }
 		set_variable = { eco_ui_cd_upkeep = cd_upkeep }
 		set_variable = { eco_ui_cd_interest = global.company_interest@var:cd_cid }
+		set_variable = { eco_ui_cd_royalty = global.company_royalty@var:cd_cid }
+		set_variable = { eco_ui_cd_charges = { value = eco_ui_cd_interest add = eco_ui_cd_royalty } }
 		set_variable = { eco_ui_cd_bar_1 = 0 }
 		set_variable = { eco_ui_cd_bar_2 = 0 }
 		set_variable = { eco_ui_cd_bar_3 = 0 }
 		set_variable = { eco_ui_cd_bar_4 = 0 }
 		set_variable = { eco_ui_cd_bar_profit = 0 }
-		set_temp_variable = { cd_sum = { value = cd_inputs add = cd_payroll add = cd_upkeep add = eco_ui_cd_interest } }
+		set_temp_variable = { cd_sum = { value = cd_inputs add = cd_payroll add = cd_upkeep add = eco_ui_cd_charges } }
 		set_temp_variable = { cd_whole = { value = global.company_revenue@var:cd_cid max = cd_sum } }
 		if = {
 			limit = { check_variable = { cd_whole > 0 } }
@@ -3013,6 +3066,40 @@ eco_ui_refresh_company = {
 			set_temp_variable = { cd_pick = { value = cd_pick multiply = 100 } }
 			add_to_array = { eco_ui_cd_dep_supplies = cd_pick }
 		}
+
+		# Abroad, its influence and its monopoly (M17)
+		set_variable = { eco_ui_cd_branch = 0 }
+		clear_array = eco_ui_cd_br_ids
+		clear_array = eco_ui_cd_br_projects
+		if = {
+			limit = { check_variable = { global.company_parent@var:cd_cid > 0 } }
+			set_variable = { eco_ui_cd_branch = 1 }
+			set_temp_variable = { cd_pick = global.company_parent@var:cd_cid }
+			add_to_array = { eco_ui_cd_br_ids = cd_pick }
+			set_temp_variable = { cd_projects = global.company_project_state@var:cd_pick^num }
+			add_to_array = { eco_ui_cd_br_projects = cd_projects }
+		}
+		else = {
+			for_each_loop = {
+				array = global.company_branches@var:cd_cid
+				value = cd_pick
+				add_to_array = { eco_ui_cd_br_ids = cd_pick }
+				set_temp_variable = { cd_projects = global.company_project_state@var:cd_pick^num }
+				add_to_array = { eco_ui_cd_br_projects = cd_projects }
+			}
+		}
+		set_variable = { eco_ui_cd_br_income = global.company_branch_income@var:cd_cid }
+		set_variable = { eco_ui_cd_sent = global.company_repatriated@var:cd_cid }
+		set_variable = { eco_ui_cd_lobbying = global.company_lobbying@var:cd_cid }
+		set_variable = { eco_ui_cd_influence = global.company_influence@var:cd_cid }
+		set_variable = { eco_ui_cd_influence_bar = { value = eco_ui_cd_influence max = 1 } }
+		round_variable = eco_ui_cd_influence_bar
+		set_variable = { eco_ui_cd_group = global.company_group@var:cd_cid }
+		set_variable = { eco_ui_cd_backs = global.company_law@var:cd_cid }
+		set_variable = { eco_ui_cd_mono = 1 }
+		set_variable = { eco_ui_cd_mono_holder = cd_owner:sector_monopoly@var:cd_focus }
+		if = { limit = { NOT = { check_variable = { global.company_monopoly@var:cd_cid = 0 } } } set_variable = { eco_ui_cd_mono = 2 } }
+		else_if = { limit = { check_variable = { eco_ui_cd_mono_holder > 0 } } set_variable = { eco_ui_cd_mono = 3 } }
 
 		# Grants
 		clear_array = eco_ui_cd_grants
