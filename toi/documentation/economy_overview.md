@@ -41,7 +41,7 @@ Population comes from HOI4's state population, counted in thousands. A fixed 35%
 | Upper class | Owns every industry and lives on dividends and the 20% subsistence rent. Also fills senior government jobs in the capital | 10× for those jobs only |
 
 - **Owners' numbers follow what they own:** each industry holds owner places for the upper class, about 2% of its jobs.
-- **Slaves** exist only where history sets a starting share (for now, test shares in three US southern states). They're capped at the state's share of marginalised cultures, and freed into the working class wherever the controller's laws ban slavery. Nobody is newly enslaved.
+- **Slaves** exist only where history sets a starting share (`slave_share` in the state files: the US slave states, Indian Territory, Brazil, Cuba, Puerto Rico, Suriname, Curaçao and Paraguay). They're capped at the state's share of marginalised cultures, and freed into the working class wherever the controller's laws ban slavery. Nobody is newly enslaved.
 - **Bureaucratic jobs** come from population: 1.5 per 1,000 people in core states, half that elsewhere, plus 5% more in the capital for the upper class. The government pays them. They compete with private jobs for the middle class, and administrative capacity is the share filled.
 - **Active manpower:** HOI4's fielded and training manpower is taken out of the peasants and the working class, by state population, and returned when soldiers demobilise. Their pay and upkeep stay on the military budget lines.
 - **Qualifications** limit moves up into the middle and upper classes. They're one stock per state (see "Pops changing class").
