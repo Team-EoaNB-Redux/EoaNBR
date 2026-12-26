@@ -27,7 +27,7 @@ Each one is a self-contained piece of work for a fresh session. Do them in order
 | M15 | [Shares and capital markets](milestones/M15_companies_completion.md) | §19, §21.3 | Q40, Q66, Q127, Q128, UQ23; decisions.md, 2026-12-22 | Done in the simulator; in-game check to do |
 | M16 | [Company strategy](milestones/M16_company_strategy.md) | §19 | Q127, Q128; decisions.md, 2026-12-22 | Done in the simulator; in-game check to do |
 | M17 | [Branches and influence](milestones/M17_branches_and_influence.md) | §19, §21.3 | Q127, Q128; decisions.md, 2026-12-23 | Done in the simulator; in-game check to do |
-| M18 | [Development fund](milestones/M18_development_fund.md) | §13, §21 | Q51, Q122, UQ27, UQ30 | Not started; order not placed |
+| M18 | [Development fund](milestones/M18_development_fund.md) | §13, §21 | Q51, Q122, UQ27, UQ30; decisions.md, 2026-12-23 | Done in the simulator; in-game check to do |
 | M14 | [Startup balance](milestones/M14_startup_balance.md) | all | — | Not started |
 | — | [Backlog](milestones/backlog.md) | — | — | Small items, any time |
 
@@ -68,7 +68,10 @@ Q52 to Q54 apply across milestones.
 - **Implemented:** M10 (companies with their own accounts and with bonuses on their own slices, company investment, debt and failure, founding by incorporation, two startup companies on the test bed), and the split of M15 into M15–M17.
 - **Uncommitted:** M11 (banking, shared credit, base money, creditor losses and central-bank basics), verified in the simulator and in-game (startup, June and July 1857 saves; 13/13 finance checks). Simulator tooling is in its separate repository.
 - **Uncommitted:** M15 (shares, valuations, a stock exchange per market with bubbles and crashes, going public, share sales and buybacks, government stakes, reorganization) and M16 (behaviors, complacency, departments, research and breakthroughs, mergers), with their parts of Macro → Finance and Macro → Companies. Verified in the simulator (`tools/test_m15.py`), not in-game.
-- **Uncommitted:** M17 (foreign branches, foreign investment laws, lobbying, monopolies), with its parts of Macro → Companies. Verified in the simulator (`tools/test_m17.py`), not in-game.
+- **Committed** in `56158c42d`: M17 (foreign branches, foreign investment laws, lobbying, monopolies), with its parts of Macro → Companies. Verified in the simulator (`tools/test_m17.py`), not in-game.
+- **Uncommitted:** M18 (development programs), with its two windows on Macro → Sectors. Verified in the simulator (`tools/test_m18.py`), not in-game.
+- **Uncommitted:** Economy → States (U3), with buying out local owners, downsizing state companies' plants and state category upgrades. Verified in the simulator (`tools/test_states_tab.py`). Strat has tried the first version in-game, but not the changes of 2026-12-25, which include deleting the old state window and bringing back its tooltips, and building infrastructure, air bases, anti-air and radar. `ui_planning.md` §6.
+- **Uncommitted:** Economy → Global (U5), with `world_update`, its monthly calculation for the whole world. Verified in the simulator (`tools/test_global_tab.py`), not in-game. `ui_planning.md` §7.0.
 - **Switched off:** debt (`global.eco_debt_enabled = 0`: starting debt, interest and bankruptcy), the economic cycle (`global.eco_cycle_enabled = 0`) only. Banking is on since M11: pops, sectors, companies, the general pool and foreign governments share each country bank's credit, with interest. Investment is on since M09, and its switch is deleted.
 - **Known bugs:**
   - Pops start in debt: the first three ticks overspend against startup's figures (Q81, accepted until M14).

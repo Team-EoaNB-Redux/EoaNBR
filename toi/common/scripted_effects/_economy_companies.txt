@@ -932,6 +932,22 @@
 		set_temp_variable = { holding_size_temp = 0 }
 	}
 
+	# Call before company_liquidate when a company fails. Country scope: its country. Input: company_temp (kept)
+	# Counts it for Economy -> Global, and if it was one of the world's 50 biggest, Global News reports it. Companies with nothing
+	# left don't count
+	company_bankrupt_news = {
+		if = {
+			limit = { check_variable = { global.company_total_size@var:company_temp > 0 } }
+			add_to_variable = { global.world_bankrupt_now = 1 }
+			if = {
+				limit = { is_in_array = { array = global.world_companies value = company_temp } }
+				set_temp_variable = { news_kind = 4 }
+				set_temp_variable = { news_what = global.company_focus@var:company_temp }
+				world_news_add = yes
+			}
+		}
+	}
+
 	# Liquidates a company (Q141). Any scope. Input: company_temp
 	# Its holdings go to the generic owner at no charge (Q40), construction it was paying for stops and what was spent is lost,
 	# its debt is written off against bank capital (M11), what's left in its treasury goes to its owners (the government by its
@@ -1110,6 +1126,7 @@
 		clear_variable = global.company_growth@var:cl_cid
 		clear_variable = global.company_profit_months@var:cl_cid
 		clear_variable = global.company_market_share@var:cl_cid
+		clear_array = global.world_company_history@var:cl_cid
 		clear_variable = global.company_market_first@var:cl_cid
 		clear_variable = global.company_share_trend@var:cl_cid
 		clear_variable = global.company_research@var:cl_cid
@@ -1205,7 +1222,6 @@
 		set_variable = { construction_financier@var:cs_token = 0 }
 		set_temp_variable = { iuc_industry = cs_token }
 		industry_update_construction_retooling = yes
-		add_to_variable = { update_state_econ_window = 1 }
 	}
 
 	# Takes a finished project off the company's list. State scope. Inputs: company_temp, industry_token
@@ -1508,6 +1524,116 @@
 			}
 		}
 		set_temp_variable = { fs_buy_temp = 0 }
+	}
+
+	# Buys half of what the local owners of a plant hold for the government (company_state_quote's price), from the treasury. A
+	# state company the government already has in that industry takes it, one with plants in that state first. Without one,
+	# company_found_state_owned founds it. Country scope. Inputs: fs_state, fs_b. Output: cid, the company, or 0 if it couldn't
+	company_state_buy_out = {
+		set_temp_variable = { bo_cid = 0 }
+		set_temp_variable = { bo_there = 0 }
+		for_each_loop = {
+			array = companies
+			value = bo_c
+			index = bo_i
+			if = {
+				limit = {
+					check_variable = { global.company_type@var:bo_c = token:company_type_soe }
+					check_variable = { global.company_focus@var:bo_c = fs_b }
+					check_variable = { bo_there = 0 }
+				}
+				set_temp_variable = { bo_cid = bo_c }
+				var:fs_state = {
+					if = {
+						limit = { is_in_array = { owner_companies@var:fs_b = bo_c } }
+						set_temp_variable = { bo_there = 1 }
+					}
+				}
+			}
+		}
+		if = {
+			limit = { check_variable = { bo_cid > 0 } }
+			company_state_quote = yes
+			set_temp_variable = { cid = 0 }
+			if = {
+				limit = {
+					check_variable = { fs_buy_size > 0 }
+					NOT = { check_variable = { treasury < fs_buy_cost } }
+					check_variable = { modifier@eco_government_investment_disabled = 0 }
+				}
+				set_temp_variable = { x_temp = { value = fs_buy_cost multiply = -1 } }
+				add_treasury = yes
+				add_to_variable = { investment_fund = { value = fs_buy_cost subtract = fs_buy_savings } }
+				add_to_variable = { global.company_treasury@var:bo_cid = fs_buy_savings }
+				add_to_variable = { global.company_asset_value@var:bo_cid = fs_value_temp }
+				set_temp_variable = { bo_size = fs_buy_size }
+				set_temp_variable = { company_temp = bo_cid }
+				set_temp_variable = { holding_state_temp = fs_state }
+				set_temp_variable = { holding_building_temp = fs_b }
+				set_temp_variable = { holding_size_temp = bo_size }
+				company_add_holding = yes
+				var:fs_state = { subtract_from_variable = { owner_sizes_local@var:fs_b = bo_size } }
+				set_temp_variable = { cv_cid = bo_cid }
+				company_valuation_update = yes
+				set_temp_variable = { cid = bo_cid }
+			}
+		}
+		else = {
+			set_temp_variable = { fs_buy_temp = 1 }
+			company_found_state_owned = yes
+		}
+	}
+
+	# Takes down up to one level of a plant that the government's companies own. The company with the most of it loses it.
+	# Country scope. Inputs: fs_state, fs_b. Output: fs_down_size, how much came down. The caller updates the state and sectors
+	company_state_downsize = {
+		set_temp_variable = { fs_down_size = 0 }
+		set_temp_variable = { ds_cid = 0 }
+		set_temp_variable = { ds_most = 0 }
+		set_temp_variable = { ds_country = THIS }
+		var:fs_state = {
+			if = {
+				limit = {
+					is_owned_by = var:ds_country
+					is_controlled_by = var:ds_country
+				}
+				for_each_loop = {
+					array = owner_companies@var:fs_b
+					value = ds_c
+					index = ds_i
+					if = {
+						limit = {
+							check_variable = { global.company_type@var:ds_c = token:company_type_soe }
+							check_variable = { global.company_owner@var:ds_c = ds_country }
+							check_variable = { owner_sizes@var:fs_b^ds_i > ds_most }
+						}
+						set_temp_variable = { ds_cid = ds_c }
+						set_temp_variable = { ds_most = owner_sizes@var:fs_b^ds_i }
+					}
+				}
+				if = {
+					limit = { check_variable = { ds_cid > 0 } }
+					set_temp_variable = { fs_down_size = { value = ds_most min = 1 } }
+					set_temp_variable = { financer_temp = ds_cid }
+					set_temp_variable = { production_method_temp = 0 }
+					set_temp_variable = { automation_method_temp = 0 }
+					if = {
+						limit = { check_variable = { global.building_rgo@var:fs_b = 1 } }
+						set_temp_variable = { r_token = fs_b }
+						set_temp_variable = { deposit_temp = { value = fs_down_size multiply = -1 } }
+						set_temp_variable = { known_temp = 0 }
+						set_temp_variable = { potential_temp = 0 }
+						add_rgo_internal = yes
+					}
+					else = {
+						set_temp_variable = { industry_token = fs_b }
+						set_temp_variable = { x_temp = { value = fs_down_size multiply = -1 } }
+						add_x_industry_internal = yes
+					}
+					set_temp_variable = { financer_temp = 0 }
+				}
+			}
+		}
 	}
 
 	# What the country's companies add up to, from their accounts (companies_update). Country scope. Idempotent
@@ -4095,6 +4221,9 @@
 				limit = { check_variable = { petition_company = mk_cid } }
 				set_variable = { petition_company = 0 }
 			}
+			set_temp_variable = { news_kind = 5 }
+			set_temp_variable = { news_what = mk_b }
+			world_news_add = yes
 		}
 		set_temp_variable = { company_temp = 0 }
 	}
@@ -4725,6 +4854,7 @@
 			array = cm_liquidate_temp
 			value = cm_cid
 			set_temp_variable = { company_temp = cm_cid }
+			company_bankrupt_news = yes
 			company_liquidate = yes
 		}
 	}

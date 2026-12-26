@@ -51,6 +51,7 @@ _advance_time = {
     every_country = { bank_close_monthly = yes }
     currency_flows_update = yes
     money_shares_update = yes
+    world_update = yes # Economy -> Global: the whole world's figures, once a month
 }
 _country_advance_time = {
 
@@ -94,6 +95,12 @@ _country_advance_time = {
     sectors_monthly = yes # National sectors: target utilisation steps
     companies_monthly = yes # Companies: lost holdings, HQs, the debt pause, insolvency (M10), and their strategies (M16)
     investment_prepare = yes # Clears last month's opportunities, pauses sectors over their debt limit, picks the greenfield search (M09)
+    # Infrastructure an AI could pay for itself (ai_infrastructure_look)
+    set_temp_variable = { ai_road_on = 0 }
+    if = { limit = { is_ai = yes check_variable = { treasury > 0 } check_variable = { net_budget > 0 } } set_temp_variable = { ai_road_on = 1 } }
+    set_temp_variable = { ai_road_load = 0.85 }
+    set_temp_variable = { ai_road_state = 0 }
+    set_temp_variable = { ai_road_busy = 0 }
     #buildings_update_base_latest_vals = yes
     every_controlled_state = {
         r_update_modifiers_state_effects = yes
@@ -101,6 +108,9 @@ _country_advance_time = {
         bank_construction_monthly = yes
 
         on_monthly_industries = yes # Construction, retooling & prospecting
+        state_category_monthly = yes # A category upgrade the government pays for
+        state_buildings_monthly = yes # HOI4 buildings the government pays for
+        if = { limit = { check_variable = { ai_road_on = 1 } } ai_infrastructure_look = yes }
         on_monthly_pops = yes # Pop Finances & Growth
 
         base_wage_update = yes # Floating wage: evolves base_wage from labor utilization + inflation (was base_wage_calculation)
@@ -121,6 +131,7 @@ _country_advance_time = {
 
         set_variable = { prev_gdp_amount = gdp_amount }
     }
+    ai_infrastructure_start = yes
     national_market_states_update = yes # The goods its industries and pops make and use, which the market reads until next month
 
     # National sectors and companies: this month's accounts and dividends (companies_update runs inside sectors_update)
@@ -157,8 +168,6 @@ _country_advance_time = {
 
     # Statistics - 0.2 to 1.2 secs
     every_controlled_state = {
-        if = { limit = { controller = { is_ai = no } } refresh_construction_list = yes } # Only the state window shows it
-
         # nil secs
         add_to_array = {
             array = gdp_amount_array
@@ -203,7 +212,6 @@ _country_advance_time = {
         }
         subtract_from_variable = { gdp_growth = 100 }
 
-        econ_rerender_gdp_graph = yes
         if = {
             limit = {
                 check_variable = { global.month = 0 }

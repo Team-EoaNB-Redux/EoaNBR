@@ -91,7 +91,7 @@ Budget figures are forecasts. `government_budget_commit` closes each monthly tic
 | Research subsidies | Research speed. |
 | Infrastructure subsidies | 20% of the envelope pays for baseline capacity support; remaining funding goes to railway/port owners, including companies. No recipients means no owner grant, not a free baseline benefit. |
 | Sector subsidies | Selected sectors' generic owners and companies receive capital grants proportional to holdings. Actual distributed grants determine spending; no double distribution on a UI refresh. |
-| Development fund | Government contribution to the general investment pool, settled at the committed amount. |
+| Development fund | Government contribution to the general investment pool, settled at the committed amount. Since M18, AI countries only: players start development programs. |
 
 The sector picker controls subsidy eligibility. A national utilisation override replaces the market target where permitted; Auto clears it. Free-market and other non-planned laws restrict utilisation overrides, and free-market capitalism also restricts targeted sector subsidies/direct development funding. Monetary buttons call the documented minting/policy-rate/reserve effects, which enforce restrictions themselves. Independent central banks disable direct rate changes and minting. Backing rules still govern actual issuance. Existing Manufacturing Base allocation remains accessible from the original screen.
 

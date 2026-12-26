@@ -169,11 +169,19 @@ A list of effects that can be used in events, focus tree completion rewards, dec
         <td> Country </td>
     </tr>
     <tr>
-        <td> change_development_fund </td>
-        <td> <code> percent_change_temp = float </code> <br> Change, in % of GDP </td>
-        <td> <code> set_temp_variable = { percent_change_temp = 1 } <br> change_development_fund = yes </code> </td>
-        <td> Changes the development fund, the government's monthly inflow to the general investment pool, as a share of GDP (M09). Between 0 and <code>global.government_investment_max</code>. </td>
-        <td> Nothing sets it until the Budget tab (U1) adds its control, so it's 0 for everyone, the AI included. </td>
+        <td> program_start </td>
+        <td> <code> pg_sector = token:industry </code> <br> The industry, or 0 for the whole economy <br> <code> pg_goal = int </code> <br> 1 Jobs, 2 Growth, 3 Cut Imports <br> <code> pg_recipient = int </code> <br> Who owns what's built: 0 private investors, -1 the state, or a company's id <br> <code> pg_payment = float </code> <br> Money a month <br> <code> pg_months = int </code> </td>
+        <td> <code> set_temp_variable = { pg_sector = token:steel_foundry } <br> set_temp_variable = { pg_goal = 1 } <br> set_temp_variable = { pg_recipient = -1 } <br> set_temp_variable = { pg_payment = 50 } <br> set_temp_variable = { pg_months = 36 } <br> program_start = yes <br> budget_update = yes </code> </td>
+        <td> Starts a development program (M18). Gives <code>pg_id</code>, its id, or 0 if it didn't start: all programs together can take <code>global.government_investment_max</code> of GDP, and some laws forbid them. </td>
+        <td> Replaces change_development_fund. </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> program_end </td>
+        <td> <code> pg_id = int </code> <br> The program, from the country's <code>programs</code> array </td>
+        <td> <code> set_temp_variable = { pg_id = programs^0 } <br> program_end = yes <br> budget_update = yes </code> </td>
+        <td> Cancels a development program and refunds what it hasn't spent. </td>
+        <td> It stays on the player's list until program_remove. </td>
         <td> Country </td>
     </tr>
     <tr>
@@ -181,7 +189,7 @@ A list of effects that can be used in events, focus tree completion rewards, dec
         <td> <code> percent_change_temp = float </code> <br> Change, in % of GDP </td>
         <td> <code> set_temp_variable = { percent_change_temp = 1 } <br> change_infrastructure_investment = yes </code> </td>
         <td> Changes the infrastructure line, a share of GDP a month that builds railways where states are short of transport and ports on the coast while the market is short of shipping, whatever they earn (M09). Between 0 and <code>global.government_investment_max</code>. </td>
-        <td> As with the development fund, 0 for everyone until U1. </td>
+        <td> 0 for everyone until U1. </td>
         <td> Country </td>
     </tr>
     <tr>
@@ -1390,6 +1398,13 @@ Call these from the country's scope. Companies are ids in the country's `compani
 | Effect | Temp inputs | Behaviour |
 |---|---|---|
 | `company_nationalize` | `company_temp` | The government buys a company here. A foreign branch is cut off from its parent, which gets the price unless the countries are at war, and the parent's country gets the `nationalized_our_companies` opinion. |
+| `company_state_buy_out` | `fs_state`, `fs_b` (the industry) | The government buys half of what a state's local owners have of an industry. A state company in that industry takes it over, founded if there's none. Gives `cid`, the company, or 0. |
+| `company_state_downsize` | `fs_state`, `fs_b` | Takes down up to one level of an industry that the government's companies own in a state, with no refund. Gives `fs_down_size`, what it took down. Update the state and the sectors afterwards, like `eco_ui_state_downsize` does. |
+| `state_category_upgrade_start` | state scope | Its controller's government starts paying to move the state up a category, if `state_category_upgrade_check` finds nothing in the way (`uc_why` 0). For a free upgrade right away, use `increase_state_category`. |
+| `state_category_upgrade_stop` | state scope | Stops it. What was paid is lost. |
+| `state_building_start` | state scope; `sb_b`: `token:infrastructure`, `token:air_base`, `token:anti_air_building` or `token:radar_station` | Its controller's government starts paying for a level of it, if `state_building_check` finds nothing in the way (`sb_why` 0). |
+| `state_building_stop` | state scope; `sb_b` | Stops it. What was paid is lost. |
+| `state_building_add` | state scope; `sb_b` | A level of it, free and right away. |
 | `company_branches_cut_off` | `co_home`: a country, or 0 for all | Every branch here of that country's companies becomes an independent public company. Their parents get nothing. |
 | `company_grant_monopoly` | `company_temp` | Gives a company the monopoly of its primary industry here. Does nothing if another company has it. |
 | `company_revoke_monopoly` | `company_temp` | Ends its monopoly. |

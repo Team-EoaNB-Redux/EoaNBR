@@ -10,24 +10,12 @@ scripted_gui = {
 		}
 		effects = {
 			state_view_economy_button_click = {
-				if = {
-					limit = {
-						NOT = {
-							ROOT = {
-								has_country_flag = state_economy_view_open
-							}
-						}
-					}
-					ROOT = {
-						set_country_flag = state_economy_view_open
-					}
-				}
-				else = {
-					ROOT = {
-						clr_country_flag = state_economy_view_open
-						clr_country_flag = pm_view_open
-					}
-				}
+				set_temp_variable = { st_open_temp = THIS }
+				ROOT = { eco_ui_open_state = yes }
+			}
+			state_view_economy_button_right_click = {
+				set_temp_variable = { st_open_temp = THIS }
+				ROOT = { eco_ui_open_country = yes }
 			}
 		}
 		properties = {
@@ -165,26 +153,7 @@ scripted_gui = {
 			always = yes
 		}
 		effects = {
-			construction_economy_button_click = {
-				if = {
-					limit = {
-						NOT = {
-							ROOT = {
-								has_country_flag = state_economy_view_open
-							}
-						}
-					}
-					ROOT = {
-						set_country_flag = state_economy_view_open
-					}
-				}
-				else = {
-					ROOT = {
-						clr_country_flag = state_economy_view_open
-						clr_country_flag = pm_view_open
-					}
-				}
-			}
+			construction_economy_button_click = { ROOT = { eco_ui_toggle_states = yes } }
 		}
 		triggers = {
 			construction_economy_button_click_enabled = {
@@ -196,1147 +165,6 @@ scripted_gui = {
 			always = no
 		}
 
-	}
-	state_economy_window = {
-		window_name = "state_economy_window_container"
-		dirty = update_state_econ_window
-
-		context_type = selected_state_context
-
-		visible = {
-			ROOT = {
-				has_country_flag = state_economy_view_open
-			}
-		}
-
-		triggers = {
-			time_button_visible = {
-				is_debug = yes
-			}
-			time_button_title_visible = {
-				is_debug = yes
-			}
-			reset_button_visible = {
-				is_debug = yes
-			}
-			reset_button_title_visible = {
-				is_debug = yes
-			}
-			extra_button_visible = {
-				is_debug = yes
-			}
-			extra_button_title_visible = {
-				is_debug = yes
-			}
-			autobuild_button_visible = {
-				is_debug = yes
-			}
-			autobuild_button_title_visible = {
-				is_debug = yes
-			}
-
-			rgo_production_method_retooling_icon_visible = {
-				if = { limit = { NOT = { check_variable = { retooling_pm@var:v = 0 } } }
-					is_in_array = { global.building_production_methods@var:v = retooling_pm@var:v }
-				}
-				else = {
-					always = no
-				}
-			}
-			rgo_automation_method_retooling_icon_visible = {
-				if = { limit = { NOT = { check_variable = { retooling_pm@var:v = 0 } } }
-					is_in_array = { global.building_automation_methods@var:v = retooling_pm@var:v }
-				}
-				else = {
-					always = no
-				}
-			}
-			rgo_prospecting_button_click_enabled = {
-				is_fully_controlled_by = ROOT
-				check_variable = { potential_deposits@var:v > 0 }
-			}
-			rgo_prospecting_button_active_click_enabled = {
-				is_fully_controlled_by = ROOT
-				check_variable = { prospecting_financier@var:v = ROOT }
-			}
-			rgo_employment_icon_visible = {
-				check_variable = { size@var:v > 0 }
-			}
-			rgo_prospecting_button_visible = { # Not while known deposits wait to be worked
-				check_variable = { prospecting@var:v = 0 }
-				NOT = { check_variable = { known_deposits@var:v > size@var:v } }
-			}
-			rgo_prospecting_button_active_visible = {
-				check_variable = { prospecting@var:v = 1 }
-				NOT = { check_variable = { known_deposits@var:v > size@var:v } }
-			}
-
-			building_increase_size_button_click_enabled = {
-				set_temp_variable = { industry_token = var:v }
-				can_build_industry = yes
-				is_fully_controlled_by = ROOT
-
-				OR = {
-					check_variable = { construction_financier@var:industry_token = ROOT }
-					check_variable = { construction@var:industry_token = 0 }
-				}
-
-				# Has enough starting capital
-					if = { limit = { has_variable = production_method@var:industry_token } set_temp_variable = { pm_temp = production_method@var:industry_token } }
-					else = { set_temp_variable = { pm_temp = controller:latest_production_method@var:v } }
-					if = { limit = { has_variable = automation_method@var:industry_token } set_temp_variable = { am_temp = automation_method@var:industry_token } }
-					else = { set_temp_variable = { am_temp = controller:latest_automation_method@var:v } }
-					get_construction_cost = yes
-
-					multiply_temp_variable = { total_construction_cost_temp = global.start_construction_cost_multiplier }
-					divide_temp_variable = { total_construction_cost_temp = ROOT.modifier@government_investment_efficiency_factor }
-					NOT = { check_variable = { total_construction_cost_temp > ROOT.treasury } }
-				#
-			}
-			building_decrease_size_button_click_enabled = {
-				check_variable = { construction@var:v > 0  }
-				is_fully_controlled_by = ROOT
-			}
-			building_employment_icon_visible = {
-				check_variable = { size@var:v > 0 }
-			}
-			building_construction_icon_visible = {
-				NOT = { check_variable = { construction@var:v = 0 } }
-			}
-			building_production_method_retooling_icon_visible = {
-				if = { limit = { NOT = { check_variable = { retooling_pm@var:v = 0 } } }
-					is_in_array = { global.building_production_methods@var:v = retooling_pm@var:v }
-				}
-				else = {
-					always = no
-				}
-			}
-			building_automation_method_retooling_icon_visible = {
-				if = { limit = { NOT = { check_variable = { retooling_pm@var:v = 0 } } }
-					is_in_array = { global.building_automation_methods@var:v = retooling_pm@var:v }
-				}
-				else = {
-					always = no
-				}
-			}
-
-			# Special
-
-				railway_increase_size_button_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-						check_variable = { size@token:railway > 0 }
-					}
-				}
-				railway_decrease_size_button_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-						check_variable = { size@token:railway > 0 }
-					}
-				}
-				railway_frame_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-						check_variable = { size@token:railway > 0 }
-					}
-				}
-				railway_icon_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-						check_variable = { size@token:railway > 0 }
-					}
-				}
-				railway_size_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-						check_variable = { size@token:railway > 0 }
-					}
-				}
-				railway_employment_icon_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-					}
-					check_variable = { size@token:railway > 0 }
-				}
-				railway_production_method_button_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-						check_variable = { size@token:railway > 0 }
-					}
-				}
-				railway_production_method_icon_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-						check_variable = { size@token:railway > 0 }
-					}
-				}
-				railway_automation_method_button_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-						check_variable = { size@token:railway > 0 }
-					}
-				}
-				railway_automation_method_icon_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-						check_variable = { size@token:railway > 0 }
-					}
-				}
-				railway_productivity_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:railway }
-						is_valid_industry = yes
-						check_variable = { size@token:railway > 0 }
-					}
-				}
-				railway_increase_size_button_click_enabled = {
-					set_temp_variable = { industry_token = token:railway }
-					can_build_industry = yes
-					is_fully_controlled_by = ROOT
-
-					OR = {
-						check_variable = { construction_financier@var:industry_token = ROOT }
-						check_variable = { construction@var:industry_token = 0 }
-					}
-
-					# Has enough starting capital
-						if = { limit = { has_variable = production_method@token:railway } set_temp_variable = { pm_temp = production_method@token:railway } }
-						else = { set_temp_variable = { pm_temp = controller:latest_production_method@var:v } }
-						if = { limit = { has_variable = automation_method@token:railway } set_temp_variable = { am_temp = automation_method@token:railway } }
-						else = { set_temp_variable = { am_temp = controller:latest_automation_method@var:v } }
-						get_construction_cost = yes
-
-						multiply_temp_variable = { total_construction_cost_temp = global.start_construction_cost_multiplier }
-						divide_temp_variable = { total_construction_cost_temp = ROOT.modifier@government_investment_efficiency_factor }
-						NOT = { check_variable = { total_construction_cost_temp > ROOT.treasury } }
-					#
-				}
-				railway_decrease_size_button_click_enabled = {
-					check_variable = { construction@token:railway > 0  }
-					is_fully_controlled_by = ROOT
-				}
-				railway_construction_icon_visible = {
-					NOT = { check_variable = { construction@token:railway = 0 } }
-				}
-				railway_production_method_retooling_icon_visible = {
-					if = { limit = { NOT = { check_variable = { retooling_pm@token:railway = 0 } } }
-						is_in_array = { global.building_production_methods@token:railway = retooling_pm@token:railway }
-					}
-					else = {
-						always = no
-					}
-				}
-				railway_automation_method_retooling_icon_visible = {
-					if = { limit = { NOT = { check_variable = { retooling_pm@token:railway = 0 } } }
-						is_in_array = { global.building_automation_methods@token:railway = retooling_pm@token:railway }
-					}
-					else = {
-						always = no
-					}
-				}
-
-				port_increase_size_button_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-						check_variable = { size@token:port > 0 }
-					}
-					is_coastal = yes
-				}
-				port_decrease_size_button_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-						check_variable = { size@token:port > 0 }
-					}
-					is_coastal = yes
-				}
-				port_frame_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-						check_variable = { size@token:port > 0 }
-					}
-					is_coastal = yes
-				}
-				port_icon_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-						check_variable = { size@token:port > 0 }
-					}
-					is_coastal = yes
-				}
-				port_size_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-						check_variable = { size@token:port > 0 }
-					}
-					is_coastal = yes
-				}
-				port_employment_icon_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-					}
-					check_variable = { size@token:port > 0 }
-					is_coastal = yes
-				}
-				port_production_method_button_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-						check_variable = { size@token:port > 0 }
-					}
-					is_coastal = yes
-				}
-				port_production_method_icon_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-						check_variable = { size@token:port > 0 }
-					}
-					is_coastal = yes
-				}
-				port_automation_method_button_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-						check_variable = { size@token:port > 0 }
-					}
-					is_coastal = yes
-				}
-				port_automation_method_icon_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-						check_variable = { size@token:port > 0 }
-					}
-					is_coastal = yes
-				}
-				port_productivity_visible = {
-					OR = {
-						set_temp_variable = { industry_token = token:port }
-						is_valid_industry = yes
-						check_variable = { size@token:port > 0 }
-					}
-					is_coastal = yes
-				}
-				port_increase_size_button_click_enabled = {
-					set_temp_variable = { industry_token = token:port }
-					can_build_industry = yes
-					is_coastal = yes
-					is_fully_controlled_by = ROOT
-
-					OR = {
-						check_variable = { construction_financier@var:industry_token = ROOT }
-						check_variable = { construction@var:industry_token = 0 }
-					}
-
-					# Has enough starting capital
-						if = { limit = { has_variable = production_method@token:port } set_temp_variable = { pm_temp = production_method@token:port } }
-						else = { set_temp_variable = { pm_temp = controller:latest_production_method@var:v } }
-						if = { limit = { has_variable = automation_method@token:port } set_temp_variable = { am_temp = automation_method@token:port } }
-						else = { set_temp_variable = { am_temp = controller:latest_automation_method@var:v } }
-						get_construction_cost = yes
-
-						multiply_temp_variable = { total_construction_cost_temp = global.start_construction_cost_multiplier }
-						divide_temp_variable = { total_construction_cost_temp = ROOT.modifier@government_investment_efficiency_factor }
-						NOT = { check_variable = { total_construction_cost_temp > ROOT.treasury } }
-					#
-				}
-				port_decrease_size_button_click_enabled = {
-					check_variable = { construction@token:port > 0  }
-					is_fully_controlled_by = ROOT
-				}
-				port_construction_icon_visible = {
-					NOT = { check_variable = { construction@token:port = 0 } }
-				}
-				port_production_method_retooling_icon_visible = {
-					if = { limit = { NOT = { check_variable = { retooling_pm@token:port = 0 } } }
-						is_in_array = { global.building_production_methods@token:port = retooling_pm@token:port }
-					}
-					else = {
-						always = no
-					}
-				}
-				port_automation_method_retooling_icon_visible = {
-					if = { limit = { NOT = { check_variable = { retooling_pm@token:port = 0 } } }
-						is_in_array = { global.building_automation_methods@token:port = retooling_pm@token:port }
-					}
-					else = {
-						always = no
-					}
-				}
-
-			#
-		}
-
-		effects = {
-			close_button_click = {
-				ROOT = {
-					clr_country_flag = state_economy_view_open
-					clr_country_flag = pm_view_open
-				}
-			}
-
-			build_building_button_click = {
-				if = {
-					limit = {
-						ROOT = { has_country_flag = construction_view_open }
-					}
-					ROOT = {
-						clr_country_flag = construction_view_open
-					}
-				}
-				else = {
-					refresh_construction_list = yes # The monthly tick only refreshes players' states, so one just taken may be out of date
-					ROOT = {
-						set_country_flag = construction_view_open
-					}
-				}
-			}
-
-			building_increase_size_button_click = {
-				set_temp_variable = { x_temp = 1 }
-				set_temp_variable = { financer_temp = ROOT }
-				set_temp_variable = { industry_token = v }
-				if = { limit = { has_variable = production_method@var:industry_token } set_temp_variable = { production_method_temp = production_method@var:industry_token } }
-				else = { set_temp_variable = { production_method_temp = controller:latest_production_method@var:v } }
-				if = { limit = { has_variable = automation_method@var:industry_token } set_temp_variable = { automation_method_temp = automation_method@var:industry_token } }
-				else = { set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:v } }
-				construct_x_industries = yes
-
-				ROOT = { budget_update = yes }
-			}
-			building_decrease_size_button_click = {
-				subtract_from_variable = { construction@var:v = 1 }
-				if = {
-					limit = {
-						check_variable = { construction@var:v = 0 }
-						check_variable = { size@var:v = 0 }
-					}
-					remove_from_array = { industries = v }
-					remove_from_array = { buildings = v }
-				}
-
-				ROOT = { budget_update = yes }
-				refresh_construction_list = yes
-				add_to_variable = { update_state_econ_window = 1 }
-			}
-			rgo_production_method_button_click = {
-				set_temp_variable = { industry_token = v }
-				set_temp_variable = { am_select = 0 }
-				ROOT = {
-					if = {
-						limit = {
-							has_country_flag = pm_view_open
-							check_variable = { selected_industry = v }
-							check_variable = { selected_pm_type = 0 }
-						}
-						clr_country_flag = pm_view_open
-					}
-					else = {
-						set_country_flag = pm_view_open
-						set_variable = { selected_industry = v }
-						set_variable = { selected_pm_type = 0 }
-						refresh_pm_list = yes
-					}
-				}
-			}
-			rgo_automation_method_button_click = {
-				set_temp_variable = { industry_token = v }
-				set_temp_variable = { am_select = 1 }
-				ROOT = {
-					if = {
-						limit = {
-							has_country_flag = pm_view_open
-							check_variable = { selected_industry = v }
-							check_variable = { selected_pm_type = 1 }
-						}
-						clr_country_flag = pm_view_open
-					}
-					else = {
-						set_country_flag = pm_view_open
-						set_variable = { selected_industry = v }
-						set_variable = { selected_pm_type = 1 }
-						refresh_pm_list = yes
-					}
-				}
-			}
-			rgo_prospecting_button_click = {
-				set_variable = { prospecting@var:v = 1 }
-				set_variable = { prospecting_financier@var:v = ROOT }
-
-				set_temp_variable = { r_token = v }
-				update_prospecting = yes
-				
-				set_temp_variable = { x_temp = prospecting_cost@var:v }
-				multiply_temp_variable = { x_temp = -1 }
-
-				ROOT = { 
-					add_treasury = yes
-					budget_update = yes 
-				}
-				add_to_variable = { update_state_econ_window = 1 }
-			}
-			rgo_prospecting_button_active_click = {
-				set_variable = { prospecting@var:v = 0 }
-				clear_variable = prospecting_financier@var:v
-				set_temp_variable = { r_token = v }
-				update_prospecting = yes
-
-				set_temp_variable = { x_temp = prospecting_cost@var:v }
-				
-				ROOT = { 
-					add_treasury = yes
-					budget_update = yes
-				}
-				add_to_variable = { update_state_econ_window = 1 }
-			}
-			building_production_method_button_click = {
-				set_temp_variable = { industry_token = v }
-				set_temp_variable = { am_select = 0 }
-				ROOT = {
-					if = {
-						limit = {
-							has_country_flag = pm_view_open
-							check_variable = { selected_industry = v }
-							check_variable = { selected_pm_type = 0 }
-						}
-						clr_country_flag = pm_view_open
-					}
-					else = {
-						set_country_flag = pm_view_open
-						set_variable = { selected_industry = v }
-						set_variable = { selected_pm_type = 0 }
-						refresh_pm_list = yes
-					}
-				}
-			}
-			building_automation_method_button_click = {
-				set_temp_variable = { industry_token = v }
-				set_temp_variable = { am_select = 1 }
-				ROOT = {
-					if = {
-						limit = {
-							has_country_flag = pm_view_open
-							check_variable = { selected_industry = v }
-							check_variable = { selected_pm_type = 1 }
-						}
-						clr_country_flag = pm_view_open
-					}
-					else = {
-						set_country_flag = pm_view_open
-						set_variable = { selected_industry = v }
-						set_variable = { selected_pm_type = 1 }
-						refresh_pm_list = yes
-					}
-				}
-			}
-
-			# Special
-				railway_increase_size_button_click = {
-					set_temp_variable = { x_temp = 1 }
-					set_temp_variable = { financer_temp = ROOT }
-					set_temp_variable = { industry_token = token:railway }
-					if = { limit = { has_variable = production_method@token:railway } set_temp_variable = { production_method_temp = production_method@token:railway } }
-					else = { set_temp_variable = { production_method_temp = controller:latest_production_method@var:v } }
-					if = { limit = { has_variable = automation_method@token:railway } set_temp_variable = { automation_method_temp = automation_method@token:railway } }
-					else = { set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:v } }
-					construct_x_industries = yes
-
-					ROOT = { budget_update = yes }
-				}
-				railway_decrease_size_button_click = {
-					subtract_from_variable = { construction@token:railway = 1 }
-					if = {
-						limit = {
-							check_variable = { construction@token:railway = 0 }
-							check_variable = { size@token:railway = 0 }
-						}
-						remove_from_array = { industries = v }
-						remove_from_array = { buildings = v }
-					}
-
-					ROOT = { budget_update = yes }
-					refresh_construction_list = yes
-					add_to_variable = { update_state_econ_window = 1 }
-				}
-				railway_production_method_button_click = {
-					set_temp_variable = { industry_token = token:railway }
-					set_temp_variable = { am_select = 0 }
-					ROOT = {
-						if = {
-							limit = {
-								has_country_flag = pm_view_open
-								check_variable = { selected_industry = token:railway }
-								check_variable = { selected_pm_type = 0 }
-							}
-							clr_country_flag = pm_view_open
-						}
-						else = {
-							set_country_flag = pm_view_open
-							set_variable = { selected_industry = token:railway }
-							set_variable = { selected_pm_type = 0 }
-							refresh_pm_list = yes
-						}
-					}
-				}
-				railway_automation_method_button_click = {
-					set_temp_variable = { industry_token = token:railway }
-					set_temp_variable = { am_select = 1 }
-					ROOT = {
-						if = {
-							limit = {
-								has_country_flag = pm_view_open
-								check_variable = { selected_industry = token:railway }
-								check_variable = { selected_pm_type = 1 }
-							}
-							clr_country_flag = pm_view_open
-						}
-						else = {
-							set_country_flag = pm_view_open
-							set_variable = { selected_industry = token:railway }
-							set_variable = { selected_pm_type = 1 }
-							refresh_pm_list = yes
-						}
-					}
-				}
-				port_increase_size_button_click = {
-					set_temp_variable = { x_temp = 1 }
-					set_temp_variable = { financer_temp = ROOT }
-					set_temp_variable = { industry_token = token:port }
-					if = { limit = { has_variable = production_method@token:port } set_temp_variable = { production_method_temp = production_method@token:port } }
-					else = { set_temp_variable = { production_method_temp = controller:latest_production_method@var:v } }
-					if = { limit = { has_variable = automation_method@token:port } set_temp_variable = { automation_method_temp = automation_method@token:port } }
-					else = { set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:v } }
-					construct_x_industries = yes
-
-					ROOT = { budget_update = yes }
-				}
-				port_decrease_size_button_click = {
-					subtract_from_variable = { construction@token:port = 1 }
-					if = {
-						limit = {
-							check_variable = { construction@token:port = 0 }
-							check_variable = { size@token:port = 0 }
-						}
-						remove_from_array = { industries = v }
-						remove_from_array = { buildings = v }
-					}
-
-					ROOT = { budget_update = yes }
-					refresh_construction_list = yes
-					add_to_variable = { update_state_econ_window = 1 }
-				}
-				port_production_method_button_click = {
-					set_temp_variable = { industry_token = token:port }
-					set_temp_variable = { am_select = 0 }
-					ROOT = {
-						if = {
-							limit = {
-								has_country_flag = pm_view_open
-								check_variable = { selected_industry = token:port }
-								check_variable = { selected_pm_type = 0 }
-							}
-							clr_country_flag = pm_view_open
-						}
-						else = {
-							set_country_flag = pm_view_open
-							set_variable = { selected_industry = token:port }
-							set_variable = { selected_pm_type = 0 }
-							refresh_pm_list = yes
-						}
-					}
-				}
-				port_automation_method_button_click = {
-					set_temp_variable = { industry_token = token:port }
-					set_temp_variable = { am_select = 1 }
-					ROOT = {
-						if = {
-							limit = {
-								has_country_flag = pm_view_open
-								check_variable = { selected_industry = token:port }
-								check_variable = { selected_pm_type = 1 }
-							}
-							clr_country_flag = pm_view_open
-						}
-						else = {
-							set_country_flag = pm_view_open
-							set_variable = { selected_industry = token:port }
-							set_variable = { selected_pm_type = 1 }
-							refresh_pm_list = yes
-						}
-					}
-				}
-
-
-
-			#
-
-			time_button_click = {
-				ROOT = { 
-					_country_advance_time = yes 
-					if = {
-						limit = {
-							check_variable = { market_leader = THIS }
-						}
-						trade_ai_calculation = yes
-						trade_update = yes
-					}
-				
-				}
-				add_to_variable = { update_state_econ_window = 1 }
-			}
-			reset_button_click = {
-				ROOT = { _country_reset = yes }
-				add_to_variable = { update_state_econ_window = 1 }
-			}
-			extra_button_click = {
-				# ROOT = {
-				# 	sound_effect = "new_building_construction_sound"
-				# }
-
-				# Update the global market again
-				global_market_update = yes
-				every_country = {
-					local_global_market_update = yes
-				}
-				
-				# Initialize Trade
-				every_country = {
-					_init_trade = yes
-				}
-			}
-			autobuild_button_click = {
-				ROOT = {
-					if = {
-						limit = {
-							has_global_flag = autobuild_flag
-						}
-						clr_global_flag = autobuild_flag
-					}
-					else = {
-						set_global_flag = autobuild_flag
-					}
-				}
-				every_state = {
-					refresh_construction_list = yes
-				}
-				add_to_variable = { update_state_econ_window = 1 }
-			}
-
-		}
-
-		dynamic_lists = {
-			urban_buildings_list = {
-				array = buildings
-				entry_container = building_container
-			}
-			rgos_list = {
-				array = rgos
-				entry_container = rgo_container
-			}
-			statistics_gdp_graph = {
-				array = gdp_graph_amount_array
-				entry_container = state_gdp_point_entry
-			}
-
-			statistics_gdp_graph = {
-				array = gdp_graph_frames
-				entry_container = GDP_graph_segment
-				value = segment_value
-				index = segment_idx
-			}
-		}
-
-		properties = {
-			line_segment = {
-				frame = segment_value
-			}
-
-			pops_money_icon = {
-				image = "[GetCurrencyIconState]"
-			}
-
-			building_icon = {
-				image = "[GetIconFromV]"
-			}
-			building_employment_icon = {
-				image = "[GetIndustryEmploymentIcon]"
-			}
-			building_production_method_icon = {
-				image = "[GetIndustryPMIcon]"
-			}
-			building_automation_method_icon = {
-				image = "[GetIndustryAMIcon]"
-			}
-
-			rgo_icon = {
-				image = "[GetIconFromV]"
-			}
-			rgo_employment_icon = {
-				image = "[GetIndustryEmploymentIcon]"
-			}
-			rgo_production_method_icon = {
-				image = "[GetIndustryPMIcon]"
-			}
-			rgo_automation_method_icon = {
-				image = "[GetIndustryAMIcon]"
-			}
-
-			railway_employment_icon = {
-				image = "[GetRailwayEmploymentIcon]"
-			}
-			port_employment_icon = {
-				image = "[GetPortEmploymentIcon]"
-			}
-
-			pops_life_needs_fulfilled_strip = {
-				frame = pops_life_needs_fulfilled_frame
-			}
-			pops_everyday_needs_fulfilled_strip = {
-				frame = pops_everyday_needs_fulfilled_frame
-			}
-			pops_luxury_needs_fulfilled_strip = {
-				frame = pops_luxury_needs_fulfilled_frame
-			}
-
-			gdp_graph_point_icon = {
-				y = gdp_graph_y_array^i
-				frame = gdp_graph_color_array^i
-			}
-			#Pie Segments
-				pie0 = { image = "[?pie_chart_pop_type^0.GetValueToPopType]" }
-				pie1 = { image = "[?pie_chart_pop_type^1.GetValueToPopType]" }
-				pie2 = { image = "[?pie_chart_pop_type^2.GetValueToPopType]" }
-				pie3 = { image = "[?pie_chart_pop_type^3.GetValueToPopType]" }
-				pie4 = { image = "[?pie_chart_pop_type^4.GetValueToPopType]" }
-				pie5 = { image = "[?pie_chart_pop_type^5.GetValueToPopType]" }
-				pie6 = { image = "[?pie_chart_pop_type^6.GetValueToPopType]" }
-				pie7 = { image = "[?pie_chart_pop_type^7.GetValueToPopType]" }
-				pie8 = { image = "[?pie_chart_pop_type^8.GetValueToPopType]" }
-				pie9 = { image = "[?pie_chart_pop_type^9.GetValueToPopType]" }
-				pie10 = { image = "[?pie_chart_pop_type^10.GetValueToPopType]" }
-				pie11 = { image = "[?pie_chart_pop_type^11.GetValueToPopType]" }
-				pie12 = { image = "[?pie_chart_pop_type^12.GetValueToPopType]" }
-				pie13 = { image = "[?pie_chart_pop_type^13.GetValueToPopType]" }
-				pie14 = { image = "[?pie_chart_pop_type^14.GetValueToPopType]" }
-				pie15 = { image = "[?pie_chart_pop_type^15.GetValueToPopType]" }
-				pie16 = { image = "[?pie_chart_pop_type^16.GetValueToPopType]" }
-				pie17 = { image = "[?pie_chart_pop_type^17.GetValueToPopType]" }
-				pie18 = { image = "[?pie_chart_pop_type^18.GetValueToPopType]" }
-				pie19 = { image = "[?pie_chart_pop_type^19.GetValueToPopType]" }
-				pie20 = { image = "[?pie_chart_pop_type^20.GetValueToPopType]" }
-				pie21 = { image = "[?pie_chart_pop_type^21.GetValueToPopType]" }
-				pie22 = { image = "[?pie_chart_pop_type^22.GetValueToPopType]" }
-				pie23 = { image = "[?pie_chart_pop_type^23.GetValueToPopType]" }
-				pie24 = { image = "[?pie_chart_pop_type^24.GetValueToPopType]" }
-				pie25 = { image = "[?pie_chart_pop_type^25.GetValueToPopType]" }
-				pie26 = { image = "[?pie_chart_pop_type^26.GetValueToPopType]" }
-				pie27 = { image = "[?pie_chart_pop_type^27.GetValueToPopType]" }
-				pie28 = { image = "[?pie_chart_pop_type^28.GetValueToPopType]" }
-				pie29 = { image = "[?pie_chart_pop_type^29.GetValueToPopType]" }
-				pie30 = { image = "[?pie_chart_pop_type^30.GetValueToPopType]" }
-				pie31 = { image = "[?pie_chart_pop_type^31.GetValueToPopType]" }
-				pie32 = { image = "[?pie_chart_pop_type^32.GetValueToPopType]" }
-				pie33 = { image = "[?pie_chart_pop_type^33.GetValueToPopType]" }
-				pie34 = { image = "[?pie_chart_pop_type^34.GetValueToPopType]" }
-				pie35 = { image = "[?pie_chart_pop_type^35.GetValueToPopType]" }
-				pie36 = { image = "[?pie_chart_pop_type^36.GetValueToPopType]" }
-				pie37 = { image = "[?pie_chart_pop_type^37.GetValueToPopType]" }
-				pie38 = { image = "[?pie_chart_pop_type^38.GetValueToPopType]" }
-				pie39 = { image = "[?pie_chart_pop_type^39.GetValueToPopType]" }
-				pie40 = { image = "[?pie_chart_pop_type^40.GetValueToPopType]" }
-				pie41 = { image = "[?pie_chart_pop_type^41.GetValueToPopType]" }
-				pie42 = { image = "[?pie_chart_pop_type^42.GetValueToPopType]" }
-				pie43 = { image = "[?pie_chart_pop_type^43.GetValueToPopType]" }
-				pie44 = { image = "[?pie_chart_pop_type^44.GetValueToPopType]" }
-				pie45 = { image = "[?pie_chart_pop_type^45.GetValueToPopType]" }
-				pie46 = { image = "[?pie_chart_pop_type^46.GetValueToPopType]" }
-				pie47 = { image = "[?pie_chart_pop_type^47.GetValueToPopType]" }
-				pie48 = { image = "[?pie_chart_pop_type^48.GetValueToPopType]" }
-				pie49 = { image = "[?pie_chart_pop_type^49.GetValueToPopType]" }
-				pie50 = { image = "[?pie_chart_pop_type^50.GetValueToPopType]" }
-				pie51 = { image = "[?pie_chart_pop_type^51.GetValueToPopType]" }
-				pie52 = { image = "[?pie_chart_pop_type^52.GetValueToPopType]" }
-				pie53 = { image = "[?pie_chart_pop_type^53.GetValueToPopType]" }
-				pie54 = { image = "[?pie_chart_pop_type^54.GetValueToPopType]" }
-				pie55 = { image = "[?pie_chart_pop_type^55.GetValueToPopType]" }
-				pie56 = { image = "[?pie_chart_pop_type^56.GetValueToPopType]" }
-				pie57 = { image = "[?pie_chart_pop_type^57.GetValueToPopType]" }
-				pie58 = { image = "[?pie_chart_pop_type^58.GetValueToPopType]" }
-				pie59 = { image = "[?pie_chart_pop_type^59.GetValueToPopType]" }
-				pie60 = { image = "[?pie_chart_pop_type^60.GetValueToPopType]" }
-				pie61 = { image = "[?pie_chart_pop_type^61.GetValueToPopType]" }
-				pie62 = { image = "[?pie_chart_pop_type^62.GetValueToPopType]" }
-				pie63 = { image = "[?pie_chart_pop_type^63.GetValueToPopType]" }
-				pie64 = { image = "[?pie_chart_pop_type^64.GetValueToPopType]" }
-				pie65 = { image = "[?pie_chart_pop_type^65.GetValueToPopType]" }
-				pie66 = { image = "[?pie_chart_pop_type^66.GetValueToPopType]" }
-				pie67 = { image = "[?pie_chart_pop_type^67.GetValueToPopType]" }
-				pie68 = { image = "[?pie_chart_pop_type^68.GetValueToPopType]" }
-				pie69 = { image = "[?pie_chart_pop_type^69.GetValueToPopType]" }
-				pie70 = { image = "[?pie_chart_pop_type^70.GetValueToPopType]" }
-				pie71 = { image = "[?pie_chart_pop_type^71.GetValueToPopType]" }
-				pie72 = { image = "[?pie_chart_pop_type^72.GetValueToPopType]" }
-				pie73 = { image = "[?pie_chart_pop_type^73.GetValueToPopType]" }
-				pie74 = { image = "[?pie_chart_pop_type^74.GetValueToPopType]" }
-				pie75 = { image = "[?pie_chart_pop_type^75.GetValueToPopType]" }
-				pie76 = { image = "[?pie_chart_pop_type^76.GetValueToPopType]" }
-				pie77 = { image = "[?pie_chart_pop_type^77.GetValueToPopType]" }
-				pie78 = { image = "[?pie_chart_pop_type^78.GetValueToPopType]" }
-				pie79 = { image = "[?pie_chart_pop_type^79.GetValueToPopType]" }
-				pie80 = { image = "[?pie_chart_pop_type^80.GetValueToPopType]" }
-				pie81 = { image = "[?pie_chart_pop_type^81.GetValueToPopType]" }
-				pie82 = { image = "[?pie_chart_pop_type^82.GetValueToPopType]" }
-				pie83 = { image = "[?pie_chart_pop_type^83.GetValueToPopType]" }
-				pie84 = { image = "[?pie_chart_pop_type^84.GetValueToPopType]" }
-				pie85 = { image = "[?pie_chart_pop_type^85.GetValueToPopType]" }
-				pie86 = { image = "[?pie_chart_pop_type^86.GetValueToPopType]" }
-				pie87 = { image = "[?pie_chart_pop_type^87.GetValueToPopType]" }
-				pie88 = { image = "[?pie_chart_pop_type^88.GetValueToPopType]" }
-				pie89 = { image = "[?pie_chart_pop_type^89.GetValueToPopType]" }
-				pie90 = { image = "[?pie_chart_pop_type^90.GetValueToPopType]" }
-				pie91 = { image = "[?pie_chart_pop_type^91.GetValueToPopType]" }
-				pie92 = { image = "[?pie_chart_pop_type^92.GetValueToPopType]" }
-				pie93 = { image = "[?pie_chart_pop_type^93.GetValueToPopType]" }
-				pie94 = { image = "[?pie_chart_pop_type^94.GetValueToPopType]" }
-				pie95 = { image = "[?pie_chart_pop_type^95.GetValueToPopType]" }
-				pie96 = { image = "[?pie_chart_pop_type^96.GetValueToPopType]" }
-				pie97 = { image = "[?pie_chart_pop_type^97.GetValueToPopType]" }
-				pie98 = { image = "[?pie_chart_pop_type^98.GetValueToPopType]" }
-				pie99 = { image = "[?pie_chart_pop_type^99.GetValueToPopType]" }
-			#
-		}
-
-		ai_enabled = {
-			always = no
-		}
-	}
-	construction_list = {
-		window_name = "building_construction_container"
-		parent_window_name = "state_economy_window_container"
-
-		context_type = selected_state_context
-
-		visible = {
-			OR = {
-				has_global_flag = autobuild_flag
-				is_fully_controlled_by = ROOT
-			}
-			ROOT = { has_country_flag = construction_view_open }
-		}
-
-		triggers = {
-			construction_entry_background_click_enabled = {
-				set_temp_variable = { industry_token = construction_show^i }
-
-				can_build_industry = yes
-
-				# Has enough starting capital
-					set_temp_variable = { pm_temp = controller:latest_production_method@var:v }
-					set_temp_variable = { am_temp = controller:latest_automation_method@var:v }
-					get_construction_cost = yes
-
-					multiply_temp_variable = { total_construction_cost_temp = global.start_construction_cost_multiplier }
-					divide_temp_variable = { total_construction_cost_temp = ROOT.modifier@government_investment_efficiency_factor }
-					OR = {
-						NOT = { check_variable = { total_construction_cost_temp > ROOT.treasury } }
-						has_global_flag = autobuild_flag
-					}
-				#
-			}
-			industry_construction_background_visible = {
-				#ROOT = { has_country_flag = construction_view_open }
-			}
-			construction_entry_background_visible = {
-				#ROOT = { has_country_flag = construction_view_open }
-			}
-		}
-
-		effects = {
-			construction_entry_background_click = {
-				if = {
-					limit = {
-						has_global_flag = autobuild_flag
-					}
-					add_to_variable = { size@var:v = 1  }
-					#controller = { country_recalc = yes }
-					refresh_construction_list = yes
-				}
-				else = {
-					set_temp_variable = { x_temp = 1 }
-					set_temp_variable = { financer_temp = ROOT }
-					set_temp_variable = { industry_token = v }
-					set_temp_variable = { production_method_temp = controller:latest_production_method@var:v }
-					set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:v }
-					construct_x_industries = yes
-
-					ROOT = { budget_update = yes }
-				}
-				ROOT = { clr_country_flag = construction_view_open }
-				add_to_variable = { update_state_econ_window = 1 }
-			}
-		}
-
-		dynamic_lists = {
-			construction_list = {
-				array = construction_show
-				entry_container = construction_entry
-			}
-		}
-
-		properties = {
-			construction_entry_resource = {
-				image = "[GetIconFromV]"
-			}
-		}
-
-		ai_enabled = {
-			always = no
-		}
-	}
-	pm_list = {
-		window_name = "building_pm_list_container"
-		parent_window_name = "state_economy_window_container"
-
-		context_type = selected_state_context
-
-		visible = {
-			ROOT = { has_country_flag = pm_view_open }
-			is_in_array = { industries = ROOT.selected_industry }
-		}
-
-		triggers = {
-			pm_entry_background_click_enabled = {
-				set_temp_variable = { industry_token = ROOT.selected_industry }
-
-				NOT = { check_variable = { production_method@var:industry_token = v } }
-				NOT = { check_variable = { automation_method@var:industry_token = v } }
-
-				is_fully_controlled_by = ROOT
-
-				OR = {
-					check_variable = { global.pm_tech_unlock@var:v = 0 }
-					AND = {
-						NOT = { check_variable = { global.pm_tech_unlock@var:v = -1 } }
-						set_temp_variable = { tech_temp = global.pm_tech_unlock@var:v }
-						controller = { has_tech = var:tech_temp }
-					}
-				}
-				OR = {
-					check_variable = { retooling_pm@var:industry_token = v }
-					check_variable = { retooling_pm@var:industry_token = 0 }
-				}
-			}
-			pm_available_icon_visible = {
-				OR = {
-					check_variable = { global.pm_tech_unlock@var:v = 0 }
-					AND = {
-						NOT = { check_variable = { global.pm_tech_unlock@var:v = -1 } }
-						set_temp_variable = { tech_temp = global.pm_tech_unlock@var:v }
-						controller = { has_tech = var:tech_temp }
-					}
-				}
-			}
-			pm_unavailable_icon_visible = {
-				NOT = { check_variable = { global.pm_tech_unlock@var:v = 0 } }
-				OR = {
-					check_variable = { global.pm_tech_unlock@var:v = -1 }
-					set_temp_variable = { tech_temp = global.pm_tech_unlock@var:v }
-					NOT = { controller = { has_tech = var:tech_temp } }
-				}
-			}
-			pm_cancel_retooling_visible = {
-				is_fully_controlled_by = ROOT
-				set_temp_variable = { industry_token = ROOT.selected_industry }
-				check_variable = { retooling_pm@var:industry_token = v }
-			}
-			pm_current_pm_icon_visible = {
-				set_temp_variable = { industry_token = ROOT.selected_industry }
-				OR = {
-					check_variable = { production_method@var:industry_token = v }
-					check_variable = { automation_method@var:industry_token = v }
-				}
-			}
-		}
-
-		effects = {
-			pm_entry_background_click = {
-				set_temp_variable = { industry_token = ROOT.selected_industry }
-				if = {
-					limit = {
-						check_variable = { retooling_pm@var:industry_token = 0 }
-					}
-					set_variable = { retooling_financier@var:industry_token = ROOT }
-					set_variable = { retooling_pm@var:industry_token = v }
-					set_temp_variable = { retooling_time_temp = global.pm_construction_duration@var:v }
-
-					set_temp_variable = { modifier_temp = 1 }
-					add_to_temp_variable = { modifier_temp = building_retooling_speed_factor }
-
-					divide_temp_variable = { retooling_time_temp = modifier_temp }
-					set_variable = { retooling_time@var:industry_token = retooling_time_temp }
-
-					industries_update_construction_retooling = yes
-					add_to_variable = { update_state_econ_window = 1 }
-					ROOT = {
-						clr_country_flag = pm_view_open
-					}
-					ROOT = { budget_update = yes }
-				}
-				else = {
-					set_variable = { retooling_financier@var:industry_token = 0 }
-					set_variable = { retooling_pm@var:industry_token = 0 }
-					industries_update_construction_retooling = yes
-					add_to_variable = { update_state_econ_window = 1 }
-					ROOT = {
-						clr_country_flag = pm_view_open
-					}
-					ROOT = { budget_update = yes }
-				}
-			}
-			pm_cancel_retooling_click = {
-				set_temp_variable = { industry_token = ROOT.selected_industry }
-				set_variable = { retooling_pm@var:industry_token = 0 }
-				industries_update_construction_retooling = yes
-				add_to_variable = { update_state_econ_window = 1 }
-				ROOT = {
-					clr_country_flag = pm_view_open
-					budget_update = yes
-				}
-			}
-		}
-
-		dynamic_lists = {
-			pm_list = {
-				array = ROOT.pm_show
-				entry_container = pm_entry
-			}
-		}
-
-		properties = {
-			pm_entry_icon = {
-				image = "[GetPMListIcon]"
-			}
-		}
-
-		ai_enabled = {
-			always = no
-		}
 	}
 
 	trade_buttons_tab = {
@@ -2046,7 +874,7 @@ scripted_gui = {
 				has_country_flag = country_economy_view_open
                 NOT = { has_country_flag = m13_budget_open }
 			}
-			always = yes
+			always = no
 		}
 
 		triggers = {
@@ -2729,25 +1557,21 @@ scripted_gui = {
 					set_temp_variable = { x_temp = 0.1 }
 					set_temp_variable = { country_temp = 0 }
 					borrow_money = yes
-					add_to_variable = { update_state_econ_window = 1 }
 				}
 				govt_borrow_money_button_shift_click = {
 					set_temp_variable = { x_temp = 1 }
 					set_temp_variable = { country_temp = 0 }
 					borrow_money = yes
-					add_to_variable = { update_state_econ_window = 1 }
 				}
 				govt_borrow_money_button_control_click = {
 					set_temp_variable = { x_temp = 10 }
 					set_temp_variable = { country_temp = 0 }
 					borrow_money = yes
-					add_to_variable = { update_state_econ_window = 1 }
 				}
 				govt_borrow_money_button_control_shift_click = {
 					set_temp_variable = { x_temp = 100 }
 					set_temp_variable = { country_temp = 0 }
 					borrow_money = yes
-					add_to_variable = { update_state_econ_window = 1 }
 				}
 			#
 			#Repay Debt Button
@@ -2755,32 +1579,27 @@ scripted_gui = {
 					set_temp_variable = { x_temp = 0.1 }
 					set_temp_variable = { country_temp = 0 }
 					repay_debt = yes
-					add_to_variable = { update_state_econ_window = 1 }
 				}
 				govt_repay_debt_button_shift_click = {
 					set_temp_variable = { x_temp = 1 }
 					set_temp_variable = { country_temp = 0 }
 					repay_debt = yes
-					add_to_variable = { update_state_econ_window = 1 }
 				}
 				govt_repay_debt_button_control_click = {
 					set_temp_variable = { x_temp = 10 }
 					set_temp_variable = { country_temp = 0 }
 					repay_debt = yes
-					add_to_variable = { update_state_econ_window = 1 }
 				}
 				govt_repay_debt_button_control_shift_click = {
 					set_temp_variable = { x_temp = 100 }
 					set_temp_variable = { country_temp = 0 }
 					repay_debt = yes
-					add_to_variable = { update_state_econ_window = 1 }
 				}
 				govt_repay_debt_button_right_click = {
 					set_temp_variable = { x_temp = treasury }
 					divide_temp_variable = { x_temp = 1000 }
 					set_temp_variable = { country_temp = 0 }
 					repay_debt = yes
-					add_to_variable = { update_state_econ_window = 1 }
 				}
 			#
 
@@ -3359,7 +2178,6 @@ scripted_gui = {
 				set_temp_variable = { debt_repayment_temp = debt_repayment_amount }
 				set_temp_variable = { country_temp = debt_repayment_country }
 				repay_debt = yes
-				add_to_variable = { update_state_econ_window = 1 }
 				set_variable = { debt_repayment_amount = 0 }
 				set_variable = { debt_repayment_country = 0 }
 			}
@@ -3367,7 +2185,6 @@ scripted_gui = {
 				set_temp_variable = { debt_repayment_temp = debt_repayment_amount }
 				set_temp_variable = { country_temp = debt_repayment_country }
 				repay_debt = yes
-				add_to_variable = { update_state_econ_window = 1 }
 #				close_repay_debt_window = yes # effect no longer exists
 			}
 
@@ -3564,7 +2381,6 @@ scripted_gui = {
 				set_temp_variable = { borrow_money_temp = borrow_money_amount }
 				set_temp_variable = { country_temp = borrow_money_country }
 				borrow_money = yes
-				add_to_variable = { update_state_econ_window = 1 }
 				set_variable = { borrow_money_amount = 0 }
 				set_variable = { borrow_money_country = 0 }
 #				global_bank_update = yes # effect no longer exists
@@ -3573,7 +2389,6 @@ scripted_gui = {
 				set_temp_variable = { borrow_money_temp = borrow_money_amount }
 				set_temp_variable = { country_temp = borrow_money_country }
 				borrow_money = yes
-				add_to_variable = { update_state_econ_window = 1 }
 #				close_borrow_money_window = yes # effect no longer exists
 #				global_bank_update = yes # effect no longer exists
 			}
@@ -3863,11 +2678,13 @@ scripted_gui = {
 			budget_tab_button_active_visible = {
 				NOT = { has_country_flag = economy_macro_view_open }
 				NOT = { has_country_flag = economy_state_view_open }
+				NOT = { has_country_flag = economy_global_view_open }
 			}
 			budget_tab_button_inactive_visible = {
 				OR = {
 					has_country_flag = economy_macro_view_open
 					has_country_flag = economy_state_view_open
+					has_country_flag = economy_global_view_open
 				}
 			}
 			macro_tab_button_active_visible = {
@@ -3882,8 +2699,11 @@ scripted_gui = {
 			states_tab_button_inactive_visible = {
 				NOT = { has_country_flag = economy_state_view_open }
 			}
-			states_tab_button_inactive_click_enabled = {
-				always = no
+			global_tab_button_active_visible = {
+				has_country_flag = economy_global_view_open
+			}
+			global_tab_button_inactive_visible = {
+				NOT = { has_country_flag = economy_global_view_open }
 			}
 		}
 
@@ -3891,13 +2711,18 @@ scripted_gui = {
 			budget_tab_button_inactive_click = {
 				clr_country_flag = economy_macro_view_open
 				clr_country_flag = economy_state_view_open
+				clr_country_flag = economy_global_view_open
 			}
 			macro_tab_button_inactive_click = {
 				set_country_flag = economy_macro_view_open
 				clr_country_flag = economy_state_view_open
+				clr_country_flag = economy_global_view_open
 				clr_country_flag = sales_tax_goods_menu_open
 				eco_ui_refresh_open_tab = yes
 			}
+			states_tab_button_inactive_click = { eco_ui_open_states = yes }
+			global_tab_button_inactive_click = { eco_ui_open_global = yes }
+			economy_window_close_button_click = { clr_country_flag = country_economy_view_open }
 		}
 
 		ai_enabled = {
@@ -4095,10 +2920,12 @@ scripted_gui = {
 			macro_warn_deficit_click = {
 				clr_country_flag = economy_macro_view_open
 				clr_country_flag = economy_state_view_open
+				clr_country_flag = economy_global_view_open
 			}
 			macro_warn_govt_debt_click = {
 				clr_country_flag = economy_macro_view_open
 				clr_country_flag = economy_state_view_open
+				clr_country_flag = economy_global_view_open
 			}
 			macro_warn_private_debt_click = {
 				set_country_flag = economy_macro_finance_open
@@ -4121,6 +2948,7 @@ scripted_gui = {
 			macro_warn_inequality_click = {
 				clr_country_flag = economy_macro_view_open
 				clr_country_flag = economy_state_view_open
+				clr_country_flag = economy_global_view_open
 			}
 			macro_warn_bubble_click = { eco_ui_open_stocks = yes }
 			macro_kpi_gdp_btn_click = {
@@ -4292,14 +3120,17 @@ scripted_gui = {
 			eco_class_tax_income_btn_click = {
 				clr_country_flag = economy_macro_view_open
 				clr_country_flag = economy_state_view_open
+				clr_country_flag = economy_global_view_open
 			}
 			eco_class_tax_property_btn_click = {
 				clr_country_flag = economy_macro_view_open
 				clr_country_flag = economy_state_view_open
+				clr_country_flag = economy_global_view_open
 			}
 			eco_class_tax_sales_btn_click = {
 				clr_country_flag = economy_macro_view_open
 				clr_country_flag = economy_state_view_open
+				clr_country_flag = economy_global_view_open
 			}
 		}
 
@@ -4355,6 +3186,13 @@ scripted_gui = {
 				index = b_idx
 				change_scope = no
 			}
+			prog_list_grid = {
+				array = programs
+				entry_container = prog_list_entry
+				value = v
+				index = p_idx
+				change_scope = no
+			}
 		}
 
 		triggers = {
@@ -4404,9 +3242,16 @@ scripted_gui = {
 			sectors_build_empty_visible = {
 				check_variable = { eco_ui_build_states^num = 0 }
 			}
-			sectors_dev_new_btn_click_enabled = {
-				always = no
+			# Development programs (M18)
+			prog_list_selected_visible = {
+				check_variable = { eco_ui_prog = 2 }
+				check_variable = { eco_ui_prog_id = v }
 			}
+			prog_list_owner_visible = { NOT = { check_variable = { program_sector@var:v = 0 } } }
+			prog_list_jobs_visible = { check_variable = { program_goal@var:v = 1 } }
+			prog_list_growth_visible = { check_variable = { program_goal@var:v = 2 } }
+			prog_list_import_visible = { check_variable = { program_goal@var:v = 3 } }
+			prog_list_empty_visible = { check_variable = { programs^num = 0 } }
 		}
 
 		effects = {
@@ -4460,12 +3305,19 @@ scripted_gui = {
 			sec_sort_build_btn_click = { set_temp_variable = { sort_col_temp = 8 } eco_ui_set_sectors_sort = yes }
 
 			# Segmented row buttons all select the sector on left-click.
-			# M18 TODO: add *_right_click handlers on these row buttons to open the Sector Development Program creator for sector `v`.
+			# A right-click opens a new development program for the sector (M18)
 			sector_row_click_click = { eco_ui_select_sector = yes }
 			sector_row_fin_btn_click = { eco_ui_select_sector = yes }
 			sector_row_target_btn_click = { eco_ui_select_sector = yes }
 			sector_row_emp_btn_click = { eco_ui_select_sector = yes }
 			sector_row_bldg_btn_click = { eco_ui_select_sector = yes }
+			sector_row_click_right_click = { eco_ui_prog_open_new = yes }
+			sector_row_fin_btn_right_click = { eco_ui_prog_open_new = yes }
+			sector_row_target_btn_right_click = { eco_ui_prog_open_new = yes }
+			sector_row_emp_btn_right_click = { eco_ui_prog_open_new = yes }
+			sector_row_bldg_btn_right_click = { eco_ui_prog_open_new = yes }
+			sectors_dev_new_btn_click = { eco_ui_prog_toggle_new = yes }
+			prog_list_btn_click = { eco_ui_prog_toggle = yes }
 			sector_row_tgt_minus_click = { eco_ui_step_row_target_down = yes }
 			sector_row_tgt_plus_click = { eco_ui_step_row_target_up = yes }
 			sector_row_subsidy_btn_click = {
@@ -4496,9 +3348,176 @@ scripted_gui = {
 				image = "[GetSecRowSubsidyCheckbox]"
 			}
 			sectors_warn_debt = { frame = eco_ui_warn_sector_debt }
+			prog_list_icon = { image = "[GetProgListIcon]" }
+			prog_list_owner = { image = "[GetProgListOwnerIcon]" }
 			sector_build_row_icon = {
 				image = "[GetSecBuildRowIcon]"
 			}
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	economy_program_window = {
+		window_name = "economy_program_container"
+		context_type = player_context
+
+		visible = {
+			ROOT = {
+				has_country_flag = country_economy_view_open
+				has_country_flag = economy_macro_view_open
+				has_country_flag = economy_macro_sectors_open
+				check_variable = { eco_ui_prog = 1 }
+			}
+		}
+
+		dynamic_lists = {
+			prog_sec_grid = {
+				array = eco_ui_prog_secs
+				entry_container = prog_sec_entry
+				value = v
+				index = ps_idx
+				change_scope = no
+			}
+			prog_own_grid = {
+				array = eco_ui_prog_recs
+				entry_container = prog_own_entry
+				value = v
+				index = po_idx
+				change_scope = no
+			}
+			prog_why_grid = {
+				array = eco_ui_prog_why
+				entry_container = prog_why_entry
+				value = v
+				index = wy_idx
+				change_scope = no
+			}
+			prog_plan_grid = {
+				array = eco_ui_prog_plan_states
+				entry_container = prog_plan_entry
+				value = v
+				index = pl_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			prog_sec_selected_visible = { check_variable = { eco_ui_prog_sec = v } }
+			prog_own_selected_visible = { check_variable = { eco_ui_prog_rec = v } }
+			prog_plan_empty_visible = { check_variable = { eco_ui_prog_plan_states^num = 0 } }
+			prog_plan_build_visible = { check_variable = { eco_ui_prog_plan_types^pl_idx = 1 } }
+			prog_plan_retool_visible = { OR = { check_variable = { eco_ui_prog_plan_types^pl_idx = 2 } check_variable = { eco_ui_prog_plan_types^pl_idx = 3 } } }
+			prog_plan_prospect_visible = { check_variable = { eco_ui_prog_plan_types^pl_idx = 4 } }
+			prog_goal_jobs_on_visible = { check_variable = { eco_ui_prog_goal = 1 } }
+			prog_goal_jobs_btn_click_enabled = { NOT = { check_variable = { eco_ui_prog_sec = 0 } } }
+			prog_goal_growth_on_visible = { check_variable = { eco_ui_prog_goal = 2 } }
+			prog_goal_import_on_visible = { check_variable = { eco_ui_prog_goal = 3 } }
+			prog_goal_import_btn_click_enabled = { NOT = { check_variable = { eco_ui_prog_sec = 0 } } NOT = { check_variable = { global.building_type@var:eco_ui_prog_sec = 2 } } }
+			prog_time_0_on_visible = { check_variable = { eco_ui_prog_months = 12 } }
+			prog_time_1_on_visible = { check_variable = { eco_ui_prog_months = 24 } }
+			prog_time_2_on_visible = { check_variable = { eco_ui_prog_months = 36 } }
+			prog_time_3_on_visible = { check_variable = { eco_ui_prog_months = 60 } }
+			prog_bud_minus_click_enabled = { check_variable = { eco_ui_prog_total > eco_ui_prog_step } }
+			prog_bud_plus_click_enabled = { check_variable = { eco_ui_prog_total < eco_ui_prog_max } }
+			prog_tip_0_btn_visible = { check_variable = { eco_ui_prog_tips_kind^num > 0 } }
+			prog_tip_0_txt_visible = { check_variable = { eco_ui_prog_tips_kind^num > 0 } }
+			prog_tip_1_btn_visible = { check_variable = { eco_ui_prog_tips_kind^num > 1 } }
+			prog_tip_1_txt_visible = { check_variable = { eco_ui_prog_tips_kind^num > 1 } }
+			prog_start_btn_click_enabled = { check_variable = { modifier@eco_government_investment_disabled = 0 } check_variable = { eco_ui_prog_payment > 0.01 } }
+		}
+
+		effects = {
+			prog_close_btn_click = { set_variable = { eco_ui_prog = 0 } }
+			prog_sec_btn_click = { set_temp_variable = { set_what = 1 } set_temp_variable = { set_to = v } eco_ui_prog_set = yes }
+			prog_own_btn_click = { set_temp_variable = { set_what = 2 } set_temp_variable = { set_to = v } eco_ui_prog_set = yes }
+			prog_col_price_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_prog_set_sort = yes }
+			prog_col_import_btn_click = { set_temp_variable = { sort_col_temp = 2 } eco_ui_prog_set_sort = yes }
+			prog_col_room_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_prog_set_sort = yes }
+			prog_goal_jobs_btn_click = { set_temp_variable = { set_what = 3 } set_temp_variable = { set_to = 1 } eco_ui_prog_set = yes }
+			prog_goal_growth_btn_click = { set_temp_variable = { set_what = 3 } set_temp_variable = { set_to = 2 } eco_ui_prog_set = yes }
+			prog_goal_import_btn_click = { set_temp_variable = { set_what = 3 } set_temp_variable = { set_to = 3 } eco_ui_prog_set = yes }
+			prog_time_0_btn_click = { set_temp_variable = { set_what = 4 } set_temp_variable = { set_to = 12 } eco_ui_prog_set = yes }
+			prog_time_1_btn_click = { set_temp_variable = { set_what = 4 } set_temp_variable = { set_to = 24 } eco_ui_prog_set = yes }
+			prog_time_2_btn_click = { set_temp_variable = { set_what = 4 } set_temp_variable = { set_to = 36 } eco_ui_prog_set = yes }
+			prog_time_3_btn_click = { set_temp_variable = { set_what = 4 } set_temp_variable = { set_to = 60 } eco_ui_prog_set = yes }
+			prog_bud_minus_click = { set_temp_variable = { x_temp = -1 } eco_ui_prog_budget = yes }
+			prog_bud_minus_shift_click = { set_temp_variable = { x_temp = -5 } eco_ui_prog_budget = yes }
+			prog_bud_plus_click = { set_temp_variable = { x_temp = 1 } eco_ui_prog_budget = yes }
+			prog_bud_plus_shift_click = { set_temp_variable = { x_temp = 5 } eco_ui_prog_budget = yes }
+			prog_tip_0_btn_click = { set_temp_variable = { tip_n = 0 } eco_ui_prog_take_tip = yes }
+			prog_tip_1_btn_click = { set_temp_variable = { tip_n = 1 } eco_ui_prog_take_tip = yes }
+			prog_start_btn_click = { eco_ui_prog_start = yes }
+		}
+
+		properties = {
+			prog_sec_icon = { image = "[GetProgSecIcon]" }
+			prog_own_icon = { image = "[GetProgOwnIcon]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	economy_program_run_window = {
+		window_name = "economy_program_run_container"
+		context_type = player_context
+
+		visible = {
+			ROOT = {
+				has_country_flag = country_economy_view_open
+				has_country_flag = economy_macro_view_open
+				has_country_flag = economy_macro_sectors_open
+				check_variable = { eco_ui_prog = 2 }
+			}
+		}
+
+		dynamic_lists = {
+			prun_grid = {
+				array = eco_ui_pr_log
+				entry_container = prun_log_entry
+				value = v
+				index = lg_idx
+				change_scope = no
+			}
+			prun_why_grid = {
+				array = eco_ui_prog_why
+				entry_container = prog_why_entry
+				value = v
+				index = wy_idx
+				change_scope = no
+			}
+			prun_next_grid = {
+				array = eco_ui_prog_plan_states
+				entry_container = prog_plan_entry
+				value = v
+				index = pl_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			prun_log_empty_visible = { check_variable = { eco_ui_pr_log^num = 0 } }
+			prun_next_empty_visible = { check_variable = { eco_ui_prog_plan_states^num = 0 } }
+			prog_plan_build_visible = { check_variable = { eco_ui_prog_plan_types^pl_idx = 1 } }
+			prog_plan_retool_visible = { OR = { check_variable = { eco_ui_prog_plan_types^pl_idx = 2 } check_variable = { eco_ui_prog_plan_types^pl_idx = 3 } } }
+			prog_plan_prospect_visible = { check_variable = { eco_ui_prog_plan_types^pl_idx = 4 } }
+			prun_log_build_visible = { check_variable = { program_log_type@var:eco_ui_prog_id^v = 1 } }
+			prun_log_retool_visible = { OR = { check_variable = { program_log_type@var:eco_ui_prog_id^v = 2 } check_variable = { program_log_type@var:eco_ui_prog_id^v = 3 } } }
+			prun_log_prospect_visible = { check_variable = { program_log_type@var:eco_ui_prog_id^v = 4 } }
+		}
+
+		effects = {
+			prun_close_btn_click = { set_variable = { eco_ui_prog = 0 } }
+			prun_cancel_btn_click = { eco_ui_prog_cancel = yes }
+		}
+
+		properties = {
+			prun_icon = { image = "[GetProgRunIcon]" }
+			prun_bar = { frame = eco_ui_pr_bar }
 		}
 
 		ai_enabled = {
@@ -4555,12 +3574,13 @@ scripted_gui = {
 				check_variable = { modifier@eco_utilisation_control_disabled = 0 }
 				is_in_array = { array = sectors value = eco_ui_sector }
 			}
-			sec_det_dev_btn_click_enabled = {
-				always = no
-			}
 		}
 
 		effects = {
+			sec_det_dev_btn_click = {
+				set_temp_variable = { v = eco_ui_sector }
+				eco_ui_prog_open_new = yes
+			}
 			sec_det_close_btn_click = {
 				set_variable = { eco_ui_detail = 0 }
 			}
@@ -4900,6 +3920,7 @@ scripted_gui = {
 			fin_warn_govt_debt_click = {
 				clr_country_flag = economy_macro_view_open
 				clr_country_flag = economy_state_view_open
+				clr_country_flag = economy_global_view_open
 			}
 			fin_warn_private_debt_click = {
 				set_temp_variable = { loans_temp = 1 }
@@ -4964,6 +3985,7 @@ scripted_gui = {
 			fin_loans_net_btn_click = {
 				clr_country_flag = economy_macro_view_open
 				clr_country_flag = economy_state_view_open
+				clr_country_flag = economy_global_view_open
 			}
 			fin_policy_minus_click = {
 				set_temp_variable = { x_temp = central_bank_interest_rate }
@@ -5615,6 +4637,2189 @@ scripted_gui = {
 		}
 	}
 
+	# Economy -> States and its side panel
+	states_window = {
+		window_name = "states_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_state_view_open
+			}
+		}
+
+		dynamic_lists = {
+			sta_grid = {
+				array = eco_ui_sta_rows
+				entry_container = sta_row_entry
+				value = v
+				index = s_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			sta_ter_all_active_visible = { check_variable = { eco_ui_sta_ter = 0 } }
+			sta_ter_core_active_visible = { check_variable = { eco_ui_sta_ter = 1 } }
+			sta_ter_col_active_visible = { check_variable = { eco_ui_sta_ter = 2 } }
+			sta_tile_jobs_edge_visible = { check_variable = { eco_ui_sta_n_1 > 0 } NOT = { check_variable = { eco_ui_sta_tile = 1 } } }
+			sta_tile_jobs_edge_off_visible = { NOT = { check_variable = { eco_ui_sta_n_1 > 0 } } NOT = { check_variable = { eco_ui_sta_tile = 1 } } }
+			sta_tile_jobs_edge_on_visible = { check_variable = { eco_ui_sta_tile = 1 } }
+			sta_tile_jobs_fill_visible = { check_variable = { eco_ui_sta_n_1 > 0 } }
+			sta_tile_jobs_fill_off_visible = { NOT = { check_variable = { eco_ui_sta_n_1 > 0 } } }
+			sta_tile_crowded_edge_visible = { check_variable = { eco_ui_sta_n_2 > 0 } NOT = { check_variable = { eco_ui_sta_tile = 2 } } }
+			sta_tile_crowded_edge_off_visible = { NOT = { check_variable = { eco_ui_sta_n_2 > 0 } } NOT = { check_variable = { eco_ui_sta_tile = 2 } } }
+			sta_tile_crowded_edge_on_visible = { check_variable = { eco_ui_sta_tile = 2 } }
+			sta_tile_crowded_fill_visible = { check_variable = { eco_ui_sta_n_2 > 0 } }
+			sta_tile_crowded_fill_off_visible = { NOT = { check_variable = { eco_ui_sta_n_2 > 0 } } }
+			sta_tile_losses_edge_visible = { check_variable = { eco_ui_sta_n_3 > 0 } NOT = { check_variable = { eco_ui_sta_tile = 3 } } }
+			sta_tile_losses_edge_off_visible = { NOT = { check_variable = { eco_ui_sta_n_3 > 0 } } NOT = { check_variable = { eco_ui_sta_tile = 3 } } }
+			sta_tile_losses_edge_on_visible = { check_variable = { eco_ui_sta_tile = 3 } }
+			sta_tile_losses_fill_visible = { check_variable = { eco_ui_sta_n_3 > 0 } }
+			sta_tile_losses_fill_off_visible = { NOT = { check_variable = { eco_ui_sta_n_3 > 0 } } }
+			sta_tile_slots_edge_visible = { check_variable = { eco_ui_sta_n_4 > 0 } NOT = { check_variable = { eco_ui_sta_tile = 4 } } }
+			sta_tile_slots_edge_off_visible = { NOT = { check_variable = { eco_ui_sta_n_4 > 0 } } NOT = { check_variable = { eco_ui_sta_tile = 4 } } }
+			sta_tile_slots_edge_on_visible = { check_variable = { eco_ui_sta_tile = 4 } }
+			sta_tile_slots_fill_visible = { check_variable = { eco_ui_sta_n_4 > 0 } }
+			sta_tile_slots_fill_off_visible = { NOT = { check_variable = { eco_ui_sta_n_4 > 0 } } }
+			sta_tile_deposits_edge_visible = { check_variable = { eco_ui_sta_n_5 > 0 } NOT = { check_variable = { eco_ui_sta_tile = 5 } } }
+			sta_tile_deposits_edge_off_visible = { NOT = { check_variable = { eco_ui_sta_n_5 > 0 } } NOT = { check_variable = { eco_ui_sta_tile = 5 } } }
+			sta_tile_deposits_edge_on_visible = { check_variable = { eco_ui_sta_tile = 5 } }
+			sta_tile_deposits_fill_visible = { check_variable = { eco_ui_sta_n_5 > 0 } }
+			sta_tile_deposits_fill_off_visible = { NOT = { check_variable = { eco_ui_sta_n_5 > 0 } } }
+			sta_tile_building_edge_visible = { check_variable = { eco_ui_sta_n_6 > 0 } NOT = { check_variable = { eco_ui_sta_tile = 6 } } }
+			sta_tile_building_edge_off_visible = { NOT = { check_variable = { eco_ui_sta_n_6 > 0 } } NOT = { check_variable = { eco_ui_sta_tile = 6 } } }
+			sta_tile_building_edge_on_visible = { check_variable = { eco_ui_sta_tile = 6 } }
+			sta_tile_building_fill_visible = { check_variable = { eco_ui_sta_n_6 > 0 } }
+			sta_tile_building_fill_off_visible = { NOT = { check_variable = { eco_ui_sta_n_6 > 0 } } }
+			sta_flt_all_active_visible = { check_variable = { eco_ui_sta_cat = 0 } }
+			sta_flt_farm_active_visible = { check_variable = { eco_ui_sta_cat = 4 } }
+			sta_flt_res_active_visible = { check_variable = { eco_ui_sta_cat = 3 } }
+			sta_flt_fac_active_visible = { check_variable = { eco_ui_sta_cat = 5 } }
+			sta_flt_urb_active_visible = { check_variable = { eco_ui_sta_cat = 6 } }
+			sta_flt_trn_active_visible = { check_variable = { eco_ui_sta_cat = 2 } }
+			sta_home_btn_visible = { NOT = { check_variable = { eco_ui_sta_country = THIS } } }
+			sta_list_empty_visible = { check_variable = { eco_ui_sta_rows^num = 0 } }
+			sta_row_trans_green_visible = { check_variable = { eco_ui_sta_trans^v > 0.5 } check_variable = { eco_ui_sta_trans^v < 85 } }
+			sta_row_trans_amber_visible = { check_variable = { eco_ui_sta_trans^v > 84.999 } check_variable = { eco_ui_sta_trans^v < 100 } }
+			sta_row_trans_red_visible = { check_variable = { eco_ui_sta_trans^v > 99.999 } }
+			sta_row_build_icon_visible = { check_variable = { eco_ui_sta_builds^v > 0 } }
+			sta_row_build_visible = { check_variable = { eco_ui_sta_builds^v > 0 } }
+			sta_row_build_none_visible = { NOT = { check_variable = { eco_ui_sta_builds^v > 0 } } }
+			sta_total_trans_green_visible = { check_variable = { eco_ui_sta_t_trans > 0.5 } check_variable = { eco_ui_sta_t_trans < 85 } }
+			sta_total_trans_amber_visible = { check_variable = { eco_ui_sta_t_trans > 84.999 } check_variable = { eco_ui_sta_t_trans < 100 } }
+			sta_total_trans_red_visible = { check_variable = { eco_ui_sta_t_trans > 99.999 } }
+			sta_total_build_icon_visible = { check_variable = { eco_ui_sta_t_builds > 0 } }
+			sta_total_build_visible = { check_variable = { eco_ui_sta_t_builds > 0 } }
+			sta_total_build_none_visible = { NOT = { check_variable = { eco_ui_sta_t_builds > 0 } } }
+			sta_row_selected_bg_visible = { set_temp_variable = { com_t = eco_ui_sta_ids^v } check_variable = { eco_ui_state = com_t } }
+			sta_row_ind_1_visible = { NOT = { check_variable = { eco_ui_sta_i1^v = 0 } } }
+			sta_row_ind_2_visible = { NOT = { check_variable = { eco_ui_sta_i2^v = 0 } } }
+			sta_row_ind_3_visible = { NOT = { check_variable = { eco_ui_sta_i3^v = 0 } } }
+		}
+
+		effects = {
+			sta_ter_all_btn_click = { set_temp_variable = { filter_kind = 1 } set_temp_variable = { filter_temp = 0 } eco_ui_set_states_filter = yes }
+			sta_ter_core_btn_click = { set_temp_variable = { filter_kind = 1 } set_temp_variable = { filter_temp = 1 } eco_ui_set_states_filter = yes }
+			sta_ter_col_btn_click = { set_temp_variable = { filter_kind = 1 } set_temp_variable = { filter_temp = 2 } eco_ui_set_states_filter = yes }
+			sta_tile_jobs_btn_click = { set_temp_variable = { filter_kind = 2 } set_temp_variable = { filter_temp = 1 } eco_ui_set_states_filter = yes }
+			sta_tile_crowded_btn_click = { set_temp_variable = { filter_kind = 2 } set_temp_variable = { filter_temp = 2 } eco_ui_set_states_filter = yes }
+			sta_tile_losses_btn_click = { set_temp_variable = { filter_kind = 2 } set_temp_variable = { filter_temp = 3 } eco_ui_set_states_filter = yes }
+			sta_tile_slots_btn_click = { set_temp_variable = { filter_kind = 2 } set_temp_variable = { filter_temp = 4 } eco_ui_set_states_filter = yes }
+			sta_tile_deposits_btn_click = { set_temp_variable = { filter_kind = 2 } set_temp_variable = { filter_temp = 5 } eco_ui_set_states_filter = yes }
+			sta_tile_building_btn_click = { set_temp_variable = { filter_kind = 2 } set_temp_variable = { filter_temp = 6 } eco_ui_set_states_filter = yes }
+			sta_flt_all_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 0 } eco_ui_set_states_filter = yes }
+			sta_flt_farm_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 4 } eco_ui_set_states_filter = yes }
+			sta_flt_res_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 3 } eco_ui_set_states_filter = yes }
+			sta_flt_fac_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 5 } eco_ui_set_states_filter = yes }
+			sta_flt_urb_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 6 } eco_ui_set_states_filter = yes }
+			sta_flt_trn_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 2 } eco_ui_set_states_filter = yes }
+			sta_sort_name_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_set_states_sort = yes }
+			sta_sort_pops_btn_click = { set_temp_variable = { sort_col_temp = 2 } eco_ui_set_states_sort = yes }
+			sta_sort_gdp_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_set_states_sort = yes }
+			sta_sort_growth_btn_click = { set_temp_variable = { sort_col_temp = 4 } eco_ui_set_states_sort = yes }
+			sta_sort_wage_btn_click = { set_temp_variable = { sort_col_temp = 5 } eco_ui_set_states_sort = yes }
+			sta_sort_jobless_btn_click = { set_temp_variable = { sort_col_temp = 6 } eco_ui_set_states_sort = yes }
+			sta_sort_trans_btn_click = { set_temp_variable = { sort_col_temp = 7 } eco_ui_set_states_sort = yes }
+			sta_sort_kinds_btn_click = { set_temp_variable = { sort_col_temp = 8 } eco_ui_set_states_sort = yes }
+			sta_sort_build_btn_click = { set_temp_variable = { sort_col_temp = 9 } eco_ui_set_states_sort = yes }
+			sta_home_btn_click = { eco_ui_states_home = yes eco_ui_refresh_states = yes }
+			sta_row_btn_click = { eco_ui_toggle_state = yes }
+		}
+
+		properties = {
+			sta_flag = { image = "[?eco_ui_sta_country.GetFlag]" }
+			sta_row_trans_green = { frame = eco_ui_sta_bars^v }
+			sta_row_trans_amber = { frame = eco_ui_sta_bars^v }
+			sta_row_trans_red = { frame = eco_ui_sta_bars^v }
+			sta_total_trans_green = { frame = eco_ui_sta_t_bar }
+			sta_total_trans_amber = { frame = eco_ui_sta_t_bar }
+			sta_total_trans_red = { frame = eco_ui_sta_t_bar }
+			sta_row_ind_1 = { image = "[GetStaRowInd1]" }
+			sta_row_ind_2 = { image = "[GetStaRowInd2]" }
+			sta_row_ind_3 = { image = "[GetStaRowInd3]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	economy_state_window = {
+		window_name = "economy_state_container"
+		context_type = player_context
+
+		visible = {
+			ROOT = {
+				has_country_flag = country_economy_view_open
+				has_country_flag = economy_state_view_open
+				NOT = { check_variable = { eco_ui_state = 0 } }
+			}
+		}
+
+		triggers = {
+			sta_pn_name_visible = { check_variable = { eco_ui_state_view < 3.5 } }
+			sta_pn_sub_visible = { check_variable = { eco_ui_state_view < 3.5 } }
+			sta_back_btn_visible = { check_variable = { eco_ui_state_view > 3.5 } }
+			sta_in_frame_visible = { check_variable = { eco_ui_state_view > 3.5 } }
+			sta_in_icon_visible = { check_variable = { eco_ui_state_view > 3.5 } }
+			sta_in_name_visible = { check_variable = { eco_ui_state_view > 3.5 } }
+			sta_in_sub_visible = { check_variable = { eco_ui_state_view > 3.5 } }
+			sta_tab_ov_active_visible = { check_variable = { eco_ui_state_view = 1 } }
+			sta_tab_ov_btn_visible = { check_variable = { eco_ui_state_view < 3.5 } }
+			sta_tab_ov_txt_visible = { check_variable = { eco_ui_state_view < 3.5 } }
+			sta_tab_in_active_visible = { check_variable = { eco_ui_state_view = 2 } }
+			sta_tab_in_btn_visible = { check_variable = { eco_ui_state_view < 3.5 } }
+			sta_tab_in_txt_visible = { check_variable = { eco_ui_state_view < 3.5 } }
+			sta_tab_pe_active_visible = { check_variable = { eco_ui_state_view = 3 } }
+			sta_tab_pe_btn_visible = { check_variable = { eco_ui_state_view < 3.5 } }
+			sta_tab_pe_txt_visible = { check_variable = { eco_ui_state_view < 3.5 } }
+		}
+
+		effects = {
+			sta_close_btn_click = { set_variable = { eco_ui_state = 0 } }
+			sta_back_btn_click = { set_temp_variable = { view_temp = 0 } eco_ui_set_state_view = yes }
+			sta_tab_ov_btn_click = { set_temp_variable = { view_temp = 1 } eco_ui_set_state_view = yes }
+			sta_tab_in_btn_click = { set_temp_variable = { view_temp = 2 } eco_ui_set_state_view = yes }
+			sta_tab_pe_btn_click = { set_temp_variable = { view_temp = 3 } eco_ui_set_state_view = yes }
+		}
+
+		properties = {
+			sta_in_icon = { image = "[GetStaIndIcon]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	economy_state_overview_window = {
+		window_name = "sta_overview"
+		context_type = player_context
+		parent_window_name = "economy_state_container"
+
+		visible = {
+			ROOT = {
+				check_variable = { eco_ui_state_view = 1 }
+			}
+		}
+
+		dynamic_lists = {
+			sta_graph_grid = {
+				array = eco_ui_sd_graph_frames
+				entry_container = sta_graph_entry
+				value = segment_value
+				index = segment_idx
+				change_scope = no
+			}
+			sta_crops_grid = {
+				array = eco_ui_sd_crops
+				entry_container = sta_crop_entry
+				value = v
+				index = k_idx
+				change_scope = no
+			}
+			sta_dep_grid = {
+				array = eco_ui_sd_d_ids
+				entry_container = sta_dep_entry
+				value = v
+				index = d_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			sta_segment_btn_visible = { check_variable = { segment_value > -1 } }
+			sta_segment_bad_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_sd_graph_bad = 1 } }
+			sta_segment_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_sd_graph_bad = 0 } }
+			sta_graph_max_visible = { check_variable = { eco_ui_sd_graph_frames^num > 0 } }
+			sta_graph_min_visible = { check_variable = { eco_ui_sd_graph_frames^num > 0 } }
+			sta_graph_empty_visible = { check_variable = { eco_ui_sd_graph_frames^num = 0 } }
+			sta_gdp_bar_farm_visible = { check_variable = { eco_ui_sd_gdp_bar^4 > 0 } }
+			sta_gdp_bar_res_visible = { check_variable = { eco_ui_sd_gdp_bar^3 > 0 } }
+			sta_gdp_bar_fac_visible = { check_variable = { eco_ui_sd_gdp_bar^5 > 0 } }
+			sta_gdp_bar_urb_visible = { check_variable = { eco_ui_sd_gdp_bar^6 > 0 } }
+			sta_gdp_bar_trn_visible = { check_variable = { eco_ui_sd_gdp_bar^2 > 0 } }
+			sta_trans_green_visible = { check_variable = { eco_ui_sd_trans_bar < 85 } }
+			sta_trans_amber_visible = { check_variable = { eco_ui_sd_trans_bar > 84.5 } check_variable = { eco_ui_sd_trans_bar < 99.5 } }
+			sta_trans_red_visible = { check_variable = { eco_ui_sd_trans_bar > 99.4 } }
+			sta_railway_icon_visible = { always = yes }
+			sta_railway_size_visible = { always = yes }
+			sta_railway_con_visible = { always = yes }
+			sta_railway_btn_visible = { always = yes }
+			sta_railway_plus_visible = { always = yes check_variable = { eco_ui_sd_own = 1 } }
+			sta_railway_minus_visible = { always = yes check_variable = { eco_ui_sd_own = 1 } }
+			sta_railway_plus_click_enabled = { check_variable = { eco_ui_sd_w_why^1 = 0 } }
+			sta_railway_minus_click_enabled = { check_variable = { eco_ui_sd_w_ours^1 = 1 } }
+			sta_port_icon_visible = { check_variable = { eco_ui_sd_port = 1 } }
+			sta_port_size_visible = { check_variable = { eco_ui_sd_port = 1 } }
+			sta_port_con_visible = { check_variable = { eco_ui_sd_port = 1 } }
+			sta_port_btn_visible = { check_variable = { eco_ui_sd_port = 1 } }
+			sta_port_plus_visible = { check_variable = { eco_ui_sd_port = 1 } check_variable = { eco_ui_sd_own = 1 } }
+			sta_port_minus_visible = { check_variable = { eco_ui_sd_port = 1 } check_variable = { eco_ui_sd_own = 1 } }
+			sta_port_plus_click_enabled = { check_variable = { eco_ui_sd_w_why^2 = 0 } }
+			sta_port_minus_click_enabled = { check_variable = { eco_ui_sd_w_ours^2 = 1 } }
+			sta_infrastructure_plus_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_infrastructure_minus_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_infrastructure_plus_click_enabled = { NOT = { check_variable = { eco_ui_sd_b_on^1 > 0 } } check_variable = { eco_ui_sd_b_why^1 = 0 } }
+			sta_infrastructure_minus_click_enabled = { check_variable = { eco_ui_sd_b_on^1 > 0 } }
+			sta_air_base_plus_visible = { check_variable = { eco_ui_sd_own = 1 } NOT = { check_variable = { eco_ui_sd_b_on^2 > 0 } } }
+			sta_air_base_minus_visible = { check_variable = { eco_ui_sd_own = 1 } check_variable = { eco_ui_sd_b_on^2 > 0 } }
+			sta_air_base_plus_click_enabled = { check_variable = { eco_ui_sd_b_why^2 = 0 } }
+			sta_anti_air_building_plus_visible = { check_variable = { eco_ui_sd_own = 1 } NOT = { check_variable = { eco_ui_sd_b_on^3 > 0 } } }
+			sta_anti_air_building_minus_visible = { check_variable = { eco_ui_sd_own = 1 } check_variable = { eco_ui_sd_b_on^3 > 0 } }
+			sta_anti_air_building_plus_click_enabled = { check_variable = { eco_ui_sd_b_why^3 = 0 } }
+			sta_radar_station_plus_visible = { check_variable = { eco_ui_sd_own = 1 } NOT = { check_variable = { eco_ui_sd_b_on^4 > 0 } } }
+			sta_radar_station_minus_visible = { check_variable = { eco_ui_sd_own = 1 } check_variable = { eco_ui_sd_b_on^4 > 0 } }
+			sta_radar_station_plus_click_enabled = { check_variable = { eco_ui_sd_b_why^4 = 0 } }
+			sta_land_bar_visible = { check_variable = { eco_ui_sd_farm_bar > 0 } }
+			sta_crops_none_visible = { check_variable = { eco_ui_sd_crops^num = 0 } }
+			sta_dep_none_visible = { check_variable = { eco_ui_sd_d_ids^num = 0 } }
+			sta_upgrade_btn_click_enabled = { check_variable = { eco_ui_sd_own = 1 } OR = { check_variable = { eco_ui_sd_up_on > 0 } check_variable = { eco_ui_sd_up_why = 0 } } }
+			sta_upgrade_icon_visible = { NOT = { check_variable = { eco_ui_sd_up_on > 0 } } }
+			sta_upgrade_stop_visible = { check_variable = { eco_ui_sd_up_on > 0 } }
+			sta_upgrade_lock_visible = { NOT = { check_variable = { eco_ui_sd_up_on > 0 } } NOT = { check_variable = { eco_ui_sd_up_why = 0 } } }
+			sta_dep_bar_known_visible = { check_variable = { eco_ui_sd_d_bar2^d_idx > 0 } }
+			sta_dep_bar_worked_visible = { check_variable = { eco_ui_sd_d_bar1^d_idx > 0 } }
+			sta_dep_search_visible = { check_variable = { eco_ui_sd_own = 1 } NOT = { check_variable = { eco_ui_sd_d_search^d_idx = 1 } } }
+			sta_dep_stop_visible = { check_variable = { eco_ui_sd_own = 1 } check_variable = { eco_ui_sd_d_search^d_idx = 1 } }
+			sta_dep_search_click_enabled = { check_variable = { eco_ui_sd_d_search^d_idx = 0 } }
+			sta_debug_time_visible = { is_debug = yes }
+			sta_debug_reset_visible = { is_debug = yes }
+			sta_debug_trade_visible = { is_debug = yes }
+			sta_debug_auto_visible = { is_debug = yes }
+		}
+
+		effects = {
+			sta_railway_btn_click = { set_temp_variable = { view_ind_temp = token:railway } set_temp_variable = { view_temp = 4 } eco_ui_set_state_view = yes }
+			sta_railway_plus_click = { set_temp_variable = { industry_token = token:railway } set_temp_variable = { x_temp = 1 } eco_ui_state_build = yes }
+			sta_railway_plus_shift_click = { set_temp_variable = { industry_token = token:railway } set_temp_variable = { x_temp = 5 } eco_ui_state_build = yes }
+			sta_railway_minus_click = { set_temp_variable = { industry_token = token:railway } eco_ui_state_cancel = yes }
+			sta_railway_minus_shift_click = { set_temp_variable = { cancel_levels_temp = 5 } set_temp_variable = { industry_token = token:railway } eco_ui_state_cancel = yes }
+			sta_port_btn_click = { set_temp_variable = { view_ind_temp = token:port } set_temp_variable = { view_temp = 4 } eco_ui_set_state_view = yes }
+			sta_port_plus_click = { set_temp_variable = { industry_token = token:port } set_temp_variable = { x_temp = 1 } eco_ui_state_build = yes }
+			sta_port_plus_shift_click = { set_temp_variable = { industry_token = token:port } set_temp_variable = { x_temp = 5 } eco_ui_state_build = yes }
+			sta_port_minus_click = { set_temp_variable = { industry_token = token:port } eco_ui_state_cancel = yes }
+			sta_port_minus_shift_click = { set_temp_variable = { cancel_levels_temp = 5 } set_temp_variable = { industry_token = token:port } eco_ui_state_cancel = yes }
+			sta_infrastructure_plus_click = { set_temp_variable = { sb_b = token:infrastructure } eco_ui_state_building = yes }
+			sta_infrastructure_minus_click = { set_temp_variable = { sb_b = token:infrastructure } eco_ui_state_building = yes }
+			sta_air_base_plus_click = { set_temp_variable = { sb_b = token:air_base } eco_ui_state_building = yes }
+			sta_air_base_minus_click = { set_temp_variable = { sb_b = token:air_base } eco_ui_state_building = yes }
+			sta_anti_air_building_plus_click = { set_temp_variable = { sb_b = token:anti_air_building } eco_ui_state_building = yes }
+			sta_anti_air_building_minus_click = { set_temp_variable = { sb_b = token:anti_air_building } eco_ui_state_building = yes }
+			sta_radar_station_plus_click = { set_temp_variable = { sb_b = token:radar_station } eco_ui_state_building = yes }
+			sta_radar_station_minus_click = { set_temp_variable = { sb_b = token:radar_station } eco_ui_state_building = yes }
+			sta_upgrade_btn_click = { eco_ui_state_upgrade = yes }
+			sta_dep_btn_click = { set_temp_variable = { view_ind_temp = v } set_temp_variable = { view_temp = 4 } eco_ui_set_state_view = yes }
+			sta_dep_search_click = { set_temp_variable = { r_token = v } eco_ui_state_search = yes }
+			sta_dep_stop_click = { set_temp_variable = { r_token = v } eco_ui_state_search = yes }
+			# Debug buttons
+			sta_debug_time_click = { _country_advance_time = yes if = { limit = { check_variable = { market_leader = THIS } } trade_ai_calculation = yes trade_update = yes } eco_ui_states_changed = yes }
+			sta_debug_reset_click = { _country_reset = yes eco_ui_states_changed = yes }
+			sta_debug_trade_click = { global_market_update = yes every_country = { local_global_market_update = yes } every_country = { _init_trade = yes } }
+			sta_debug_auto_click = { if = { limit = { has_global_flag = autobuild_flag } clr_global_flag = autobuild_flag } else = { set_global_flag = autobuild_flag } }
+		}
+
+		properties = {
+			sta_segment_bad = { frame = segment_value }
+			sta_segment = { frame = segment_value }
+			sta_gdp_bar_farm = { frame = eco_ui_sd_gdp_bar^4 }
+			sta_gdp_bar_res = { frame = eco_ui_sd_gdp_bar^3 }
+			sta_gdp_bar_fac = { frame = eco_ui_sd_gdp_bar^5 }
+			sta_gdp_bar_urb = { frame = eco_ui_sd_gdp_bar^6 }
+			sta_gdp_bar_trn = { frame = eco_ui_sd_gdp_bar^2 }
+			sta_trans_green = { frame = eco_ui_sd_trans_bar }
+			sta_trans_amber = { frame = eco_ui_sd_trans_bar }
+			sta_trans_red = { frame = eco_ui_sd_trans_bar }
+			sta_land_bar = { frame = eco_ui_sd_farm_bar }
+			sta_crop_icon = { image = "[GetStaDepIcon]" }
+			sta_dep_icon = { image = "[GetStaDepIcon]" }
+			sta_dep_bar_known = { frame = eco_ui_sd_d_bar2^d_idx }
+			sta_dep_bar_worked = { frame = eco_ui_sd_d_bar1^d_idx }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	economy_state_industries_window = {
+		window_name = "sta_industries"
+		context_type = player_context
+		parent_window_name = "economy_state_container"
+
+		visible = {
+			ROOT = {
+				check_variable = { eco_ui_state_view = 2 }
+			}
+		}
+
+		dynamic_lists = {
+			sta_pips_grid = {
+				array = eco_ui_sd_pips
+				entry_container = sta_pip_entry
+				value = v
+				index = p_idx
+				change_scope = no
+			}
+			sta_ind_grid = {
+				array = eco_ui_sd_i_ids
+				entry_container = sta_ind_entry
+				value = v
+				index = i_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			sta_pip_on_visible = { check_variable = { v = 1 } }
+			sta_pip_off_visible = { check_variable = { v = 0 } }
+			sta_ind_none_visible = { check_variable = { eco_ui_sd_i_ids^num = 0 } }
+			sta_ind_crane_visible = { check_variable = { eco_ui_sd_i_con^i_idx > 0.001 } }
+			sta_ind_con_visible = { check_variable = { eco_ui_sd_i_con^i_idx > 0.001 } }
+			sta_ind_plus_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_ind_plus_click_enabled = { check_variable = { eco_ui_sd_i_why^i_idx = 0 } }
+			sta_new_btn_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_new_icon_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_new_txt_visible = { check_variable = { eco_ui_sd_own = 1 } }
+		}
+
+		effects = {
+			sta_isort_kind_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_set_state_sort = yes }
+			sta_isort_size_btn_click = { set_temp_variable = { sort_col_temp = 2 } eco_ui_set_state_sort = yes }
+			sta_isort_profit_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_set_state_sort = yes }
+			sta_isort_margin_btn_click = { set_temp_variable = { sort_col_temp = 4 } eco_ui_set_state_sort = yes }
+			sta_ind_pmt_btn_click = { set_temp_variable = { view_ind_temp = v } set_temp_variable = { view_temp = 4 } eco_ui_set_state_view = yes }
+			sta_ind_amt_btn_click = { set_temp_variable = { view_ind_temp = v } set_temp_variable = { view_temp = 4 } eco_ui_set_state_view = yes }
+			sta_ind_money_btn_click = { set_temp_variable = { view_ind_temp = v } set_temp_variable = { view_temp = 4 } eco_ui_set_state_view = yes }
+			sta_ind_btn_click = { set_temp_variable = { view_ind_temp = v } set_temp_variable = { view_temp = 4 } eco_ui_set_state_view = yes }
+			sta_ind_plus_click = { set_temp_variable = { industry_token = v } set_temp_variable = { x_temp = 1 } eco_ui_state_build = yes }
+			sta_ind_plus_shift_click = { set_temp_variable = { industry_token = v } set_temp_variable = { x_temp = 5 } eco_ui_state_build = yes }
+			sta_new_btn_click = { set_temp_variable = { view_temp = 5 } eco_ui_set_state_view = yes }
+		}
+
+		properties = {
+			sta_ind_icon = { image = "[GetStaDepIcon]" }
+			sta_ind_line = { frame = eco_ui_sd_i_line^i_idx }
+			sta_ind_pm = { image = "[GetStaIndPmIcon]" }
+			sta_ind_am = { image = "[GetStaIndAmIcon]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	economy_state_people_window = {
+		window_name = "sta_people"
+		context_type = player_context
+		parent_window_name = "economy_state_container"
+
+		visible = {
+			ROOT = {
+				check_variable = { eco_ui_state_view = 3 }
+			}
+		}
+
+		dynamic_lists = {
+			sta_cls_grid = {
+				array = eco_ui_sd_c_ids
+				entry_container = sta_cls_entry
+				value = v
+				index = c_idx
+				change_scope = no
+			}
+			sta_grp_grid = {
+				array = eco_ui_sd_g_ids
+				entry_container = sta_grp_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			sta_cls_upper_class_visible = { check_variable = { v = token:upper_class } }
+			sta_cls_bar_upper_class_visible = { check_variable = { v = token:upper_class } }
+			sta_cls_middle_class_visible = { check_variable = { v = token:middle_class } }
+			sta_cls_bar_middle_class_visible = { check_variable = { v = token:middle_class } }
+			sta_cls_working_class_visible = { check_variable = { v = token:working_class } }
+			sta_cls_bar_working_class_visible = { check_variable = { v = token:working_class } }
+			sta_cls_peasants_visible = { check_variable = { v = token:peasants } }
+			sta_cls_bar_peasants_visible = { check_variable = { v = token:peasants } }
+			sta_cls_slaves_visible = { check_variable = { v = token:slaves } }
+			sta_cls_bar_slaves_visible = { check_variable = { v = token:slaves } }
+			sta_job_bar_industry_visible = { check_variable = { eco_ui_sd_job_bar^1 > 0 } }
+			sta_job_bar_land_visible = { check_variable = { eco_ui_sd_job_bar^2 > 0 } }
+			sta_job_bar_govt_visible = { check_variable = { eco_ui_sd_job_bar^3 > 0 } }
+			sta_job_bar_army_visible = { check_variable = { eco_ui_sd_job_bar^4 > 0 } }
+			sta_job_bar_owners_visible = { check_variable = { eco_ui_sd_job_bar^5 > 0 } }
+			sta_job_bar_none_visible = { check_variable = { eco_ui_sd_job_bar^6 > 0 } }
+			sta_grp_bar_1_visible = { check_variable = { eco_ui_sd_g_bar^1 > 0 } }
+			sta_grp_bar_2_visible = { check_variable = { eco_ui_sd_g_bar^2 > 0 } }
+			sta_grp_bar_3_visible = { check_variable = { eco_ui_sd_g_bar^3 > 0 } }
+			sta_grp_bar_4_visible = { check_variable = { eco_ui_sd_g_bar^4 > 0 } }
+			sta_grp_bar_5_visible = { check_variable = { eco_ui_sd_g_bar^5 > 0 } }
+		}
+
+		effects = {
+			sta_rel_0_btn_click = { set_variable = { eco_ui_state_rel = 0 } eco_ui_refresh_state = yes }
+			sta_rel_1_btn_click = { set_variable = { eco_ui_state_rel = 1 } eco_ui_refresh_state = yes }
+		}
+
+		properties = {
+			sta_cls_bar_upper_class = { frame = eco_ui_sd_c_bar^c_idx }
+			sta_cls_bar_middle_class = { frame = eco_ui_sd_c_bar^c_idx }
+			sta_cls_bar_working_class = { frame = eco_ui_sd_c_bar^c_idx }
+			sta_cls_bar_peasants = { frame = eco_ui_sd_c_bar^c_idx }
+			sta_cls_bar_slaves = { frame = eco_ui_sd_c_bar^c_idx }
+			sta_job_bar_industry = { frame = eco_ui_sd_job_bar^1 }
+			sta_job_bar_land = { frame = eco_ui_sd_job_bar^2 }
+			sta_job_bar_govt = { frame = eco_ui_sd_job_bar^3 }
+			sta_job_bar_army = { frame = eco_ui_sd_job_bar^4 }
+			sta_job_bar_owners = { frame = eco_ui_sd_job_bar^5 }
+			sta_job_bar_none = { frame = eco_ui_sd_job_bar^6 }
+			sta_grp_bar_1 = { frame = eco_ui_sd_g_bar^1 }
+			sta_grp_bar_2 = { frame = eco_ui_sd_g_bar^2 }
+			sta_grp_bar_3 = { frame = eco_ui_sd_g_bar^3 }
+			sta_grp_bar_4 = { frame = eco_ui_sd_g_bar^4 }
+			sta_grp_bar_5 = { frame = eco_ui_sd_g_bar^5 }
+			sta_grp_sw = { frame = eco_ui_sd_g_color^g_idx }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	economy_state_industry_window = {
+		window_name = "sta_industry"
+		context_type = player_context
+		parent_window_name = "economy_state_container"
+
+		visible = {
+			ROOT = {
+				check_variable = { eco_ui_state_view = 4 }
+			}
+		}
+
+		dynamic_lists = {
+			sta_pm_grid = {
+				array = eco_ui_si_pm_ids
+				entry_container = sta_pm_entry
+				value = v
+				index = m_idx
+				change_scope = no
+			}
+			sta_am_grid = {
+				array = eco_ui_si_am_ids
+				entry_container = sta_am_entry
+				value = v
+				index = m_idx
+				change_scope = no
+			}
+			sta_own_grid = {
+				array = eco_ui_si_o_ids
+				entry_container = sta_own_entry
+				value = v
+				index = o_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			sta_si_bar_profit_visible = { check_variable = { eco_ui_si_profit > 0.001 } }
+			sta_si_bar_inputs_visible = { check_variable = { eco_ui_si_bar_1 > 0 } }
+			sta_si_bar_payroll_visible = { check_variable = { eco_ui_si_bar_2 > 0 } }
+			sta_si_bar_upkeep_visible = { check_variable = { eco_ui_si_bar_3 > 0 } }
+			sta_si_work_bar1_visible = { check_variable = { eco_ui_si_work_bar1 > 0 } }
+			sta_si_work_bar2_visible = { check_variable = { eco_ui_si_work_bar2 > 0 } }
+			sta_si_own_bar_1_visible = { check_variable = { eco_ui_si_o_bar^1 > 0 } }
+			sta_si_own_bar_2_visible = { check_variable = { eco_ui_si_o_bar^2 > 0 } }
+			sta_si_own_bar_3_visible = { check_variable = { eco_ui_si_o_bar^3 > 0 } }
+			sta_si_own_bar_4_visible = { check_variable = { eco_ui_si_o_bar^4 > 0 } }
+			sta_si_own_bar_6_visible = { check_variable = { eco_ui_si_o_bar^6 > 0 } }
+			sta_si_own_bar_local_visible = { check_variable = { eco_ui_si_o_bar^5 > 0 } }
+			sta_pm_edge_visible = { OR = { check_variable = { eco_ui_si_pm_state^m_idx = 2 } check_variable = { eco_ui_si_pm_state^m_idx = 4 } check_variable = { eco_ui_si_pm_state^m_idx = 5 } } }
+			sta_pm_edge_on_visible = { check_variable = { eco_ui_si_pm_state^m_idx = 1 } }
+			sta_pm_edge_to_visible = { check_variable = { eco_ui_si_pm_state^m_idx = 3 } }
+			sta_pm_fill_visible = { NOT = { check_variable = { eco_ui_si_pm_state^m_idx = 1 } } }
+			sta_pm_fill_on_visible = { check_variable = { eco_ui_si_pm_state^m_idx = 1 } }
+			sta_pm_lock_visible = { check_variable = { eco_ui_si_pm_state^m_idx = 4 } }
+			sta_pm_btn_click_enabled = { OR = { check_variable = { eco_ui_si_pm_state^m_idx = 2 } check_variable = { eco_ui_si_pm_state^m_idx = 3 } } }
+			sta_am_edge_visible = { OR = { check_variable = { eco_ui_si_am_state^m_idx = 2 } check_variable = { eco_ui_si_am_state^m_idx = 4 } check_variable = { eco_ui_si_am_state^m_idx = 5 } } }
+			sta_am_edge_on_visible = { check_variable = { eco_ui_si_am_state^m_idx = 1 } }
+			sta_am_edge_to_visible = { check_variable = { eco_ui_si_am_state^m_idx = 3 } }
+			sta_am_fill_visible = { NOT = { check_variable = { eco_ui_si_am_state^m_idx = 1 } } }
+			sta_am_fill_on_visible = { check_variable = { eco_ui_si_am_state^m_idx = 1 } }
+			sta_am_lock_visible = { check_variable = { eco_ui_si_am_state^m_idx = 4 } }
+			sta_am_btn_click_enabled = { OR = { check_variable = { eco_ui_si_am_state^m_idx = 2 } check_variable = { eco_ui_si_am_state^m_idx = 3 } } }
+			sta_own_local_visible = { check_variable = { v = 0 } }
+			sta_own_state_visible = { NOT = { check_variable = { v = 0 } } check_variable = { global.company_type@var:v = token:company_type_soe } }
+			sta_own_company_visible = { NOT = { check_variable = { v = 0 } } NOT = { check_variable = { global.company_type@var:v = token:company_type_soe } } }
+			sta_own_btn_click_enabled = { NOT = { check_variable = { v = 0 } } }
+			sta_si_con_payer_visible = { check_variable = { eco_ui_si_con > 0.001 } }
+			sta_si_con_left_visible = { check_variable = { eco_ui_si_con > 0.001 } }
+			sta_si_con_bar_visible = { check_variable = { eco_ui_si_con > 0.001 } check_variable = { eco_ui_si_done > 0 } }
+			sta_si_con_none_visible = { NOT = { check_variable = { eco_ui_si_con > 0.001 } } }
+			sta_sd_bar_known_visible = { check_variable = { eco_ui_si_dep > -0.5 } check_variable = { eco_ui_sd_d_bar2^eco_ui_si_dep > 0 } }
+			sta_sd_bar_worked_visible = { check_variable = { eco_ui_si_dep > -0.5 } check_variable = { eco_ui_sd_d_bar1^eco_ui_si_dep > 0 } }
+			sta_sd_search_visible = { check_variable = { eco_ui_sd_own = 1 } check_variable = { eco_ui_si_dep > -0.5 } NOT = { check_variable = { eco_ui_sd_d_search^eco_ui_si_dep = 1 } } }
+			sta_sd_stop_visible = { check_variable = { eco_ui_sd_own = 1 } check_variable = { eco_ui_si_dep > -0.5 } check_variable = { eco_ui_sd_d_search^eco_ui_si_dep = 1 } }
+			sta_sd_search_click_enabled = { check_variable = { eco_ui_sd_d_search^eco_ui_si_dep = 0 } }
+			sta_si_dep_title_visible = { check_variable = { eco_ui_si_dep > -0.5 } }
+			sta_line_13_bg_visible = { check_variable = { eco_ui_si_dep > -0.5 } }
+			sta_sd_btn_visible = { check_variable = { eco_ui_si_dep > -0.5 } }
+			sta_sd_icon_visible = { check_variable = { eco_ui_si_dep > -0.5 } }
+			sta_sd_name_visible = { check_variable = { eco_ui_si_dep > -0.5 } }
+			sta_sd_v_visible = { check_variable = { eco_ui_si_dep > -0.5 } }
+			sta_sd_bar_back_visible = { check_variable = { eco_ui_si_dep > -0.5 } }
+			sta_build_btn_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_build_icon_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_build_txt_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_cancel_btn_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_cancel_icon_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_cancel_txt_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_buy_btn_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_buy_icon_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_buy_txt_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_down_btn_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_down_icon_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_down_txt_visible = { check_variable = { eco_ui_sd_own = 1 } }
+			sta_build_btn_click_enabled = { check_variable = { eco_ui_si_why = 0 } }
+			sta_cancel_btn_click_enabled = { check_variable = { eco_ui_si_cancel = 1 } }
+			sta_buy_btn_click_enabled = { check_variable = { eco_ui_si_buy = 1 } }
+			sta_down_btn_click_enabled = { check_variable = { eco_ui_si_down = 1 } }
+			sta_foreign_txt_visible = { NOT = { check_variable = { eco_ui_sd_own = 1 } } }
+			sta_build_lock_visible = { check_variable = { eco_ui_sd_own = 1 } NOT = { check_variable = { eco_ui_si_why = 0 } } }
+			sta_cancel_lock_visible = { check_variable = { eco_ui_sd_own = 1 } NOT = { check_variable = { eco_ui_si_cancel = 1 } } }
+		}
+
+		effects = {
+			sta_pm_btn_click = { eco_ui_state_switch = yes }
+			sta_am_btn_click = { eco_ui_state_switch = yes }
+			sta_own_btn_click = { eco_ui_state_open_owner = yes }
+			sta_sd_search_click = { set_temp_variable = { r_token = eco_ui_state_ind } eco_ui_state_search = yes }
+			sta_sd_stop_click = { set_temp_variable = { r_token = eco_ui_state_ind } eco_ui_state_search = yes }
+			sta_build_btn_click = { set_temp_variable = { industry_token = eco_ui_state_ind } set_temp_variable = { x_temp = 1 } eco_ui_state_build = yes }
+			sta_build_btn_shift_click = { set_temp_variable = { industry_token = eco_ui_state_ind } set_temp_variable = { x_temp = 5 } eco_ui_state_build = yes }
+			sta_cancel_btn_click = { set_temp_variable = { industry_token = eco_ui_state_ind } eco_ui_state_cancel = yes }
+			sta_cancel_btn_shift_click = { set_temp_variable = { cancel_levels_temp = 5 } set_temp_variable = { industry_token = eco_ui_state_ind } eco_ui_state_cancel = yes }
+			sta_buy_btn_click = { eco_ui_state_buy_out = yes }
+			sta_down_btn_click = { eco_ui_state_downsize = yes }
+		}
+
+		properties = {
+			sta_si_bar_profit = { frame = 100 }
+			sta_si_bar_inputs = { frame = eco_ui_si_bar_1 }
+			sta_si_bar_payroll = { frame = eco_ui_si_bar_2 }
+			sta_si_bar_upkeep = { frame = eco_ui_si_bar_3 }
+			sta_si_work_bar1 = { frame = eco_ui_si_work_bar1 }
+			sta_si_work_bar2 = { frame = eco_ui_si_work_bar2 }
+			sta_si_own_bar_1 = { frame = eco_ui_si_o_bar^1 }
+			sta_si_own_bar_2 = { frame = eco_ui_si_o_bar^2 }
+			sta_si_own_bar_3 = { frame = eco_ui_si_o_bar^3 }
+			sta_si_own_bar_4 = { frame = eco_ui_si_o_bar^4 }
+			sta_si_own_bar_6 = { frame = eco_ui_si_o_bar^6 }
+			sta_si_own_bar_local = { frame = eco_ui_si_o_bar^5 }
+			sta_pm_icon = { image = "[GetStaDepIcon]" }
+			sta_am_icon = { image = "[GetStaDepIcon]" }
+			sta_own_sw = { frame = eco_ui_si_o_color^o_idx }
+			sta_si_con_bar = { frame = eco_ui_si_done }
+			sta_sd_bar_known = { frame = eco_ui_sd_d_bar2^eco_ui_si_dep }
+			sta_sd_bar_worked = { frame = eco_ui_sd_d_bar1^eco_ui_si_dep }
+			sta_sd_icon = { image = "[GetStaIndIcon]" }
+			sta_buy_icon = { image = "[GetStaBuyIcon]" }
+			sta_down_icon = { image = "[GetStaDownIcon]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	economy_state_new_window = {
+		window_name = "sta_newind"
+		context_type = player_context
+		parent_window_name = "economy_state_container"
+
+		visible = {
+			ROOT = {
+				check_variable = { eco_ui_state_view = 5 }
+			}
+		}
+
+		dynamic_lists = {
+			sta_new_grid = {
+				array = eco_ui_sn_ids
+				entry_container = sta_new_entry
+				value = v
+				index = n_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			sta_nflt_all_active_visible = { check_variable = { eco_ui_state_new_cat = 0 } }
+			sta_nflt_farm_active_visible = { check_variable = { eco_ui_state_new_cat = 4 } }
+			sta_nflt_fac_active_visible = { check_variable = { eco_ui_state_new_cat = 5 } }
+			sta_nflt_urb_active_visible = { check_variable = { eco_ui_state_new_cat = 6 } }
+			sta_new_row_name_visible = { check_variable = { eco_ui_sn_why^n_idx = 0 } }
+			sta_new_row_name2_visible = { NOT = { check_variable = { eco_ui_sn_why^n_idx = 0 } } }
+			sta_new_row_why_visible = { NOT = { check_variable = { eco_ui_sn_why^n_idx = 0 } } }
+			sta_new_row_lock_visible = { NOT = { check_variable = { eco_ui_sn_why^n_idx = 0 } } }
+			sta_new_row_btn_click_enabled = { check_variable = { eco_ui_sn_why^n_idx = 0 } }
+			sta_new_none_visible = { check_variable = { eco_ui_sn_ids^num = 0 } }
+		}
+
+		effects = {
+			sta_nflt_all_btn_click = { set_variable = { eco_ui_state_new_cat = 0 } eco_ui_refresh_state = yes }
+			sta_nflt_farm_btn_click = { set_variable = { eco_ui_state_new_cat = 4 } eco_ui_refresh_state = yes }
+			sta_nflt_fac_btn_click = { set_variable = { eco_ui_state_new_cat = 5 } eco_ui_refresh_state = yes }
+			sta_nflt_urb_btn_click = { set_variable = { eco_ui_state_new_cat = 6 } eco_ui_refresh_state = yes }
+			sta_new_row_btn_click = { eco_ui_state_new = yes }
+		}
+
+		properties = {
+			sta_new_row_icon = { image = "[GetStaDepIcon]" }
+			sta_new_row_line = { frame = eco_ui_sn_line^n_idx }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	# Economy -> Global and its side panel
+	global_window = {
+		window_name = "global_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+			}
+		}
+
+		triggers = {
+			glo_subtab_overview_active_visible = { check_variable = { eco_ui_glo_tab = 1 } }
+			glo_subtab_overview_inactive_visible = { NOT = { check_variable = { eco_ui_glo_tab = 1 } } }
+			glo_subtab_goods_active_visible = { check_variable = { eco_ui_glo_tab = 2 } }
+			glo_subtab_goods_inactive_visible = { NOT = { check_variable = { eco_ui_glo_tab = 2 } } }
+			glo_subtab_industries_active_visible = { check_variable = { eco_ui_glo_tab = 3 } }
+			glo_subtab_industries_inactive_visible = { NOT = { check_variable = { eco_ui_glo_tab = 3 } } }
+			glo_subtab_finance_active_visible = { check_variable = { eco_ui_glo_tab = 4 } }
+			glo_subtab_finance_inactive_visible = { NOT = { check_variable = { eco_ui_glo_tab = 4 } } }
+			glo_subtab_companies_active_visible = { check_variable = { eco_ui_glo_tab = 5 } }
+			glo_subtab_companies_inactive_visible = { NOT = { check_variable = { eco_ui_glo_tab = 5 } } }
+		}
+
+		effects = {
+			glo_subtab_overview_inactive_click = { set_temp_variable = { tab_temp = 1 } eco_ui_set_glo_tab = yes }
+			glo_subtab_goods_inactive_click = { set_temp_variable = { tab_temp = 2 } eco_ui_set_glo_tab = yes }
+			glo_subtab_industries_inactive_click = { set_temp_variable = { tab_temp = 3 } eco_ui_set_glo_tab = yes }
+			glo_subtab_finance_inactive_click = { set_temp_variable = { tab_temp = 4 } eco_ui_set_glo_tab = yes }
+			glo_subtab_companies_inactive_click = { set_temp_variable = { tab_temp = 5 } eco_ui_set_glo_tab = yes }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_overview_window = {
+		window_name = "glo_overview_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_tab = 1 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_graph_grid = {
+				array = eco_ui_glo_g_frames
+				entry_container = glo_graph_entry
+				value = segment_value
+				index = segment_idx
+				change_scope = no
+			}
+			glo_news_grid = {
+				array = eco_ui_glo_news
+				entry_container = glo_news_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_seg_btn_visible = { check_variable = { segment_value > -1 } }
+			glo_seg_bad_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_glo_g_bad = 1 } }
+			glo_seg_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_glo_g_bad = 0 } }
+			glo_graph_max_visible = { check_variable = { eco_ui_glo_g_frames^num > 0 } }
+			glo_graph_min_visible = { check_variable = { eco_ui_glo_g_frames^num > 0 } }
+			glo_graph_empty_visible = { NOT = { check_variable = { eco_ui_glo_g_frames^num > 0 } } }
+			glo_up_bar_visible = { check_variable = { eco_ui_glo_up_bar > 0.5 } }
+			glo_cycle_4_visible = { check_variable = { global.eco_cycle_enabled = 1 } }
+			glo_cycle_3_visible = { check_variable = { global.eco_cycle_enabled = 1 } check_variable = { eco_ui_glo_cyc_3 > 0.5 } }
+			glo_cycle_2_visible = { check_variable = { global.eco_cycle_enabled = 1 } check_variable = { eco_ui_glo_cyc_2 > 0.5 } }
+			glo_cycle_1_visible = { check_variable = { global.eco_cycle_enabled = 1 } check_variable = { eco_ui_glo_cyc_1 > 0.5 } }
+			glo_news_none_visible = { check_variable = { eco_ui_glo_news^num = 0 } }
+			glo_kpi_gdp_active_visible = { check_variable = { eco_ui_glo_graph = 1 } }
+			glo_kpi_head_active_visible = { check_variable = { eco_ui_glo_graph = 2 } }
+			glo_kpi_idle_active_visible = { check_variable = { eco_ui_glo_graph = 3 } }
+			glo_kpi_infl_active_visible = { check_variable = { eco_ui_glo_graph = 4 } }
+			glo_kpi_trade_active_visible = { check_variable = { eco_ui_glo_graph = 5 } }
+			glo_kpi_inv_active_visible = { check_variable = { eco_ui_glo_graph = 6 } }
+			glo_news_icon_1_visible = { check_variable = { global.world_news_kind^v = 1 } }
+			glo_news_icon_2_visible = { check_variable = { global.world_news_kind^v = 2 } }
+			glo_news_icon_3_visible = { check_variable = { global.world_news_kind^v = 3 } }
+			glo_news_icon_4_visible = { check_variable = { global.world_news_kind^v = 4 } }
+			glo_news_icon_5_visible = { check_variable = { global.world_news_kind^v = 5 } }
+			glo_news_icon_6_visible = { check_variable = { global.world_news_kind^v = 6 } }
+			glo_news_icon_7_visible = { check_variable = { global.world_news_kind^v = 7 } }
+		}
+
+		effects = {
+			glo_kpi_gdp_btn_click = { set_variable = { eco_ui_glo_graph = 1 } eco_ui_refresh_glo_graph = yes }
+			glo_kpi_head_btn_click = { set_variable = { eco_ui_glo_graph = 2 } eco_ui_refresh_glo_graph = yes }
+			glo_kpi_idle_btn_click = { set_variable = { eco_ui_glo_graph = 3 } eco_ui_refresh_glo_graph = yes }
+			glo_kpi_infl_btn_click = { set_variable = { eco_ui_glo_graph = 4 } eco_ui_refresh_glo_graph = yes }
+			glo_kpi_trade_btn_click = { set_variable = { eco_ui_glo_graph = 5 } eco_ui_refresh_glo_graph = yes }
+			glo_kpi_inv_btn_click = { set_variable = { eco_ui_glo_graph = 6 } eco_ui_refresh_glo_graph = yes }
+			glo_news_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = global.world_news_who^v } eco_ui_glo_toggle = yes }
+		}
+
+		properties = {
+			glo_seg_bad = { frame = segment_value }
+			glo_seg = { frame = segment_value }
+			glo_up_bar = { frame = eco_ui_glo_up_bar }
+			glo_cycle_4 = { frame = 100 }
+			glo_cycle_3 = { frame = eco_ui_glo_cyc_3 }
+			glo_cycle_2 = { frame = eco_ui_glo_cyc_2 }
+			glo_cycle_1 = { frame = eco_ui_glo_cyc_1 }
+			glo_kpi_infl_icon = { image = "[GetCurrencyIcon]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_countries_window = {
+		window_name = "glo_countries_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_l = 1 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_co_grid = {
+				array = eco_ui_gl_rows
+				entry_container = glo_co_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_co_sel_visible = { check_variable = { eco_ui_glo_kind = 1 } check_variable = { eco_ui_glo_open = eco_ui_gl_id^v } }
+			glo_view_c_active_visible = { check_variable = { eco_ui_glo_view = 1 } }
+			glo_view_m_active_visible = { check_variable = { eco_ui_glo_view = 2 } }
+		}
+
+		effects = {
+			glo_co_sort_rank_btn_click = { set_temp_variable = { sort_col_temp = 7 } eco_ui_set_glo_sort = yes }
+			glo_co_sort_gdp_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_set_glo_sort = yes }
+			glo_co_sort_share_btn_click = { set_temp_variable = { sort_col_temp = 2 } eco_ui_set_glo_sort = yes }
+			glo_co_sort_growth_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_set_glo_sort = yes }
+			glo_co_sort_pops_btn_click = { set_temp_variable = { sort_col_temp = 4 } eco_ui_set_glo_sort = yes }
+			glo_co_sort_head_btn_click = { set_temp_variable = { sort_col_temp = 5 } eco_ui_set_glo_sort = yes }
+			glo_co_sort_idle_btn_click = { set_temp_variable = { sort_col_temp = 6 } eco_ui_set_glo_sort = yes }
+			glo_co_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gl_id^v } eco_ui_glo_toggle = yes }
+			glo_you_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = THIS } eco_ui_glo_toggle = yes }
+			glo_view_c_btn_click = { set_temp_variable = { view_temp = 1 } eco_ui_set_glo_view = yes }
+			glo_view_m_btn_click = { set_temp_variable = { view_temp = 2 } eco_ui_set_glo_view = yes }
+		}
+
+		properties = {
+			glo_co_flag = { image = "[GetGloCoFlag]" }
+			glo_you_flag = { image = "[GetGloYouFlag]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_markets_window = {
+		window_name = "glo_markets_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_l = 2 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_ma_grid = {
+				array = eco_ui_gl_rows
+				entry_container = glo_ma_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_ma_sel_visible = { check_variable = { eco_ui_glo_kind = 1 } check_variable = { eco_ui_glo_open = eco_ui_gl_id^v } }
+			glo_view2_c_active_visible = { check_variable = { eco_ui_glo_view = 1 } }
+			glo_view2_m_active_visible = { check_variable = { eco_ui_glo_view = 2 } }
+		}
+
+		effects = {
+			glo_ma_sort_members_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_set_glo_sort = yes }
+			glo_ma_sort_gdp_btn_click = { set_temp_variable = { sort_col_temp = 2 } eco_ui_set_glo_sort = yes }
+			glo_ma_sort_share_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_set_glo_sort = yes }
+			glo_ma_sort_imp_btn_click = { set_temp_variable = { sort_col_temp = 4 } eco_ui_set_glo_sort = yes }
+			glo_ma_sort_exp_btn_click = { set_temp_variable = { sort_col_temp = 5 } eco_ui_set_glo_sort = yes }
+			glo_ma_sort_bal_btn_click = { set_temp_variable = { sort_col_temp = 6 } eco_ui_set_glo_sort = yes }
+			glo_ma_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gl_id^v } eco_ui_glo_toggle = yes }
+			glo_view2_c_btn_click = { set_temp_variable = { view_temp = 1 } eco_ui_set_glo_view = yes }
+			glo_view2_m_btn_click = { set_temp_variable = { view_temp = 2 } eco_ui_set_glo_view = yes }
+		}
+
+		properties = {
+			glo_ma_flag = { image = "[GetGloMaFlag]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_goods_window = {
+		window_name = "glo_goods_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_tab = 2 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_go_grid = {
+				array = eco_ui_gl_rows
+				entry_container = glo_go_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_x_0_name_visible = { check_variable = { eco_ui_glo_x_who^num > 0 } }
+			glo_x_0_pct_visible = { check_variable = { eco_ui_glo_x_who^num > 0 } }
+			glo_x_0_btn_visible = { check_variable = { eco_ui_glo_x_who^num > 0 } }
+			glo_x_0_sw7_visible = { check_variable = { eco_ui_glo_x_who^num > 0 } check_variable = { eco_ui_glo_x_col^0 = 7 } }
+			glo_x_0_sw2_visible = { check_variable = { eco_ui_glo_x_who^num > 0 } check_variable = { eco_ui_glo_x_col^0 = 2 } }
+			glo_x_0_sw8_visible = { check_variable = { eco_ui_glo_x_who^num > 0 } check_variable = { eco_ui_glo_x_col^0 = 8 } }
+			glo_x_0_sw9_visible = { check_variable = { eco_ui_glo_x_who^num > 0 } check_variable = { eco_ui_glo_x_col^0 = 9 } }
+			glo_x_0_sw3_visible = { check_variable = { eco_ui_glo_x_who^num > 0 } check_variable = { eco_ui_glo_x_col^0 = 3 } }
+			glo_x_0_sw4_visible = { check_variable = { eco_ui_glo_x_who^num > 0 } check_variable = { eco_ui_glo_x_col^0 = 4 } }
+			glo_x_0_sw1_visible = { check_variable = { eco_ui_glo_x_who^num > 0 } check_variable = { eco_ui_glo_x_col^0 = 1 } }
+			glo_x_1_name_visible = { check_variable = { eco_ui_glo_x_who^num > 1 } }
+			glo_x_1_pct_visible = { check_variable = { eco_ui_glo_x_who^num > 1 } }
+			glo_x_1_btn_visible = { check_variable = { eco_ui_glo_x_who^num > 1 } }
+			glo_x_1_sw7_visible = { check_variable = { eco_ui_glo_x_who^num > 1 } check_variable = { eco_ui_glo_x_col^1 = 7 } }
+			glo_x_1_sw2_visible = { check_variable = { eco_ui_glo_x_who^num > 1 } check_variable = { eco_ui_glo_x_col^1 = 2 } }
+			glo_x_1_sw8_visible = { check_variable = { eco_ui_glo_x_who^num > 1 } check_variable = { eco_ui_glo_x_col^1 = 8 } }
+			glo_x_1_sw9_visible = { check_variable = { eco_ui_glo_x_who^num > 1 } check_variable = { eco_ui_glo_x_col^1 = 9 } }
+			glo_x_1_sw3_visible = { check_variable = { eco_ui_glo_x_who^num > 1 } check_variable = { eco_ui_glo_x_col^1 = 3 } }
+			glo_x_1_sw4_visible = { check_variable = { eco_ui_glo_x_who^num > 1 } check_variable = { eco_ui_glo_x_col^1 = 4 } }
+			glo_x_1_sw1_visible = { check_variable = { eco_ui_glo_x_who^num > 1 } check_variable = { eco_ui_glo_x_col^1 = 1 } }
+			glo_x_2_name_visible = { check_variable = { eco_ui_glo_x_who^num > 2 } }
+			glo_x_2_pct_visible = { check_variable = { eco_ui_glo_x_who^num > 2 } }
+			glo_x_2_btn_visible = { check_variable = { eco_ui_glo_x_who^num > 2 } }
+			glo_x_2_sw7_visible = { check_variable = { eco_ui_glo_x_who^num > 2 } check_variable = { eco_ui_glo_x_col^2 = 7 } }
+			glo_x_2_sw2_visible = { check_variable = { eco_ui_glo_x_who^num > 2 } check_variable = { eco_ui_glo_x_col^2 = 2 } }
+			glo_x_2_sw8_visible = { check_variable = { eco_ui_glo_x_who^num > 2 } check_variable = { eco_ui_glo_x_col^2 = 8 } }
+			glo_x_2_sw9_visible = { check_variable = { eco_ui_glo_x_who^num > 2 } check_variable = { eco_ui_glo_x_col^2 = 9 } }
+			glo_x_2_sw3_visible = { check_variable = { eco_ui_glo_x_who^num > 2 } check_variable = { eco_ui_glo_x_col^2 = 3 } }
+			glo_x_2_sw4_visible = { check_variable = { eco_ui_glo_x_who^num > 2 } check_variable = { eco_ui_glo_x_col^2 = 4 } }
+			glo_x_2_sw1_visible = { check_variable = { eco_ui_glo_x_who^num > 2 } check_variable = { eco_ui_glo_x_col^2 = 1 } }
+			glo_x_3_name_visible = { check_variable = { eco_ui_glo_x_who^num > 3 } }
+			glo_x_3_pct_visible = { check_variable = { eco_ui_glo_x_who^num > 3 } }
+			glo_x_3_btn_visible = { check_variable = { eco_ui_glo_x_who^num > 3 } }
+			glo_x_3_sw7_visible = { check_variable = { eco_ui_glo_x_who^num > 3 } check_variable = { eco_ui_glo_x_col^3 = 7 } }
+			glo_x_3_sw2_visible = { check_variable = { eco_ui_glo_x_who^num > 3 } check_variable = { eco_ui_glo_x_col^3 = 2 } }
+			glo_x_3_sw8_visible = { check_variable = { eco_ui_glo_x_who^num > 3 } check_variable = { eco_ui_glo_x_col^3 = 8 } }
+			glo_x_3_sw9_visible = { check_variable = { eco_ui_glo_x_who^num > 3 } check_variable = { eco_ui_glo_x_col^3 = 9 } }
+			glo_x_3_sw3_visible = { check_variable = { eco_ui_glo_x_who^num > 3 } check_variable = { eco_ui_glo_x_col^3 = 3 } }
+			glo_x_3_sw4_visible = { check_variable = { eco_ui_glo_x_who^num > 3 } check_variable = { eco_ui_glo_x_col^3 = 4 } }
+			glo_x_3_sw1_visible = { check_variable = { eco_ui_glo_x_who^num > 3 } check_variable = { eco_ui_glo_x_col^3 = 1 } }
+			glo_x_4_name_visible = { check_variable = { eco_ui_glo_x_who^num > 4 } }
+			glo_x_4_pct_visible = { check_variable = { eco_ui_glo_x_who^num > 4 } }
+			glo_x_4_btn_visible = { check_variable = { eco_ui_glo_x_who^num > 4 } }
+			glo_x_4_sw7_visible = { check_variable = { eco_ui_glo_x_who^num > 4 } check_variable = { eco_ui_glo_x_col^4 = 7 } }
+			glo_x_4_sw2_visible = { check_variable = { eco_ui_glo_x_who^num > 4 } check_variable = { eco_ui_glo_x_col^4 = 2 } }
+			glo_x_4_sw8_visible = { check_variable = { eco_ui_glo_x_who^num > 4 } check_variable = { eco_ui_glo_x_col^4 = 8 } }
+			glo_x_4_sw9_visible = { check_variable = { eco_ui_glo_x_who^num > 4 } check_variable = { eco_ui_glo_x_col^4 = 9 } }
+			glo_x_4_sw3_visible = { check_variable = { eco_ui_glo_x_who^num > 4 } check_variable = { eco_ui_glo_x_col^4 = 3 } }
+			glo_x_4_sw4_visible = { check_variable = { eco_ui_glo_x_who^num > 4 } check_variable = { eco_ui_glo_x_col^4 = 4 } }
+			glo_x_4_sw1_visible = { check_variable = { eco_ui_glo_x_who^num > 4 } check_variable = { eco_ui_glo_x_col^4 = 1 } }
+			glo_x_5_sw0_visible = { check_variable = { eco_ui_glo_x_rest > 0.099 } }
+			glo_x_5_name_visible = { check_variable = { eco_ui_glo_x_rest > 0.099 } }
+			glo_x_5_pct_visible = { check_variable = { eco_ui_glo_x_rest > 0.099 } }
+			glo_m_0_name_visible = { check_variable = { eco_ui_glo_m_who^num > 0 } }
+			glo_m_0_pct_visible = { check_variable = { eco_ui_glo_m_who^num > 0 } }
+			glo_m_0_btn_visible = { check_variable = { eco_ui_glo_m_who^num > 0 } }
+			glo_m_0_sw7_visible = { check_variable = { eco_ui_glo_m_who^num > 0 } check_variable = { eco_ui_glo_m_col^0 = 7 } }
+			glo_m_0_sw2_visible = { check_variable = { eco_ui_glo_m_who^num > 0 } check_variable = { eco_ui_glo_m_col^0 = 2 } }
+			glo_m_0_sw8_visible = { check_variable = { eco_ui_glo_m_who^num > 0 } check_variable = { eco_ui_glo_m_col^0 = 8 } }
+			glo_m_0_sw9_visible = { check_variable = { eco_ui_glo_m_who^num > 0 } check_variable = { eco_ui_glo_m_col^0 = 9 } }
+			glo_m_0_sw3_visible = { check_variable = { eco_ui_glo_m_who^num > 0 } check_variable = { eco_ui_glo_m_col^0 = 3 } }
+			glo_m_0_sw4_visible = { check_variable = { eco_ui_glo_m_who^num > 0 } check_variable = { eco_ui_glo_m_col^0 = 4 } }
+			glo_m_0_sw1_visible = { check_variable = { eco_ui_glo_m_who^num > 0 } check_variable = { eco_ui_glo_m_col^0 = 1 } }
+			glo_m_1_name_visible = { check_variable = { eco_ui_glo_m_who^num > 1 } }
+			glo_m_1_pct_visible = { check_variable = { eco_ui_glo_m_who^num > 1 } }
+			glo_m_1_btn_visible = { check_variable = { eco_ui_glo_m_who^num > 1 } }
+			glo_m_1_sw7_visible = { check_variable = { eco_ui_glo_m_who^num > 1 } check_variable = { eco_ui_glo_m_col^1 = 7 } }
+			glo_m_1_sw2_visible = { check_variable = { eco_ui_glo_m_who^num > 1 } check_variable = { eco_ui_glo_m_col^1 = 2 } }
+			glo_m_1_sw8_visible = { check_variable = { eco_ui_glo_m_who^num > 1 } check_variable = { eco_ui_glo_m_col^1 = 8 } }
+			glo_m_1_sw9_visible = { check_variable = { eco_ui_glo_m_who^num > 1 } check_variable = { eco_ui_glo_m_col^1 = 9 } }
+			glo_m_1_sw3_visible = { check_variable = { eco_ui_glo_m_who^num > 1 } check_variable = { eco_ui_glo_m_col^1 = 3 } }
+			glo_m_1_sw4_visible = { check_variable = { eco_ui_glo_m_who^num > 1 } check_variable = { eco_ui_glo_m_col^1 = 4 } }
+			glo_m_1_sw1_visible = { check_variable = { eco_ui_glo_m_who^num > 1 } check_variable = { eco_ui_glo_m_col^1 = 1 } }
+			glo_m_2_name_visible = { check_variable = { eco_ui_glo_m_who^num > 2 } }
+			glo_m_2_pct_visible = { check_variable = { eco_ui_glo_m_who^num > 2 } }
+			glo_m_2_btn_visible = { check_variable = { eco_ui_glo_m_who^num > 2 } }
+			glo_m_2_sw7_visible = { check_variable = { eco_ui_glo_m_who^num > 2 } check_variable = { eco_ui_glo_m_col^2 = 7 } }
+			glo_m_2_sw2_visible = { check_variable = { eco_ui_glo_m_who^num > 2 } check_variable = { eco_ui_glo_m_col^2 = 2 } }
+			glo_m_2_sw8_visible = { check_variable = { eco_ui_glo_m_who^num > 2 } check_variable = { eco_ui_glo_m_col^2 = 8 } }
+			glo_m_2_sw9_visible = { check_variable = { eco_ui_glo_m_who^num > 2 } check_variable = { eco_ui_glo_m_col^2 = 9 } }
+			glo_m_2_sw3_visible = { check_variable = { eco_ui_glo_m_who^num > 2 } check_variable = { eco_ui_glo_m_col^2 = 3 } }
+			glo_m_2_sw4_visible = { check_variable = { eco_ui_glo_m_who^num > 2 } check_variable = { eco_ui_glo_m_col^2 = 4 } }
+			glo_m_2_sw1_visible = { check_variable = { eco_ui_glo_m_who^num > 2 } check_variable = { eco_ui_glo_m_col^2 = 1 } }
+			glo_m_3_name_visible = { check_variable = { eco_ui_glo_m_who^num > 3 } }
+			glo_m_3_pct_visible = { check_variable = { eco_ui_glo_m_who^num > 3 } }
+			glo_m_3_btn_visible = { check_variable = { eco_ui_glo_m_who^num > 3 } }
+			glo_m_3_sw7_visible = { check_variable = { eco_ui_glo_m_who^num > 3 } check_variable = { eco_ui_glo_m_col^3 = 7 } }
+			glo_m_3_sw2_visible = { check_variable = { eco_ui_glo_m_who^num > 3 } check_variable = { eco_ui_glo_m_col^3 = 2 } }
+			glo_m_3_sw8_visible = { check_variable = { eco_ui_glo_m_who^num > 3 } check_variable = { eco_ui_glo_m_col^3 = 8 } }
+			glo_m_3_sw9_visible = { check_variable = { eco_ui_glo_m_who^num > 3 } check_variable = { eco_ui_glo_m_col^3 = 9 } }
+			glo_m_3_sw3_visible = { check_variable = { eco_ui_glo_m_who^num > 3 } check_variable = { eco_ui_glo_m_col^3 = 3 } }
+			glo_m_3_sw4_visible = { check_variable = { eco_ui_glo_m_who^num > 3 } check_variable = { eco_ui_glo_m_col^3 = 4 } }
+			glo_m_3_sw1_visible = { check_variable = { eco_ui_glo_m_who^num > 3 } check_variable = { eco_ui_glo_m_col^3 = 1 } }
+			glo_m_4_name_visible = { check_variable = { eco_ui_glo_m_who^num > 4 } }
+			glo_m_4_pct_visible = { check_variable = { eco_ui_glo_m_who^num > 4 } }
+			glo_m_4_btn_visible = { check_variable = { eco_ui_glo_m_who^num > 4 } }
+			glo_m_4_sw7_visible = { check_variable = { eco_ui_glo_m_who^num > 4 } check_variable = { eco_ui_glo_m_col^4 = 7 } }
+			glo_m_4_sw2_visible = { check_variable = { eco_ui_glo_m_who^num > 4 } check_variable = { eco_ui_glo_m_col^4 = 2 } }
+			glo_m_4_sw8_visible = { check_variable = { eco_ui_glo_m_who^num > 4 } check_variable = { eco_ui_glo_m_col^4 = 8 } }
+			glo_m_4_sw9_visible = { check_variable = { eco_ui_glo_m_who^num > 4 } check_variable = { eco_ui_glo_m_col^4 = 9 } }
+			glo_m_4_sw3_visible = { check_variable = { eco_ui_glo_m_who^num > 4 } check_variable = { eco_ui_glo_m_col^4 = 3 } }
+			glo_m_4_sw4_visible = { check_variable = { eco_ui_glo_m_who^num > 4 } check_variable = { eco_ui_glo_m_col^4 = 4 } }
+			glo_m_4_sw1_visible = { check_variable = { eco_ui_glo_m_who^num > 4 } check_variable = { eco_ui_glo_m_col^4 = 1 } }
+			glo_m_5_sw0_visible = { check_variable = { eco_ui_glo_m_rest > 0.099 } }
+			glo_m_5_name_visible = { check_variable = { eco_ui_glo_m_rest > 0.099 } }
+			glo_m_5_pct_visible = { check_variable = { eco_ui_glo_m_rest > 0.099 } }
+			glo_mt_0_icon_visible = { check_variable = { eco_ui_glo_mt_id^num > 0 } }
+			glo_mt_0_v_visible = { check_variable = { eco_ui_glo_mt_id^num > 0 } }
+			glo_mt_0_btn_visible = { check_variable = { eco_ui_glo_mt_id^num > 0 } }
+			glo_mt_1_icon_visible = { check_variable = { eco_ui_glo_mt_id^num > 1 } }
+			glo_mt_1_v_visible = { check_variable = { eco_ui_glo_mt_id^num > 1 } }
+			glo_mt_1_btn_visible = { check_variable = { eco_ui_glo_mt_id^num > 1 } }
+			glo_mt_2_icon_visible = { check_variable = { eco_ui_glo_mt_id^num > 2 } }
+			glo_mt_2_v_visible = { check_variable = { eco_ui_glo_mt_id^num > 2 } }
+			glo_mt_2_btn_visible = { check_variable = { eco_ui_glo_mt_id^num > 2 } }
+			glo_mt_3_icon_visible = { check_variable = { eco_ui_glo_mt_id^num > 3 } }
+			glo_mt_3_v_visible = { check_variable = { eco_ui_glo_mt_id^num > 3 } }
+			glo_mt_3_btn_visible = { check_variable = { eco_ui_glo_mt_id^num > 3 } }
+			glo_mt_4_icon_visible = { check_variable = { eco_ui_glo_mt_id^num > 4 } }
+			glo_mt_4_v_visible = { check_variable = { eco_ui_glo_mt_id^num > 4 } }
+			glo_mt_4_btn_visible = { check_variable = { eco_ui_glo_mt_id^num > 4 } }
+			glo_mt_5_icon_visible = { check_variable = { eco_ui_glo_mt_id^num > 5 } }
+			glo_mt_5_v_visible = { check_variable = { eco_ui_glo_mt_id^num > 5 } }
+			glo_mt_5_btn_visible = { check_variable = { eco_ui_glo_mt_id^num > 5 } }
+			glo_gcat_all_active_visible = { check_variable = { eco_ui_glo_gcat = 0 } }
+			glo_gcat_raw_active_visible = { check_variable = { eco_ui_glo_gcat = 1 } }
+			glo_gcat_ind_active_visible = { check_variable = { eco_ui_glo_gcat = 2 } }
+			glo_gcat_con_active_visible = { check_variable = { eco_ui_glo_gcat = 3 } }
+			glo_tile_short_edge_visible = { check_variable = { eco_ui_glo_n_1 > 0 } NOT = { check_variable = { eco_ui_glo_tile = 1 } } }
+			glo_tile_short_edge_off_visible = { NOT = { check_variable = { eco_ui_glo_n_1 > 0 } } NOT = { check_variable = { eco_ui_glo_tile = 1 } } }
+			glo_tile_short_edge_on_visible = { check_variable = { eco_ui_glo_tile = 1 } }
+			glo_tile_short_fill_visible = { check_variable = { eco_ui_glo_n_1 > 0 } }
+			glo_tile_short_fill_off_visible = { NOT = { check_variable = { eco_ui_glo_n_1 > 0 } } }
+			glo_tile_glut_edge_visible = { check_variable = { eco_ui_glo_n_2 > 0 } NOT = { check_variable = { eco_ui_glo_tile = 2 } } }
+			glo_tile_glut_edge_off_visible = { NOT = { check_variable = { eco_ui_glo_n_2 > 0 } } NOT = { check_variable = { eco_ui_glo_tile = 2 } } }
+			glo_tile_glut_edge_on_visible = { check_variable = { eco_ui_glo_tile = 2 } }
+			glo_tile_glut_fill_visible = { check_variable = { eco_ui_glo_n_2 > 0 } }
+			glo_tile_glut_fill_off_visible = { NOT = { check_variable = { eco_ui_glo_n_2 > 0 } } }
+			glo_tile_rise_edge_visible = { check_variable = { eco_ui_glo_n_3 > 0 } NOT = { check_variable = { eco_ui_glo_tile = 3 } } }
+			glo_tile_rise_edge_off_visible = { NOT = { check_variable = { eco_ui_glo_n_3 > 0 } } NOT = { check_variable = { eco_ui_glo_tile = 3 } } }
+			glo_tile_rise_edge_on_visible = { check_variable = { eco_ui_glo_tile = 3 } }
+			glo_tile_rise_fill_visible = { check_variable = { eco_ui_glo_n_3 > 0 } }
+			glo_tile_rise_fill_off_visible = { NOT = { check_variable = { eco_ui_glo_n_3 > 0 } } }
+			glo_tile_out_edge_visible = { check_variable = { eco_ui_glo_n_4 > 0 } NOT = { check_variable = { eco_ui_glo_tile = 4 } } }
+			glo_tile_out_edge_off_visible = { NOT = { check_variable = { eco_ui_glo_n_4 > 0 } } NOT = { check_variable = { eco_ui_glo_tile = 4 } } }
+			glo_tile_out_edge_on_visible = { check_variable = { eco_ui_glo_tile = 4 } }
+			glo_tile_out_fill_visible = { check_variable = { eco_ui_glo_n_4 > 0 } }
+			glo_tile_out_fill_off_visible = { NOT = { check_variable = { eco_ui_glo_n_4 > 0 } } }
+			glo_go_bal_green_visible = { check_variable = { eco_ui_gl_3^v > 0.5 } check_variable = { eco_ui_gl_bal^v > 0.5 } }
+			glo_go_bal_red_visible = { check_variable = { eco_ui_gl_3^v < -0.5 } }
+			glo_go_bal_cover_visible = { check_variable = { eco_ui_gl_3^v < -0.5 } check_variable = { eco_ui_gl_bal^v > 0.5 } }
+			glo_go_flag_visible = { NOT = { check_variable = { eco_ui_gl_9^v = 0 } } }
+			glo_go_top_visible = { NOT = { check_variable = { eco_ui_gl_9^v = 0 } } }
+			glo_go_none_visible = { check_variable = { eco_ui_gl_rows^num = 0 } }
+			glo_go_sel_visible = { check_variable = { eco_ui_glo_kind = 2 } check_variable = { eco_ui_glo_open = eco_ui_gl_id^v } }
+		}
+
+		effects = {
+			glo_x_0_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_x_who^0 } eco_ui_glo_toggle = yes }
+			glo_x_1_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_x_who^1 } eco_ui_glo_toggle = yes }
+			glo_x_2_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_x_who^2 } eco_ui_glo_toggle = yes }
+			glo_x_3_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_x_who^3 } eco_ui_glo_toggle = yes }
+			glo_x_4_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_x_who^4 } eco_ui_glo_toggle = yes }
+			glo_m_0_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_m_who^0 } eco_ui_glo_toggle = yes }
+			glo_m_1_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_m_who^1 } eco_ui_glo_toggle = yes }
+			glo_m_2_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_m_who^2 } eco_ui_glo_toggle = yes }
+			glo_m_3_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_m_who^3 } eco_ui_glo_toggle = yes }
+			glo_m_4_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_m_who^4 } eco_ui_glo_toggle = yes }
+			glo_mt_0_btn_click = { set_temp_variable = { glo_kind_temp = 2 } set_temp_variable = { glo_id_temp = eco_ui_glo_mt_id^0 } eco_ui_glo_toggle = yes }
+			glo_mt_1_btn_click = { set_temp_variable = { glo_kind_temp = 2 } set_temp_variable = { glo_id_temp = eco_ui_glo_mt_id^1 } eco_ui_glo_toggle = yes }
+			glo_mt_2_btn_click = { set_temp_variable = { glo_kind_temp = 2 } set_temp_variable = { glo_id_temp = eco_ui_glo_mt_id^2 } eco_ui_glo_toggle = yes }
+			glo_mt_3_btn_click = { set_temp_variable = { glo_kind_temp = 2 } set_temp_variable = { glo_id_temp = eco_ui_glo_mt_id^3 } eco_ui_glo_toggle = yes }
+			glo_mt_4_btn_click = { set_temp_variable = { glo_kind_temp = 2 } set_temp_variable = { glo_id_temp = eco_ui_glo_mt_id^4 } eco_ui_glo_toggle = yes }
+			glo_mt_5_btn_click = { set_temp_variable = { glo_kind_temp = 2 } set_temp_variable = { glo_id_temp = eco_ui_glo_mt_id^5 } eco_ui_glo_toggle = yes }
+			glo_gcat_all_btn_click = { set_temp_variable = { filter_kind = 1 } set_temp_variable = { filter_temp = 0 } eco_ui_set_glo_filter = yes }
+			glo_gcat_raw_btn_click = { set_temp_variable = { filter_kind = 1 } set_temp_variable = { filter_temp = 1 } eco_ui_set_glo_filter = yes }
+			glo_gcat_ind_btn_click = { set_temp_variable = { filter_kind = 1 } set_temp_variable = { filter_temp = 2 } eco_ui_set_glo_filter = yes }
+			glo_gcat_con_btn_click = { set_temp_variable = { filter_kind = 1 } set_temp_variable = { filter_temp = 3 } eco_ui_set_glo_filter = yes }
+			glo_tile_short_btn_click = { set_temp_variable = { filter_kind = 2 } set_temp_variable = { filter_temp = 1 } eco_ui_set_glo_filter = yes }
+			glo_tile_glut_btn_click = { set_temp_variable = { filter_kind = 2 } set_temp_variable = { filter_temp = 2 } eco_ui_set_glo_filter = yes }
+			glo_tile_rise_btn_click = { set_temp_variable = { filter_kind = 2 } set_temp_variable = { filter_temp = 3 } eco_ui_set_glo_filter = yes }
+			glo_tile_out_btn_click = { set_temp_variable = { filter_kind = 2 } set_temp_variable = { filter_temp = 4 } eco_ui_set_glo_filter = yes }
+			glo_go_sort_made_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_set_glo_sort = yes }
+			glo_go_sort_want_btn_click = { set_temp_variable = { sort_col_temp = 2 } eco_ui_set_glo_sort = yes }
+			glo_go_sort_bal_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_set_glo_sort = yes }
+			glo_go_sort_traded_btn_click = { set_temp_variable = { sort_col_temp = 4 } eco_ui_set_glo_sort = yes }
+			glo_go_sort_price_btn_click = { set_temp_variable = { sort_col_temp = 12 } eco_ui_set_glo_sort = yes }
+			glo_go_sort_year_btn_click = { set_temp_variable = { sort_col_temp = 6 } eco_ui_set_glo_sort = yes }
+			glo_go_sort_top_btn_click = { set_temp_variable = { sort_col_temp = 7 } eco_ui_set_glo_sort = yes }
+			glo_go_sort_you_btn_click = { set_temp_variable = { sort_col_temp = 8 } eco_ui_set_glo_sort = yes }
+			glo_go_btn_click = { set_temp_variable = { glo_kind_temp = 2 } set_temp_variable = { glo_id_temp = eco_ui_gl_id^v } eco_ui_glo_toggle = yes }
+		}
+
+		properties = {
+			glo_xpie0 = { image = "[?eco_ui_glo_x_pie^0.GetValueToBudgetPieSegment]" }
+			glo_xpie1 = { image = "[?eco_ui_glo_x_pie^1.GetValueToBudgetPieSegment]" }
+			glo_xpie2 = { image = "[?eco_ui_glo_x_pie^2.GetValueToBudgetPieSegment]" }
+			glo_xpie3 = { image = "[?eco_ui_glo_x_pie^3.GetValueToBudgetPieSegment]" }
+			glo_xpie4 = { image = "[?eco_ui_glo_x_pie^4.GetValueToBudgetPieSegment]" }
+			glo_xpie5 = { image = "[?eco_ui_glo_x_pie^5.GetValueToBudgetPieSegment]" }
+			glo_xpie6 = { image = "[?eco_ui_glo_x_pie^6.GetValueToBudgetPieSegment]" }
+			glo_xpie7 = { image = "[?eco_ui_glo_x_pie^7.GetValueToBudgetPieSegment]" }
+			glo_xpie8 = { image = "[?eco_ui_glo_x_pie^8.GetValueToBudgetPieSegment]" }
+			glo_xpie9 = { image = "[?eco_ui_glo_x_pie^9.GetValueToBudgetPieSegment]" }
+			glo_xpie10 = { image = "[?eco_ui_glo_x_pie^10.GetValueToBudgetPieSegment]" }
+			glo_xpie11 = { image = "[?eco_ui_glo_x_pie^11.GetValueToBudgetPieSegment]" }
+			glo_xpie12 = { image = "[?eco_ui_glo_x_pie^12.GetValueToBudgetPieSegment]" }
+			glo_xpie13 = { image = "[?eco_ui_glo_x_pie^13.GetValueToBudgetPieSegment]" }
+			glo_xpie14 = { image = "[?eco_ui_glo_x_pie^14.GetValueToBudgetPieSegment]" }
+			glo_xpie15 = { image = "[?eco_ui_glo_x_pie^15.GetValueToBudgetPieSegment]" }
+			glo_xpie16 = { image = "[?eco_ui_glo_x_pie^16.GetValueToBudgetPieSegment]" }
+			glo_xpie17 = { image = "[?eco_ui_glo_x_pie^17.GetValueToBudgetPieSegment]" }
+			glo_xpie18 = { image = "[?eco_ui_glo_x_pie^18.GetValueToBudgetPieSegment]" }
+			glo_xpie19 = { image = "[?eco_ui_glo_x_pie^19.GetValueToBudgetPieSegment]" }
+			glo_xpie20 = { image = "[?eco_ui_glo_x_pie^20.GetValueToBudgetPieSegment]" }
+			glo_xpie21 = { image = "[?eco_ui_glo_x_pie^21.GetValueToBudgetPieSegment]" }
+			glo_xpie22 = { image = "[?eco_ui_glo_x_pie^22.GetValueToBudgetPieSegment]" }
+			glo_xpie23 = { image = "[?eco_ui_glo_x_pie^23.GetValueToBudgetPieSegment]" }
+			glo_xpie24 = { image = "[?eco_ui_glo_x_pie^24.GetValueToBudgetPieSegment]" }
+			glo_xpie25 = { image = "[?eco_ui_glo_x_pie^25.GetValueToBudgetPieSegment]" }
+			glo_xpie26 = { image = "[?eco_ui_glo_x_pie^26.GetValueToBudgetPieSegment]" }
+			glo_xpie27 = { image = "[?eco_ui_glo_x_pie^27.GetValueToBudgetPieSegment]" }
+			glo_xpie28 = { image = "[?eco_ui_glo_x_pie^28.GetValueToBudgetPieSegment]" }
+			glo_xpie29 = { image = "[?eco_ui_glo_x_pie^29.GetValueToBudgetPieSegment]" }
+			glo_xpie30 = { image = "[?eco_ui_glo_x_pie^30.GetValueToBudgetPieSegment]" }
+			glo_xpie31 = { image = "[?eco_ui_glo_x_pie^31.GetValueToBudgetPieSegment]" }
+			glo_xpie32 = { image = "[?eco_ui_glo_x_pie^32.GetValueToBudgetPieSegment]" }
+			glo_xpie33 = { image = "[?eco_ui_glo_x_pie^33.GetValueToBudgetPieSegment]" }
+			glo_xpie34 = { image = "[?eco_ui_glo_x_pie^34.GetValueToBudgetPieSegment]" }
+			glo_xpie35 = { image = "[?eco_ui_glo_x_pie^35.GetValueToBudgetPieSegment]" }
+			glo_xpie36 = { image = "[?eco_ui_glo_x_pie^36.GetValueToBudgetPieSegment]" }
+			glo_xpie37 = { image = "[?eco_ui_glo_x_pie^37.GetValueToBudgetPieSegment]" }
+			glo_xpie38 = { image = "[?eco_ui_glo_x_pie^38.GetValueToBudgetPieSegment]" }
+			glo_xpie39 = { image = "[?eco_ui_glo_x_pie^39.GetValueToBudgetPieSegment]" }
+			glo_xpie40 = { image = "[?eco_ui_glo_x_pie^40.GetValueToBudgetPieSegment]" }
+			glo_xpie41 = { image = "[?eco_ui_glo_x_pie^41.GetValueToBudgetPieSegment]" }
+			glo_xpie42 = { image = "[?eco_ui_glo_x_pie^42.GetValueToBudgetPieSegment]" }
+			glo_xpie43 = { image = "[?eco_ui_glo_x_pie^43.GetValueToBudgetPieSegment]" }
+			glo_xpie44 = { image = "[?eco_ui_glo_x_pie^44.GetValueToBudgetPieSegment]" }
+			glo_xpie45 = { image = "[?eco_ui_glo_x_pie^45.GetValueToBudgetPieSegment]" }
+			glo_xpie46 = { image = "[?eco_ui_glo_x_pie^46.GetValueToBudgetPieSegment]" }
+			glo_xpie47 = { image = "[?eco_ui_glo_x_pie^47.GetValueToBudgetPieSegment]" }
+			glo_xpie48 = { image = "[?eco_ui_glo_x_pie^48.GetValueToBudgetPieSegment]" }
+			glo_xpie49 = { image = "[?eco_ui_glo_x_pie^49.GetValueToBudgetPieSegment]" }
+			glo_xpie50 = { image = "[?eco_ui_glo_x_pie^50.GetValueToBudgetPieSegment]" }
+			glo_xpie51 = { image = "[?eco_ui_glo_x_pie^51.GetValueToBudgetPieSegment]" }
+			glo_xpie52 = { image = "[?eco_ui_glo_x_pie^52.GetValueToBudgetPieSegment]" }
+			glo_xpie53 = { image = "[?eco_ui_glo_x_pie^53.GetValueToBudgetPieSegment]" }
+			glo_xpie54 = { image = "[?eco_ui_glo_x_pie^54.GetValueToBudgetPieSegment]" }
+			glo_xpie55 = { image = "[?eco_ui_glo_x_pie^55.GetValueToBudgetPieSegment]" }
+			glo_xpie56 = { image = "[?eco_ui_glo_x_pie^56.GetValueToBudgetPieSegment]" }
+			glo_xpie57 = { image = "[?eco_ui_glo_x_pie^57.GetValueToBudgetPieSegment]" }
+			glo_xpie58 = { image = "[?eco_ui_glo_x_pie^58.GetValueToBudgetPieSegment]" }
+			glo_xpie59 = { image = "[?eco_ui_glo_x_pie^59.GetValueToBudgetPieSegment]" }
+			glo_xpie60 = { image = "[?eco_ui_glo_x_pie^60.GetValueToBudgetPieSegment]" }
+			glo_xpie61 = { image = "[?eco_ui_glo_x_pie^61.GetValueToBudgetPieSegment]" }
+			glo_xpie62 = { image = "[?eco_ui_glo_x_pie^62.GetValueToBudgetPieSegment]" }
+			glo_xpie63 = { image = "[?eco_ui_glo_x_pie^63.GetValueToBudgetPieSegment]" }
+			glo_xpie64 = { image = "[?eco_ui_glo_x_pie^64.GetValueToBudgetPieSegment]" }
+			glo_xpie65 = { image = "[?eco_ui_glo_x_pie^65.GetValueToBudgetPieSegment]" }
+			glo_xpie66 = { image = "[?eco_ui_glo_x_pie^66.GetValueToBudgetPieSegment]" }
+			glo_xpie67 = { image = "[?eco_ui_glo_x_pie^67.GetValueToBudgetPieSegment]" }
+			glo_xpie68 = { image = "[?eco_ui_glo_x_pie^68.GetValueToBudgetPieSegment]" }
+			glo_xpie69 = { image = "[?eco_ui_glo_x_pie^69.GetValueToBudgetPieSegment]" }
+			glo_xpie70 = { image = "[?eco_ui_glo_x_pie^70.GetValueToBudgetPieSegment]" }
+			glo_xpie71 = { image = "[?eco_ui_glo_x_pie^71.GetValueToBudgetPieSegment]" }
+			glo_xpie72 = { image = "[?eco_ui_glo_x_pie^72.GetValueToBudgetPieSegment]" }
+			glo_xpie73 = { image = "[?eco_ui_glo_x_pie^73.GetValueToBudgetPieSegment]" }
+			glo_xpie74 = { image = "[?eco_ui_glo_x_pie^74.GetValueToBudgetPieSegment]" }
+			glo_xpie75 = { image = "[?eco_ui_glo_x_pie^75.GetValueToBudgetPieSegment]" }
+			glo_xpie76 = { image = "[?eco_ui_glo_x_pie^76.GetValueToBudgetPieSegment]" }
+			glo_xpie77 = { image = "[?eco_ui_glo_x_pie^77.GetValueToBudgetPieSegment]" }
+			glo_xpie78 = { image = "[?eco_ui_glo_x_pie^78.GetValueToBudgetPieSegment]" }
+			glo_xpie79 = { image = "[?eco_ui_glo_x_pie^79.GetValueToBudgetPieSegment]" }
+			glo_xpie80 = { image = "[?eco_ui_glo_x_pie^80.GetValueToBudgetPieSegment]" }
+			glo_xpie81 = { image = "[?eco_ui_glo_x_pie^81.GetValueToBudgetPieSegment]" }
+			glo_xpie82 = { image = "[?eco_ui_glo_x_pie^82.GetValueToBudgetPieSegment]" }
+			glo_xpie83 = { image = "[?eco_ui_glo_x_pie^83.GetValueToBudgetPieSegment]" }
+			glo_xpie84 = { image = "[?eco_ui_glo_x_pie^84.GetValueToBudgetPieSegment]" }
+			glo_xpie85 = { image = "[?eco_ui_glo_x_pie^85.GetValueToBudgetPieSegment]" }
+			glo_xpie86 = { image = "[?eco_ui_glo_x_pie^86.GetValueToBudgetPieSegment]" }
+			glo_xpie87 = { image = "[?eco_ui_glo_x_pie^87.GetValueToBudgetPieSegment]" }
+			glo_xpie88 = { image = "[?eco_ui_glo_x_pie^88.GetValueToBudgetPieSegment]" }
+			glo_xpie89 = { image = "[?eco_ui_glo_x_pie^89.GetValueToBudgetPieSegment]" }
+			glo_xpie90 = { image = "[?eco_ui_glo_x_pie^90.GetValueToBudgetPieSegment]" }
+			glo_xpie91 = { image = "[?eco_ui_glo_x_pie^91.GetValueToBudgetPieSegment]" }
+			glo_xpie92 = { image = "[?eco_ui_glo_x_pie^92.GetValueToBudgetPieSegment]" }
+			glo_xpie93 = { image = "[?eco_ui_glo_x_pie^93.GetValueToBudgetPieSegment]" }
+			glo_xpie94 = { image = "[?eco_ui_glo_x_pie^94.GetValueToBudgetPieSegment]" }
+			glo_xpie95 = { image = "[?eco_ui_glo_x_pie^95.GetValueToBudgetPieSegment]" }
+			glo_xpie96 = { image = "[?eco_ui_glo_x_pie^96.GetValueToBudgetPieSegment]" }
+			glo_xpie97 = { image = "[?eco_ui_glo_x_pie^97.GetValueToBudgetPieSegment]" }
+			glo_xpie98 = { image = "[?eco_ui_glo_x_pie^98.GetValueToBudgetPieSegment]" }
+			glo_xpie99 = { image = "[?eco_ui_glo_x_pie^99.GetValueToBudgetPieSegment]" }
+			glo_mpie0 = { image = "[?eco_ui_glo_m_pie^0.GetValueToBudgetPieSegment]" }
+			glo_mpie1 = { image = "[?eco_ui_glo_m_pie^1.GetValueToBudgetPieSegment]" }
+			glo_mpie2 = { image = "[?eco_ui_glo_m_pie^2.GetValueToBudgetPieSegment]" }
+			glo_mpie3 = { image = "[?eco_ui_glo_m_pie^3.GetValueToBudgetPieSegment]" }
+			glo_mpie4 = { image = "[?eco_ui_glo_m_pie^4.GetValueToBudgetPieSegment]" }
+			glo_mpie5 = { image = "[?eco_ui_glo_m_pie^5.GetValueToBudgetPieSegment]" }
+			glo_mpie6 = { image = "[?eco_ui_glo_m_pie^6.GetValueToBudgetPieSegment]" }
+			glo_mpie7 = { image = "[?eco_ui_glo_m_pie^7.GetValueToBudgetPieSegment]" }
+			glo_mpie8 = { image = "[?eco_ui_glo_m_pie^8.GetValueToBudgetPieSegment]" }
+			glo_mpie9 = { image = "[?eco_ui_glo_m_pie^9.GetValueToBudgetPieSegment]" }
+			glo_mpie10 = { image = "[?eco_ui_glo_m_pie^10.GetValueToBudgetPieSegment]" }
+			glo_mpie11 = { image = "[?eco_ui_glo_m_pie^11.GetValueToBudgetPieSegment]" }
+			glo_mpie12 = { image = "[?eco_ui_glo_m_pie^12.GetValueToBudgetPieSegment]" }
+			glo_mpie13 = { image = "[?eco_ui_glo_m_pie^13.GetValueToBudgetPieSegment]" }
+			glo_mpie14 = { image = "[?eco_ui_glo_m_pie^14.GetValueToBudgetPieSegment]" }
+			glo_mpie15 = { image = "[?eco_ui_glo_m_pie^15.GetValueToBudgetPieSegment]" }
+			glo_mpie16 = { image = "[?eco_ui_glo_m_pie^16.GetValueToBudgetPieSegment]" }
+			glo_mpie17 = { image = "[?eco_ui_glo_m_pie^17.GetValueToBudgetPieSegment]" }
+			glo_mpie18 = { image = "[?eco_ui_glo_m_pie^18.GetValueToBudgetPieSegment]" }
+			glo_mpie19 = { image = "[?eco_ui_glo_m_pie^19.GetValueToBudgetPieSegment]" }
+			glo_mpie20 = { image = "[?eco_ui_glo_m_pie^20.GetValueToBudgetPieSegment]" }
+			glo_mpie21 = { image = "[?eco_ui_glo_m_pie^21.GetValueToBudgetPieSegment]" }
+			glo_mpie22 = { image = "[?eco_ui_glo_m_pie^22.GetValueToBudgetPieSegment]" }
+			glo_mpie23 = { image = "[?eco_ui_glo_m_pie^23.GetValueToBudgetPieSegment]" }
+			glo_mpie24 = { image = "[?eco_ui_glo_m_pie^24.GetValueToBudgetPieSegment]" }
+			glo_mpie25 = { image = "[?eco_ui_glo_m_pie^25.GetValueToBudgetPieSegment]" }
+			glo_mpie26 = { image = "[?eco_ui_glo_m_pie^26.GetValueToBudgetPieSegment]" }
+			glo_mpie27 = { image = "[?eco_ui_glo_m_pie^27.GetValueToBudgetPieSegment]" }
+			glo_mpie28 = { image = "[?eco_ui_glo_m_pie^28.GetValueToBudgetPieSegment]" }
+			glo_mpie29 = { image = "[?eco_ui_glo_m_pie^29.GetValueToBudgetPieSegment]" }
+			glo_mpie30 = { image = "[?eco_ui_glo_m_pie^30.GetValueToBudgetPieSegment]" }
+			glo_mpie31 = { image = "[?eco_ui_glo_m_pie^31.GetValueToBudgetPieSegment]" }
+			glo_mpie32 = { image = "[?eco_ui_glo_m_pie^32.GetValueToBudgetPieSegment]" }
+			glo_mpie33 = { image = "[?eco_ui_glo_m_pie^33.GetValueToBudgetPieSegment]" }
+			glo_mpie34 = { image = "[?eco_ui_glo_m_pie^34.GetValueToBudgetPieSegment]" }
+			glo_mpie35 = { image = "[?eco_ui_glo_m_pie^35.GetValueToBudgetPieSegment]" }
+			glo_mpie36 = { image = "[?eco_ui_glo_m_pie^36.GetValueToBudgetPieSegment]" }
+			glo_mpie37 = { image = "[?eco_ui_glo_m_pie^37.GetValueToBudgetPieSegment]" }
+			glo_mpie38 = { image = "[?eco_ui_glo_m_pie^38.GetValueToBudgetPieSegment]" }
+			glo_mpie39 = { image = "[?eco_ui_glo_m_pie^39.GetValueToBudgetPieSegment]" }
+			glo_mpie40 = { image = "[?eco_ui_glo_m_pie^40.GetValueToBudgetPieSegment]" }
+			glo_mpie41 = { image = "[?eco_ui_glo_m_pie^41.GetValueToBudgetPieSegment]" }
+			glo_mpie42 = { image = "[?eco_ui_glo_m_pie^42.GetValueToBudgetPieSegment]" }
+			glo_mpie43 = { image = "[?eco_ui_glo_m_pie^43.GetValueToBudgetPieSegment]" }
+			glo_mpie44 = { image = "[?eco_ui_glo_m_pie^44.GetValueToBudgetPieSegment]" }
+			glo_mpie45 = { image = "[?eco_ui_glo_m_pie^45.GetValueToBudgetPieSegment]" }
+			glo_mpie46 = { image = "[?eco_ui_glo_m_pie^46.GetValueToBudgetPieSegment]" }
+			glo_mpie47 = { image = "[?eco_ui_glo_m_pie^47.GetValueToBudgetPieSegment]" }
+			glo_mpie48 = { image = "[?eco_ui_glo_m_pie^48.GetValueToBudgetPieSegment]" }
+			glo_mpie49 = { image = "[?eco_ui_glo_m_pie^49.GetValueToBudgetPieSegment]" }
+			glo_mpie50 = { image = "[?eco_ui_glo_m_pie^50.GetValueToBudgetPieSegment]" }
+			glo_mpie51 = { image = "[?eco_ui_glo_m_pie^51.GetValueToBudgetPieSegment]" }
+			glo_mpie52 = { image = "[?eco_ui_glo_m_pie^52.GetValueToBudgetPieSegment]" }
+			glo_mpie53 = { image = "[?eco_ui_glo_m_pie^53.GetValueToBudgetPieSegment]" }
+			glo_mpie54 = { image = "[?eco_ui_glo_m_pie^54.GetValueToBudgetPieSegment]" }
+			glo_mpie55 = { image = "[?eco_ui_glo_m_pie^55.GetValueToBudgetPieSegment]" }
+			glo_mpie56 = { image = "[?eco_ui_glo_m_pie^56.GetValueToBudgetPieSegment]" }
+			glo_mpie57 = { image = "[?eco_ui_glo_m_pie^57.GetValueToBudgetPieSegment]" }
+			glo_mpie58 = { image = "[?eco_ui_glo_m_pie^58.GetValueToBudgetPieSegment]" }
+			glo_mpie59 = { image = "[?eco_ui_glo_m_pie^59.GetValueToBudgetPieSegment]" }
+			glo_mpie60 = { image = "[?eco_ui_glo_m_pie^60.GetValueToBudgetPieSegment]" }
+			glo_mpie61 = { image = "[?eco_ui_glo_m_pie^61.GetValueToBudgetPieSegment]" }
+			glo_mpie62 = { image = "[?eco_ui_glo_m_pie^62.GetValueToBudgetPieSegment]" }
+			glo_mpie63 = { image = "[?eco_ui_glo_m_pie^63.GetValueToBudgetPieSegment]" }
+			glo_mpie64 = { image = "[?eco_ui_glo_m_pie^64.GetValueToBudgetPieSegment]" }
+			glo_mpie65 = { image = "[?eco_ui_glo_m_pie^65.GetValueToBudgetPieSegment]" }
+			glo_mpie66 = { image = "[?eco_ui_glo_m_pie^66.GetValueToBudgetPieSegment]" }
+			glo_mpie67 = { image = "[?eco_ui_glo_m_pie^67.GetValueToBudgetPieSegment]" }
+			glo_mpie68 = { image = "[?eco_ui_glo_m_pie^68.GetValueToBudgetPieSegment]" }
+			glo_mpie69 = { image = "[?eco_ui_glo_m_pie^69.GetValueToBudgetPieSegment]" }
+			glo_mpie70 = { image = "[?eco_ui_glo_m_pie^70.GetValueToBudgetPieSegment]" }
+			glo_mpie71 = { image = "[?eco_ui_glo_m_pie^71.GetValueToBudgetPieSegment]" }
+			glo_mpie72 = { image = "[?eco_ui_glo_m_pie^72.GetValueToBudgetPieSegment]" }
+			glo_mpie73 = { image = "[?eco_ui_glo_m_pie^73.GetValueToBudgetPieSegment]" }
+			glo_mpie74 = { image = "[?eco_ui_glo_m_pie^74.GetValueToBudgetPieSegment]" }
+			glo_mpie75 = { image = "[?eco_ui_glo_m_pie^75.GetValueToBudgetPieSegment]" }
+			glo_mpie76 = { image = "[?eco_ui_glo_m_pie^76.GetValueToBudgetPieSegment]" }
+			glo_mpie77 = { image = "[?eco_ui_glo_m_pie^77.GetValueToBudgetPieSegment]" }
+			glo_mpie78 = { image = "[?eco_ui_glo_m_pie^78.GetValueToBudgetPieSegment]" }
+			glo_mpie79 = { image = "[?eco_ui_glo_m_pie^79.GetValueToBudgetPieSegment]" }
+			glo_mpie80 = { image = "[?eco_ui_glo_m_pie^80.GetValueToBudgetPieSegment]" }
+			glo_mpie81 = { image = "[?eco_ui_glo_m_pie^81.GetValueToBudgetPieSegment]" }
+			glo_mpie82 = { image = "[?eco_ui_glo_m_pie^82.GetValueToBudgetPieSegment]" }
+			glo_mpie83 = { image = "[?eco_ui_glo_m_pie^83.GetValueToBudgetPieSegment]" }
+			glo_mpie84 = { image = "[?eco_ui_glo_m_pie^84.GetValueToBudgetPieSegment]" }
+			glo_mpie85 = { image = "[?eco_ui_glo_m_pie^85.GetValueToBudgetPieSegment]" }
+			glo_mpie86 = { image = "[?eco_ui_glo_m_pie^86.GetValueToBudgetPieSegment]" }
+			glo_mpie87 = { image = "[?eco_ui_glo_m_pie^87.GetValueToBudgetPieSegment]" }
+			glo_mpie88 = { image = "[?eco_ui_glo_m_pie^88.GetValueToBudgetPieSegment]" }
+			glo_mpie89 = { image = "[?eco_ui_glo_m_pie^89.GetValueToBudgetPieSegment]" }
+			glo_mpie90 = { image = "[?eco_ui_glo_m_pie^90.GetValueToBudgetPieSegment]" }
+			glo_mpie91 = { image = "[?eco_ui_glo_m_pie^91.GetValueToBudgetPieSegment]" }
+			glo_mpie92 = { image = "[?eco_ui_glo_m_pie^92.GetValueToBudgetPieSegment]" }
+			glo_mpie93 = { image = "[?eco_ui_glo_m_pie^93.GetValueToBudgetPieSegment]" }
+			glo_mpie94 = { image = "[?eco_ui_glo_m_pie^94.GetValueToBudgetPieSegment]" }
+			glo_mpie95 = { image = "[?eco_ui_glo_m_pie^95.GetValueToBudgetPieSegment]" }
+			glo_mpie96 = { image = "[?eco_ui_glo_m_pie^96.GetValueToBudgetPieSegment]" }
+			glo_mpie97 = { image = "[?eco_ui_glo_m_pie^97.GetValueToBudgetPieSegment]" }
+			glo_mpie98 = { image = "[?eco_ui_glo_m_pie^98.GetValueToBudgetPieSegment]" }
+			glo_mpie99 = { image = "[?eco_ui_glo_m_pie^99.GetValueToBudgetPieSegment]" }
+			glo_mt_0_icon = { image = "[GetGloMtIcon0]" }
+			glo_mt_1_icon = { image = "[GetGloMtIcon1]" }
+			glo_mt_2_icon = { image = "[GetGloMtIcon2]" }
+			glo_mt_3_icon = { image = "[GetGloMtIcon3]" }
+			glo_mt_4_icon = { image = "[GetGloMtIcon4]" }
+			glo_mt_5_icon = { image = "[GetGloMtIcon5]" }
+			glo_go_bal_green = { frame = eco_ui_gl_bal^v }
+			glo_go_bal_red = { frame = 100 }
+			glo_go_bal_cover = { frame = eco_ui_gl_bal^v }
+			glo_go_icon = { image = "[GetGloGoIcon]" }
+			glo_go_flag = { image = "[GetGloGoFlag]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_industries_window = {
+		window_name = "glo_industries_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_tab = 3 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_in_grid = {
+				array = eco_ui_gl_rows
+				entry_container = glo_in_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_icat_all_active_visible = { check_variable = { eco_ui_glo_icat = 0 } }
+			glo_cat_farm_use_red_visible = { check_variable = { eco_ui_glo_c_use_bar^4 > 0.5 } check_variable = { eco_ui_glo_c_use_bar^4 < 50 } }
+			glo_cat_farm_use_amber_visible = { check_variable = { eco_ui_glo_c_use_bar^4 > 49.5 } check_variable = { eco_ui_glo_c_use_bar^4 < 80 } }
+			glo_cat_farm_use_green_visible = { check_variable = { eco_ui_glo_c_use_bar^4 > 79.5 } }
+			glo_cat_farm_use_back_visible = { check_variable = { eco_ui_glo_c_use_bar^4 > 0.5 } }
+			glo_cat_bar_farm_visible = { check_variable = { eco_ui_glo_c_bar^4 > 0.5 } }
+			glo_cat_farm_active_visible = { check_variable = { eco_ui_glo_icat = 4 } }
+			glo_icat_farm_active_visible = { check_variable = { eco_ui_glo_icat = 4 } }
+			glo_cat_res_use_red_visible = { check_variable = { eco_ui_glo_c_use_bar^3 > 0.5 } check_variable = { eco_ui_glo_c_use_bar^3 < 50 } }
+			glo_cat_res_use_amber_visible = { check_variable = { eco_ui_glo_c_use_bar^3 > 49.5 } check_variable = { eco_ui_glo_c_use_bar^3 < 80 } }
+			glo_cat_res_use_green_visible = { check_variable = { eco_ui_glo_c_use_bar^3 > 79.5 } }
+			glo_cat_res_use_back_visible = { check_variable = { eco_ui_glo_c_use_bar^3 > 0.5 } }
+			glo_cat_bar_res_visible = { check_variable = { eco_ui_glo_c_bar^3 > 0.5 } }
+			glo_cat_res_active_visible = { check_variable = { eco_ui_glo_icat = 3 } }
+			glo_icat_res_active_visible = { check_variable = { eco_ui_glo_icat = 3 } }
+			glo_cat_fac_use_red_visible = { check_variable = { eco_ui_glo_c_use_bar^5 > 0.5 } check_variable = { eco_ui_glo_c_use_bar^5 < 50 } }
+			glo_cat_fac_use_amber_visible = { check_variable = { eco_ui_glo_c_use_bar^5 > 49.5 } check_variable = { eco_ui_glo_c_use_bar^5 < 80 } }
+			glo_cat_fac_use_green_visible = { check_variable = { eco_ui_glo_c_use_bar^5 > 79.5 } }
+			glo_cat_fac_use_back_visible = { check_variable = { eco_ui_glo_c_use_bar^5 > 0.5 } }
+			glo_cat_bar_fac_visible = { check_variable = { eco_ui_glo_c_bar^5 > 0.5 } }
+			glo_cat_fac_active_visible = { check_variable = { eco_ui_glo_icat = 5 } }
+			glo_icat_fac_active_visible = { check_variable = { eco_ui_glo_icat = 5 } }
+			glo_cat_urb_use_red_visible = { check_variable = { eco_ui_glo_c_use_bar^6 > 0.5 } check_variable = { eco_ui_glo_c_use_bar^6 < 50 } }
+			glo_cat_urb_use_amber_visible = { check_variable = { eco_ui_glo_c_use_bar^6 > 49.5 } check_variable = { eco_ui_glo_c_use_bar^6 < 80 } }
+			glo_cat_urb_use_green_visible = { check_variable = { eco_ui_glo_c_use_bar^6 > 79.5 } }
+			glo_cat_urb_use_back_visible = { check_variable = { eco_ui_glo_c_use_bar^6 > 0.5 } }
+			glo_cat_bar_urb_visible = { check_variable = { eco_ui_glo_c_bar^6 > 0.5 } }
+			glo_cat_urb_active_visible = { check_variable = { eco_ui_glo_icat = 6 } }
+			glo_icat_urb_active_visible = { check_variable = { eco_ui_glo_icat = 6 } }
+			glo_cat_trn_use_red_visible = { check_variable = { eco_ui_glo_c_use_bar^2 > 0.5 } check_variable = { eco_ui_glo_c_use_bar^2 < 50 } }
+			glo_cat_trn_use_amber_visible = { check_variable = { eco_ui_glo_c_use_bar^2 > 49.5 } check_variable = { eco_ui_glo_c_use_bar^2 < 80 } }
+			glo_cat_trn_use_green_visible = { check_variable = { eco_ui_glo_c_use_bar^2 > 79.5 } }
+			glo_cat_trn_use_back_visible = { check_variable = { eco_ui_glo_c_use_bar^2 > 0.5 } }
+			glo_cat_bar_trn_visible = { check_variable = { eco_ui_glo_c_bar^2 > 0.5 } }
+			glo_cat_trn_active_visible = { check_variable = { eco_ui_glo_icat = 2 } }
+			glo_icat_trn_active_visible = { check_variable = { eco_ui_glo_icat = 2 } }
+			glo_rec_big_icon_visible = { NOT = { check_variable = { eco_ui_glo_r_id^0 = 0 } } }
+			glo_rec_big_btn_click_enabled = { NOT = { check_variable = { eco_ui_glo_r_id^0 = 0 } } }
+			glo_rec_fast_icon_visible = { NOT = { check_variable = { eco_ui_glo_r_id^1 = 0 } } }
+			glo_rec_fast_btn_click_enabled = { NOT = { check_variable = { eco_ui_glo_r_id^1 = 0 } } }
+			glo_rec_inv_icon_visible = { NOT = { check_variable = { eco_ui_glo_r_id^2 = 0 } } }
+			glo_rec_inv_btn_click_enabled = { NOT = { check_variable = { eco_ui_glo_r_id^2 = 0 } } }
+			glo_rec_prod_icon_visible = { NOT = { check_variable = { eco_ui_glo_r_id^3 = 0 } } }
+			glo_rec_prod_btn_click_enabled = { NOT = { check_variable = { eco_ui_glo_r_id^3 = 0 } } }
+			glo_rec_margin_icon_visible = { NOT = { check_variable = { eco_ui_glo_r_id^4 = 0 } } }
+			glo_rec_margin_btn_click_enabled = { NOT = { check_variable = { eco_ui_glo_r_id^4 = 0 } } }
+			glo_in_use_red_visible = { check_variable = { eco_ui_gl_12^v > 0.5 } check_variable = { eco_ui_gl_12^v < 50 } }
+			glo_in_use_amber_visible = { check_variable = { eco_ui_gl_12^v > 49.5 } check_variable = { eco_ui_gl_12^v < 80 } }
+			glo_in_use_green_visible = { check_variable = { eco_ui_gl_12^v > 79.5 } }
+			glo_in_use_back_visible = { check_variable = { eco_ui_gl_12^v > 0.5 } }
+			glo_in_sel_visible = { check_variable = { eco_ui_glo_kind = 3 } check_variable = { eco_ui_glo_open = eco_ui_gl_id^v } }
+			glo_in_flag_visible = { NOT = { check_variable = { eco_ui_gl_8^v = 0 } } }
+		}
+
+		effects = {
+			glo_icat_all_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 0 } eco_ui_set_glo_filter = yes }
+			glo_cat_farm_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 4 } eco_ui_set_glo_filter = yes }
+			glo_icat_farm_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 4 } eco_ui_set_glo_filter = yes }
+			glo_cat_res_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 3 } eco_ui_set_glo_filter = yes }
+			glo_icat_res_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 3 } eco_ui_set_glo_filter = yes }
+			glo_cat_fac_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 5 } eco_ui_set_glo_filter = yes }
+			glo_icat_fac_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 5 } eco_ui_set_glo_filter = yes }
+			glo_cat_urb_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 6 } eco_ui_set_glo_filter = yes }
+			glo_icat_urb_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 6 } eco_ui_set_glo_filter = yes }
+			glo_cat_trn_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 2 } eco_ui_set_glo_filter = yes }
+			glo_icat_trn_btn_click = { set_temp_variable = { filter_kind = 3 } set_temp_variable = { filter_temp = 2 } eco_ui_set_glo_filter = yes }
+			glo_rec_big_btn_click = { set_temp_variable = { glo_kind_temp = 3 } set_temp_variable = { glo_id_temp = eco_ui_glo_r_id^0 } eco_ui_glo_toggle = yes }
+			glo_rec_fast_btn_click = { set_temp_variable = { glo_kind_temp = 3 } set_temp_variable = { glo_id_temp = eco_ui_glo_r_id^1 } eco_ui_glo_toggle = yes }
+			glo_rec_inv_btn_click = { set_temp_variable = { glo_kind_temp = 3 } set_temp_variable = { glo_id_temp = eco_ui_glo_r_id^2 } eco_ui_glo_toggle = yes }
+			glo_rec_prod_btn_click = { set_temp_variable = { glo_kind_temp = 3 } set_temp_variable = { glo_id_temp = eco_ui_glo_r_id^3 } eco_ui_glo_toggle = yes }
+			glo_rec_margin_btn_click = { set_temp_variable = { glo_kind_temp = 3 } set_temp_variable = { glo_id_temp = eco_ui_glo_r_id^4 } eco_ui_glo_toggle = yes }
+			glo_in_sort_out_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_set_glo_sort = yes }
+			glo_in_sort_share_btn_click = { set_temp_variable = { sort_col_temp = 10 } eco_ui_set_glo_sort = yes }
+			glo_in_sort_growth_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_set_glo_sort = yes }
+			glo_in_sort_emp_btn_click = { set_temp_variable = { sort_col_temp = 4 } eco_ui_set_glo_sort = yes }
+			glo_in_sort_each_btn_click = { set_temp_variable = { sort_col_temp = 5 } eco_ui_set_glo_sort = yes }
+			glo_in_sort_use_btn_click = { set_temp_variable = { sort_col_temp = 6 } eco_ui_set_glo_sort = yes }
+			glo_in_sort_you_btn_click = { set_temp_variable = { sort_col_temp = 7 } eco_ui_set_glo_sort = yes }
+			glo_in_btn_click = { set_temp_variable = { glo_kind_temp = 3 } set_temp_variable = { glo_id_temp = eco_ui_gl_id^v } eco_ui_glo_toggle = yes }
+		}
+
+		properties = {
+			glo_cat_farm_use_red = { frame = eco_ui_glo_c_use_bar^4 }
+			glo_cat_farm_use_amber = { frame = eco_ui_glo_c_use_bar^4 }
+			glo_cat_farm_use_green = { frame = eco_ui_glo_c_use_bar^4 }
+			glo_cat_bar_farm = { frame = eco_ui_glo_c_bar^4 }
+			glo_cat_res_use_red = { frame = eco_ui_glo_c_use_bar^3 }
+			glo_cat_res_use_amber = { frame = eco_ui_glo_c_use_bar^3 }
+			glo_cat_res_use_green = { frame = eco_ui_glo_c_use_bar^3 }
+			glo_cat_bar_res = { frame = eco_ui_glo_c_bar^3 }
+			glo_cat_fac_use_red = { frame = eco_ui_glo_c_use_bar^5 }
+			glo_cat_fac_use_amber = { frame = eco_ui_glo_c_use_bar^5 }
+			glo_cat_fac_use_green = { frame = eco_ui_glo_c_use_bar^5 }
+			glo_cat_bar_fac = { frame = eco_ui_glo_c_bar^5 }
+			glo_cat_urb_use_red = { frame = eco_ui_glo_c_use_bar^6 }
+			glo_cat_urb_use_amber = { frame = eco_ui_glo_c_use_bar^6 }
+			glo_cat_urb_use_green = { frame = eco_ui_glo_c_use_bar^6 }
+			glo_cat_bar_urb = { frame = eco_ui_glo_c_bar^6 }
+			glo_cat_trn_use_red = { frame = eco_ui_glo_c_use_bar^2 }
+			glo_cat_trn_use_amber = { frame = eco_ui_glo_c_use_bar^2 }
+			glo_cat_trn_use_green = { frame = eco_ui_glo_c_use_bar^2 }
+			glo_cat_bar_trn = { frame = eco_ui_glo_c_bar^2 }
+			glo_rec_big_icon = { image = "[GetGloRecBigIcon]" }
+			glo_rec_fast_icon = { image = "[GetGloRecFastIcon]" }
+			glo_rec_inv_icon = { image = "[GetGloRecInvIcon]" }
+			glo_rec_prod_icon = { image = "[GetGloRecProdIcon]" }
+			glo_rec_margin_icon = { image = "[GetGloRecMarginIcon]" }
+			glo_in_use_red = { frame = eco_ui_gl_12^v }
+			glo_in_use_amber = { frame = eco_ui_gl_12^v }
+			glo_in_use_green = { frame = eco_ui_gl_12^v }
+			glo_in_icon = { image = "[GetGloInIcon]" }
+			glo_in_flag = { image = "[GetGloInFlag]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_finance_window = {
+		window_name = "glo_finance_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_tab = 4 }
+			}
+		}
+
+		triggers = {
+			glo_au_bar_0_visible = { check_variable = { eco_ui_glo_au_who^num > 0 } }
+			glo_au_0_sw_visible = { check_variable = { eco_ui_glo_au_who^num > 0 } }
+			glo_au_0_flag_visible = { check_variable = { eco_ui_glo_au_who^num > 0 } }
+			glo_au_0_pct_visible = { check_variable = { eco_ui_glo_au_who^num > 0 } }
+			glo_au_0_btn_visible = { check_variable = { eco_ui_glo_au_who^num > 0 } }
+			glo_au_bar_1_visible = { check_variable = { eco_ui_glo_au_who^num > 1 } }
+			glo_au_1_sw_visible = { check_variable = { eco_ui_glo_au_who^num > 1 } }
+			glo_au_1_flag_visible = { check_variable = { eco_ui_glo_au_who^num > 1 } }
+			glo_au_1_pct_visible = { check_variable = { eco_ui_glo_au_who^num > 1 } }
+			glo_au_1_btn_visible = { check_variable = { eco_ui_glo_au_who^num > 1 } }
+			glo_au_bar_2_visible = { check_variable = { eco_ui_glo_au_who^num > 2 } }
+			glo_au_2_sw_visible = { check_variable = { eco_ui_glo_au_who^num > 2 } }
+			glo_au_2_flag_visible = { check_variable = { eco_ui_glo_au_who^num > 2 } }
+			glo_au_2_pct_visible = { check_variable = { eco_ui_glo_au_who^num > 2 } }
+			glo_au_2_btn_visible = { check_variable = { eco_ui_glo_au_who^num > 2 } }
+			glo_au_bar_3_visible = { check_variable = { eco_ui_glo_au_who^num > 3 } }
+			glo_au_3_sw_visible = { check_variable = { eco_ui_glo_au_who^num > 3 } }
+			glo_au_3_flag_visible = { check_variable = { eco_ui_glo_au_who^num > 3 } }
+			glo_au_3_pct_visible = { check_variable = { eco_ui_glo_au_who^num > 3 } }
+			glo_au_3_btn_visible = { check_variable = { eco_ui_glo_au_who^num > 3 } }
+			glo_au_bar_4_visible = { check_variable = { eco_ui_glo_au_who^num > 4 } }
+			glo_au_4_sw_visible = { check_variable = { eco_ui_glo_au_who^num > 4 } }
+			glo_au_4_flag_visible = { check_variable = { eco_ui_glo_au_who^num > 4 } }
+			glo_au_4_pct_visible = { check_variable = { eco_ui_glo_au_who^num > 4 } }
+			glo_au_4_btn_visible = { check_variable = { eco_ui_glo_au_who^num > 4 } }
+			glo_au_5_sw_visible = { check_variable = { eco_ui_glo_au_rest > 0.099 } }
+			glo_au_5_name_visible = { check_variable = { eco_ui_glo_au_rest > 0.099 } }
+			glo_au_5_pct_visible = { check_variable = { eco_ui_glo_au_rest > 0.099 } }
+		}
+
+		effects = {
+			glo_au_0_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_au_who^0 } eco_ui_glo_toggle = yes }
+			glo_au_1_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_au_who^1 } eco_ui_glo_toggle = yes }
+			glo_au_2_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_au_who^2 } eco_ui_glo_toggle = yes }
+			glo_au_3_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_au_who^3 } eco_ui_glo_toggle = yes }
+			glo_au_4_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_glo_au_who^4 } eco_ui_glo_toggle = yes }
+		}
+
+		properties = {
+			glo_au_0_flag = { image = "[GetGloAuFlag0]" }
+			glo_au_bar_0 = { frame = eco_ui_glo_au_bar^0 }
+			glo_au_1_flag = { image = "[GetGloAuFlag1]" }
+			glo_au_bar_1 = { frame = eco_ui_glo_au_bar^1 }
+			glo_au_2_flag = { image = "[GetGloAuFlag2]" }
+			glo_au_bar_2 = { frame = eco_ui_glo_au_bar^2 }
+			glo_au_3_flag = { image = "[GetGloAuFlag3]" }
+			glo_au_bar_3 = { frame = eco_ui_glo_au_bar^3 }
+			glo_au_4_flag = { image = "[GetGloAuFlag4]" }
+			glo_au_bar_4 = { frame = eco_ui_glo_au_bar^4 }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_currencies_window = {
+		window_name = "glo_currencies_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_l = 5 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_cu_grid = {
+				array = eco_ui_gl_rows
+				entry_container = glo_cu_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_cu_sel_visible = { check_variable = { eco_ui_glo_kind = 1 } check_variable = { eco_ui_glo_open = eco_ui_gl_id^v } }
+			glo_fv_cur_active_visible = { check_variable = { eco_ui_glo_fview = 1 } }
+			glo_fv_ban_active_visible = { check_variable = { eco_ui_glo_fview = 2 } }
+			glo_fv_exc_active_visible = { check_variable = { eco_ui_glo_fview = 3 } }
+		}
+
+		effects = {
+			glo_cu_sort_worth_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_set_glo_sort = yes }
+			glo_cu_sort_infl_btn_click = { set_temp_variable = { sort_col_temp = 2 } eco_ui_set_glo_sort = yes }
+			glo_cu_sort_members_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_set_glo_sort = yes }
+			glo_cu_sort_share_btn_click = { set_temp_variable = { sort_col_temp = 4 } eco_ui_set_glo_sort = yes }
+			glo_cu_sort_back_btn_click = { set_temp_variable = { sort_col_temp = 5 } eco_ui_set_glo_sort = yes }
+			glo_cu_sort_gold_btn_click = { set_temp_variable = { sort_col_temp = 6 } eco_ui_set_glo_sort = yes }
+			glo_cu_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gl_id^v } eco_ui_glo_toggle = yes }
+			glo_fv_cur_btn_click = { set_temp_variable = { view_temp = 1 } eco_ui_set_glo_view = yes }
+			glo_fv_ban_btn_click = { set_temp_variable = { view_temp = 2 } eco_ui_set_glo_view = yes }
+			glo_fv_exc_btn_click = { set_temp_variable = { view_temp = 3 } eco_ui_set_glo_view = yes }
+		}
+
+		properties = {
+			glo_cu_flag = { image = "[GetGloCuFlag]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_banks_window = {
+		window_name = "glo_banks_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_l = 6 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_ba_grid = {
+				array = eco_ui_gl_rows
+				entry_container = glo_ba_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_ba_sel_visible = { check_variable = { eco_ui_glo_kind = 1 } check_variable = { eco_ui_glo_open = eco_ui_gl_id^v } }
+			glo_fv2_cur_active_visible = { check_variable = { eco_ui_glo_fview = 1 } }
+			glo_fv2_ban_active_visible = { check_variable = { eco_ui_glo_fview = 2 } }
+			glo_fv2_exc_active_visible = { check_variable = { eco_ui_glo_fview = 3 } }
+		}
+
+		effects = {
+			glo_ba_sort_conf_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_set_glo_sort = yes }
+			glo_ba_sort_credit_btn_click = { set_temp_variable = { sort_col_temp = 2 } eco_ui_set_glo_sort = yes }
+			glo_ba_sort_lent_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_set_glo_sort = yes }
+			glo_ba_sort_rate_btn_click = { set_temp_variable = { sort_col_temp = 4 } eco_ui_set_glo_sort = yes }
+			glo_ba_sort_status_btn_click = { set_temp_variable = { sort_col_temp = 5 } eco_ui_set_glo_sort = yes }
+			glo_ba_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gl_id^v } eco_ui_glo_toggle = yes }
+			glo_fv2_cur_btn_click = { set_temp_variable = { view_temp = 1 } eco_ui_set_glo_view = yes }
+			glo_fv2_ban_btn_click = { set_temp_variable = { view_temp = 2 } eco_ui_set_glo_view = yes }
+			glo_fv2_exc_btn_click = { set_temp_variable = { view_temp = 3 } eco_ui_set_glo_view = yes }
+		}
+
+		properties = {
+			glo_ba_flag = { image = "[GetGloBaFlag]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_exchanges_window = {
+		window_name = "glo_exchanges_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_l = 7 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_ex_grid = {
+				array = eco_ui_gl_rows
+				entry_container = glo_ex_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_ex_sel_visible = { check_variable = { eco_ui_glo_kind = 1 } check_variable = { eco_ui_glo_open = eco_ui_gl_id^v } }
+			glo_fv3_cur_active_visible = { check_variable = { eco_ui_glo_fview = 1 } }
+			glo_fv3_ban_active_visible = { check_variable = { eco_ui_glo_fview = 2 } }
+			glo_fv3_exc_active_visible = { check_variable = { eco_ui_glo_fview = 3 } }
+			glo_ex_none_visible = { check_variable = { eco_ui_gl_rows^num = 0 } }
+		}
+
+		effects = {
+			glo_ex_sort_index_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_set_glo_sort = yes }
+			glo_ex_sort_year_btn_click = { set_temp_variable = { sort_col_temp = 2 } eco_ui_set_glo_sort = yes }
+			glo_ex_sort_worth_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_set_glo_sort = yes }
+			glo_ex_sort_num_btn_click = { set_temp_variable = { sort_col_temp = 4 } eco_ui_set_glo_sort = yes }
+			glo_ex_sort_bubble_btn_click = { set_temp_variable = { sort_col_temp = 5 } eco_ui_set_glo_sort = yes }
+			glo_ex_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gl_id^v } eco_ui_glo_toggle = yes }
+			glo_fv3_cur_btn_click = { set_temp_variable = { view_temp = 1 } eco_ui_set_glo_view = yes }
+			glo_fv3_ban_btn_click = { set_temp_variable = { view_temp = 2 } eco_ui_set_glo_view = yes }
+			glo_fv3_exc_btn_click = { set_temp_variable = { view_temp = 3 } eco_ui_set_glo_view = yes }
+		}
+
+		properties = {
+			glo_ex_flag = { image = "[GetGloExFlag]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_companies_window = {
+		window_name = "glo_companies_container"
+		context_type = player_context
+		parent_window_name = "economy_window_container"
+
+		visible = {
+			ROOT = {
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_tab = 5 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_cp_grid = {
+				array = eco_ui_gl_co
+				entry_container = glo_cp_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_own_bar_1_visible = { check_variable = { eco_ui_glo_own_bar^1 > 0.5 } check_variable = { eco_ui_glo_own_pct^1 > 0 } }
+			glo_own_priv_active_visible = { check_variable = { eco_ui_glo_own = 1 } }
+			glo_own_bar_2_visible = { check_variable = { eco_ui_glo_own_bar^2 > 0.5 } check_variable = { eco_ui_glo_own_pct^2 > 0 } }
+			glo_own_pub_active_visible = { check_variable = { eco_ui_glo_own = 2 } }
+			glo_own_bar_3_visible = { check_variable = { eco_ui_glo_own_bar^3 > 0.5 } check_variable = { eco_ui_glo_own_pct^3 > 0 } }
+			glo_own_soe_active_visible = { check_variable = { eco_ui_glo_own = 3 } }
+			glo_own_bar_4_visible = { check_variable = { eco_ui_glo_own_bar^4 > 0.5 } check_variable = { eco_ui_glo_own_pct^4 > 0 } }
+			glo_own_forn_active_visible = { check_variable = { eco_ui_glo_own = 4 } }
+			glo_cp_sel_visible = { check_variable = { eco_ui_glo_kind = 4 } check_variable = { eco_ui_glo_open = v } }
+			glo_cp_kind_1_visible = { set_temp_variable = { gl_r = eco_ui_gl_rows^g_idx } check_variable = { eco_ui_gl_6^gl_r = 1 } }
+			glo_cp_kind_2_visible = { set_temp_variable = { gl_r = eco_ui_gl_rows^g_idx } check_variable = { eco_ui_gl_6^gl_r = 2 } }
+			glo_cp_kind_3_visible = { set_temp_variable = { gl_r = eco_ui_gl_rows^g_idx } check_variable = { eco_ui_gl_6^gl_r = 3 } }
+			glo_cp_kind_4_visible = { set_temp_variable = { gl_r = eco_ui_gl_rows^g_idx } check_variable = { eco_ui_gl_6^gl_r = 4 } }
+			glo_cp_none_visible = { check_variable = { eco_ui_gl_co^num = 0 } }
+		}
+
+		effects = {
+			glo_own_priv_btn_click = { set_temp_variable = { filter_kind = 4 } set_temp_variable = { filter_temp = 1 } eco_ui_set_glo_filter = yes }
+			glo_own_pub_btn_click = { set_temp_variable = { filter_kind = 4 } set_temp_variable = { filter_temp = 2 } eco_ui_set_glo_filter = yes }
+			glo_own_soe_btn_click = { set_temp_variable = { filter_kind = 4 } set_temp_variable = { filter_temp = 3 } eco_ui_set_glo_filter = yes }
+			glo_own_forn_btn_click = { set_temp_variable = { filter_kind = 4 } set_temp_variable = { filter_temp = 4 } eco_ui_set_glo_filter = yes }
+			glo_cp_sort_rank_btn_click = { set_temp_variable = { sort_col_temp = 7 } eco_ui_set_glo_sort = yes }
+			glo_cp_sort_worth_btn_click = { set_temp_variable = { sort_col_temp = 1 } eco_ui_set_glo_sort = yes }
+			glo_cp_sort_profit_btn_click = { set_temp_variable = { sort_col_temp = 2 } eco_ui_set_glo_sort = yes }
+			glo_cp_sort_year_btn_click = { set_temp_variable = { sort_col_temp = 3 } eco_ui_set_glo_sort = yes }
+			glo_cp_sort_share_btn_click = { set_temp_variable = { sort_col_temp = 4 } eco_ui_set_glo_sort = yes }
+			glo_cp_sort_branches_btn_click = { set_temp_variable = { sort_col_temp = 5 } eco_ui_set_glo_sort = yes }
+			glo_cp_btn_click = { set_temp_variable = { glo_kind_temp = 4 } set_temp_variable = { glo_id_temp = v } eco_ui_glo_toggle = yes }
+		}
+
+		properties = {
+			glo_own_bar_1 = { frame = eco_ui_glo_own_bar^1 }
+			glo_own_bar_2 = { frame = eco_ui_glo_own_bar^2 }
+			glo_own_bar_3 = { frame = eco_ui_glo_own_bar^3 }
+			glo_own_bar_4 = { frame = eco_ui_glo_own_bar^4 }
+			glo_cp_icon = { image = "[GetGloCpRowIcon]" }
+			glo_cp_flag = { image = "[GetGloCpRowFlag]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	economy_global_panel_window = {
+		window_name = "economy_global_panel"
+		context_type = player_context
+
+		visible = {
+			ROOT = {
+				has_country_flag = country_economy_view_open
+				has_country_flag = economy_global_view_open
+				check_variable = { eco_ui_glo_kind > 0 }
+			}
+		}
+
+		triggers = {
+			glo_pn_flag_visible = { check_variable = { eco_ui_glo_kind = 1 } }
+			glo_pn_frame_visible = { NOT = { check_variable = { eco_ui_glo_kind = 1 } } }
+			glo_pn_icon_visible = { NOT = { check_variable = { eco_ui_glo_kind = 1 } } }
+		}
+
+		effects = {
+			glo_close_btn_click = { set_variable = { eco_ui_glo_kind = 0 } }
+		}
+
+		properties = {
+			glo_pn_flag = { image = "[GetGloPnFlag]" }
+			glo_pn_icon = { image = "[GetGloPnIcon]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_panel_country_window = {
+		window_name = "glo_panel_country"
+		context_type = player_context
+		parent_window_name = "economy_global_panel"
+
+		visible = {
+			ROOT = {
+				check_variable = { eco_ui_glo_kind = 1 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_pc_graph_grid = {
+				array = eco_ui_gp_g_frames
+				entry_container = glo_pc_graph_entry
+				value = segment_value
+				index = segment_idx
+				change_scope = no
+			}
+			glo_pc_exp_grid = {
+				array = eco_ui_gp_exp_ids
+				entry_container = glo_pc_exp_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+			glo_pc_imp_grid = {
+				array = eco_ui_gp_imp_ids
+				entry_container = glo_pc_imp_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_pc_seg_btn_visible = { check_variable = { segment_value > -1 } }
+			glo_pc_seg_bad_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_gp_g_bad = 1 } }
+			glo_pc_seg_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_gp_g_bad = 0 } }
+			glo_pc_graph_max_visible = { check_variable = { eco_ui_gp_g_frames^num > 0 } }
+			glo_pc_graph_min_visible = { check_variable = { eco_ui_gp_g_frames^num > 0 } }
+			glo_pc_graph_empty_visible = { NOT = { check_variable = { eco_ui_gp_g_frames^num > 0 } } }
+			glo_cmp_flag_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_gdp_a_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_gdp_bar_a_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_gdp_cover_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } check_variable = { eco_ui_gp_cmp_cover^0 > 0.5 } }
+			glo_cmp_gdp_bar_b_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_head_a_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_head_bar_a_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_head_cover_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } check_variable = { eco_ui_gp_cmp_cover^1 > 0.5 } }
+			glo_cmp_head_bar_b_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_pops_a_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_pops_bar_a_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_pops_cover_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } check_variable = { eco_ui_gp_cmp_cover^2 > 0.5 } }
+			glo_cmp_pops_bar_b_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_infl_a_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_infl_bar_a_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_infl_cover_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } check_variable = { eco_ui_gp_cmp_cover^3 > 0.5 } }
+			glo_cmp_infl_bar_b_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_conf_a_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_conf_bar_a_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_cmp_conf_cover_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } check_variable = { eco_ui_gp_cmp_cover^4 > 0.5 } }
+			glo_cmp_conf_bar_b_visible = { NOT = { check_variable = { eco_ui_glo_open = THIS } } }
+			glo_pc_ind_none_visible = { NOT = { check_variable = { eco_ui_gp_ind_bar^4 > 0 } } NOT = { check_variable = { eco_ui_gp_ind_bar^3 > 0 } } NOT = { check_variable = { eco_ui_gp_ind_bar^5 > 0 } } NOT = { check_variable = { eco_ui_gp_ind_bar^6 > 0 } } NOT = { check_variable = { eco_ui_gp_ind_bar^2 > 0 } } }
+			glo_pc_bar_farm_visible = { check_variable = { eco_ui_gp_ind_bar^4 > 0 } }
+			glo_pc_bar_res_visible = { check_variable = { eco_ui_gp_ind_bar^3 > 0 } }
+			glo_pc_bar_fac_visible = { check_variable = { eco_ui_gp_ind_bar^5 > 0 } }
+			glo_pc_bar_urb_visible = { check_variable = { eco_ui_gp_ind_bar^6 > 0 } }
+			glo_pc_bar_trn_visible = { check_variable = { eco_ui_gp_ind_bar^2 > 0 } }
+			glo_pc_exp_none_visible = { check_variable = { eco_ui_gp_exp_ids^num = 0 } }
+			glo_pc_imp_none_visible = { check_variable = { eco_ui_gp_imp_ids^num = 0 } }
+		}
+
+		effects = {
+			glo_pc_states_btn_click = { eco_ui_glo_show_states = yes }
+			glo_pc_exp_good_btn_click = { set_temp_variable = { glo_kind_temp = 2 } set_temp_variable = { glo_id_temp = v } eco_ui_glo_toggle = yes }
+			glo_pc_imp_good_btn_click = { set_temp_variable = { glo_kind_temp = 2 } set_temp_variable = { glo_id_temp = v } eco_ui_glo_toggle = yes }
+		}
+
+		properties = {
+			glo_pc_seg_bad = { frame = segment_value }
+			glo_pc_seg = { frame = segment_value }
+			glo_cmp_flag = { image = "[GetGloPnFlag]" }
+			glo_cmp_you = { image = "[GetGloYouFlag]" }
+			glo_cmp_gdp_bar_a = { frame = 100 }
+			glo_cmp_gdp_cover = { frame = eco_ui_gp_cmp_cover^0 }
+			glo_cmp_gdp_bar_b = { frame = eco_ui_gp_cmp_b_bar^0 }
+			glo_cmp_head_bar_a = { frame = 100 }
+			glo_cmp_head_cover = { frame = eco_ui_gp_cmp_cover^1 }
+			glo_cmp_head_bar_b = { frame = eco_ui_gp_cmp_b_bar^1 }
+			glo_cmp_pops_bar_a = { frame = 100 }
+			glo_cmp_pops_cover = { frame = eco_ui_gp_cmp_cover^2 }
+			glo_cmp_pops_bar_b = { frame = eco_ui_gp_cmp_b_bar^2 }
+			glo_cmp_infl_bar_a = { frame = 100 }
+			glo_cmp_infl_cover = { frame = eco_ui_gp_cmp_cover^3 }
+			glo_cmp_infl_bar_b = { frame = eco_ui_gp_cmp_b_bar^3 }
+			glo_cmp_conf_bar_a = { frame = 100 }
+			glo_cmp_conf_cover = { frame = eco_ui_gp_cmp_cover^4 }
+			glo_cmp_conf_bar_b = { frame = eco_ui_gp_cmp_b_bar^4 }
+			glo_pc_bar_farm = { frame = eco_ui_gp_ind_bar^4 }
+			glo_pc_bar_res = { frame = eco_ui_gp_ind_bar^3 }
+			glo_pc_bar_fac = { frame = eco_ui_gp_ind_bar^5 }
+			glo_pc_bar_urb = { frame = eco_ui_gp_ind_bar^6 }
+			glo_pc_bar_trn = { frame = eco_ui_gp_ind_bar^2 }
+			glo_pc_exp_good = { image = "[GetStaDepIcon]" }
+			glo_pc_imp_good = { image = "[GetStaDepIcon]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_panel_good_window = {
+		window_name = "glo_panel_good"
+		context_type = player_context
+		parent_window_name = "economy_global_panel"
+
+		visible = {
+			ROOT = {
+				check_variable = { eco_ui_glo_kind = 2 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_pg_graph_grid = {
+				array = eco_ui_gp_g_frames
+				entry_container = glo_pg_graph_entry
+				value = segment_value
+				index = segment_idx
+				change_scope = no
+			}
+			glo_pg_by_grid = {
+				array = eco_ui_gp_by
+				entry_container = glo_pg_by_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_pg_seg_btn_visible = { check_variable = { segment_value > -1 } }
+			glo_pg_seg_bad_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_gp_g_bad = 1 } }
+			glo_pg_seg_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_gp_g_bad = 0 } }
+			glo_pg_graph_max_visible = { check_variable = { eco_ui_gp_g_frames^num > 0 } }
+			glo_pg_graph_min_visible = { check_variable = { eco_ui_gp_g_frames^num > 0 } }
+			glo_pg_graph_empty_visible = { NOT = { check_variable = { eco_ui_gp_g_frames^num > 0 } } }
+			glo_pg_make_none_visible = { check_variable = { eco_ui_gp_m_who^0 = 0 } }
+			glo_pg_want_none_visible = { check_variable = { eco_ui_gp_m_who^3 = 0 } }
+			glo_pg_exp_none_visible = { check_variable = { eco_ui_gp_m_who^6 = 0 } }
+			glo_pg_imp_none_visible = { check_variable = { eco_ui_gp_m_who^9 = 0 } }
+			glo_pg_0_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^0 = 0 } } }
+			glo_pg_0_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^0 = 0 } } }
+			glo_pg_0_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^0 = 0 } } }
+			glo_pg_0_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^0 = 0 } } }
+			glo_pg_0_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^0 = 0 } } }
+			glo_pg_1_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^1 = 0 } } }
+			glo_pg_1_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^1 = 0 } } }
+			glo_pg_1_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^1 = 0 } } }
+			glo_pg_1_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^1 = 0 } } }
+			glo_pg_1_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^1 = 0 } } }
+			glo_pg_2_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^2 = 0 } } }
+			glo_pg_2_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^2 = 0 } } }
+			glo_pg_2_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^2 = 0 } } }
+			glo_pg_2_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^2 = 0 } } }
+			glo_pg_2_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^2 = 0 } } }
+			glo_pg_3_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^3 = 0 } } }
+			glo_pg_3_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^3 = 0 } } }
+			glo_pg_3_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^3 = 0 } } }
+			glo_pg_3_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^3 = 0 } } }
+			glo_pg_3_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^3 = 0 } } }
+			glo_pg_4_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^4 = 0 } } }
+			glo_pg_4_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^4 = 0 } } }
+			glo_pg_4_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^4 = 0 } } }
+			glo_pg_4_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^4 = 0 } } }
+			glo_pg_4_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^4 = 0 } } }
+			glo_pg_5_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^5 = 0 } } }
+			glo_pg_5_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^5 = 0 } } }
+			glo_pg_5_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^5 = 0 } } }
+			glo_pg_5_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^5 = 0 } } }
+			glo_pg_5_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^5 = 0 } } }
+			glo_pg_6_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^6 = 0 } } }
+			glo_pg_6_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^6 = 0 } } }
+			glo_pg_6_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^6 = 0 } } }
+			glo_pg_6_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^6 = 0 } } }
+			glo_pg_6_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^6 = 0 } } }
+			glo_pg_7_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^7 = 0 } } }
+			glo_pg_7_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^7 = 0 } } }
+			glo_pg_7_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^7 = 0 } } }
+			glo_pg_7_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^7 = 0 } } }
+			glo_pg_7_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^7 = 0 } } }
+			glo_pg_8_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^8 = 0 } } }
+			glo_pg_8_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^8 = 0 } } }
+			glo_pg_8_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^8 = 0 } } }
+			glo_pg_8_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^8 = 0 } } }
+			glo_pg_8_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^8 = 0 } } }
+			glo_pg_9_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^9 = 0 } } }
+			glo_pg_9_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^9 = 0 } } }
+			glo_pg_9_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^9 = 0 } } }
+			glo_pg_9_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^9 = 0 } } }
+			glo_pg_9_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^9 = 0 } } }
+			glo_pg_10_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^10 = 0 } } }
+			glo_pg_10_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^10 = 0 } } }
+			glo_pg_10_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^10 = 0 } } }
+			glo_pg_10_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^10 = 0 } } }
+			glo_pg_10_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^10 = 0 } } }
+			glo_pg_11_flag_visible = { NOT = { check_variable = { eco_ui_gp_m_who^11 = 0 } } }
+			glo_pg_11_name_visible = { NOT = { check_variable = { eco_ui_gp_m_who^11 = 0 } } }
+			glo_pg_11_bar_visible = { NOT = { check_variable = { eco_ui_gp_m_who^11 = 0 } } }
+			glo_pg_11_pct_visible = { NOT = { check_variable = { eco_ui_gp_m_who^11 = 0 } } }
+			glo_pg_11_btn_visible = { NOT = { check_variable = { eco_ui_gp_m_who^11 = 0 } } }
+			glo_pg_out_bar_visible = { check_variable = { eco_ui_gp_out_bar > 0.5 } }
+		}
+
+		effects = {
+			glo_pg_by_btn_click = { set_temp_variable = { glo_kind_temp = 3 } set_temp_variable = { glo_id_temp = v } eco_ui_glo_toggle = yes }
+			glo_pg_0_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^0 } eco_ui_glo_toggle = yes }
+			glo_pg_1_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^1 } eco_ui_glo_toggle = yes }
+			glo_pg_2_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^2 } eco_ui_glo_toggle = yes }
+			glo_pg_3_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^3 } eco_ui_glo_toggle = yes }
+			glo_pg_4_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^4 } eco_ui_glo_toggle = yes }
+			glo_pg_5_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^5 } eco_ui_glo_toggle = yes }
+			glo_pg_6_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^6 } eco_ui_glo_toggle = yes }
+			glo_pg_7_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^7 } eco_ui_glo_toggle = yes }
+			glo_pg_8_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^8 } eco_ui_glo_toggle = yes }
+			glo_pg_9_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^9 } eco_ui_glo_toggle = yes }
+			glo_pg_10_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^10 } eco_ui_glo_toggle = yes }
+			glo_pg_11_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_m_who^11 } eco_ui_glo_toggle = yes }
+		}
+
+		properties = {
+			glo_pg_seg_bad = { frame = segment_value }
+			glo_pg_seg = { frame = segment_value }
+			glo_pg_0_flag = { image = "[GetGloPgFlag0]" }
+			glo_pg_0_bar = { frame = eco_ui_gp_m_bar^0 }
+			glo_pg_1_flag = { image = "[GetGloPgFlag1]" }
+			glo_pg_1_bar = { frame = eco_ui_gp_m_bar^1 }
+			glo_pg_2_flag = { image = "[GetGloPgFlag2]" }
+			glo_pg_2_bar = { frame = eco_ui_gp_m_bar^2 }
+			glo_pg_3_flag = { image = "[GetGloPgFlag3]" }
+			glo_pg_3_bar = { frame = eco_ui_gp_m_bar^3 }
+			glo_pg_4_flag = { image = "[GetGloPgFlag4]" }
+			glo_pg_4_bar = { frame = eco_ui_gp_m_bar^4 }
+			glo_pg_5_flag = { image = "[GetGloPgFlag5]" }
+			glo_pg_5_bar = { frame = eco_ui_gp_m_bar^5 }
+			glo_pg_6_flag = { image = "[GetGloPgFlag6]" }
+			glo_pg_6_bar = { frame = eco_ui_gp_m_bar^6 }
+			glo_pg_7_flag = { image = "[GetGloPgFlag7]" }
+			glo_pg_7_bar = { frame = eco_ui_gp_m_bar^7 }
+			glo_pg_8_flag = { image = "[GetGloPgFlag8]" }
+			glo_pg_8_bar = { frame = eco_ui_gp_m_bar^8 }
+			glo_pg_9_flag = { image = "[GetGloPgFlag9]" }
+			glo_pg_9_bar = { frame = eco_ui_gp_m_bar^9 }
+			glo_pg_10_flag = { image = "[GetGloPgFlag10]" }
+			glo_pg_10_bar = { frame = eco_ui_gp_m_bar^10 }
+			glo_pg_11_flag = { image = "[GetGloPgFlag11]" }
+			glo_pg_11_bar = { frame = eco_ui_gp_m_bar^11 }
+			glo_pg_out_bar = { frame = eco_ui_gp_out_bar }
+			glo_pg_by_icon = { image = "[GetStaDepIcon]" }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_panel_industry_window = {
+		window_name = "glo_panel_industry"
+		context_type = player_context
+		parent_window_name = "economy_global_panel"
+
+		visible = {
+			ROOT = {
+				check_variable = { eco_ui_glo_kind = 3 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_pi_graph_grid = {
+				array = eco_ui_gp_g_frames
+				entry_container = glo_pi_graph_entry
+				value = segment_value
+				index = segment_idx
+				change_scope = no
+			}
+			glo_pi_who_grid = {
+				array = eco_ui_gp_who
+				entry_container = glo_pi_who_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+			glo_pi_pm_grid = {
+				array = eco_ui_gp_pm_ids
+				entry_container = glo_pi_pm_entry
+				value = v
+				index = g_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_pi_seg_btn_visible = { check_variable = { segment_value > -1 } }
+			glo_pi_seg_bad_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_gp_g_bad = 1 } }
+			glo_pi_seg_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_gp_g_bad = 0 } }
+			glo_pi_graph_max_visible = { check_variable = { eco_ui_gp_g_frames^num > 0 } }
+			glo_pi_graph_min_visible = { check_variable = { eco_ui_gp_g_frames^num > 0 } }
+			glo_pi_graph_empty_visible = { NOT = { check_variable = { eco_ui_gp_g_frames^num > 0 } } }
+			glo_pi_who_bar_farm_visible = { check_variable = { eco_ui_gp_type = 4 } }
+			glo_pi_who_bar_res_visible = { check_variable = { eco_ui_gp_type = 3 } }
+			glo_pi_who_bar_fac_visible = { check_variable = { eco_ui_gp_type = 5 } }
+			glo_pi_who_bar_urb_visible = { check_variable = { eco_ui_gp_type = 6 } }
+			glo_pi_who_bar_trn_visible = { check_variable = { eco_ui_gp_type = 2 } }
+			glo_pi_pm_bar_1_visible = { check_variable = { eco_ui_gp_pm_age^g_idx = 1 } }
+			glo_pi_pm_bar_2_visible = { check_variable = { eco_ui_gp_pm_age^g_idx = 2 } }
+			glo_pi_pm_bar_3_visible = { check_variable = { eco_ui_gp_pm_age^g_idx = 3 } }
+			glo_pi_pm_none_visible = { check_variable = { eco_ui_gp_pm_ids^num = 0 } }
+		}
+
+		effects = {
+			glo_pi_who_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = v } eco_ui_glo_toggle = yes }
+		}
+
+		properties = {
+			glo_pi_seg_bad = { frame = segment_value }
+			glo_pi_seg = { frame = segment_value }
+			glo_pi_who_flag = { image = "[?v.GetFlag]" }
+			glo_pi_who_bar_farm = { frame = eco_ui_gp_who_bar^g_idx }
+			glo_pi_who_bar_res = { frame = eco_ui_gp_who_bar^g_idx }
+			glo_pi_who_bar_fac = { frame = eco_ui_gp_who_bar^g_idx }
+			glo_pi_who_bar_urb = { frame = eco_ui_gp_who_bar^g_idx }
+			glo_pi_who_bar_trn = { frame = eco_ui_gp_who_bar^g_idx }
+			glo_pi_pm_bar_1 = { frame = eco_ui_gp_pm_bar^g_idx }
+			glo_pi_pm_bar_2 = { frame = eco_ui_gp_pm_bar^g_idx }
+			glo_pi_pm_bar_3 = { frame = eco_ui_gp_pm_bar^g_idx }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
+	global_panel_company_window = {
+		window_name = "glo_panel_company"
+		context_type = player_context
+		parent_window_name = "economy_global_panel"
+
+		visible = {
+			ROOT = {
+				check_variable = { eco_ui_glo_kind = 4 }
+			}
+		}
+
+		dynamic_lists = {
+			glo_po_graph_grid = {
+				array = eco_ui_gp_g_frames
+				entry_container = glo_po_graph_entry
+				value = segment_value
+				index = segment_idx
+				change_scope = no
+			}
+		}
+
+		triggers = {
+			glo_po_seg_btn_visible = { check_variable = { segment_value > -1 } }
+			glo_po_seg_bad_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_gp_g_bad = 1 } }
+			glo_po_seg_visible = { check_variable = { segment_value > -1 } check_variable = { eco_ui_gp_g_bad = 0 } }
+			glo_po_graph_max_visible = { check_variable = { eco_ui_gp_g_frames^num > 0 } }
+			glo_po_graph_min_visible = { check_variable = { eco_ui_gp_g_frames^num > 0 } }
+			glo_po_graph_empty_visible = { NOT = { check_variable = { eco_ui_gp_g_frames^num > 0 } } }
+			glo_po_open_btn_click_enabled = { check_variable = { eco_ui_gp_owner = THIS } }
+		}
+
+		effects = {
+			glo_po_ind_btn_click = { set_temp_variable = { glo_kind_temp = 3 } set_temp_variable = { glo_id_temp = eco_ui_gp_focus } eco_ui_glo_toggle = yes }
+			glo_po_country_btn_click = { set_temp_variable = { glo_kind_temp = 1 } set_temp_variable = { glo_id_temp = eco_ui_gp_owner } eco_ui_glo_toggle = yes }
+			glo_po_open_btn_click = { eco_ui_glo_show_company = yes }
+		}
+
+		properties = {
+			glo_po_seg_bad = { frame = segment_value }
+			glo_po_seg = { frame = segment_value }
+		}
+
+		ai_enabled = {
+			always = no
+		}
+	}
+
 	budget_window = {
 		window_name = "budget_container"
 		context_type = player_context
@@ -5624,6 +6829,7 @@ scripted_gui = {
 			ROOT = {
 				NOT = { has_country_flag = economy_macro_view_open }
 				NOT = { has_country_flag = economy_state_view_open }
+				NOT = { has_country_flag = economy_global_view_open }
 			}
 		}
 
@@ -5970,6 +7176,7 @@ scripted_gui = {
 				has_country_flag = sales_tax_goods_menu_open
 				NOT = { has_country_flag = economy_macro_view_open }
 				NOT = { has_country_flag = economy_state_view_open }
+				NOT = { has_country_flag = economy_global_view_open }
 			}
 		}
 
@@ -6115,11 +7322,6 @@ m13_budget_window = {
         m13_industrial_2_click = { set_temp_variable = { line_temp = 19 } set_temp_variable = { level_temp = 2 } set_budget_adjustment = yes budget_selection_update = yes }
         m13_industrial_3_click = { set_temp_variable = { line_temp = 19 } set_temp_variable = { level_temp = 3 } set_budget_adjustment = yes budget_selection_update = yes }
         m13_industrial_4_click = { set_temp_variable = { line_temp = 19 } set_temp_variable = { level_temp = 4 } set_budget_adjustment = yes budget_selection_update = yes }
-        m13_development_0_click = { set_temp_variable = { line_temp = 20 } set_temp_variable = { level_temp = 0 } set_budget_adjustment = yes budget_selection_update = yes }
-        m13_development_1_click = { set_temp_variable = { line_temp = 20 } set_temp_variable = { level_temp = 1 } set_budget_adjustment = yes budget_selection_update = yes }
-        m13_development_2_click = { set_temp_variable = { line_temp = 20 } set_temp_variable = { level_temp = 2 } set_budget_adjustment = yes budget_selection_update = yes }
-        m13_development_3_click = { set_temp_variable = { line_temp = 20 } set_temp_variable = { level_temp = 3 } set_budget_adjustment = yes budget_selection_update = yes }
-        m13_development_4_click = { set_temp_variable = { line_temp = 20 } set_temp_variable = { level_temp = 4 } set_budget_adjustment = yes budget_selection_update = yes }
         m13_good_prev_click = { subtract_from_variable = { budget_good_index = 1 } set_temp_variable = { good_last = global.resource_token_array^num } subtract_from_temp_variable = { good_last = 1 } clamp_variable = { var = budget_good_index min = 0 max = good_last } set_variable = { budget_good = global.resource_token_array^budget_good_index } budget_selection_update = yes }
         m13_good_next_click = { add_to_variable = { budget_good_index = 1 } set_temp_variable = { good_last = global.resource_token_array^num } subtract_from_temp_variable = { good_last = 1 } clamp_variable = { var = budget_good_index min = 0 max = good_last } set_variable = { budget_good = global.resource_token_array^budget_good_index } budget_selection_update = yes }
         m13_sales_toggle_click = { set_temp_variable = { good_temp = budget_good } toggle_sales_tax_good = yes budget_selection_update = yes }
@@ -6246,11 +7448,6 @@ m13_budget_window = {
         m13_industrial_2_click_enabled = { NOT = { check_variable = { industrial_level = 2 } } }
         m13_industrial_3_click_enabled = { NOT = { check_variable = { industrial_level = 3 } } }
         m13_industrial_4_click_enabled = { NOT = { check_variable = { industrial_level = 4 } } }
-        m13_development_0_click_enabled = { NOT = { check_variable = { development_level = 0 } } }
-        m13_development_1_click_enabled = { NOT = { check_variable = { development_level = 1 } } }
-        m13_development_2_click_enabled = { NOT = { check_variable = { development_level = 2 } } }
-        m13_development_3_click_enabled = { NOT = { check_variable = { development_level = 3 } } }
-        m13_development_4_click_enabled = { NOT = { check_variable = { development_level = 4 } } }
         m13_import_0_click_enabled = { NOT = { check_variable = { import_tariff_level@var:budget_good = 0 } } }
         m13_import_1_click_enabled = { NOT = { check_variable = { import_tariff_level@var:budget_good = 1 } } }
         m13_import_2_click_enabled = { NOT = { check_variable = { import_tariff_level@var:budget_good = 2 } } }

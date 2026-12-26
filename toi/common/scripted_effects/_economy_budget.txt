@@ -217,6 +217,7 @@ budget_clamp = {
     if = { limit = { check_variable = { industrial_level = 4 } } set_temp_variable = { policy_pp = 0.05 } }
     add_to_variable = { budget_pp_cost = { value = policy_pp multiply = 1 } }
     if = { limit = { NOT = { has_variable = development_level } } set_variable = { development_level = 2 } }
+    if = { limit = { is_ai = no } set_variable = { development_level = 2 } } # Players start development programs instead (M18)
     clamp_variable = { var = development_level min = 0 max = 4 }
     round_variable = development_level
     set_variable = { development_adjustment = { value = development_level divide = 4 } }
@@ -513,10 +514,7 @@ taxes_update = {
         subtract_from_variable = { revenue = tariff_corruption }
 
         set_variable = { other_revenue = modifier_revenue }
-        add_to_variable = { other_revenue = state_enterprise_revenue } # State-owned companies' dividends (companies_update, Q142). The UI rework gives them a line
         add_to_variable = { other_revenue = monopoly_royalties } # Companies' payments for their monopolies (companies_update, M17)
-        currency_minting_update = yes
-        add_to_variable = { other_revenue = minting_income } # The market leader's new coins (set_minting_level)
 		#Trade
 			if = {
 				limit = {
@@ -532,6 +530,12 @@ taxes_update = {
         	add_to_variable = { other_revenue = trade_revenue }
 		#
         add_to_variable = { revenue = other_revenue }
+
+        # Lines of their own: the market leader's new coins (Seigniorage, set_minting_level) and state-owned companies'
+        # dividends (Public Enterprises, companies_update, Q142)
+        currency_minting_update = yes
+        add_to_variable = { revenue = minting_income }
+        add_to_variable = { revenue = state_enterprise_revenue }
 
         if = {
             limit = {
@@ -589,8 +593,19 @@ spending_update = {
     # No agency means no intelligence payroll. Count upgrades monthly, not on button clicks.
     multiply_variable = { intelligence_programme_spending = agency_budget_multiplier }
     if = { limit = { check_variable = { modifier@eco_sector_subsidies_disabled > 0 } } set_variable = { industrial_programme_spending = 0 } }
-    set_variable = { development_fund_spending = development_programme_spending }
-    if = { limit = { check_variable = { modifier@eco_government_investment_disabled > 0 } } set_variable = { development_fund_spending = 0 } }
+    # Development (M18): programs, and for the AI, which starts none yet, its development_level into the general pool
+    if = {
+        limit = {
+            OR = {
+                is_ai = no
+                check_variable = { modifier@eco_government_investment_disabled > 0 }
+            }
+        }
+        set_variable = { development_programme_spending = 0 }
+    }
+    programs_update = yes
+    set_variable = { development_general_spending = { value = development_programme_spending add = programs_general_spending } }
+    set_variable = { development_fund_spending = { value = development_programme_spending add = programs_spending } }
     set_variable = { infrastructure_investment_spending = 0 }
     government_grants_update = yes
     set_variable = { patronage_per_head = 0 }
@@ -701,13 +716,6 @@ change_corporate_tax = {
     # Compatibility wrapper: the sign of percent_change_temp moves one adjustment.
     if = { limit = { check_variable = { percent_change_temp > 0 } } add_to_variable = { corporate_tax_level = 1 } }
     else_if = { limit = { check_variable = { percent_change_temp < 0 } } subtract_from_variable = { corporate_tax_level = 1 } }
-    budget_update = yes
-}
-
-change_development_fund = {
-    # Compatibility wrapper: the sign of percent_change_temp moves one adjustment.
-    if = { limit = { check_variable = { percent_change_temp > 0 } } add_to_variable = { development_level = 1 } }
-    else_if = { limit = { check_variable = { percent_change_temp < 0 } } subtract_from_variable = { development_level = 1 } }
     budget_update = yes
 }
 
@@ -921,7 +929,6 @@ change_industrial_subsidy = {
         }
         clear_variable = last_idx
 
-        add_to_variable = { update_state_econ_window = 1 }
     }
     create_pie_chart_spending = {
         # this creates a pie chart of spending - can be easily adapted to show anything that adds up to 100%
@@ -1022,7 +1029,6 @@ change_industrial_subsidy = {
         }
         clear_variable = last_idx
 
-        add_to_variable = { update_state_econ_window = 1 }
     }
 #
 
@@ -1128,7 +1134,6 @@ set_budget_adjustment = {
     if = { limit = { check_variable = { line_temp = 17 } } set_variable = { research_level = { value = level_temp clamp = { min = 0 max = 4 } } } }
     if = { limit = { check_variable = { line_temp = 18 } } set_variable = { infrastructure_budget_level = { value = level_temp clamp = { min = 0 max = 4 } } } }
     if = { limit = { check_variable = { line_temp = 19 } } set_variable = { industrial_level = { value = level_temp clamp = { min = 0 max = 4 } } } }
-    if = { limit = { check_variable = { line_temp = 20 } } set_variable = { development_level = { value = level_temp clamp = { min = 0 max = 4 } } } }
     budget_update = yes
 }
 set_good_tariff = {
@@ -1303,7 +1308,8 @@ government_budget_commit = {
     # Tax receipts use the actual deductions in the households' next monthly financial settlement.
     set_variable = { government_primary_balance_due = { value = net_budget add = national_debt_interest subtract = income_tax_revenue subtract = asset_tax_revenue subtract = sales_tax_revenue subtract = corporate_tax_revenue add = { value = sectors_profit_tax add = companies_profit_tax multiply = { value = 1 subtract = modifier@corruption_factor clamp = { min = 0 max = 1 } } } add = { value = household_income_tax_due add = household_asset_tax_due add = household_sales_tax_due multiply = { value = 1 subtract = modifier@corruption_factor clamp = { min = 0 max = 1 } } } add = welfare_programme_spending subtract = household_welfare_due add = patronage_programme_spending subtract = household_patronage_due } }
     currency_minting_commit = yes
-    set_variable = { development_fund_due = development_fund_spending }
+    set_variable = { development_fund_due = development_general_spending }
+    programs_commit = yes
     for_each_loop = { array = sectors value = grant_sector index = grant_index
         set_variable = { sector_government_grant_due@var:grant_sector = sector_government_grant@var:grant_sector }
     }
@@ -1344,6 +1350,20 @@ government_construction_update = {
                     add_to_variable = { PREV.construction_spending = retooling_cost@var:sp_token }
                 }
 
+            }
+            if = { # A category upgrade (state_category_monthly)
+                limit = {
+                    check_variable = { category_upgrade_cost > 0 }
+                    check_variable = { category_upgrade_payer = PREV }
+                }
+                add_to_variable = { PREV.construction_spending = category_upgrade_cost }
+            }
+            if = { # HOI4's state buildings (state_buildings_monthly)
+                limit = {
+                    check_variable = { state_building_cost > 0 }
+                    check_variable = { state_building_payer = PREV }
+                }
+                add_to_variable = { PREV.construction_spending = state_building_cost }
             }
         }
 

@@ -5,7 +5,7 @@
 #   Sector capital, sector_capital@<sector> (country): what each sector keeps of its profit (sectors_update, scaled by
 #     incentives, Q39), less the share the financial laws send to the general pool (sector_capital_mobility, §13.2).
 #   The general pool, investment_fund (country): that share of retained earnings, pops' investment (pops_investment, Q60),
-#     the government's development fund (development_fund_spending, Q122) and content (add_investment_fund). Bank
+#     the government's development programs for the whole economy (M18) and content (add_investment_fund). Bank
 #     credit is live (M11); foreign capital and currency erosion follow in later milestones.
 #   The infrastructure fund, infrastructure_fund (country): the government's infrastructure line, which builds railways
 #     and ports where states are short of them, whatever their ROI (Q122).
@@ -26,6 +26,7 @@
 #     investment cost): 1 Exceptional above global.investment_tier_roi^0 (20%), 2 Good above ^1 (10%), 3 Fair above ^2
 #     (5%), 4 Marginal above ^3 (-5%). Anything lower isn't an opportunity. Infrastructure is 5, whatever its ROI
 #   opportunity_size@ - levels to build (expansions and infrastructure)
+#   opportunity_roi@ - its ROI, which development programs for growth go by (M18). 0 for infrastructure
 #   opportunity_cost@ - its capital cost: headroom x construction cost for expansions (Strat 2026-11-14), the retooling
 #     cost of the whole plant for upgrades, and the prospecting cost
 #   The controller lists them by tier: investment_states@<tier> and investment_industries@<tier>, parallel arrays.
@@ -173,8 +174,8 @@
 	}
 	investment_fund_update = {
 		# Country scope. The general pool's income this month, for the budget screen after a tax change: pops' investment,
-		# the retained earnings moved in, the development fund and its shares' dividends. investment_monthly moves the money
-		set_variable = { investment_fund_income = { value = pops_investment add = investment_retained_transfer add = development_fund_spending add = companies_fund_dividends } }
+		# the retained earnings moved in, development programs for the whole economy and its shares' dividends. investment_monthly moves the money
+		set_variable = { investment_fund_income = { value = pops_investment add = investment_retained_transfer add = development_general_spending add = companies_fund_dividends } }
 	}
 
 
@@ -291,6 +292,7 @@
 					clear_variable = opportunity_type@var:inv_b
 					clear_variable = opportunity_size@var:inv_b
 					clear_variable = opportunity_cost@var:inv_b
+					clear_variable = opportunity_roi@var:inv_b
 				}
 				clear_variable = open_tier@var:inv_b
 				clear_variable = open_state@var:inv_b
@@ -476,21 +478,77 @@
 		}
 		clear_array = foreign_search
 
+		# And the industries of the government's development programs (M18)
+		for_each_loop = {
+			array = programs
+			value = pg_id
+			set_temp_variable = { inv_sector = program_sector@var:pg_id }
+			if = {
+				limit = {
+					check_variable = { program_state@var:pg_id = 1 }
+					NOT = { check_variable = { inv_sector = 0 } }
+					NOT = { check_variable = { latest_production_method@var:inv_sector = 0 } }
+					NOT = { is_in_array = { investment_search = inv_sector } }
+				}
+				add_to_array = { investment_search = inv_sector }
+				add_to_array = { investment_search_key = -1 }
+			}
+		}
+
 		# What a new plant of each searching sector makes and costs, and where its best new state stands so far
 		for_each_loop = {
 			array = investment_search
 			value = inv_sector
-			investment_level_calc = yes
-			set_variable = { investment_level_revenue@var:inv_sector = inv_level_revenue }
-			set_variable = { investment_level_input@var:inv_sector = inv_level_input }
-			set_variable = { investment_level_payroll@var:inv_sector = inv_level_payroll }
-			set_variable = { investment_level_jobs@var:inv_sector = inv_level_jobs }
-			set_variable = { investment_level_maintenance@var:inv_sector = inv_level_maintenance }
-			set_variable = { investment_level_cost@var:inv_sector = inv_level_cost }
-			if = { limit = { check_variable = { inv_sector = token:railway } } set_variable = { investment_level_transport = inv_level_transport } }
-			set_variable = { investment_new_size@var:inv_sector = 0 }
-			set_variable = { investment_new_roi@var:inv_sector = -1 }
+			investment_search_level = yes
 		}
+	}
+	investment_startup = {
+		# Country scope, at the end of _reset, for players. The opportunities and market room the interface shows until the
+		# first tick, which clears them and finds its own
+		investment_prepare = yes
+		every_controlled_state = {
+			for_each_loop = { # Its industries have a month's accounts by now, but industries_monthly hasn't run
+				array = industries
+				value = bu_token
+				if = {
+					limit = {
+						is_sector = yes
+						check_variable = { revenue@var:bu_token > 0 }
+						check_variable = { margin@var:bu_token = 0 }
+					}
+					industry_margin_calc = yes
+					set_variable = { margin@var:bu_token = margin_temp }
+				}
+			}
+			investment_state_opportunities = yes
+		}
+		set_temp_variable = { inv_leader = market_leader }
+		for_each_loop = {
+			array = sectors
+			value = s_token
+			investment_sector_headroom = yes
+		}
+		for_each_loop = {
+			array = investment_search
+			value = inv_sector
+			investment_new_home_record = yes
+			set_temp_variable = { s_token = inv_sector }
+			investment_sector_headroom = yes
+		}
+	}
+	investment_search_level = {
+		# Country scope. Input: inv_sector, a sector on the search list. What a new plant of it makes and costs
+		# (investment_level_*@), and its best new state so far (investment_new_*@), none
+		investment_level_calc = yes
+		set_variable = { investment_level_revenue@var:inv_sector = inv_level_revenue }
+		set_variable = { investment_level_input@var:inv_sector = inv_level_input }
+		set_variable = { investment_level_payroll@var:inv_sector = inv_level_payroll }
+		set_variable = { investment_level_jobs@var:inv_sector = inv_level_jobs }
+		set_variable = { investment_level_maintenance@var:inv_sector = inv_level_maintenance }
+		set_variable = { investment_level_cost@var:inv_sector = inv_level_cost }
+		if = { limit = { check_variable = { inv_sector = token:railway } } set_variable = { investment_level_transport = inv_level_transport } }
+		set_variable = { investment_new_size@var:inv_sector = 0 }
+		set_variable = { investment_new_roi@var:inv_sector = -1 }
 	}
 	investment_search_add = {
 		# Country scope. Input: s_token, inv_key_temp (its margin). Puts the sector on the search list, highest key first,
@@ -709,19 +767,7 @@
 		# the controller's search list, and the railway or port it's short of, while the infrastructure fund has money
 		# Free labour (Q119): the unemployed, peasants, and a share of the employed, working and middle class. Each
 		# opportunity found takes its workers out of it, so a state's opportunities don't count the same people twice
-		set_temp_variable = {
-			inv_labour_temp = {
-				value = pops_workforce_balance@token:working_class
-				max = 0
-				add = { value = pops_workforce_balance@token:middle_class max = 0 }
-				add = pops_workforce@token:peasants
-				add = {
-					value = pops_employed@token:working_class
-					add = pops_employed@token:middle_class
-					multiply = global.investment_employed_share
-				}
-			}
-		}
+		investment_labour_calc = yes
 
 		# Most state-industries have nothing to offer: their sector isn't near expanding, and they use its newest methods or
 		# this isn't one of the state's months to price upgrades (global.investment_upgrade_check_chance)
@@ -793,77 +839,7 @@
 		for_each_loop = {
 			array = inv_country:investment_search
 			value = inv_sector
-			if = {
-				limit = {
-					check_variable = { size@var:inv_sector = 0 }
-					check_variable = { construction@var:inv_sector = 0 }
-					OR = {
-						NOT = { check_variable = { inv_sector = token:railway } }
-						check_variable = { infrastructure_efficiency < 1 }
-					}
-					OR = {
-						NOT = { check_variable = { inv_sector = token:port } }
-						is_coastal = yes
-					}
-				}
-				set_temp_variable = { inv_size_temp = global.investment_new_plant_size }
-				if = { # An RGO opens up the known deposits nobody works
-					limit = { check_variable = { global.building_rgo@var:inv_sector > 0 } }
-					set_temp_variable = { inv_size_temp = { value = known_deposits@var:inv_sector min = inv_size_temp } }
-				}
-				set_temp_variable = { industry_token = inv_sector }
-				set_temp_variable = { size_temp = inv_size_temp }
-				set_temp_variable = { inv_jobs_temp = inv_country:investment_level_jobs@var:inv_sector }
-				multiply_temp_variable = { inv_jobs_temp = inv_size_temp }
-				if = {
-					limit = {
-						check_variable = { inv_size_temp > global.investment_min_project }
-						check_variable = { inv_labour_temp > inv_jobs_temp }
-						can_build_industry_no_tech_check = yes
-						OR = {
-							NOT = { is_in_array = { global.building_token_array = inv_sector } }
-							is_in_array = { buildings = inv_sector }
-							check_variable = { buildings^num < 16 }
-						}
-					}
-					set_temp_variable = { inv_util = { value = controller:sector_utilisation@var:inv_sector divide = 100 } }
-					if = {
-						limit = { check_variable = { inv_util = 0 } }
-						set_temp_variable = { inv_util = { value = global.sector_utilisation_start divide = 100 } }
-					}
-					set_temp_variable = { inv_level_revenue = inv_country:investment_level_revenue@var:inv_sector }
-					set_temp_variable = { inv_level_input = inv_country:investment_level_input@var:inv_sector }
-					set_temp_variable = { inv_level_payroll = inv_country:investment_level_payroll@var:inv_sector }
-					set_temp_variable = { inv_level_maintenance = inv_country:investment_level_maintenance@var:inv_sector }
-					set_temp_variable = { inv_level_cost = inv_country:investment_level_cost@var:inv_sector }
-					set_temp_variable = { inv_transport_temp = inv_country:investment_level_transport }
-					if = { # A new railway runs at what the state is short of
-						limit = {
-							check_variable = { inv_sector = token:railway }
-							check_variable = { inv_transport_temp > 0 }
-						}
-						set_temp_variable = { inv_util = { value = industrial_capacity_use subtract = industrial_capacity divide = inv_transport_temp divide = inv_size_temp clamp = { min = 0 max = 1 } } }
-					}
-					investment_local_profit = yes
-					if = {
-						limit = { check_variable = { inv_sector = token:railway } }
-						multiply_temp_variable = { inv_transport_temp = inv_util_output }
-						investment_transport_benefit = yes
-					}
-					investment_roi_calc = yes
-					set_temp_variable = { inv_best_roi = inv_country:investment_new_roi@var:inv_sector }
-					if = {
-						limit = {
-							check_variable = { inv_tier_temp > 0 }
-							check_variable = { inv_roi_temp > inv_best_roi }
-						}
-						set_variable = { inv_country:investment_new_state@var:inv_sector = THIS }
-						set_variable = { inv_country:investment_new_roi@var:inv_sector = inv_roi_temp }
-						set_variable = { inv_country:investment_new_tier@var:inv_sector = inv_tier_temp }
-						set_variable = { inv_country:investment_new_size@var:inv_sector = inv_size_temp }
-					}
-				}
-			}
+			investment_new_home_calc = yes
 		}
 
 		# Infrastructure (Q122): a railway where the state is short of transport, and a port on the coast while the market
@@ -873,6 +849,7 @@
 			limit = { check_variable = { inv_country:infrastructure_fund > 0 } }
 			set_temp_variable = { inv_tier_temp = 5 }
 			set_temp_variable = { inv_type_temp = 5 }
+			set_temp_variable = { inv_roi_temp = 0 }
 			set_temp_variable = { inv_size_temp = global.investment_new_plant_size }
 			if = {
 				limit = {
@@ -893,6 +870,112 @@
 				set_temp_variable = { bu_token = token:port }
 				investment_infrastructure_record = yes
 			}
+		}
+	}
+	investment_labour_calc = {
+		# State scope. Output: inv_labour_temp, the free labour (Q119), in thousands
+		set_temp_variable = {
+			inv_labour_temp = {
+				value = pops_workforce_balance@token:working_class
+				max = 0
+				add = { value = pops_workforce_balance@token:middle_class max = 0 }
+				add = pops_workforce@token:peasants
+				add = {
+					value = pops_employed@token:working_class
+					add = pops_employed@token:middle_class
+					multiply = global.investment_employed_share
+				}
+			}
+		}
+	}
+	investment_new_home_calc = {
+		# State scope. Inputs: inv_sector, a searching sector (investment_search_level), inv_country, inv_labour_temp. Keeps this
+		# state as the sector's best new one (investment_new_state@, _roi@, _tier@, _size@ on the country) if its first plant
+		# can be built here and pays better than in any seen so far
+		if = {
+			limit = {
+				check_variable = { size@var:inv_sector = 0 }
+				check_variable = { construction@var:inv_sector = 0 }
+				OR = {
+					NOT = { check_variable = { inv_sector = token:railway } }
+					check_variable = { infrastructure_efficiency < 1 }
+				}
+				OR = {
+					NOT = { check_variable = { inv_sector = token:port } }
+					is_coastal = yes
+				}
+			}
+			set_temp_variable = { inv_size_temp = global.investment_new_plant_size }
+			if = { # An RGO opens up the known deposits nobody works
+				limit = { check_variable = { global.building_rgo@var:inv_sector > 0 } }
+				set_temp_variable = { inv_size_temp = { value = known_deposits@var:inv_sector min = inv_size_temp } }
+			}
+			set_temp_variable = { industry_token = inv_sector }
+			set_temp_variable = { size_temp = inv_size_temp }
+			set_temp_variable = { inv_jobs_temp = inv_country:investment_level_jobs@var:inv_sector }
+			multiply_temp_variable = { inv_jobs_temp = inv_size_temp }
+			if = {
+				limit = {
+					check_variable = { inv_size_temp > global.investment_min_project }
+					check_variable = { inv_labour_temp > inv_jobs_temp }
+					can_build_industry_no_tech_check = yes
+					OR = {
+						NOT = { is_in_array = { global.building_token_array = inv_sector } }
+						is_in_array = { buildings = inv_sector }
+						check_variable = { buildings^num < 16 }
+					}
+				}
+				set_temp_variable = { inv_util = { value = controller:sector_utilisation@var:inv_sector divide = 100 } }
+				if = {
+					limit = { check_variable = { inv_util = 0 } }
+					set_temp_variable = { inv_util = { value = global.sector_utilisation_start divide = 100 } }
+				}
+				set_temp_variable = { inv_level_revenue = inv_country:investment_level_revenue@var:inv_sector }
+				set_temp_variable = { inv_level_input = inv_country:investment_level_input@var:inv_sector }
+				set_temp_variable = { inv_level_payroll = inv_country:investment_level_payroll@var:inv_sector }
+				set_temp_variable = { inv_level_maintenance = inv_country:investment_level_maintenance@var:inv_sector }
+				set_temp_variable = { inv_level_cost = inv_country:investment_level_cost@var:inv_sector }
+				set_temp_variable = { inv_transport_temp = inv_country:investment_level_transport }
+				if = { # A new railway runs at what the state is short of
+					limit = {
+						check_variable = { inv_sector = token:railway }
+						check_variable = { inv_transport_temp > 0 }
+					}
+					set_temp_variable = { inv_util = { value = industrial_capacity_use subtract = industrial_capacity divide = inv_transport_temp divide = inv_size_temp clamp = { min = 0 max = 1 } } }
+				}
+				investment_local_profit = yes
+				if = {
+					limit = { check_variable = { inv_sector = token:railway } }
+					multiply_temp_variable = { inv_transport_temp = inv_util_output }
+					investment_transport_benefit = yes
+				}
+				investment_roi_calc = yes
+				set_temp_variable = { inv_best_roi = inv_country:investment_new_roi@var:inv_sector }
+				if = {
+					limit = {
+						check_variable = { inv_tier_temp > 0 }
+						check_variable = { inv_roi_temp > inv_best_roi }
+					}
+					set_variable = { inv_country:investment_new_state@var:inv_sector = THIS }
+					set_variable = { inv_country:investment_new_roi@var:inv_sector = inv_roi_temp }
+					set_variable = { inv_country:investment_new_tier@var:inv_sector = inv_tier_temp }
+					set_variable = { inv_country:investment_new_size@var:inv_sector = inv_size_temp }
+				}
+			}
+		}
+	}
+	investment_new_home_record = {
+		# Country scope. Input: inv_sector. Lists its best new state as an opportunity
+		if = {
+			limit = { check_variable = { investment_new_size@var:inv_sector > 0 } }
+			set_temp_variable = { inv_state = investment_new_state@var:inv_sector }
+			set_temp_variable = { bu_token = inv_sector }
+			set_temp_variable = { inv_tier_temp = investment_new_tier@var:inv_sector }
+			set_temp_variable = { inv_roi_temp = investment_new_roi@var:inv_sector }
+			set_temp_variable = { inv_type_temp = 1 }
+			set_temp_variable = { inv_size_temp = investment_new_size@var:inv_sector }
+			set_temp_variable = { inv_cost_temp = { value = investment_level_cost@var:inv_sector multiply = inv_size_temp } }
+			var:inv_state = { investment_record = yes }
 		}
 	}
 	investment_industry_opportunity = {
@@ -1069,6 +1152,7 @@
 			}
 			set_temp_variable = { inv_type_temp = inv_up_type }
 			set_temp_variable = { inv_tier_temp = inv_up_tier }
+			set_temp_variable = { inv_roi_temp = inv_up_roi }
 			set_temp_variable = { inv_size_temp = 0 }
 			set_temp_variable = { inv_cost_temp = inv_up_cost }
 			investment_record = yes
@@ -1154,7 +1238,7 @@
 		}
 	}
 	investment_record = {
-		# State scope. Input: bu_token, inv_tier_temp, inv_type_temp, inv_size_temp, inv_cost_temp
+		# State scope. Input: bu_token, inv_tier_temp, inv_type_temp, inv_size_temp, inv_cost_temp, inv_roi_temp
 		# Writes the state-industry's opportunity and lists it on the controller under its tier. The first
 		# expansion or new plant of an industry foreign companies asked about is kept for them (open_tier@, open_state@ on the
 		# controller, list 6, M17)
@@ -1162,6 +1246,7 @@
 		set_variable = { opportunity_type@var:bu_token = inv_type_temp }
 		set_variable = { opportunity_size@var:bu_token = inv_size_temp }
 		set_variable = { opportunity_cost@var:bu_token = inv_cost_temp }
+		set_variable = { opportunity_roi@var:bu_token = inv_roi_temp }
 		if = {
 			limit = {
 				check_variable = { inv_type_temp = 1 }
@@ -1269,16 +1354,7 @@
 		for_each_loop = {
 			array = investment_search
 			value = inv_sector
-			if = {
-				limit = { check_variable = { investment_new_size@var:inv_sector > 0 } }
-				set_temp_variable = { inv_state = investment_new_state@var:inv_sector }
-				set_temp_variable = { bu_token = inv_sector }
-				set_temp_variable = { inv_tier_temp = investment_new_tier@var:inv_sector }
-				set_temp_variable = { inv_type_temp = 1 }
-				set_temp_variable = { inv_size_temp = investment_new_size@var:inv_sector }
-				set_temp_variable = { inv_cost_temp = { value = investment_level_cost@var:inv_sector multiply = inv_size_temp } }
-				var:inv_state = { investment_record = yes }
-			}
+			investment_new_home_record = yes
 		}
 
 		# Funding
@@ -1551,6 +1627,8 @@
 			}
 		}
 
+		programs_monthly = yes # Development programs, for what private investors and the infrastructure fund left (M18)
+
 		# What this month's funding took off its market's headroom, for the members that fund after it (Q148)
 		set_temp_variable = { hr_leader = inv_leader }
 		for_each_loop = {
@@ -1724,7 +1802,7 @@
 		# State scope. Input: industry_token, x_temp (levels), inv_financer_temp (0, or the company paying, M10). Starts its
 		# sector's construction, for the generic owner (financer 0, Q37) or the company: investment_monthly has paid the
 		# investment cost. A new plant takes its controller's newest methods. Lighter than construct_x_industries_no_update,
-		# since next month's state loop rebuilds the industry arrays and the construction list
+		# since next month's state loop rebuilds the industry arrays
 		if = {
 			limit = { NOT = { is_in_array = { industries = industry_token } } }
 			add_to_array = { industries = industry_token }
@@ -1748,7 +1826,6 @@
 		cache_register_industry = yes
 		set_temp_variable = { iuc_industry = industry_token }
 		industry_update_construction_retooling = yes
-		add_to_variable = { update_state_econ_window = 1 }
 	}
 
 
@@ -1802,4 +1879,764 @@
 				}
 			}
 		}
+	}
+
+
+# Development programs (M18)
+#   The government pays into a program every month for a number of months (government_budget_commit puts the money aside,
+#   and it arrives with the next month's investment_monthly). A sector's program keeps it in a pool of its own and spends it
+#   on that sector's opportunities, after private investors have had theirs, in the order its goal asks for. What's left at
+#   the end goes back to the treasury. A program for the whole economy pays straight into the general pool instead.
+#   Only players start them for now. AI countries pay their development_level into the general pool.
+# On the country: programs (their ids), program_num (the last id given), and for each id:
+#   program_sector@ - the industry, or 0 for the whole economy
+#   program_goal@ - 1 Jobs: builds past the market's room, most jobs for the money first (more so where many are out of
+#     work), and skips upgrades that cost jobs. 2 Growth: within the market's room, best return first. 3 Cut Imports: may
+#     build up to what the country imports, most goods for the money first
+#   program_recipient@ - who owns what's built: 0 the generic owner, -1 the state (its own company in the industry, founded
+#     with the first plant if there's none), or a company
+#   program_payment@ (a month), program_months@, program_left@ (payments to come), program_due@ (paid by the treasury, on
+#     its way), program_pool@, program_paid@, program_spent@
+#   program_projects@, program_levels@ and program_jobs@ (thousands): what it started so far. program_log_state@,
+#     program_log_type@, program_log_size@, program_log_cost@ and program_log_jobs@: each of those projects, as parallel arrays
+#   program_last@ - the month it last started something. program_state@ - 1 running, 2 finished, 3 ended early
+#   program_import_start@ - the share of its goods the country imported when it began, in %
+	program_start = {
+		# Country scope. Inputs: pg_sector (0: the whole economy), pg_goal, pg_recipient, pg_payment (a month), pg_months.
+		# Starts a program, unless a law forbids it or all programs together would pass global.government_investment_max of
+		# GDP. Output: pg_id, 0 if it didn't start. Call budget_update after it
+		set_temp_variable = { pg_id = 0 }
+		programs_update = yes
+		set_temp_variable = { pg_check_temp = { value = programs_room add = 0.01 } }
+		if = {
+			limit = {
+				check_variable = { modifier@eco_government_investment_disabled = 0 }
+				check_variable = { pg_payment > 0 }
+				check_variable = { pg_months > 0 }
+				check_variable = { pg_payment < pg_check_temp }
+			}
+			add_to_variable = { program_num = 1 }
+			set_temp_variable = { pg_id = program_num }
+			add_to_array = { programs = pg_id }
+			if = { # Money for the general pool has no owner or order of its own
+				limit = { check_variable = { pg_sector = 0 } }
+				set_temp_variable = { pg_goal = 2 }
+				set_temp_variable = { pg_recipient = 0 }
+			}
+			set_variable = { program_sector@var:pg_id = pg_sector }
+			set_variable = { program_goal@var:pg_id = pg_goal }
+			set_variable = { program_recipient@var:pg_id = pg_recipient }
+			set_variable = { program_payment@var:pg_id = pg_payment }
+			set_variable = { program_months@var:pg_id = pg_months }
+			set_variable = { program_left@var:pg_id = pg_months }
+			set_variable = { program_due@var:pg_id = 0 }
+			set_variable = { program_pool@var:pg_id = 0 }
+			set_variable = { program_paid@var:pg_id = 0 }
+			set_variable = { program_spent@var:pg_id = 0 }
+			set_variable = { program_projects@var:pg_id = 0 }
+			set_variable = { program_levels@var:pg_id = 0 }
+			set_variable = { program_jobs@var:pg_id = 0 }
+			set_variable = { program_state@var:pg_id = 1 }
+			set_variable = { program_last@var:pg_id = { value = global.years_passed multiply = 12 add = global.month } }
+			set_variable = { program_import_start@var:pg_id = 0 }
+			if = {
+				limit = { NOT = { check_variable = { pg_sector = 0 } } }
+				set_temp_variable = { pg_b = pg_sector }
+				program_import_calc = yes
+				set_variable = { program_import_start@var:pg_id = pg_import_temp }
+			}
+			program_log_clear = yes
+			programs_update = yes
+		}
+	}
+	program_end = {
+		# Country scope. Input: pg_id. Stops a running program and gives the treasury back what it hasn't spent, with the
+		# payment still on its way (government_budget_commit took it out of next month's money). It stays on the list
+		if = {
+			limit = { check_variable = { program_state@var:pg_id = 1 } }
+			if = {
+				limit = { check_variable = { program_pool@var:pg_id > 0 } }
+				set_temp_variable = { x_temp = program_pool@var:pg_id }
+				add_treasury = yes
+			}
+			add_to_variable = { government_primary_balance_due = program_due@var:pg_id }
+			if = {
+				limit = { check_variable = { program_sector@var:pg_id = 0 } }
+				subtract_from_variable = { development_fund_due = program_due@var:pg_id }
+			}
+			set_variable = { program_pool@var:pg_id = 0 }
+			set_variable = { program_due@var:pg_id = 0 }
+			set_variable = { program_left@var:pg_id = 0 }
+			set_variable = { program_state@var:pg_id = 3 }
+			programs_update = yes
+		}
+	}
+	program_remove = {
+		# Country scope. Input: pg_id. Takes a program that's over off the list
+		if = {
+			limit = { check_variable = { program_state@var:pg_id > 1 } }
+			remove_from_array = { array = programs value = pg_id }
+			program_log_clear = yes
+			clear_variable = program_sector@var:pg_id
+			clear_variable = program_goal@var:pg_id
+			clear_variable = program_recipient@var:pg_id
+			clear_variable = program_payment@var:pg_id
+			clear_variable = program_months@var:pg_id
+			clear_variable = program_left@var:pg_id
+			clear_variable = program_due@var:pg_id
+			clear_variable = program_pool@var:pg_id
+			clear_variable = program_paid@var:pg_id
+			clear_variable = program_spent@var:pg_id
+			clear_variable = program_projects@var:pg_id
+			clear_variable = program_levels@var:pg_id
+			clear_variable = program_jobs@var:pg_id
+			clear_variable = program_last@var:pg_id
+			clear_variable = program_import_start@var:pg_id
+			clear_variable = program_state@var:pg_id
+		}
+	}
+	program_log_clear = {
+		# Country scope. Input: pg_id
+		clear_array = program_log_state@var:pg_id
+		clear_array = program_log_type@var:pg_id
+		clear_array = program_log_size@var:pg_id
+		clear_array = program_log_cost@var:pg_id
+		clear_array = program_log_jobs@var:pg_id
+	}
+	programs_update = {
+		# Country scope. What programs cost a month: programs_spending, of which programs_general_spending goes to the general
+		# pool. programs_room: what new ones can still take, up to global.government_investment_max of GDP. Nothing is paid
+		# while a law forbids government investment
+		set_variable = { programs_spending = 0 }
+		set_variable = { programs_general_spending = 0 }
+		set_variable = { programs_running = 0 }
+		for_each_loop = {
+			array = programs
+			value = pu_id
+			if = {
+				limit = { check_variable = { program_state@var:pu_id = 1 } }
+				add_to_variable = { programs_running = 1 }
+				if = {
+					limit = {
+						check_variable = { program_left@var:pu_id > 0 }
+						check_variable = { modifier@eco_government_investment_disabled = 0 }
+					}
+					add_to_variable = { programs_spending = program_payment@var:pu_id }
+					if = {
+						limit = { check_variable = { program_sector@var:pu_id = 0 } }
+						add_to_variable = { programs_general_spending = program_payment@var:pu_id }
+					}
+				}
+			}
+		}
+		set_variable = {
+			programs_room = {
+				value = gdp_amount
+				multiply = global.government_investment_max
+				divide = 100
+				subtract = programs_spending
+				max = 0
+			}
+		}
+	}
+	programs_commit = {
+		# Country scope, from government_budget_commit: this month's payments leave the budget, and arrive next month
+		for_each_loop = {
+			array = programs
+			value = pu_id
+			set_variable = { program_due@var:pu_id = 0 }
+			if = {
+				limit = {
+					check_variable = { program_state@var:pu_id = 1 }
+					check_variable = { program_left@var:pu_id > 0 }
+					check_variable = { modifier@eco_government_investment_disabled = 0 }
+				}
+				set_variable = { program_due@var:pu_id = program_payment@var:pu_id }
+				subtract_from_variable = { program_left@var:pu_id = 1 }
+			}
+		}
+	}
+
+	program_sector_check = {
+		# Country scope. Input: pg_b. Output: pg_known, 1 if the country can have the industry: it already does, or it knows how
+		# to build it, with deposits found (RGOs) or a state where the crop grows (farms). programs_look says where crops grow
+		set_temp_variable = { pg_known = 0 }
+		if = {
+			limit = {
+				NOT = { check_variable = { pg_b = token:subsistence_farm } }
+				NOT = { check_variable = { global.building_special@var:pg_b = 1 } }
+				NOT = { check_variable = { latest_production_method@var:pg_b = 0 } }
+				OR = {
+					check_variable = { sector_size@var:pg_b > 0 }
+					AND = {
+						OR = {
+							check_variable = { global.building_tech_unlock@var:pg_b = 0 }
+							has_tech = var:global.building_tech_unlock@var:pg_b
+						}
+						OR = {
+							NOT = { check_variable = { global.building_rgo@var:pg_b > 0 } }
+							check_variable = { sector_known_deposits@var:pg_b > 0 }
+						}
+						OR = {
+							NOT = { check_variable = { global.building_arable_land_use@var:pg_b > 0 } }
+							check_variable = { program_crop@var:pg_b = 1 }
+						}
+					}
+				}
+			}
+			set_temp_variable = { pg_known = 1 }
+		}
+	}
+	programs_look = {
+		# Country scope, when a player plans a program. The monthly search looks for new states for a few sectors only
+		# (investment_search). This looks for every other one the country can have, once a month, so a program's outlook
+		# knows what's there. What it finds goes on the opportunity lists until investment_prepare clears them
+		set_temp_variable = { pg_month = { value = global.years_passed multiply = 12 add = global.month add = 1 } }
+		if = {
+			limit = { NOT = { check_variable = { programs_looked = pg_month } } }
+			set_variable = { programs_looked = pg_month }
+			set_temp_variable = { inv_country = THIS }
+			for_each_loop = {
+				array = global.industry_token_array
+				value = pg_b
+				set_variable = { program_crop@var:pg_b = 0 }
+			}
+			every_controlled_state = {
+				for_each_loop = {
+					array = global.industry_token_array
+					value = pg_b
+					if = {
+						limit = { check_variable = { crop_eligible@var:pg_b = 1 } }
+						set_variable = { inv_country:program_crop@var:pg_b = 1 }
+					}
+				}
+			}
+			clear_temp_array = pg_looks
+			for_each_loop = {
+				array = global.industry_token_array
+				value = pg_b
+				program_sector_check = yes
+				if = {
+					limit = {
+						check_variable = { pg_known = 1 }
+						NOT = { is_in_array = { investment_search = pg_b } }
+					}
+					add_to_temp_array = { pg_looks = pg_b }
+					set_temp_variable = { inv_sector = pg_b }
+					investment_search_level = yes
+				}
+			}
+			every_controlled_state = {
+				investment_labour_calc = yes
+				for_each_loop = {
+					array = pg_looks
+					value = inv_sector
+					investment_new_home_calc = yes
+				}
+			}
+			set_temp_variable = { inv_leader = market_leader }
+			for_each_loop = {
+				array = pg_looks
+				value = inv_sector
+				investment_new_home_record = yes
+				if = { # investment_monthly works out the market's room only for its sectors and the ones it searches for
+					limit = { NOT = { is_in_array = { sectors = inv_sector } } }
+					set_temp_variable = { s_token = inv_sector }
+					investment_sector_headroom = yes
+				}
+			}
+		}
+	}
+	program_import_calc = {
+		# Country scope. Input: pg_b (an industry). How much of what it makes the country imports, over all its goods at base
+		# prices, from last month's market: pg_import_temp, % of what the country uses, and pg_gap_temp, the levels at its
+		# newest PM that would make it (0 for railways and ports)
+		set_temp_variable = { pg_import_temp = 0 }
+		set_temp_variable = { pg_gap_temp = 0 }
+		set_temp_variable = { s_token = pg_b }
+		investment_level_bundles = yes
+		if = {
+			limit = {
+				check_variable = { hr_bundles > 0 }
+				NOT = { check_variable = { global.building_type@var:pg_b = 2 } }
+			}
+			set_temp_variable = { pg_need_temp = 0 }
+			set_temp_variable = { pg_short_temp = 0 }
+			set_temp_variable = { pg_value_temp = 0 }
+			for_each_loop = {
+				array = global.building_base_production@var:pg_b
+				value = r_type
+				index = pg_r
+				set_temp_variable = { pg_amount_temp = global.building_base_production_amount@var:pg_b^pg_r }
+				if = {
+					limit = { check_variable = { pg_amount_temp > 0 } }
+					set_temp_variable = { pg_good_temp = { value = local_need@var:r_type subtract = local_production@var:r_type max = 0 } }
+					add_to_temp_variable = { pg_need_temp = { value = local_need@var:r_type max = 0 multiply = global.base_price@var:r_type } }
+					add_to_temp_variable = { pg_short_temp = { value = pg_good_temp multiply = global.base_price@var:r_type } }
+					set_temp_variable = { pg_weight_temp = { value = pg_amount_temp multiply = global.base_price@var:r_type } }
+					add_to_temp_variable = { pg_value_temp = pg_weight_temp }
+					add_to_temp_variable = { pg_gap_temp = { value = pg_good_temp divide = pg_amount_temp divide = hr_bundles multiply = pg_weight_temp } }
+				}
+			}
+			if = {
+				limit = { check_variable = { pg_need_temp > 0 } }
+				set_temp_variable = { pg_import_temp = { value = pg_short_temp divide = pg_need_temp multiply = 100 } }
+			}
+			if = {
+				limit = { check_variable = { pg_value_temp > 0 } }
+				divide_temp_variable = { pg_gap_temp = pg_value_temp }
+			}
+		}
+	}
+	program_room_calc = {
+		# Country scope. Inputs: pg_b, pg_goal. Output: pg_room, the levels a program with that goal may start this month
+		set_temp_variable = { pg_room = { value = sector_headroom@var:pg_b max = 0 } }
+		if = {
+			limit = { check_variable = { pg_goal = 1 } }
+			set_temp_variable = { pg_room = global.investment_headroom_unlimited }
+		}
+		else_if = {
+			limit = { check_variable = { pg_goal = 3 } }
+			program_import_calc = yes
+			subtract_from_temp_variable = { pg_gap_temp = sector_construction@var:pg_b }
+			subtract_from_temp_variable = { pg_gap_temp = sector_headroom_used@var:pg_b }
+			if = { limit = { check_variable = { pg_gap_temp > pg_room } } set_temp_variable = { pg_room = pg_gap_temp } }
+		}
+	}
+	program_opportunity_calc = {
+		# Country scope. Inputs: pg_state, pg_b, pg_goal - one of last month's opportunities in the industry. What it's worth:
+		# Outputs: pg_type (opportunity_type@), pg_size (levels, 0 unless it's an expansion or new plant), pg_full (all of it
+		#   costs, with the investment cost), pg_capital (its construction cost), pg_jobs (thousands, gained or lost),
+		#   pg_key (the higher the sooner), pg_ok (0 if the goal rules it out)
+		set_temp_variable = { pg_type = pg_state:opportunity_type@var:pg_b }
+		set_temp_variable = { pg_size = pg_state:opportunity_size@var:pg_b }
+		set_temp_variable = { pg_capital = pg_state:opportunity_cost@var:pg_b }
+		set_temp_variable = { pg_key = pg_state:opportunity_roi@var:pg_b }
+		set_temp_variable = { pg_full = pg_capital }
+		set_temp_variable = { pg_jobs = 0 }
+		set_temp_variable = { pg_output = 0 }
+		set_temp_variable = { pg_ok = 1 }
+		if = {
+			limit = { NOT = { check_variable = { pg_type = 4 } } }
+			set_temp_variable = { pg_full = { value = 1 add = global.start_construction_cost_multiplier multiply = pg_capital } }
+			set_temp_variable = { inv_sector = pg_b }
+			set_temp_variable = { pg_plant_temp = pg_state:size@var:pg_b }
+			if = {
+				limit = { check_variable = { pg_plant_temp > 0 } }
+				set_temp_variable = { inv_pm = pg_state:production_method@var:pg_b }
+				set_temp_variable = { inv_am = pg_state:automation_method@var:pg_b }
+			}
+			else = {
+				set_temp_variable = { inv_pm = latest_production_method@var:pg_b }
+				set_temp_variable = { inv_am = latest_automation_method@var:pg_b }
+			}
+			investment_economics = yes
+			set_temp_variable = { pg_jobs = inv_level_jobs }
+			set_temp_variable = { pg_output = inv_level_revenue }
+			set_temp_variable = { pg_levels_temp = pg_size }
+			if = {
+				limit = { NOT = { check_variable = { pg_type = 1 } } }
+				if = {
+					limit = { check_variable = { pg_type = 2 } }
+					set_temp_variable = { inv_pm = latest_production_method@var:pg_b }
+				}
+				else = {
+					set_temp_variable = { inv_am = latest_automation_method@var:pg_b }
+				}
+				investment_economics = yes
+				set_temp_variable = { pg_jobs = { value = inv_level_jobs subtract = pg_jobs } }
+				set_temp_variable = { pg_output = { value = inv_level_revenue subtract = pg_output } }
+				set_temp_variable = { pg_levels_temp = pg_plant_temp }
+			}
+			multiply_temp_variable = { pg_jobs = pg_levels_temp }
+			multiply_temp_variable = { pg_output = pg_levels_temp }
+			if = {
+				limit = { check_variable = { global.building_arable_land_use@var:pg_b > 0 } }
+				multiply_temp_variable = { pg_output = pg_state:land_quality }
+			}
+			else_if = {
+				limit = {
+					check_variable = { global.building_rgo@var:pg_b > 0 }
+					check_variable = { pg_state:deposit_quality@var:pg_b > 0 }
+				}
+				multiply_temp_variable = { pg_output = pg_state:deposit_quality@var:pg_b }
+			}
+		}
+		if = {
+			limit = { NOT = { check_variable = { pg_full > 0 } } }
+			set_temp_variable = { pg_ok = 0 }
+		}
+		else_if = {
+			limit = { check_variable = { pg_goal = 2 } }
+		}
+		else_if = { # New deposits make neither jobs nor goods yet: they come after everything that does
+			limit = { check_variable = { pg_type = 4 } }
+			set_temp_variable = { pg_key = 0.0001 }
+		}
+		else_if = {
+			limit = { check_variable = { pg_goal = 1 } }
+			set_temp_variable = { pg_idle_temp = 0 }
+			if = {
+				limit = { check_variable = { pg_state:pops_workforce@token:working_class > 0 } }
+				set_temp_variable = {
+					pg_idle_temp = {
+						value = pg_state:pops_workforce_balance@token:working_class
+						max = 0
+						divide = pg_state:pops_workforce@token:working_class
+						min = 1
+					}
+				}
+			}
+			set_temp_variable = { pg_key = { value = pg_jobs multiply = 1000 divide = pg_full multiply = { value = 1 add = pg_idle_temp } } }
+			if = { limit = { NOT = { check_variable = { pg_jobs > 0 } } } set_temp_variable = { pg_ok = 0 } }
+		}
+		else = {
+			set_temp_variable = { pg_key = { value = pg_output multiply = 100 divide = pg_full } }
+			if = { limit = { NOT = { check_variable = { pg_output > 0 } } } set_temp_variable = { pg_ok = 0 } }
+		}
+	}
+	program_opportunities_find = {
+		# Country scope. Inputs: pg_b, pg_goal, pg_recipient. The industry's opportunities nobody took that such a program could
+		# fund, in temp arrays pg_states and pg_keys (program_opportunity_next takes them in order). pg_plants_only: 1 for the
+		# state while it has no company there (pg_cid 0), which starts with a plant. A company builds only in states its
+		# country owns, and upgrades a plant only if it owns at least half of it
+		clear_temp_array = pg_states
+		clear_temp_array = pg_keys
+		program_recipient_find = yes
+		set_temp_variable = { pg_here = THIS }
+		set_temp_variable = { pg_monopoly_temp = sector_monopoly@var:pg_b }
+		for_each_loop = {
+			array = global.investment_tier_roi
+			index = pg_ti
+			set_temp_variable = { pg_t = { value = pg_ti add = 1 } }
+			for_each_loop = {
+				array = investment_states@var:pg_t
+				value = pg_state
+				index = pg_k
+				if = {
+					limit = {
+						check_variable = { investment_industries@var:pg_t^pg_k = pg_b }
+						check_variable = { pg_state:construction@var:pg_b = 0 }
+						check_variable = { pg_state:prospecting@var:pg_b = 0 }
+						check_variable = { pg_state:retooling_pm@var:pg_b = 0 }
+						var:pg_state = { is_controlled_by = var:pg_here }
+					}
+					program_opportunity_calc = yes
+					if = { # Someone else's monopoly: only upgrades (M17)
+						limit = {
+							check_variable = { pg_monopoly_temp > 0 }
+							NOT = { check_variable = { pg_monopoly_temp = pg_cid } }
+							OR = { check_variable = { pg_type = 1 } check_variable = { pg_type = 4 } }
+						}
+						set_temp_variable = { pg_ok = 0 }
+					}
+					if = {
+						limit = { NOT = { check_variable = { pg_recipient = 0 } } }
+						if = {
+							limit = { NOT = { var:pg_state = { is_owned_by = var:pg_here } } }
+							set_temp_variable = { pg_ok = 0 }
+						}
+						if = {
+							limit = {
+								check_variable = { pg_cid = 0 }
+								NOT = { check_variable = { pg_type = 1 } }
+							}
+							set_temp_variable = { pg_ok = 0 }
+						}
+						else_if = {
+							limit = { OR = { check_variable = { pg_type = 2 } check_variable = { pg_type = 3 } } }
+							set_temp_variable = { pg_held_temp = 0 }
+							var:pg_state = {
+								for_each_loop = {
+									array = owner_companies@var:pg_b
+									value = pg_owner
+									index = pg_oi
+									if = { limit = { check_variable = { pg_owner = pg_cid } } set_temp_variable = { pg_held_temp = owner_sizes@var:pg_b^pg_oi } }
+								}
+								multiply_temp_variable = { pg_held_temp = 2.001 }
+								if = { limit = { check_variable = { pg_held_temp < size@var:pg_b } } set_temp_variable = { pg_ok = 0 } }
+							}
+						}
+					}
+					if = {
+						limit = { check_variable = { pg_ok = 1 } }
+						add_to_temp_array = { pg_states = pg_state }
+						add_to_temp_array = { pg_keys = pg_key }
+					}
+				}
+			}
+		}
+	}
+	program_opportunity_next = {
+		# Country scope, after program_opportunities_find. The best one left, which it takes off the list: pg_state (0 if there's
+		# none) and what program_opportunity_calc gives for it
+		set_temp_variable = { pg_state = 0 }
+		if = {
+			limit = { check_variable = { pg_states^num > 0 } }
+			set_temp_variable = { pg_best_k = 0 }
+			set_temp_variable = { pg_best = pg_keys^0 }
+			for_each_loop = {
+				array = pg_keys
+				value = pg_key
+				index = pg_k
+				if = {
+					limit = { check_variable = { pg_key > pg_best } }
+					set_temp_variable = { pg_best = pg_key }
+					set_temp_variable = { pg_best_k = pg_k }
+				}
+			}
+			set_temp_variable = { pg_state = pg_states^pg_best_k }
+			remove_from_temp_array = { array = pg_states index = pg_best_k }
+			remove_from_temp_array = { array = pg_keys index = pg_best_k }
+			program_opportunity_calc = yes
+		}
+	}
+	program_quote = {
+		# Any scope. Inputs: what program_opportunity_calc gives, pg_room, pg_money (what the program has), pg_min (the least
+		# levels it builds of something it can't pay for whole). What it would do about it:
+		# Outputs: pg_part (the share of it it funds, 0 for none), pg_levels, pg_bill (what that costs), pg_part_capital (the
+		#   construction cost in it), pg_part_jobs
+		set_temp_variable = { pg_part = 0 }
+		if = { # Upgrades and prospecting: whole
+			limit = { NOT = { check_variable = { pg_type = 1 } } }
+			if = { limit = { NOT = { check_variable = { pg_money < pg_full } } } set_temp_variable = { pg_part = 1 } }
+		}
+		else_if = {
+			limit = {
+				check_variable = { pg_size > 0 }
+				check_variable = { pg_room > global.investment_min_project }
+			}
+			set_temp_variable = { pg_want_temp = { value = pg_room min = pg_size } }
+			set_temp_variable = { pg_have_temp = { value = pg_money divide = pg_full multiply = pg_size } }
+			if = {
+				limit = { NOT = { check_variable = { pg_have_temp < pg_want_temp } } }
+				set_temp_variable = { pg_part = { value = pg_want_temp divide = pg_size } }
+			}
+			else_if = {
+				limit = {
+					check_variable = { pg_have_temp > global.investment_min_project }
+					NOT = { check_variable = { pg_have_temp < pg_min } }
+				}
+				set_temp_variable = { pg_part = { value = pg_have_temp divide = pg_size } }
+			}
+		}
+		set_temp_variable = { pg_levels = { value = pg_size multiply = pg_part } }
+		set_temp_variable = { pg_bill = { value = pg_full multiply = pg_part } }
+		set_temp_variable = { pg_part_capital = { value = pg_capital multiply = pg_part } }
+		set_temp_variable = { pg_part_jobs = { value = pg_jobs multiply = pg_part } }
+	}
+	program_recipient_find = {
+		# Country scope. Inputs: pg_recipient, pg_b. Output: pg_cid, the company that gets the program's money: pg_recipient
+		# itself, or for the state its company in the industry. 0 if there's none, and for private investors
+		set_temp_variable = { pg_cid = 0 }
+		if = {
+			limit = { check_variable = { pg_recipient > 0 } }
+			set_temp_variable = { pg_cid = pg_recipient }
+		}
+		else_if = {
+			limit = { check_variable = { pg_recipient < 0 } }
+			for_each_loop = {
+				array = companies
+				value = pg_other
+				if = {
+					limit = {
+						check_variable = { pg_cid = 0 }
+						check_variable = { global.company_type@var:pg_other = token:company_type_soe }
+						check_variable = { global.company_focus@var:pg_other = pg_b }
+					}
+					set_temp_variable = { pg_cid = pg_other }
+				}
+			}
+		}
+	}
+
+	programs_monthly = {
+		# Country scope, in investment_monthly, after private money has had its pick. Takes in each program's payment, spends its
+		# pool and ends the ones that are done. A program also ends, with its money back, when a law forbids government
+		# investment or the company it's for is gone
+		for_each_loop = {
+			array = programs
+			value = pg_id
+			if = {
+				limit = { check_variable = { program_state@var:pg_id = 1 } }
+				set_temp_variable = { pg_b = program_sector@var:pg_id }
+				set_temp_variable = { pg_goal = program_goal@var:pg_id }
+				set_temp_variable = { pg_recipient = program_recipient@var:pg_id }
+				add_to_variable = { program_paid@var:pg_id = program_due@var:pg_id }
+				if = { # The whole economy's went into the general pool (investment_fund_income)
+					limit = { check_variable = { pg_b = 0 } }
+					add_to_variable = { program_spent@var:pg_id = program_due@var:pg_id }
+				}
+				else = {
+					add_to_variable = { program_pool@var:pg_id = program_due@var:pg_id }
+				}
+				set_variable = { program_due@var:pg_id = 0 }
+
+				if = {
+					limit = {
+						OR = {
+							check_variable = { modifier@eco_government_investment_disabled > 0 }
+							AND = {
+								check_variable = { pg_recipient > 0 }
+								NOT = { is_in_array = { companies = pg_recipient } }
+							}
+						}
+					}
+					program_end = yes
+				}
+				else = {
+					if = {
+						limit = {
+							NOT = { check_variable = { pg_b = 0 } }
+							check_variable = { program_pool@var:pg_id > 0 }
+						}
+						program_fund = yes
+					}
+					if = {
+						limit = { NOT = { check_variable = { program_left@var:pg_id > 0 } } }
+						program_end = yes
+						set_variable = { program_state@var:pg_id = 2 }
+					}
+				}
+			}
+		}
+	}
+	program_fund = {
+		# Country scope, for programs_monthly. Inputs: pg_id, pg_b, pg_goal, pg_recipient, inv_now_temp. Spends the program's pool
+		# on its industry's opportunities, best first. One it can only part-fund needs a minimum that falls each month it starts
+		# nothing (as Q126), and in its last month it takes what it can get
+		program_opportunities_find = yes
+		program_room_calc = yes
+		set_temp_variable = {
+			pg_min = {
+				value = inv_now_temp
+				subtract = program_last@var:pg_id
+				subtract = 1
+				multiply = global.investment_min_project_step
+				multiply = -1
+				add = global.investment_min_project_start
+				max = global.investment_min_project
+				min = global.investment_min_project_start
+			}
+		}
+		if = { limit = { NOT = { check_variable = { program_left@var:pg_id > 0 } } } set_temp_variable = { pg_min = global.investment_min_project } }
+		if = { # A company over its debt limit starts nothing
+			limit = { check_variable = { pg_cid > 0 } }
+			if = { limit = { check_variable = { global.company_construction_paused@var:pg_cid = 1 } } clear_temp_array = pg_states }
+		}
+		while_loop_effect = {
+			limit = { check_variable = { pg_states^num > 0 } }
+			program_opportunity_next = yes
+			set_temp_variable = { pg_money = program_pool@var:pg_id }
+			program_quote = yes
+			if = {
+				limit = { check_variable = { pg_part > 0 } }
+				program_fund_project = yes
+			}
+		}
+	}
+	program_fund_project = {
+		# Country scope, for program_fund: starts what program_quote worked out. The investment cost is spent now. The
+		# construction cost goes to whoever gets the bills: the sector's reserve for its generic owner, the treasury of the
+		# company it's for, or for a private upgrade each owner of the plant by size
+		if = { # The state's first plant in the industry comes with a company
+			limit = {
+				check_variable = { pg_recipient < 0 }
+				check_variable = { pg_cid = 0 }
+			}
+			set_temp_variable = { company_hq_state_temp = pg_state }
+			set_temp_variable = { company_focus_temp = pg_b }
+			set_temp_variable = { company_type_temp = token:company_type_soe }
+			set_temp_variable = { company_name_temp = 0 }
+			set_temp_variable = { company_id_temp = 0 }
+			found_company = yes
+			set_temp_variable = { pg_cid = cid }
+			set_variable = { global.company_asset_value@var:cid = pg_part_capital }
+			add_to_variable = { sector_companies@var:pg_b = 1 }
+			add_to_variable = { companies_founded = 1 }
+		}
+		set_temp_variable = { industry_token = pg_b }
+		if = {
+			limit = { check_variable = { pg_type = 4 } }
+			var:pg_state = {
+				set_variable = { prospecting@var:pg_b = 1 }
+				set_variable = { prospecting_financier@var:pg_b = pg_cid }
+			}
+		}
+		else_if = {
+			limit = { check_variable = { pg_cid > 0 } }
+			add_to_variable = { global.company_treasury_held@var:pg_cid = pg_part_capital } # Its own next month (companies_payout_monthly)
+			add_to_variable = { global.company_construction_remaining@var:pg_cid = pg_part_capital }
+		}
+		else_if = {
+			limit = { check_variable = { pg_type = 1 } }
+			add_to_variable = { sector_construction_reserve@var:pg_b = pg_part_capital }
+		}
+		else = {
+			set_temp_variable = { pg_generic_temp = 1 }
+			var:pg_state = {
+				for_each_loop = {
+					array = owner_companies@var:pg_b
+					value = pg_owner
+					index = pg_oi
+					set_temp_variable = { pg_country_temp = global.company_owner@var:pg_owner }
+					if = {
+						limit = { is_controlled_by = var:pg_country_temp }
+						set_temp_variable = { pg_share_temp = owner_sizes@var:pg_b^pg_oi }
+						divide_temp_variable = { pg_share_temp = size@var:pg_b }
+						subtract_from_temp_variable = { pg_generic_temp = pg_share_temp }
+						multiply_temp_variable = { pg_share_temp = pg_part_capital }
+						add_to_variable = { global.company_treasury_held@var:pg_owner = pg_share_temp }
+						add_to_variable = { global.company_construction_remaining@var:pg_owner = pg_share_temp }
+					}
+				}
+			}
+			add_to_variable = { sector_construction_reserve@var:pg_b = { value = pg_generic_temp max = 0 multiply = pg_part_capital } }
+		}
+
+		if = {
+			limit = { check_variable = { pg_type = 1 } }
+			set_temp_variable = { x_temp = pg_levels }
+			set_temp_variable = { inv_financer_temp = pg_cid }
+			var:pg_state = { investment_start_construction = yes }
+			set_temp_variable = { inv_financer_temp = 0 }
+			if = {
+				limit = { check_variable = { pg_cid > 0 } }
+				add_to_array = { global.company_project_state@var:pg_cid = pg_state }
+				add_to_array = { global.company_project_industry@var:pg_cid = pg_b }
+				set_variable = { global.company_last_investment@var:pg_cid = inv_now_temp }
+			}
+			subtract_from_temp_variable = { pg_room = pg_levels }
+			subtract_from_variable = { sector_headroom@var:pg_b = pg_levels }
+			add_to_variable = { sector_headroom_used@var:pg_b = pg_levels }
+			add_to_variable = { program_levels@var:pg_id = pg_levels }
+		}
+		else_if = {
+			limit = { NOT = { check_variable = { pg_type = 4 } } }
+			set_temp_variable = { financer_temp = pg_cid }
+			set_temp_variable = { no_cost_temp = 1 }
+			set_temp_variable = { production_method_temp = 0 }
+			set_temp_variable = { automation_method_temp = 0 }
+			if = {
+				limit = { check_variable = { pg_type = 2 } }
+				set_temp_variable = { production_method_temp = latest_production_method@var:pg_b }
+			}
+			else = {
+				set_temp_variable = { automation_method_temp = latest_automation_method@var:pg_b }
+			}
+			var:pg_state = { retool_industry_no_update = yes }
+			set_temp_variable = { no_cost_temp = 0 }
+		}
+
+		subtract_from_variable = { program_pool@var:pg_id = pg_bill }
+		add_to_variable = { program_spent@var:pg_id = pg_bill }
+		add_to_variable = { program_projects@var:pg_id = 1 }
+		add_to_variable = { program_jobs@var:pg_id = pg_part_jobs }
+		set_variable = { program_last@var:pg_id = inv_now_temp }
+		add_to_variable = { investment_projects_started = 1 }
+		add_to_array = { program_log_state@var:pg_id = pg_state }
+		add_to_array = { program_log_type@var:pg_id = pg_type }
+		add_to_array = { program_log_size@var:pg_id = pg_levels }
+		add_to_array = { program_log_cost@var:pg_id = pg_bill }
+		add_to_array = { program_log_jobs@var:pg_id = pg_part_jobs }
 	}

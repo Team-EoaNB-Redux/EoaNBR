@@ -534,6 +534,28 @@
 					add_to_variable = { PREV.states_need@var:r_type = construction_amount@var:g_token^g_i }
 				}
 			}
+			if = { # A category upgrade (state_category_monthly)
+				limit = { check_variable = { category_upgrade_goods > 0 } }
+				for_each_loop = {
+					array = global.category_upgrade_goods
+					value = r_type
+					index = g_i
+					set_temp_variable = { g_amount_temp = global.category_upgrade_goods_amount^g_i }
+					multiply_temp_variable = { g_amount_temp = category_upgrade_goods }
+					add_to_variable = { PREV.states_need@var:r_type = g_amount_temp }
+				}
+			}
+			if = { # HOI4's state buildings (state_buildings_monthly)
+				limit = { check_variable = { state_building_goods > 0 } }
+				for_each_loop = {
+					array = global.category_upgrade_goods
+					value = r_type
+					index = g_i
+					set_temp_variable = { g_amount_temp = global.category_upgrade_goods_amount^g_i }
+					multiply_temp_variable = { g_amount_temp = state_building_goods }
+					add_to_variable = { PREV.states_need@var:r_type = g_amount_temp }
+				}
+			}
 			for_each_loop = { # Retooling
 				array = industries_retooling_array
 				value = g_token
@@ -649,9 +671,12 @@
 				check_variable = { market_leader = THIS }
 				is_tribal_tag = no
 			}
-			set_temp_variable = { gdp_temp = market_gdp }
-			divide_temp_variable = { gdp_temp = 1000 }
-			add_to_variable = { global.gdp = gdp_temp }
+			# Each market counts in its own currency, so its GDP is changed into the base one before they're added up or compared.
+			# There are no exchange rates yet the first time, before money_startup
+			set_temp_variable = { gdp_rate = 1 }
+			if = { limit = { check_variable = { exchange_rate > 0 } } set_temp_variable = { gdp_rate = { value = exchange_rate max = 0.25 } } }
+			set_variable = { market_gdp_base = { value = market_gdp multiply = gdp_rate } }
+			add_to_variable = { global.gdp = { value = market_gdp_base divide = 1000 } }
 
 			for_each_loop = {
 				array = global.markets
@@ -661,7 +686,7 @@
 
 				if = {
 					limit = {
-						check_variable = { vv:market_gdp < market_gdp }
+						check_variable = { vv:market_gdp_base < market_gdp_base }
 					}
 					add_to_array = { 
 						array = global.markets 
@@ -764,29 +789,39 @@
 		}
 	}
 
+	population_transport_supply = {
+		# State scope. Input (temp): pt_level, how much HOI4 infrastructure it has. Output (temp): pt_supply, the transport supply its
+		# people add, and pt_cap, the most it can be. Infrastructure mostly raises that cap (Q103), and each person carries a little more too
+		set_temp_variable = { pt_cap = {
+			value = global.infrastructure_cap_per_level
+			multiply = pt_level
+			add = global.base_infrastructure_cap
+			add = controller:modifier@base_infrastructure_cap_modifier
+			multiply = { value = 1 add = controller:modifier@base_infrastructure_cap_factor }
+		} }
+		set_temp_variable = { pt_supply = {
+			value = global.infrastructure_per_pop_per_level
+			multiply = pt_level
+			add = global.base_infrastructure_per_pop
+			multiply = pops
+			multiply = { value = 1 add = controller:modifier@base_infrastructure_factor }
+			min = pt_cap
+			max = 0
+		} }
+	}
 	calc_industrial_capacity = {
 		# State Scope
 		# Transport supply & demand -> Infrastructure Efficiency, and the rate railways & ports get paid.
 		# Runs before this month's industries update, so it works off of last month's demand.
-		# Supply from population, after roads, is capped (Q103): roads only carry so much freight
+		# Supply from population follows HOI4's infrastructure, without what's damaged, and road techs. Infrastructure also sets
+		# the most it can be (Q103): roads only carry so much freight
+		set_temp_variable = { pt_level = building_level@infrastructure }
+		subtract_from_temp_variable = { pt_level = damaged_building_level@infrastructure }
+		population_transport_supply = yes
 
 		set_variable = {
 			industrial_capacity = {
-				value = pops
-				multiply = global.base_infrastructure_per_pop
-				multiply = {
-					value = 1
-					add = controller:modifier@base_infrastructure_factor
-				}
-				min = {
-					value = global.base_infrastructure_cap
-					add = controller:modifier@base_infrastructure_cap_modifier
-					multiply = {
-						value = 1
-						add = controller:modifier@base_infrastructure_cap_factor
-					}
-				}
-				max = 0
+				value = pt_supply
 				add = { value = global.base_industrial_capacity multiply = { value = 1 add = { value = controller:infrastructure_effect multiply = controller:government_effectiveness } } }
 				add = modifier@local_industrial_capacity_modifier
 			}

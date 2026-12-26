@@ -255,48 +255,85 @@
             clamp_temp_variable = { var = utilisation_temp min = global.sector_utilisation_min max = 100 }
         }
     }
-    get_industry_input = {
-        # The pm_input_i-th good a state-industry uses: its PM's inputs, then the AM's that its PM lacks, each in the amount
-        # both use this month. An AM input its PM also uses shows 0, since its PM line counts it
-        # State scope
-        # Input: industry_token, pm_input_i
-        # Output: pm_input_temp (0 past the end), amount_temp
-        set_temp_variable = { getter_pm_temp = production_method@var:industry_token }
-        set_temp_variable = { getter_am_temp = automation_method@var:industry_token }
+    get_methods_input = {
+        # The pm_input_i-th good an industry uses: its PM's, then the AM's that its PM lacks. A good both use comes once, with
+        # both amounts, on its PM's line: the AM's line shows 0
+        # Any scope
+        # Input: pm_temp, am_temp (0 for one method alone), pm_input_i
+        # Output: pm_input_temp (0 past the end), amount_temp (per K of base workforce)
         set_temp_variable = { pm_input_temp = 0 }
         set_temp_variable = { amount_temp = 0 }
-        set_temp_variable = { getter_n_temp = global.pm_input@var:getter_pm_temp^num }
+        set_temp_variable = { getter_n_temp = global.pm_input@var:pm_temp^num }
         if = {
             limit = { check_variable = { pm_input_i < getter_n_temp } }
-            set_temp_variable = { pm_input_temp = global.pm_input@var:getter_pm_temp^pm_input_i }
-            set_temp_variable = { amount_temp = global.pm_input_amount@var:getter_pm_temp^pm_input_i }
+            set_temp_variable = { pm_input_temp = global.pm_input@var:pm_temp^pm_input_i }
+            set_temp_variable = { amount_temp = global.pm_input_amount@var:pm_temp^pm_input_i }
             if = {
-                limit = { NOT = { check_variable = { getter_am_temp = 0 } } }
+                limit = { NOT = { check_variable = { am_temp = 0 } } }
                 all_of = {
-                    array = global.pm_input@var:getter_am_temp
+                    array = global.pm_input@var:am_temp
                     value = getter_good_temp
                     index = getter_i
                     if = {
                         limit = { check_variable = { getter_good_temp = pm_input_temp } }
-                        add_to_temp_variable = { amount_temp = global.pm_input_amount@var:getter_am_temp^getter_i }
+                        add_to_temp_variable = { amount_temp = global.pm_input_amount@var:am_temp^getter_i }
                     }
                 }
             }
         }
         else_if = {
-            limit = { NOT = { check_variable = { getter_am_temp = 0 } } }
+            limit = { NOT = { check_variable = { am_temp = 0 } } }
             set_temp_variable = { getter_j_temp = pm_input_i }
             subtract_from_temp_variable = { getter_j_temp = getter_n_temp }
             if = {
-                limit = { check_variable = { getter_j_temp < global.pm_input@var:getter_am_temp^num } }
-                set_temp_variable = { pm_input_temp = global.pm_input@var:getter_am_temp^getter_j_temp }
+                limit = { check_variable = { getter_j_temp < global.pm_input@var:am_temp^num } }
+                set_temp_variable = { pm_input_temp = global.pm_input@var:am_temp^getter_j_temp }
                 if = {
-                    limit = { NOT = { is_in_array = { global.pm_input@var:getter_pm_temp = pm_input_temp } } }
-                    set_temp_variable = { amount_temp = global.pm_input_amount@var:getter_am_temp^getter_j_temp }
+                    limit = { NOT = { is_in_array = { global.pm_input@var:pm_temp = pm_input_temp } } }
+                    set_temp_variable = { amount_temp = global.pm_input_amount@var:am_temp^getter_j_temp }
                 }
             }
         }
-        multiply_temp_variable = { amount_temp = input_scale@var:industry_token }
+    }
+    get_methods_construction_input = {
+        # The pm_input_i-th good it takes to build an industry, or to retool it to a method: its PM's, then the AM's that its PM lacks. A good both use comes once, with
+        # both amounts, on its PM's line: the AM's line shows 0
+        # Any scope
+        # Input: pm_temp, am_temp (0 for one method alone), pm_input_i
+        # Output: pm_input_temp (0 past the end), amount_temp (per K of base workforce)
+        set_temp_variable = { pm_input_temp = 0 }
+        set_temp_variable = { amount_temp = 0 }
+        set_temp_variable = { getter_n_temp = global.pm_construction_input@var:pm_temp^num }
+        if = {
+            limit = { check_variable = { pm_input_i < getter_n_temp } }
+            set_temp_variable = { pm_input_temp = global.pm_construction_input@var:pm_temp^pm_input_i }
+            set_temp_variable = { amount_temp = global.pm_construction_input_amount@var:pm_temp^pm_input_i }
+            if = {
+                limit = { NOT = { check_variable = { am_temp = 0 } } }
+                all_of = {
+                    array = global.pm_construction_input@var:am_temp
+                    value = getter_good_temp
+                    index = getter_i
+                    if = {
+                        limit = { check_variable = { getter_good_temp = pm_input_temp } }
+                        add_to_temp_variable = { amount_temp = global.pm_construction_input_amount@var:am_temp^getter_i }
+                    }
+                }
+            }
+        }
+        else_if = {
+            limit = { NOT = { check_variable = { am_temp = 0 } } }
+            set_temp_variable = { getter_j_temp = pm_input_i }
+            subtract_from_temp_variable = { getter_j_temp = getter_n_temp }
+            if = {
+                limit = { check_variable = { getter_j_temp < global.pm_construction_input@var:am_temp^num } }
+                set_temp_variable = { pm_input_temp = global.pm_construction_input@var:am_temp^getter_j_temp }
+                if = {
+                    limit = { NOT = { is_in_array = { global.pm_construction_input@var:pm_temp = pm_input_temp } } }
+                    set_temp_variable = { amount_temp = global.pm_construction_input_amount@var:am_temp^getter_j_temp }
+                }
+            }
+        }
     }
     get_sector_output_value = {
         # What one size of a sector makes at the market's prices, per unit of its PM's output amount, before modifiers

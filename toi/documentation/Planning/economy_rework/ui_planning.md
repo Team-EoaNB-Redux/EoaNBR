@@ -17,14 +17,15 @@ The top tabs are scopes and the subtabs are sections within a scope (UQ1).
 |---|---|---|---|---|
 | Budget | the country's finances | — | `budget_window.png` | U1 |
 | Macro | the country's economy | General, Sectors, Financial System, Companies | `macro_window.png`; Sectors has none; `financial_system_window.png`; `companies_window.png` | General U4; Sectors U2; Financial System with M11–M12; Companies with M10 |
-| States | the country's states | Overview, Industries, Population (UQ21) | `industries_window.png`, its state view | U3 |
+| States | the country's states | none: a list and a side panel (§6) | Strat's approved mockup | U3, built 2026-12-23 |
 | Global | the world economy | Overview, Industry, Finance, Companies (UQ21) | `global_economy.png` | U5 |
 
 There's also one side panel for details (§3.1) and a few popups.
 
-**Out of scope, left as they are:** the trade and market screens (`countryinternationalmarketview.gui`, the `trade_tab` and `market_tab` scripted GUIs), apart from receiving the tariff controls (§4.1, UQ19); the map-selected state economy window (`state_economy_window`); and the topbar, apart from pointing its buttons at the new window.
+**Out of scope, left as they are:** the trade and market screens (`countryinternationalmarketview.gui`, the `trade_tab` and `market_tab` scripted GUIs), apart from receiving the tariff controls (§4.1, UQ19); and the topbar, apart from pointing its buttons at the new window.
 
 **Replaced and deleted** (Q4):
+- `state_economy_window`, the state economy window, and its two popups. The States tab replaced it on 2026-12-23, and it was deleted on 2026-12-25 with everything only it used.
 - `country_economy_window`, the old budget window, once U1 does everything it does.
 - `population_economy_window`, which despite its name is an old economy overview: a GDP graph, investment opportunities, national opportunities and the MVP companies list. It goes once U4 is in: General takes the graph, Sectors the opportunities (M09) and Companies the list (M10).
 
@@ -37,11 +38,17 @@ There's also one side panel for details (§3.1) and a few popups.
 6. **The AI never runs UI code.** Every scripted GUI has `ai_enabled = { always = no }`, and refresh effects run only for players. The AI uses the same budget levels as players, through its own effect (`ai_budget`).
 7. **The script rules still apply.** The getters are triggers, so no math expressions in them or in `visible` and `*_enabled` triggers. Guard every divide. Stage `arr^i` into a temp before using it.
 8. **No dropdowns.** Lists sort by clicking a column's header, filters are rows of buttons, and graphs switch metric by clicking the figure or a button (Strat, 2026-11-13).
+9. **Tooltip colors** (Strat, 2026-12-26). The label is white and its value is colored: `Label: §Yvalue§!`, yellow unless green, red or light blue says more. No white values, and never a colored label before a value (`Shortage: §R55%§!`, not all of it red). A yellow heading only names something the figures below don't: a country, an industry, an action. One figure needs none. Three traps:
+   - A `%` typed after a signed number stays white. Put it in the format: `[?x|+=%%1]`.
+   - A currency icon eats the character after it. Leave a space before `
+` and before the `§!` that ends its color.
+   - A tooltip that ends on an icon needs ` 
+£` at the end, or the line above the delayed text joins the last line.
 
 ## 3. The frame (U0)
 
 ### 3.1 Size and grid
-- `economy_window_container` is 772 wide and runs the height of the screen from y = 138, sliding in from the left, as now. Content uses two 386-wide columns or one 772-wide block. The States tab is the exception: a 256-wide state list and a 516-wide state panel.
+- `economy_window_container` is 772 wide and runs the height of the screen from y = 138, sliding in from the left, as now. Content uses two 386-wide columns or one 772-wide block.
 - Top to bottom: the tab bar (40 px, as now), a subtab bar on tabs that have subtabs (30 px), the content, and a footer (44 px). At 1080p that leaves about 858 px for content without subtabs and 828 px with them. Every tab must fit there at 1080p; long lists scroll inside their own block, never the whole tab.
 - **No title banner.** The mockups' banners cost about 100 px the window doesn't have. The tab bar is the header.
 - **Footer**, on every tab: GDP, GDP growth (year on year), treasury and net budget, each with a tooltip.
@@ -191,9 +198,9 @@ Reuse what `economy_window.gui` already uses:
 | Corporate tax | 5 levels | the corporate tax rate, charged on the sectors' positive profit (Q86) | `corporate_tax_revenue` | Exists |
 | Sales tax | 5 levels, and a goods picker | the sales tax rate; the picker chooses the goods it's charged on | `sales_tax_revenue` | Exists, with the picker |
 | Tariffs | read-only | import and export duties, set on the trade screen by the market leader (UQ6, UQ19) | `import_tariffs` + `export_tariffs`, split in the tooltip | Exists |
-| State enterprises | read-only | — | dividends on state-owned capacity (Q37, M10). `public_enterprise_revenue`, the government buildings' revenue, went with them in M08 | M10 |
-| Seigniorage | read-only; minting is set on Financial System (UQ7) | — | the minted amount ÷ P (Q49) | M11 |
-| Other | read-only | — | `other_revenue` less `public_enterprise_revenue`: modifiers (`modifier_revenue`), trade (`trade_revenue`) and, once something records it, income from other countries (the mockup's Diplomacy, UQ8), split in the tooltip | Exists |
+| State enterprises | read-only | — | `state_enterprise_revenue`, dividends on state-owned capacity (Q37, M10) | Exists |
+| Seigniorage | read-only; minting is set on Financial System (UQ7) | — | `minting_income`, the minted amount ÷ P (Q49) | Exists |
+| Other | read-only | — | `other_revenue`: modifiers (`modifier_revenue`), trade (`trade_revenue`) and, once something records it, income from other countries (the mockup's Diplomacy, UQ8), split in the tooltip | Exists |
 
 The header shows `revenue` and the pie (`create_pie_chart_revenue`, with its slots remapped to these rows).
 
@@ -307,7 +314,7 @@ U1 changes a mechanic as well as the window: the levels replace the sliders (UQ1
 ## 5. Macro tab
 
 ### 5.1 General (U4)
-**Built 2026-12-21** from Strat's approved mockup (revision 3), which replaced the earlier two-column plan. In-game check pending. Three boxes, icons before words, and no helper text: explanations sit in tooltips, in the house style (a yellow heading and `Label: value` lines, with the prose in `pdx_tooltip_delayed`).
+**Built 2026-12-21** from Strat's approved mockup (revision 3), which replaced the earlier two-column plan. In-game check pending. Three boxes, icons before words, and no helper text: explanations sit in tooltips, in the house style (§2, rule 9, with the prose in `pdx_tooltip_delayed`).
 
 | Box | What's in it |
 |---|---|
@@ -338,7 +345,9 @@ U1 changes a mechanic as well as the window: the levels replace the sliders (UQ1
 |---|---|
 | **Top** | revenue, operating profit, employed, levels under construction and retooling; a warning icon when a sector owes too much to build (click shows only sectors with problems); the category filters, with the same icons and colors as General's (clicking the open one shows all again); the sector list, sortable by column header |
 | **Construction** | what's being built, retooled and prospected, with an icon for the kind of project |
-| **Development Programs** | grayed until M18 |
+| **Development Programs** | the programs: sector, who it's for, goal, monthly payment, months left (built 2026-12-23, M18); their total; New Program. Right-clicking a sector starts one for it |
+| **Side panel, New Program** (`economy_program_container`) | sector (sortable by price, imports and what can be built), recipient, goal, budget and length; then a verdict, the reasons for and against it, what it will likely build with costs and jobs, and up to two suggested changes as buttons |
+| **Side panel, a program** (`economy_program_run_container`) | what's paid, spent and left; what it started; what's next, with the same verdict; cancel, with the refund |
 | **Side panel, Overview** | revenue and where it goes; what local owners do with their profit; goods; methods, with the government's upgrade buttons; workforce |
 | **Side panel, Expansion and States** | capital; debt against the most it can owe; owners; the five biggest states; last month's opportunities, best first (the whole part scrolls) |
 
@@ -444,104 +453,99 @@ The category filter applies to all three lists. Each filter button shows its cat
 - **Known limits:** the controls act on one click, with no confirmation. The AI doesn't use them.
 
 ## 6. States tab (U3)
-From `industries_window.png`, cut down only where the state data no longer holds a figure. The state list sits on the left; the panel to its right shows the selected state through three subtabs, the mockup's own Overview, Industries and Population views (UQ21). At 772 wide, only one view fits beside the list.
+Built 2026-12-23 from Strat's approved mockup, simulator-tested (`redux-eco-sim/tools/test_states_tab.py`) and previewed. Strat tried it in-game and asked for changes on 2026-12-25: another country's list, the category upgrades, and fixes to wording and layout. Those are built, not yet checked in-game. It replaces the state economy window and its construction and PM list popups. Same style as General, Finance, Sectors and Companies.
 
-```
-┌── STATES ─── 256 ──┬─────────────────── STATE: LONDON ─── 516 ───────────────┐
-│ [All][Core][Other] │ (subtabs) Overview · Industries · Population            │
-│ State ▼  Pop.  GDP │                                                         │
-│ 1 London 5.4M £23.6M│  the selected subtab's content                         │
-│ 2 Lancashire ...   │                                                         │
-│ ...      (scrolls) │                                                         │
-└────────────────────┴─────────────────────────────────────────────────────────┘
-```
+**How it opens:** the States tab, the economy button in the map's state window, and the economy button in the construction window (always the player's own list). On the map, a click opens the state and the list of the country that controls it. A right click opens only that list. Other countries' states have no controls.
 
-### 6.1 State list
+**Whose list:** `eco_ui_sta_country`, a country (`eco_ui_set_states_country`). It stays until the player picks another or goes back with the arrow (`eco_ui_states_home`), and returns to the player's own when that country has no states left. Money is in that country's currency.
 
-| # | Column | Source | Kind |
-|---|---|---|---|
-| — | the list | `eco_ui_states_list`: controlled states, filtered to all, core or non-core | Refresh |
-| 1 | State | rank and name; sorts by name | Stored |
-| 2 | Population | `pops`, with its yearly growth | Stored |
-| 3 | GDP | `gdp_amount`, with `gdp_growth`; the default sort | Stored |
+**One state at a time.** The windows are `player_context`. The open state is `eco_ui_state` on the player's country, and only it is worked out in detail, only while the tab is open (`eco_ui_refresh_states`, monthly and after each control). `eco_ui_state` holds a state's scope, which is a negative number: test it against 0, never with `>`.
 
-The mockup's "Show in map" button is cut: no script effect moves the camera or selects a state.
+### 6.1 The list (`states_container`)
+- **Top box:** the country's flag and name, how many states it has, a back arrow for another country's list, which to show (All, Core, Colonies), and six tiles that filter the list. Problems: unemployment (over 5%), crowded transport (over 85% used), industries losing over half their revenue. Opportunities: free slots, open deposits, construction.
+- **Categories:** All shows each state's three biggest industries. A category shows the states that have it, and which kinds.
+- **Columns**, each sortable: state (by category), population, GDP, yearly growth, wage, unemployed, transport used, industries, construction. The country's totals stay on top. GDP per head was dropped, because the list was too crowded (Strat, 2026-12-25).
 
-### 6.2 Overview
+### 6.2 The side panel (`economy_state_container`)
+Five views, each a window of its own (`eco_ui_state_view`):
 
-| Element | Source | Kind |
+| View | What it shows | Controls |
 |---|---|---|
-| Key indicator graph | the state's `gdp_amount_array`. Other metrics need a 38-month array per state each (UQ21) | Stored |
-| Population, workforce, available workforce, unemployment | `pops`, `pops_workforce`, `pops_unemployed`, and the ratio | Stored, Loc |
-| GDP, GDP per capita, growth | `gdp_amount`, `gdp_per_capita`, `gdp_growth` | Stored |
-| Wage | `base_wage`; the tooltip gives each class's multiple | Stored |
-| Market integration | — | Later |
-| Net migration | migration between states isn't modelled; peasants moving into the working class are in Population | Later |
-| GDP by sector (pie) | value added (`revenue@` − `expenses_input@`) summed by category over the state's `industries`, with subsistence on its own | Refresh, on selection |
-| Production by category | revenue by category over the state's `industries` | Refresh, on selection |
-| Consumption | the pops' demand (`pops_need@<good>` × price), the largest goods and the rest | Refresh, on selection |
-| Industrial, resource and food output | the factories, resource and farming categories' revenue, with subsistence in food | Refresh, on selection |
-| Arable land, its productivity | `arable_land`; subsistence output per hectare | Stored, Loc |
-| Pollution, unionisation | — | Later; unionisation goes with the labour associations law (M13) |
+| Overview | GDP over three years and by category, transport with its railway, port and infrastructure, farmland and crops, the state category, air bases, anti-air and radar, deposits with their quality | build and cancel railways, ports, infrastructure, air bases, anti-air and radar, upgrade the category, search for deposits |
+| Industries | slots, and each industry's size, profit, margin, methods and construction | build one or five (Shift), New Industry |
+| Population | classes, jobs, wage, wealth, debt, literacy, schooling, education, cultures and religions | |
+| An industry | where its revenue goes, workers, methods, owners, construction, its deposit | build, cancel, switch methods, Buy Out, Downsize |
+| New Industry | what the state could have: cost and yearly return, the best first, with the reason when it can't | build one |
 
-### 6.3 Industries
+- **Buy Out** takes half of what local owners have. It goes to a state company in that industry, founded if there's none (`company_state_buy_out`).
+- **Downsize** takes down up to one level that a state company owns (`company_state_downsize`), with no refund. Others' plants have to be bought first.
+- **Switching methods** is paid monthly by the government. A second click stops it.
+- **State category:** shows the next category and what it changes. Upgrade starts moving the state up to it, or stops that (`economy_overview.md`, "State categories"). Its tooltip shows the cost and what the state still needs.
+- **Debug buttons** (`is_debug`) sit at the bottom of Overview: pass time, reset, set trade, autobuild.
 
-| Element | Source | Kind |
-|---|---|---|
-| Infrastructure | railway and port levels; Infrastructure Efficiency (`infrastructure_efficiency`) with `industrial_capacity_use` ÷ `industrial_capacity` as used and available | Stored, Loc |
-| Industries in state | `eco_ui_state_industries`, the state's `buildings`, copied on selection (a dynamic list binds an array on its context scope, the player's country) | Refresh |
-| Resources in state | the state's `rgos`, as the state screen lists them, with a Prospect button where it offers one | Refresh |
-| Land and subsistence | arable land, subsistence output per hectare, and subsistence employment | Stored, Loc |
+### 6.3 Tooltips
+Since 2026-12-25 they show the figures the old state window's tooltips did (Strat's request), corrected for national sectors:
 
-**Columns** of both lists, each sortable: industry (icon), size (`size@`), employment (`get_industry_utilisation`, drawn as figures as on the state screen), productivity (revenue per worker, Loc through `get_industry_figures`), margin (the trailing `margin@`), PM (`production_method@`), AM (`automation_method@`), status (`construction@`, `retooling_pm@` or `prospecting@`), and the row's actions: ▲ build one more, ▼ downsize one level (§6.5).
+- **An industry:** each good it makes and uses with what that's worth, transport, jobs by class, revenue, expenses, profit, productivity against the base wage, and what construction is using.
+- **A method** (also on Macro → Sectors): goods and workforce changes per K, base productivity, or the base wage at which automation pays off, technologies, and the time, cost and goods of retooling.
+- **Building:** investment cost, construction cost, time and goods, at the newest methods.
 
-The existing industry localisation (`GetIndustryEmploymentIcon`, `GetIndustryPMIcon`, the tooltips) assumes state scope, because the state screen uses `selected_state_context`. In the economy window the scope is the player's country, so each reused helper needs a wrapper that switches to `var:eco_ui_state` first. Temps survive the scope change.
+States keep no figures per good, so `eco_ui_state_industry_facts` works the scales out for the open state only (`eco_ui_in_*@`), and `get_methods_input` / `get_methods_construction_input` read the goods from the methods.
 
-### 6.4 Population
-The selected state's people as the economy sees them. Demography proper (cultures beyond their shares, religion) stays with the game's own screens.
+### 6.4 Still to do
+- The AI doesn't use Buy Out, Downsize or category upgrades.
 
-| Element | Source | Kind |
-|---|---|---|
-| Classes | one row per class: workforce (`pops_workforce@<class>`), employed and unemployed, earnings, wealth (`pops_wealth@`), debt (`pops_debt@`) | Stored |
-| Soldiers | `active_manpower`, outside the classes | Stored |
-| Slaves | the slaves' workforce (`pops_workforce@token:slaves`), and whether the controller bans slavery (`slavery_banned`) | Stored |
-| Qualifications | the stock, and what moving into each class needs | Stored |
-| Bureaucrats | the state's bureaucratic jobs (`bureaucratic_jobs`, `bureaucratic_jobs_upper`) and their pay | Stored |
-| Cultures | each culture's share (`percentage@<culture>` over `pops_culture_array`), and the accepted, non-accepted and marginalised shares (`pops_culture_shares_calc`) | Stored, Refresh |
-| Class moves this month | from `pops_balance` and the peasant job migration | New |
-
-### 6.5 State-industry detail
-Side panel, `eco_ui_detail = 2`: today's `building_tt` and `building_productivity_tt` tooltips laid out as a panel, through the M04 getters (`get_industry_figures`, `get_industry_input`, `get_industry_utilisation`) and `GetIndustryOutputAmount0`–`2`.
-1. **Header:** icon, name, state, size.
-2. **Inputs and outputs:** each good's amount, price and value, and the totals.
-3. **Operating expenses:** payroll, maintenance, inputs.
-4. **Financial summary:** revenue, expenses, profit, margin; the trailing margin against the national margin, and the utilisation that gives; dividends paid.
-5. **Ownership:** a pie of the generic owner (`owner_sizes_local@`) and each company's holding (M10).
-6. **Expansion potential:** the opportunity's ROI tier, if one exists here (M09).
-7. **PM and AM,** with any retool under way (cost, time left), and construction under way.
-8. **Actions** (UQ16): all of them player decisions, separate from the automatic systems.
-
-| Action | What it does | Status |
-|---|---|---|
-| Expand | `construct_x_industries`, paid by the government; a grant to the generic owner (Q37) | Exists |
-| Cancel construction | as the state screen's minus button | Exists |
-| Downsize | removes one level of size, through a new wrapper, `downsize_x_industries`. Separate from capacity decay, which stays automatic (Q23, UQ16). The mechanic is a backlog item (UQ22) | New: the backlog, before U3 |
-| Retool | the PM and AM lists; the state screen's `pm_list` belongs to the state window, so the economy window gets its own copy reading `eco_ui_state` | Exists |
-| Prospect | RGOs and unexploited deposits | Exists |
-| Acquire or nationalise, privatise | ownership actions (spec §21.18) | M13, with M10's ownership |
-| Direct grants | 5 levels, a grant to this industry's owners | M13 |
-
-**Done when:** the state list and Overview match the state screen; the Industries lists match the state's industries; the detail panel matches the industry tooltips; each action works from the economy window as it does on the state screen, and Downsize lowers the size by one.
-
-### 6.6 Changes from the mockup
-- **The three views** become subtabs, since only one fits beside the list at 772 wide (UQ21).
-- **Show in map** is cut: no script effect moves the camera or selects a state.
-- **Cash reserves** are cut (Q21).
-- **Import and export balance** are cut: trade is national, and states keep no per-good figures (Q89). Production and consumption by category stay, worked out on selection.
-- **Projected ROI and the attractiveness stars** become the opportunity's ROI tier (M09, spec §13.4).
-- **Downsize** is a new player action (UQ16, UQ22). The old scrap-based downsizing stays deleted.
+**The window** has a close button (also Escape) and four narrower tabs since 2026-12-25. Global works since 2026-12-26 (§7.0).
 
 ## 7. Global tab (U5)
+
+### 7.0 Built 2026-12-26
+Built to the second mockup (`Documents/EoaNBR icon drafts/macro_global_mockup.html`), which Strat approved. This replaces the tables in §7.1. Simulator-tested and previewed with simulated figures, not yet checked in-game. The mockup's growth, history, inflation, gold, laws, news and companies were invented, so the real tab shows other figures.
+
+**Where it is**
+- `world_update` and `world_news_add` in `_economy_main_rework.txt`: the monthly figures. The header lists every output.
+- The Global part of `_economy_ui.txt`: `eco_ui_open_global`, `eco_ui_refresh_global`, sorting, filters and the side panel.
+- `global_container` and the `glo_*` windows in `economy_window.gui`, each with its own scripted GUI. `economy_global_panel` is the side panel, with a window for each kind.
+- The tab is open while the player's country has the flag `economy_global_view_open`. Leaving the States tab clears it, so any new way out of there has to as well.
+
+**Different from the mockup**
+- News shows how long ago it was, not a date: the economy's month is a count of ticks.
+- A good's, industry's and company's graph covers 3 years, and a country's 9.
+- Growth and changes in a year show a dash until a year is known.
+- Methods are listed by name, with how much of the industry uses each.
+- A company's share is of its own market. Its panel also has its share of the global industry.
+- Stock Exchanges lists only markets with a listed company.
+- Your own country's panel has no comparison.
+- The fifth highlight in Industries is Most Profitable, the best margin (`global.world_sector_profit@`). It was Least Used, which Strat didn't find interesting.
+
+**To check in-game:** all five subtabs and four kinds of panel, sorting and filters, leaving by every other tab and by the map's buttons, "Show Its States" and "Open" on a company, the pies, and that the new bars show (new sprites need a full restart).
+
+**Strat's changes to the first version:** say Global, not World; the currency icon for inflation and the percent icon for the lending rate (always the same icon for the same thing); subsistence farms and their workforce count in farming; trade joins the goods, with pie charts; no World Confidence.
+
+**Five subtabs** in the style of the other tabs, each row opening a side panel (country, good, industry or company):
+
+| Subtab | What it shows |
+|---|---|
+| Overview | six global figures that switch a 10-year graph, how much of the world grows or shrinks, the economic cycle (gray until M14), a sortable list of countries or markets with your own on top, Global News |
+| Goods & Trade | trade value, its share of global GDP, tariffs, shipping in use, pies of exports and imports by market, the most traded goods; then every good: made, wanted, balance, traded, price against base, the top market, your market's share, with filters for shortages, surpluses, rising prices and Out of Reach. A good's panel lists who makes, wants, exports and imports it |
+| Industries | the five categories, five highlights, every industry, sortable |
+| Finance | six global figures, Global Gold, then currencies, banks or stock exchanges |
+| Companies | totals, ownership (click to filter), the 50 largest, concentration, monopolies, bankruptcies, branches |
+
+**Where the figures come from**
+- `global_market_supply@`, `global_market_demand@` and `global_market_price@` on a country are the **trade** figures: they leave out every market it can't trade with (war, embargo, closed economy). The tab must not use them for the world.
+- `global.market_supply@`, `global.market_demand@` and `global.market_target_price@` are really global: in the simulator they equal the sum of all 84 markets. They're weekly already.
+- The gap between the two is what **Out of Reach** shows.
+- `global.gdp` was the sum of GDPs in different currencies, 16% too high in the simulator. Fixed on 2026-12-25: `global_economy_update` changes each market's GDP into the base currency (`market_gdp_base`) and lists `global.markets` by it. The market screen shows both.
+- **Trade** is per market, so the pies are too: only the market leader has `export_value`, `import_value` and `trade@`. Exports and imports don't match, because each side's trade is cut on its own when there aren't enough partners. Trade value is the exports.
+- **Farming** needs `subsistence_farm` added from the states (`expenses_payroll@`, `pops_employed@token:peasants`): it isn't a sector. Its utilization counts only the farms that sell.
+
+**The calculation:** one effect, `world_update`, at the end of `_advance_time`, so once a month for the whole world. One loop over `global.econ_order_array` that visits each country's sectors and companies once, and stores `global.world_*` in base currency with a yearly history. The window only reads, sorts and changes it into the player's currency when it's opened.
+
+**New ideas in it:** Out of Reach, Global News, Global Gold, growing against shrinking, comparing a country with yours, technology by industry, how much the ten biggest companies hold. They all use figures the game has.
+**Later:** a score of economic power, migration between countries, World's Fairs. Who trades with whom can't be shown: markets trade with a global pool, not with each other.
+
+### 7.1 The plan before the mockup
 Four subtabs, since the mockup's four sections don't fit one screen at 772 wide (UQ21). The mockup's categories (agriculture, extraction, manufacturing, services, government) become the code's: farming, resource, factories, urban, transport, government, and subsistence.
 
 **Overview**
@@ -591,7 +595,7 @@ Four subtabs, since the mockup's four sections don't fit one screen at 772 wide 
 | U0 | The frame and components (§3) | — | |
 | U1 | The Budget tab, the level system and the tariffs on the trade screen (§4) | U0 | Changes a mechanic: A/B in the simulator. Deletes the old budget window |
 | U2 | Macro → Sectors and the sector detail (§5.2) | U0 | Finishes M04's UI |
-| U3 | States and the state-industry detail, with Downsize (§6) | U2; the backlog's downsizing | |
+| U3 | States and the state-industry detail, with Downsize (§6) | U2 | Built 2026-12-23, in-game check pending. The old state window is still to be deleted |
 | U4 | Macro → General (§5.1) | U2 | Built 2026-12-21, in-game check pending. `population_economy_window` is still to be deleted |
 | — | Macro → Finance (§5.3) | U2 | Built 2026-12-22, in-game check pending. The stock market and bubble risk came on with M15 the same day |
 | U5 | Global, Overview and Industry (§7) | U2 | |

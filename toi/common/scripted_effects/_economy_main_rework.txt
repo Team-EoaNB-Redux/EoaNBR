@@ -1317,7 +1317,6 @@ pops_calculate_taxation = {
 			add_to_temp_variable = { pie_chart_idx = 1 }
 		}
 
-		add_to_variable = { update_state_econ_window = 1 }
 	}
 #
 
@@ -2826,96 +2825,6 @@ pops_calculate_taxation = {
 
 			add_to_array = { array = gdp_amount_array index = 0 value = temp_val }
 		}
-		econ_rerender_gdp_graph = yes
-	}
-	econ_rerender_gdp_graph = {
-		# Code courtesy of TNO (totally not stolen. Sorry, couldn't figure out the graph line thing on my own. I can make complicated economy systems but graphs? Nah).
-		# Find the maximum and minimum GDP values for the graph
-		set_temp_variable = { min = gdp_amount_array^0 }
-		set_temp_variable = { max = gdp_amount_array^0 }
-		for_loop_effect = {
-			start = 0
-			end = gdp_amount_array^num
-			value = i
-
-			if = {
-				limit = { check_variable = { gdp_amount_array^i > max } }
-				set_temp_variable = { max = gdp_amount_array^i }
-			}
-			if = {
-				limit = { check_variable = { gdp_amount_array^i < min } }
-				set_temp_variable = { min = gdp_amount_array^i }
-			}
-		}
-
-		# Our range is (min value / 1.1) - (max value * 1.1)
-		multiply_temp_variable = { max = 1.05 }
-		divide_temp_variable = { min = 1.05 }
-
-
-		set_temp_variable = { range = max }
-		subtract_from_temp_variable = { range = min }
-		divide_temp_variable = { range = 100 }
-
-		# Get all segments Progress Bar values
-		clear_array = gdp_graph_frames
-		for_loop_effect = {
-			start = 1
-			end = gdp_amount_array^num
-			value = i
-
-			set_temp_variable = { j = i }
-			add_to_temp_variable = { j = -1 }
-
-			set_temp_variable = { hi = gdp_amount_array^i }
-			set_temp_variable = { lo = gdp_amount_array^j }
-
-
-			subtract_from_temp_variable = { hi = min }
-			subtract_from_temp_variable = { lo = min }
-			divide_temp_variable = { hi = range }
-			divide_temp_variable = { lo = range }
-
-			round_temp_variable = hi
-			round_temp_variable = lo
-
-			set_temp_variable = { endpoints = lo }
-			multiply_temp_variable = { endpoints = 1000 }
-			add_to_temp_variable = { endpoints = hi }
-			add_to_array = { gdp_graph_frames = endpoints }
-		}
-		
-		#Correcting the max/min
-		set_variable = { gdp_graph_min = min }
-		set_variable = { gdp_graph_max = max }
-		if = {
-			limit = {
-				check_variable = { gdp_graph_max > 1000 } #gdp_graph_min should always be less than max, so there's no point to checking it
-			}
-			divide_variable = { gdp_graph_min = 1000 }
-			divide_variable = { gdp_graph_max = 1000 }
-			set_state_flag = gdp_graph_thousands
-		}
-		else_if = {
-			limit = {
-				check_variable = { gdp_graph_max > 100 }
-			}
-			divide_variable = { gdp_graph_min = 100 } #This gets rid of some decimals so there's only up to 4 digits
-			divide_variable = { gdp_graph_max = 100 }
-			multiply_variable = { gdp_graph_min = 100 }
-			multiply_variable = { gdp_graph_max = 100 }
-		}
-		else_if = {
-			limit = {
-				check_variable = { gdp_graph_max > 10 }
-			}
-			divide_variable = { gdp_graph_min = 10 } #This gets rid of some decimals so there's only up to 4 digits
-			divide_variable = { gdp_graph_max = 10 }
-			multiply_variable = { gdp_graph_min = 10 }
-			multiply_variable = { gdp_graph_max = 10 }
-		}
-
-		add_to_variable = { update_state_econ_window = 1 }
 	}
 	initialize_country_gdp_graph = {
 		# run after gdp_update
@@ -3197,7 +3106,6 @@ pops_calculate_taxation = {
 			multiply_variable = { gdp_graph_max = 10 }
 		}
 
-		add_to_variable = { update_state_econ_window = 1 }
 	}
 	
 	initialize_country_budget_graph = {
@@ -3310,7 +3218,6 @@ pops_calculate_taxation = {
 		set_variable = { budget_graph_min = min }
 		set_variable = { budget_graph_max = max }
 
-		add_to_variable = { update_state_econ_window = 1 }
 	}
 
 	create_buildings_under_construction_list = {
@@ -3876,3 +3783,510 @@ pops_calculate_taxation = {
         
 	}
 #
+
+# GLOBAL FIGURES -----------------------------------------------------------------
+	# What the whole world adds up to, for Economy -> Global. Global scope, once a month after every country's tick
+	# (_advance_time), and once at startup (_reset). Money is in the base currency: a country's own x its exchange rate. The tab
+	# only reads these, sorts them and changes them into the player's currency (eco_ui_refresh_global)
+	# Outputs, all global:
+	#   world_countries - every country with an economy, the biggest first, and each country's world_rank, world_rank_was (a
+	#     year ago, 0 until that's known), world_gdp and world_growth (% on a year ago)
+	#   world_gdp, world_pops, world_workforce, world_unemployed, world_inflation, world_growing (GDP of the countries that grew),
+	#     world_investment, world_trade (exports), world_imports, world_tariffs, world_shipping, world_shipping_use
+	#   world_confidence, world_rate (by GDP), world_credit, world_debt, world_lent, world_stocks, world_gold, world_cycle^0-3
+	#   world_good_*@<good>: trade (exports' value), sold (how much of it), top and topv (the market that makes the most)
+	#   world_sectors and world_sector_*@<industry>: out (revenue), add (to GDP), profit (operating), emp, size, use (size in use), inv, top and topv
+	#     (the country with the most output). Subsistence farms too, with their farmers
+	#   world_company_num, _value, _revenue, _profit, _employees, _debt, _branches, _monopolies, _top10 (value) and
+	#     world_company_type^0-3 (value of private, public, state-owned and foreign). world_companies: the 50 biggest
+	#   Histories: world_*_quarterly (41 quarters), and 37 months of world_price_history@<good>, world_sector_history@<industry>
+	#     and world_company_history@<company> (only the 50 biggest have one)
+	# It also brings each exchange's stock_listed and stock_market_cap up to date, so a new listing shows the same month
+	world_update = {
+		set_temp_variable = { wu_new = 0 }
+		if = { limit = { check_variable = { global.world_gdp_quarterly^num = 0 } } set_temp_variable = { wu_new = 1 } }
+		set_temp_variable = { wu_now = { value = global.years_passed multiply = 12 add = global.month } }
+		world_news_setup = yes
+
+		set_variable = { global.world_gdp = 0 }
+		set_variable = { global.world_pops = 0 }
+		set_variable = { global.world_workforce = 0 }
+		set_variable = { global.world_unemployed = 0 }
+		set_variable = { global.world_growing = 0 }
+		set_variable = { global.world_investment = 0 }
+		set_variable = { global.world_trade = 0 }
+		set_variable = { global.world_imports = 0 }
+		set_variable = { global.world_tariffs = 0 }
+		set_variable = { global.world_shipping = 0 }
+		set_variable = { global.world_shipping_use = 0 }
+		set_variable = { global.world_credit = 0 }
+		set_variable = { global.world_debt = 0 }
+		set_variable = { global.world_lent = 0 }
+		set_variable = { global.world_stocks = 0 }
+		set_variable = { global.world_gold = 0 }
+		set_variable = { global.world_company_num = 0 }
+		set_variable = { global.world_company_value = 0 }
+		set_variable = { global.world_company_revenue = 0 }
+		set_variable = { global.world_company_profit = 0 }
+		set_variable = { global.world_company_employees = 0 }
+		set_variable = { global.world_company_debt = 0 }
+		set_variable = { global.world_company_branches = 0 }
+		set_variable = { global.world_company_monopolies = 0 }
+		clear_array = global.world_company_type
+		resize_array = { array = global.world_company_type value = 0 size = 4 }
+		clear_array = global.world_cycle
+		resize_array = { array = global.world_cycle value = 0 size = 4 }
+		set_temp_variable = { wu_inflation = 0 }
+		set_temp_variable = { wu_confidence = 0 }
+		set_temp_variable = { wu_rates = 0 }
+
+		clear_array = global.world_sectors
+		for_each_loop = {
+			array = global.industry_token_array
+			value = wu_s
+			add_to_array = { global.world_sectors = wu_s }
+		}
+		if = {
+			limit = { NOT = { is_in_array = { array = global.world_sectors value = token:subsistence_farm } } }
+			add_to_array = { global.world_sectors = token:subsistence_farm }
+		}
+		for_each_loop = {
+			array = global.world_sectors
+			value = wu_s
+			set_variable = { global.world_sector_out@var:wu_s = 0 }
+			set_variable = { global.world_sector_add@var:wu_s = 0 }
+			set_variable = { global.world_sector_profit@var:wu_s = 0 }
+			set_variable = { global.world_sector_emp@var:wu_s = 0 }
+			set_variable = { global.world_sector_size@var:wu_s = 0 }
+			set_variable = { global.world_sector_use@var:wu_s = 0 }
+			set_variable = { global.world_sector_inv@var:wu_s = 0 }
+			set_variable = { global.world_sector_top@var:wu_s = 0 }
+			set_variable = { global.world_sector_topv@var:wu_s = 0 }
+		}
+		for_each_scope_loop = {
+			array = global.markets
+			set_variable = { stock_listed = 0 }
+			set_variable = { stock_market_cap = 0 }
+		}
+
+		# Countries, their industries and their companies
+		clear_array = global.world_countries
+		clear_array = global.world_sort_in
+		clear_array = global.world_sort_keys
+		clear_array = global.world_company_in
+		clear_array = global.world_company_keys
+		every_country = {
+			limit = {
+				is_tribal_tag = no
+				check_variable = { gdp_amount > 0 }
+				check_variable = { pops > 0 }
+			}
+			set_temp_variable = { wu_rate = 1 }
+			if = { limit = { check_variable = { currency_exchange_rate > 0 } } set_temp_variable = { wu_rate = { value = currency_exchange_rate max = 0.25 } } }
+			set_variable = { world_gdp = { value = gdp_amount multiply = wu_rate } }
+			add_to_array = { global.world_sort_in = THIS }
+			add_to_array = { global.world_sort_keys = world_gdp }
+			add_to_variable = { global.world_gdp = world_gdp }
+			add_to_variable = { global.world_pops = pops }
+			add_to_variable = { global.world_workforce = pops_workforce }
+			add_to_variable = { global.world_unemployed = pops_unemployed }
+			add_to_temp_variable = { wu_inflation = { value = inflation_yearly multiply = world_gdp } }
+			add_to_temp_variable = { wu_confidence = { value = bank_confidence multiply = 0.01 multiply = world_gdp } }
+			add_to_temp_variable = { wu_rates = { value = bank_interest_rate multiply = 0.01 multiply = world_gdp } }
+			add_to_variable = { global.world_tariffs = { value = import_tariffs add = export_tariffs multiply = wu_rate } }
+			add_to_variable = { global.world_credit = { value = bank_credit_available multiply = wu_rate } }
+			add_to_variable = { global.world_debt = { value = bank_loans_pops add = bank_loans_sectors add = bank_loans_companies multiply = wu_rate } }
+			add_to_variable = { global.world_lent = { value = bank_loans_foreign multiply = wu_rate } }
+			add_to_variable = { global.world_investment = { value = government_construction_cost multiply = wu_rate } }
+
+			# The latest quarter against four quarters earlier, as on Macro
+			set_variable = { world_growth = 0 }
+			if = {
+				limit = { check_variable = { gdp_amount_quarterly^num > 4 } }
+				set_temp_variable = { wu_i = { value = gdp_amount_quarterly^num subtract = 1 } }
+				set_temp_variable = { wu_j = { value = wu_i subtract = 4 } }
+				set_temp_variable = { wu_last = gdp_amount_quarterly^wu_i }
+				set_temp_variable = { wu_old = gdp_amount_quarterly^wu_j }
+				if = { limit = { check_variable = { wu_old > 0 } } set_variable = { world_growth = { value = wu_last divide = wu_old subtract = 1 multiply = 100 clamp = { min = -99 max = 999 } } } }
+			}
+			if = { limit = { check_variable = { world_growth > 0 } } add_to_variable = { global.world_growing = world_gdp } }
+			if = {
+				limit = { check_variable = { global.eco_cycle_enabled = 1 } }
+				if = { limit = { OR = { has_idea = free_fall has_idea = depression has_idea = recession } } add_to_variable = { global.world_cycle^0 = 1 } }
+				else_if = { limit = { has_idea = stagnation } add_to_variable = { global.world_cycle^1 = 1 } }
+				else_if = { limit = { OR = { has_idea = steady_growth has_idea = fast_growth } } add_to_variable = { global.world_cycle^2 = 1 } }
+				else_if = { limit = { has_idea = economic_boom } add_to_variable = { global.world_cycle^3 = 1 } }
+			}
+
+			for_each_loop = {
+				array = sectors
+				value = wu_s
+				if = {
+					limit = { check_variable = { sector_size@var:wu_s > 0 } }
+					set_temp_variable = { wu_out = { value = sector_revenue@var:wu_s multiply = wu_rate } }
+					add_to_variable = { global.world_sector_out@var:wu_s = wu_out }
+					add_to_variable = { global.world_sector_add@var:wu_s = { value = sector_revenue@var:wu_s subtract = sector_inputs@var:wu_s multiply = wu_rate } }
+					add_to_variable = { global.world_sector_profit@var:wu_s = { value = sector_profit@var:wu_s multiply = wu_rate } }
+					add_to_variable = { global.world_sector_emp@var:wu_s = { value = sector_working_employed@var:wu_s add = sector_middle_employed@var:wu_s } }
+					add_to_variable = { global.world_sector_size@var:wu_s = sector_size@var:wu_s }
+					add_to_variable = { global.world_sector_use@var:wu_s = { value = sector_size@var:wu_s multiply = sector_utilisation@var:wu_s multiply = 0.01 } }
+					if = {
+						limit = { check_variable = { wu_out > global.world_sector_topv@var:wu_s } }
+						set_variable = { global.world_sector_topv@var:wu_s = wu_out }
+						set_variable = { global.world_sector_top@var:wu_s = THIS }
+					}
+				}
+				set_temp_variable = { wu_inv = { value = sector_construction_bill@var:wu_s multiply = wu_rate } }
+				add_to_variable = { global.world_sector_inv@var:wu_s = wu_inv }
+				add_to_variable = { global.world_investment = wu_inv }
+			}
+
+			# Subsistence farms aren't a sector. What their peasants make is their pay
+			set_temp_variable = { wu_out = 0 }
+			set_temp_variable = { wu_farmers = 0 }
+			set_temp_variable = { wu_farms = 0 }
+			every_controlled_state = {
+				add_to_temp_variable = { wu_out = expenses_payroll@token:subsistence_farm }
+				add_to_temp_variable = { wu_farmers = pops_employed@token:peasants }
+				add_to_temp_variable = { wu_farms = size@token:subsistence_farm }
+			}
+			set_variable = { world_subsistence = { value = wu_out multiply = wu_rate } }
+			add_to_variable = { global.world_sector_out@token:subsistence_farm = world_subsistence }
+			add_to_variable = { global.world_sector_add@token:subsistence_farm = world_subsistence }
+			add_to_variable = { global.world_sector_emp@token:subsistence_farm = wu_farmers }
+			add_to_variable = { global.world_sector_size@token:subsistence_farm = wu_farms }
+			add_to_variable = { global.world_sector_use@token:subsistence_farm = wu_farms }
+			if = {
+				limit = { check_variable = { world_subsistence > global.world_sector_topv@token:subsistence_farm } }
+				set_variable = { global.world_sector_topv@token:subsistence_farm = world_subsistence }
+				set_variable = { global.world_sector_top@token:subsistence_farm = THIS }
+			}
+
+			for_each_loop = {
+				array = companies
+				value = wu_c
+				set_temp_variable = { wu_val = { value = global.company_value@var:wu_c multiply = wu_rate } }
+				set_temp_variable = { wu_focus = global.company_focus@var:wu_c }
+				add_to_array = { global.world_company_in = wu_c }
+				add_to_array = { global.world_company_keys = wu_val }
+				add_to_variable = { global.world_company_num = 1 }
+				add_to_variable = { global.world_company_value = wu_val }
+				add_to_variable = { global.world_company_revenue = { value = global.company_revenue@var:wu_c multiply = wu_rate } }
+				add_to_variable = { global.world_company_profit = { value = global.company_profit@var:wu_c multiply = wu_rate } }
+				add_to_variable = { global.world_company_employees = global.company_employees@var:wu_c }
+				add_to_variable = { global.world_company_debt = { value = global.company_debt@var:wu_c multiply = wu_rate } }
+				set_temp_variable = { wu_inv = { value = global.company_construction_bill@var:wu_c multiply = wu_rate } }
+				add_to_variable = { global.world_sector_inv@var:wu_focus = wu_inv }
+				add_to_variable = { global.world_investment = wu_inv }
+				if = {
+					limit = { check_variable = { global.company_type@var:wu_c = token:company_type_public } }
+					add_to_variable = { global.world_company_type^1 = wu_val }
+					add_to_variable = { global.world_stocks = wu_val }
+					add_to_variable = { market_leader:stock_listed = 1 }
+					add_to_variable = { market_leader:stock_market_cap = global.company_value@var:wu_c }
+				}
+				else_if = { limit = { check_variable = { global.company_type@var:wu_c = token:company_type_soe } } add_to_variable = { global.world_company_type^2 = wu_val } }
+				else_if = {
+					limit = { check_variable = { global.company_type@var:wu_c = token:company_type_branch } }
+					add_to_variable = { global.world_company_type^3 = wu_val }
+					add_to_variable = { global.world_company_branches = 1 }
+				}
+				else = { add_to_variable = { global.world_company_type^0 = wu_val } }
+			}
+			add_to_variable = { global.world_company_monopolies = monopolies^num }
+
+			# News: banks that run out of capital, and debts a government stops paying
+			if = {
+				limit = { check_variable = { bank_crisis = 1 } }
+				if = {
+					limit = { check_variable = { world_bank_crisis = 0 } }
+					set_variable = { world_bank_crisis = 1 }
+					set_temp_variable = { news_kind = 6 }
+					set_temp_variable = { news_what = 0 }
+					world_news_add = yes
+				}
+			}
+			else = { set_variable = { world_bank_crisis = 0 } }
+			if = {
+				limit = { has_country_flag = debt_declared_bankruptcy_flag }
+				if = {
+					limit = { check_variable = { world_default = 0 } }
+					set_variable = { world_default = 1 }
+					set_temp_variable = { news_kind = 7 }
+					set_temp_variable = { news_what = 0 }
+					world_news_add = yes
+				}
+			}
+			else = { set_variable = { world_default = 0 } }
+		}
+		set_variable = { global.world_inflation = 0 }
+		set_variable = { global.world_confidence = 0 }
+		set_variable = { global.world_rate = 0 }
+		if = {
+			limit = { check_variable = { global.world_gdp > 0 } }
+			set_variable = { global.world_inflation = { value = wu_inflation divide = global.world_gdp multiply = 100 } }
+			set_variable = { global.world_confidence = { value = wu_confidence divide = global.world_gdp multiply = 100 } }
+			set_variable = { global.world_rate = { value = wu_rates divide = global.world_gdp multiply = 100 } }
+		}
+
+		# Ranks, and who has risen since a year ago
+		set_temp_variable = { wu_rank = 0 }
+		while_loop_effect = {
+			limit = { check_variable = { global.world_sort_in^num > 0 } }
+			find_highest_in_array = { array = global.world_sort_keys value = wu_best index = wu_best_idx }
+			set_temp_variable = { wu_who = global.world_sort_in^wu_best_idx }
+			add_to_temp_variable = { wu_rank = 1 }
+			add_to_array = { global.world_countries = wu_who }
+			var:wu_who = {
+				set_variable = { world_rank = wu_rank }
+				add_to_array = { world_ranks = wu_rank }
+				set_variable = { world_rank_was = 0 }
+				if = {
+					limit = { check_variable = { world_ranks^num > 12 } }
+					if = { limit = { check_variable = { world_ranks^num > 13 } } remove_from_array = { array = world_ranks index = 0 } }
+					set_variable = { world_rank_was = world_ranks^0 }
+				}
+			}
+			remove_from_array = { array = global.world_sort_in index = wu_best_idx }
+			remove_from_array = { array = global.world_sort_keys index = wu_best_idx }
+		}
+
+		world_update_markets = yes
+		world_update_companies = yes
+		world_update_histories = yes
+	}
+
+	# Helper for world_update: trade, gold and stock exchanges, which every market has one of. Inputs: wu_now, wu_new
+	world_update_markets = {
+		for_each_loop = {
+			array = global.resource_token_array
+			value = wu_g
+			set_variable = { global.world_good_trade@var:wu_g = 0 }
+			set_variable = { global.world_good_sold@var:wu_g = 0 }
+			set_variable = { global.world_good_top@var:wu_g = 0 }
+			set_variable = { global.world_good_topv@var:wu_g = 0 }
+		}
+		for_each_scope_loop = {
+			array = global.markets
+			set_temp_variable = { wu_rate = 1 }
+			if = { limit = { check_variable = { exchange_rate > 0 } } set_temp_variable = { wu_rate = { value = exchange_rate max = 0.25 } } }
+			add_to_variable = { global.world_trade = { value = export_value multiply = wu_rate } }
+			add_to_variable = { global.world_imports = { value = import_value multiply = wu_rate } }
+			add_to_variable = { global.world_shipping = shipping_capacity }
+			add_to_variable = { global.world_shipping_use = shipping_capacity_use }
+			add_to_variable = { global.world_gold = { value = currency_reserve_value max = 0 multiply = wu_rate } }
+			for_each_loop = {
+				array = global.resource_token_array
+				value = wu_g
+				if = {
+					limit = { check_variable = { trade@var:wu_g < 0 } }
+					set_temp_variable = { wu_sold = { value = trade@var:wu_g multiply = -1 } }
+					add_to_variable = { global.world_good_sold@var:wu_g = wu_sold }
+					add_to_variable = { global.world_good_trade@var:wu_g = { value = wu_sold multiply = trade_world_price@var:wu_g multiply = wu_rate } }
+				}
+				if = {
+					limit = { check_variable = { production@var:wu_g > global.world_good_topv@var:wu_g } }
+					set_variable = { global.world_good_topv@var:wu_g = production@var:wu_g }
+					set_variable = { global.world_good_top@var:wu_g = THIS }
+				}
+			}
+
+			# News: crashes, bubbles, and currencies that stop being backed with gold or silver
+			if = {
+				limit = {
+					has_variable = stock_last_crash
+					check_variable = { stock_last_crash = wu_now }
+				}
+				set_temp_variable = { news_kind = 1 }
+				set_temp_variable = { news_what = 0 }
+				world_news_add = yes
+			}
+			if = {
+				limit = { check_variable = { stock_bubble > global.stock_bubble_danger } }
+				if = {
+					limit = { check_variable = { world_bubble = 0 } }
+					set_variable = { world_bubble = 1 }
+					set_temp_variable = { news_kind = 2 }
+					set_temp_variable = { news_what = 0 }
+					world_news_add = yes
+				}
+			}
+			else = {
+				set_temp_variable = { wu_calm = { value = global.stock_bubble_danger multiply = 0.5 } }
+				if = { limit = { check_variable = { stock_bubble < wu_calm } } set_variable = { world_bubble = 0 } }
+			}
+			if = { limit = { check_variable = { currency_backing > 0 } } set_variable = { world_backed = 1 } }
+			else_if = {
+				limit = { check_variable = { world_backed = 1 } }
+				set_variable = { world_backed = 0 }
+				set_temp_variable = { news_kind = 3 }
+				set_temp_variable = { news_what = 0 }
+				world_news_add = yes
+			}
+		}
+	}
+
+	# Helper for world_update: the 50 biggest companies, from world_company_in and world_company_keys (their values), and 37 months
+	# of what they were worth. A company that drops out loses its history
+	world_update_companies = {
+		clear_temp_array = wu_was
+		for_each_loop = { array = global.world_companies value = wu_c add_to_temp_array = { wu_was = wu_c } }
+		clear_array = global.world_companies
+		set_variable = { global.world_company_top10 = 0 }
+		while_loop_effect = {
+			limit = {
+				check_variable = { global.world_company_in^num > 0 }
+				check_variable = { global.world_companies^num < 50 }
+			}
+			find_highest_in_array = { array = global.world_company_keys value = wu_best index = wu_best_idx }
+			set_temp_variable = { wu_c = global.world_company_in^wu_best_idx }
+			set_temp_variable = { wu_val = global.world_company_keys^wu_best_idx }
+			add_to_array = { global.world_companies = wu_c }
+			if = { limit = { check_variable = { global.world_companies^num < 11 } } add_to_variable = { global.world_company_top10 = wu_val } }
+			add_to_array = { global.world_company_history@var:wu_c = wu_val }
+			if = {
+				limit = { check_variable = { global.world_company_history@var:wu_c^num > 37 } }
+				remove_from_array = { array = global.world_company_history@var:wu_c index = 0 }
+			}
+			remove_from_array = { array = global.world_company_in index = wu_best_idx }
+			remove_from_array = { array = global.world_company_keys index = wu_best_idx }
+		}
+		clear_array = global.world_company_in
+		clear_array = global.world_company_keys
+		for_each_loop = {
+			array = wu_was
+			value = wu_c
+			if = {
+				limit = { NOT = { is_in_array = { array = global.world_companies value = wu_c } } }
+				clear_array = global.world_company_history@var:wu_c
+			}
+		}
+
+		# Bankruptcies over the last 12 months (company_bankrupt_news counts this month's)
+		add_to_array = { global.world_bankrupt_months = global.world_bankrupt_now }
+		set_variable = { global.world_bankrupt_now = 0 }
+		if = {
+			limit = { check_variable = { global.world_bankrupt_months^num > 12 } }
+			remove_from_array = { array = global.world_bankrupt_months index = 0 }
+		}
+		set_variable = { global.world_bankrupt_year = 0 }
+		for_each_loop = { array = global.world_bankrupt_months value = wu_n add_to_variable = { global.world_bankrupt_year = wu_n } }
+	}
+
+	# Helper for world_update. Input: wu_new (1 the first time)
+	world_update_histories = {
+		for_each_loop = {
+			array = global.resource_token_array
+			value = wu_g
+			add_to_array = { global.world_price_history@var:wu_g = global.market_target_price@var:wu_g }
+			if = {
+				limit = { check_variable = { global.world_price_history@var:wu_g^num > 37 } }
+				remove_from_array = { array = global.world_price_history@var:wu_g index = 0 }
+			}
+		}
+		for_each_loop = {
+			array = global.world_sectors
+			value = wu_s
+			add_to_array = { global.world_sector_history@var:wu_s = global.world_sector_out@var:wu_s }
+			if = {
+				limit = { check_variable = { global.world_sector_history@var:wu_s^num > 37 } }
+				remove_from_array = { array = global.world_sector_history@var:wu_s index = 0 }
+			}
+		}
+
+		if = { # Countries start with 41 quarters of GDP, so the world does too, at today's population and exchange rates
+			limit = { check_variable = { wu_new = 1 } }
+			resize_array = { array = global.world_gdp_quarterly value = 0 size = 41 }
+			for_each_scope_loop = {
+				array = global.world_countries
+				set_temp_variable = { wu_rate = { value = world_gdp divide = gdp_amount } }
+				set_temp_variable = { wu_short = { value = 41 subtract = gdp_amount_quarterly^num } }
+				for_each_loop = {
+					array = gdp_amount_quarterly
+					value = wu_q
+					index = wu_i
+					set_temp_variable = { wu_j = { value = wu_i add = wu_short } }
+					if = {
+						limit = { check_variable = { wu_j > -1 } }
+						set_temp_variable = { wu_v = { value = wu_q multiply = 1000 divide = 3 multiply = wu_rate } }
+						add_to_variable = { global.world_gdp_quarterly^wu_j = wu_v }
+					}
+				}
+			}
+			for_each_loop = {
+				array = global.world_gdp_quarterly
+				value = wu_q
+				set_temp_variable = { wu_head = 0 }
+				if = { limit = { check_variable = { global.world_pops > 0 } } set_temp_variable = { wu_head = { value = wu_q divide = global.world_pops } } }
+				add_to_array = { global.world_per_head_quarterly = wu_head }
+			}
+			set_variable = { global.world_quarter = 0 }
+		}
+		else = { add_to_variable = { global.world_quarter = 1 } }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { wu_new = 1 }
+					check_variable = { global.world_quarter > 2 }
+				}
+			}
+			set_variable = { global.world_quarter = 0 }
+			if = {
+				limit = { check_variable = { wu_new = 0 } }
+				set_temp_variable = { wu_head = 0 }
+				if = { limit = { check_variable = { global.world_pops > 0 } } set_temp_variable = { wu_head = { value = global.world_gdp divide = global.world_pops } } }
+				add_to_array = { global.world_gdp_quarterly = global.world_gdp }
+				add_to_array = { global.world_per_head_quarterly = wu_head }
+			}
+			set_temp_variable = { wu_idle = 0 }
+			if = { limit = { check_variable = { global.world_workforce > 0 } } set_temp_variable = { wu_idle = { value = global.world_unemployed divide = global.world_workforce multiply = 100 } } }
+			add_to_array = { global.world_unemployed_quarterly = wu_idle }
+			add_to_array = { global.world_inflation_quarterly = global.world_inflation }
+			add_to_array = { global.world_trade_quarterly = global.world_trade }
+			add_to_array = { global.world_investment_quarterly = global.world_investment }
+			if = {
+				limit = { check_variable = { global.world_gdp_quarterly^num > 41 } }
+				remove_from_array = { array = global.world_gdp_quarterly index = 0 }
+				remove_from_array = { array = global.world_per_head_quarterly index = 0 }
+			}
+			if = {
+				limit = { check_variable = { global.world_trade_quarterly^num > 41 } }
+				remove_from_array = { array = global.world_unemployed_quarterly index = 0 }
+				remove_from_array = { array = global.world_inflation_quarterly index = 0 }
+				remove_from_array = { array = global.world_trade_quarterly index = 0 }
+				remove_from_array = { array = global.world_investment_quarterly index = 0 }
+			}
+		}
+	}
+
+	# Global News: the last 20 things that happened, oldest first, in four parallel arrays: world_news_kind (1 a crash, 2 a bubble,
+	# 3 a currency leaves gold, 4 a company goes bankrupt, 5 a monopoly, 6 banks fail, 7 a government stops paying its debts),
+	# world_news_who (a country), world_news_what (4 and 5: the industry) and world_news_when (a month index)
+	world_news_setup = {
+		if = {
+			limit = { check_variable = { global.world_news_kind^num = 0 } }
+			clear_array = global.world_news_who
+			clear_array = global.world_news_what
+			clear_array = global.world_news_when
+		}
+	}
+
+	# Country scope: whom it's about. Inputs: news_kind, news_what. The first world_update says nothing: what it finds isn't new
+	world_news_add = {
+		if = { limit = { NOT = { check_variable = { wu_new = 1 } } } world_news_store = yes }
+	}
+	# Helper for world_news_add
+	world_news_store = {
+		add_to_array = { global.world_news_kind = news_kind }
+		add_to_array = { global.world_news_who = THIS }
+		add_to_array = { global.world_news_what = news_what }
+		set_temp_variable = { news_now = { value = global.years_passed multiply = 12 add = global.month } }
+		add_to_array = { global.world_news_when = news_now }
+		if = {
+			limit = { check_variable = { global.world_news_kind^num > 20 } }
+			remove_from_array = { array = global.world_news_kind index = 0 }
+			remove_from_array = { array = global.world_news_who index = 0 }
+			remove_from_array = { array = global.world_news_what index = 0 }
+			remove_from_array = { array = global.world_news_when index = 0 }
+		}
+	}

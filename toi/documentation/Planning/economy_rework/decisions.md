@@ -1543,3 +1543,49 @@ Defaults taken:
 - **War:** nothing goes home, and a branch nationalized in wartime isn't paid for.
 - **Monopolies:** up to 25% dearer goods, a fee of 5% of revenue, and complacency grows faster. A company needs 35 influence to ask for one, and asks at most every five years.
 - **Lobbying** costs 0–4% of profit, by behavior. State-owned companies don't lobby.
+
+## M18: development programs (Strat, 2026-12-23)
+
+1. **Unspent money** stays in the program's own pool and is refunded when the program ends or is cancelled. It never becomes sector capital, which would have paid it out as dividends (Q150).
+2. **Market headroom** (Q147) applies, but a program may build past it depending on its goal, for example jobs.
+3. **The goal** also sets the order a program funds opportunities in.
+4. **Opportunities:** expansions and new plants, PM/AM upgrades, and prospecting.
+5. **Who owns what's built** is the player's choice.
+6. **The cap** on all programs together stays `global.government_investment_max`.
+7. **The window** follows Geoplanetical's "Prepare an investment": sector, recipient, goal and budget, then whether the plan makes sense, its risks, what will likely be built, jobs, and buttons for recommended changes. It says so directly, in Redux's own style, without an adviser character.
+8. **Recipients:** private investors, the state (its own company in the sector, founded if there's none) or one company, as a free grant.
+9. **Building past headroom:** Jobs ignores it, Cut Imports may build as much as the country imports, Growth obeys it. Jobs skips upgrades that cut jobs.
+10. **Whole Economy** programs pay straight into the Investment Fund, so there's nothing to refund.
+11. **The AI** doesn't start programs until its revisit. It keeps its automatic payment into the Investment Fund.
+12. **Every list in the program windows scrolls.**
+
+## States tab (Strat, 2026-12-23)
+
+1. **It replaces the state economy window** and its popups. The map's state button opens it at that state. Foreign states are shown without controls.
+2. **The old window** is deleted once the tab works in-game.
+3. **The windows are country context**, with the open state in a variable, like Debt and Taxes. Nothing is refreshed monthly for each state.
+4. **Downsizing** is only for what the government's companies own.
+5. **Buy Out** takes half of what local owners have, into a state company.
+6. **All / Core / Colonies** filter the list. The debug buttons sit at the bottom of the state panel. The class pie chart is gone.
+7. **State category upgrades** get a small section on Overview. How they work was decided on 2026-12-25, below.
+
+## States tab changes and state category upgrades (Strat, 2026-12-25)
+
+1. **Category upgrades** are a project the government pays for monthly, about two years long and pricier for each category. The state needs enough people, most of its slots used, and transport with room to spare. The AI can follow the same rules later.
+2. **The population it needs is low**, because a category is about density. Strat has an older list in some notes, which isn't in the repo, so the numbers in `state_category_setup` are defaults: about nine in ten of the states that start in a category have more.
+3. **Another country's states** can be listed: right-click the economy button on the map. A click opens the state and its country's list. The top left shows the flag, the name and how many states, with a button to go back.
+4. **Words:** Population, not People. Unemployed, not Jobless or No Job.
+5. **The list** has no GDP per head: too crowded. Deposits show their quality. Education is shown next to literacy and schooling.
+6. **The economy window** gets a close button, and narrower tabs to make room for Global.
+7. **The old state window is deleted**, with its construction and method popups and their monthly work.
+8. **The old tooltips come back** in the States tab, above all the industry and production method ones: they're more specific than the new tab's first ones. They had half stopped working since national sectors (M04), so they're fixed too.
+9. **HOI4's state buildings** are built from Overview: infrastructure in Transport, and air bases, anti-air and radar below the state category. Only the player and the AI can build them. They cost roughly what contracting civilian factories to build them would. The size, 10 factories, is a default.
+10. **Infrastructure mostly raises the cap** on transport from population (Q103), and lets each person carry a little more. The numbers are defaults that keep the old 40 and 0.0055 at the 1857 average of 3.3 levels: a cap of 10 plus 9 a level, and 0.0038 plus 0.0005 a level for each thousand people.
+11. **The Global tab** gets a mockup first and isn't built until Strat has reviewed it. It uses figures that are really global, not what a country can trade with, worked out at most once a month for the whole world (`ui_planning.md` §7.0). After the first version: Global instead of World, trade next to the goods with pie charts by market, subsistence counted in farming, and no World Confidence.
+12. **Icons:** the same thing always gets the same icon. Inflation uses the player's currency icon and rates the percent icon.
+13. **`global.gdp`** is fixed: it's in the base currency.
+
+## Global tab (Strat, 2026-12-26)
+
+1. **The second mockup is approved** and built (`ui_planning.md` §7.0).
+2. **Trade stays as it is.** Exports above production are fine. Exports and imports that don't match are strange, and Strat will revisit trade separately.

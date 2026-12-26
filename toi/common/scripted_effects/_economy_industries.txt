@@ -108,6 +108,402 @@
 		}
 	}
 
+	# State categories: the government can pay to move a state up to the next one (Economy -> States, Strat 2026-12-25).
+	# While it runs, the state has category_upgrade (the category it's going to, 1-9), category_upgrade_payer (the country that
+	# pays), category_upgrade_progress (months of work done), category_upgrade_paid (1 once a month's bill is paid),
+	# category_upgrade_goods (this month's share of global.category_upgrade_goods_amount) and category_upgrade_cost (their price)
+	state_category_setup = {
+		# The numbers of the upgrades. The arrays go by the category it's going to: 2 Sparse Rural, 3 Rural, 4 Dense Rural,
+		# 5 Sparse Urban, 6 Urban, 7 Dense Urban, 8 Metropolis, 9 Megalopolis
+		set_variable = { global.category_upgrade_months = 24 } # Months of work, before construction speed
+		set_variable = { global.category_upgrade_slots = 0.75 } # Share of its industry slots that have to be used
+		set_variable = { global.category_upgrade_transport = 85 } # Most of its transport that can be in use, in %
+
+		# People it needs, in K. A category is about how densely people live, not how many there are, so these are low:
+		# about nine in ten of the states that start in a category have more
+		clear_array = global.category_upgrade_pops
+		add_to_array = { global.category_upgrade_pops = 0 }
+		add_to_array = { global.category_upgrade_pops = 0 }
+		add_to_array = { global.category_upgrade_pops = 20 }
+		add_to_array = { global.category_upgrade_pops = 150 }
+		add_to_array = { global.category_upgrade_pops = 300 }
+		add_to_array = { global.category_upgrade_pops = 450 }
+		add_to_array = { global.category_upgrade_pops = 600 }
+		add_to_array = { global.category_upgrade_pops = 1000 }
+		add_to_array = { global.category_upgrade_pops = 2000 }
+		add_to_array = { global.category_upgrade_pops = 4000 }
+
+		# How big the project is: how many times it takes the goods below
+		clear_array = global.category_upgrade_size
+		add_to_array = { global.category_upgrade_size = 0 }
+		add_to_array = { global.category_upgrade_size = 0 }
+		add_to_array = { global.category_upgrade_size = 10 }
+		add_to_array = { global.category_upgrade_size = 20 }
+		add_to_array = { global.category_upgrade_size = 35 }
+		add_to_array = { global.category_upgrade_size = 60 }
+		add_to_array = { global.category_upgrade_size = 90 }
+		add_to_array = { global.category_upgrade_size = 130 }
+		add_to_array = { global.category_upgrade_size = 200 }
+		add_to_array = { global.category_upgrade_size = 350 }
+
+		clear_array = global.category_upgrade_goods
+		clear_array = global.category_upgrade_goods_amount
+		add_to_array = { global.category_upgrade_goods = token:services }
+		add_to_array = { global.category_upgrade_goods_amount = 15 }
+		add_to_array = { global.category_upgrade_goods = token:wood }
+		add_to_array = { global.category_upgrade_goods_amount = 10 }
+		add_to_array = { global.category_upgrade_goods = token:iron }
+		add_to_array = { global.category_upgrade_goods_amount = 3 }
+		add_to_array = { global.category_upgrade_goods = token:tools }
+		add_to_array = { global.category_upgrade_goods_amount = 1 }
+	}
+
+	state_category_calc = {
+		# State scope. Output (temp): sc_cat, its state category, 1 (Pastoral) to 9 (Megalopolis)
+		set_temp_variable = { sc_cat = 1 }
+		if = { limit = { has_state_category = sparse_rural } set_temp_variable = { sc_cat = 2 } }
+		else_if = { limit = { has_state_category = rural } set_temp_variable = { sc_cat = 3 } }
+		else_if = { limit = { has_state_category = dense_rural } set_temp_variable = { sc_cat = 4 } }
+		else_if = { limit = { has_state_category = sparse_urban } set_temp_variable = { sc_cat = 5 } }
+		else_if = { limit = { has_state_category = urban } set_temp_variable = { sc_cat = 6 } }
+		else_if = { limit = { has_state_category = dense_urban } set_temp_variable = { sc_cat = 7 } }
+		else_if = { limit = { has_state_category = metropolis } set_temp_variable = { sc_cat = 8 } }
+		else_if = { limit = { has_state_category = megalopolis } set_temp_variable = { sc_cat = 9 } }
+	}
+
+	state_category_quote = {
+		# State scope. Input (temp): uc_to, the category it's going to (2-9)
+		# Outputs (temp): uc_size, uc_cost (all its goods at today's prices), uc_speed (months of work done in a month, like any
+		#   construction the government pays for), uc_months (how long it takes) and uc_bill (what a full month costs)
+		if = { limit = { check_variable = { global.category_upgrade_months = 0 } } state_category_setup = yes } # A save from before them
+		set_temp_variable = { uc_size = global.category_upgrade_size^uc_to }
+		set_temp_variable = { uc_factor = { value = 1 add = industry_construction_cost_factor max = 0.1 } }
+		multiply_temp_variable = { uc_size = uc_factor }
+		set_temp_variable = { uc_cost = 0 }
+		for_each_loop = {
+			array = global.category_upgrade_goods
+			value = uc_good
+			index = uc_i
+			set_temp_variable = { uc_amount = global.category_upgrade_goods_amount^uc_i }
+			add_to_temp_variable = { uc_cost = { value = uc_amount multiply = uc_size multiply = controller:price@var:uc_good } }
+		}
+		set_temp_variable = { uc_speed = { value = 1 add = industry_construction_speed_factor multiply = controller:construction_effect max = 0.1 } }
+		set_temp_variable = { uc_months = { value = global.category_upgrade_months divide = uc_speed } }
+		set_temp_variable = { uc_bill = { value = uc_cost divide = uc_months } }
+	}
+
+	state_category_upgrade_check = {
+		# State scope. Can its controller's government move it up a category, and what does it take?
+		# Outputs (temp): sc_cat (now), uc_to (the next one), uc_why (0 it can; 1 the government doesn't own and control it, 2 its
+		#   laws forbid it, 3 there's no higher category, 4 too few people, 5 too few of its slots are used, 6 its transport is too
+		#   full, 7 the treasury can't pay a month of it), uc_need_pops (K), uc_need_slots, uc_trans (% of its transport in use),
+		#   and what state_category_quote gives
+		state_category_calc = yes
+		set_temp_variable = { uc_why = 0 }
+		set_temp_variable = { uc_to = { value = sc_cat add = 1 min = 9 } }
+		state_category_quote = yes
+		set_temp_variable = { uc_need_pops = global.category_upgrade_pops^uc_to }
+		set_temp_variable = { uc_need_slots = { value = modifier@local_industry_slots min = 16 multiply = global.category_upgrade_slots add = 0.49 } }
+		round_temp_variable = uc_need_slots # Up
+		set_temp_variable = { uc_trans = 0 }
+		if = {
+			limit = { check_variable = { industrial_capacity > 0 } }
+			set_temp_variable = { uc_trans = { value = industrial_capacity_use multiply = 100 divide = industrial_capacity min = 999 } }
+		}
+		if = { limit = { check_variable = { controller:treasury < uc_bill } } set_temp_variable = { uc_why = 7 } }
+		if = { limit = { check_variable = { uc_trans > global.category_upgrade_transport } } set_temp_variable = { uc_why = 6 } }
+		if = { limit = { check_variable = { buildings^num < uc_need_slots } } set_temp_variable = { uc_why = 5 } }
+		if = { limit = { check_variable = { pops < uc_need_pops } } set_temp_variable = { uc_why = 4 } }
+		if = { limit = { check_variable = { sc_cat = 9 } } set_temp_variable = { uc_why = 3 } }
+		if = { limit = { check_variable = { controller:modifier@eco_government_investment_disabled > 0 } } set_temp_variable = { uc_why = 2 } }
+		if = { limit = { NOT = { is_owned_by = controller } } set_temp_variable = { uc_why = 1 } }
+	}
+
+	state_category_upgrade_start = {
+		# State scope. Its controller's government starts moving it up a category, if state_category_upgrade_check lets it. The bills
+		# come each month, as part of its construction spending
+		if = {
+			limit = { check_variable = { category_upgrade = 0 } }
+			state_category_upgrade_check = yes
+			if = {
+				limit = { check_variable = { uc_why = 0 } }
+				set_variable = { category_upgrade = uc_to }
+				set_variable = { category_upgrade_payer = controller }
+				set_variable = { category_upgrade_progress = 0 }
+				set_variable = { category_upgrade_paid = 0 }
+				set_variable = { category_upgrade_goods = 0 }
+				set_variable = { category_upgrade_cost = 0 }
+			}
+		}
+	}
+
+	state_category_upgrade_stop = {
+		# State scope. Stops it. What has been paid is lost
+		set_variable = { category_upgrade = 0 }
+		set_variable = { category_upgrade_payer = 0 }
+		set_variable = { category_upgrade_progress = 0 }
+		set_variable = { category_upgrade_paid = 0 }
+		set_variable = { category_upgrade_goods = 0 }
+		set_variable = { category_upgrade_cost = 0 }
+	}
+
+	state_category_monthly = {
+		# State scope, once a tick. The month that was paid for adds its work, and then comes this month's bill, which
+		# government_construction_update adds to the budget and national_market_states_update to what the market has to supply.
+		# It stops when the state changes hands, or when something else raised its category in the meantime
+		if = {
+			limit = { check_variable = { category_upgrade > 0 } }
+			state_category_calc = yes
+			if = {
+				limit = {
+					OR = {
+						NOT = { check_variable = { category_upgrade_payer = controller } }
+						NOT = { check_variable = { sc_cat < category_upgrade } }
+					}
+				}
+				state_category_upgrade_stop = yes
+			}
+			else = {
+				set_temp_variable = { uc_to = category_upgrade }
+				state_category_quote = yes
+				if = {
+					limit = { check_variable = { category_upgrade_paid = 1 } }
+					add_to_variable = { category_upgrade_progress = uc_speed }
+				}
+				set_temp_variable = { uc_left = { value = global.category_upgrade_months subtract = category_upgrade_progress } }
+				if = {
+					limit = { check_variable = { uc_left < 0.01 } }
+					state_category_upgrade_stop = yes
+					increase_state_category = yes
+				}
+				else = {
+					set_temp_variable = { uc_part = { value = uc_speed min = uc_left divide = global.category_upgrade_months } }
+					set_variable = { category_upgrade_goods = { value = uc_size multiply = uc_part } }
+					set_variable = { category_upgrade_cost = { value = uc_cost multiply = uc_part } }
+					set_variable = { category_upgrade_paid = 1 }
+				}
+			}
+		}
+	}
+
+	# HOI4's own state buildings, paid for from the treasury (Economy -> States). Only governments build them. A level costs what
+	# contracting civilian factories for it would (global.manufacturing_contract_cost a month each), and takes as long as
+	# global.state_building_factories of them would. The money buys the same goods as a category upgrade.
+	# While any is being built, the state has state_building_payer (the country that pays), state_building_active (how many),
+	# state_building_points@<building> (what the level takes, 0 when it isn't being built), state_building_progress@,
+	# state_building_paid@ (the work this month's bill pays for), state_building_goods (how many times this month's bills take
+	# global.category_upgrade_goods_amount) and state_building_cost (the bills)
+	state_building_setup = {
+		clear_array = global.state_buildings
+		# HOI4's costs (common/buildings/00_buildings.txt): base_cost, per_level_extra_cost and level_cap
+		add_to_array = { global.state_buildings = token:infrastructure }
+		set_variable = { global.state_building_points@token:infrastructure = 4000 }
+		set_variable = { global.state_building_points_extra@token:infrastructure = 2000 }
+		set_variable = { global.state_building_max@token:infrastructure = 20 }
+		add_to_array = { global.state_buildings = token:air_base }
+		set_variable = { global.state_building_points@token:air_base = 3000 }
+		set_variable = { global.state_building_points_extra@token:air_base = 0 }
+		set_variable = { global.state_building_max@token:air_base = 50 }
+		add_to_array = { global.state_buildings = token:anti_air_building }
+		set_variable = { global.state_building_points@token:anti_air_building = 5000 }
+		set_variable = { global.state_building_points_extra@token:anti_air_building = 0 }
+		set_variable = { global.state_building_max@token:anti_air_building = 5 }
+		add_to_array = { global.state_buildings = token:radar_station }
+		set_variable = { global.state_building_points@token:radar_station = 7500 }
+		set_variable = { global.state_building_points_extra@token:radar_station = 0 }
+		set_variable = { global.state_building_max@token:radar_station = 6 }
+		set_variable = { global.state_building_factories = 10 }
+		set_variable = { global.state_building_factory_points = 75 } # A civilian factory's work in a month: NProduction.BASE_FACTORY_SPEED (2.5) a day
+	}
+
+	state_building_quote = {
+		# State scope. Input (temp): sb_b, the building's token
+		# Outputs (temp): sb_level (now), sb_points (HOI4's cost of the next level), sb_speed (HOI4's construction speed there),
+		#   sb_work (points of it done in a month), sb_cost (all of it), sb_months (how long it takes) and sb_bill (a full month)
+		if = { limit = { check_variable = { global.state_building_factories = 0 } } state_building_setup = yes } # A save from before them
+		set_temp_variable = { sb_level = 0 }
+		set_temp_variable = { sb_speed = 0 }
+		if = { limit = { check_variable = { sb_b = token:infrastructure } } set_temp_variable = { sb_level = building_level@infrastructure } set_temp_variable = { sb_speed = controller:modifier@production_speed_infrastructure_factor } }
+		else_if = { limit = { check_variable = { sb_b = token:air_base } } set_temp_variable = { sb_level = building_level@air_base } set_temp_variable = { sb_speed = controller:modifier@production_speed_air_base_factor } }
+		else_if = { limit = { check_variable = { sb_b = token:anti_air_building } } set_temp_variable = { sb_level = building_level@anti_air_building } set_temp_variable = { sb_speed = controller:modifier@production_speed_anti_air_building_factor } }
+		else_if = { limit = { check_variable = { sb_b = token:radar_station } } set_temp_variable = { sb_level = building_level@radar_station } set_temp_variable = { sb_speed = controller:modifier@production_speed_radar_station_factor } }
+		set_temp_variable = { sb_points = global.state_building_points_extra@var:sb_b }
+		multiply_temp_variable = { sb_points = sb_level }
+		add_to_temp_variable = { sb_points = global.state_building_points@var:sb_b }
+		set_temp_variable = { sb_speed = { value = sb_speed add = controller:modifier@production_speed_buildings_factor add = 1 max = 0.1 } }
+		set_temp_variable = { sb_work = { value = global.state_building_factories multiply = global.state_building_factory_points multiply = sb_speed } }
+		set_temp_variable = { sb_bill = { value = global.state_building_factories multiply = global.manufacturing_contract_cost } }
+		set_temp_variable = { sb_months = { value = sb_points divide = sb_work } }
+		set_temp_variable = { sb_cost = { value = sb_months multiply = sb_bill } }
+		if = { limit = { check_variable = { sb_months < 1 } } set_temp_variable = { sb_bill = sb_cost } }
+	}
+
+	state_building_check = {
+		# State scope. Input (temp): sb_b. Can its controller's government build a level of it?
+		# Outputs (temp): sb_why (0 it can; 1 it doesn't own and control the state, 2 its technology doesn't allow another level,
+		#   3 there's no higher level, 4 the treasury can't pay a month of it), and what state_building_quote gives
+		state_building_quote = yes
+		set_temp_variable = { sb_why = 2 }
+		if = { limit = { check_variable = { sb_b = token:infrastructure } } if = { limit = { free_building_slots = { building = infrastructure size > 0 } } set_temp_variable = { sb_why = 0 } } }
+		else_if = { limit = { check_variable = { sb_b = token:air_base } } if = { limit = { free_building_slots = { building = air_base size > 0 } } set_temp_variable = { sb_why = 0 } } }
+		else_if = { limit = { check_variable = { sb_b = token:anti_air_building } } if = { limit = { free_building_slots = { building = anti_air_building size > 0 } } set_temp_variable = { sb_why = 0 } } }
+		else_if = { limit = { check_variable = { sb_b = token:radar_station } } if = { limit = { free_building_slots = { building = radar_station size > 0 } } set_temp_variable = { sb_why = 0 } } }
+		if = {
+			limit = {
+				check_variable = { sb_why = 0 }
+				check_variable = { controller:treasury < sb_bill }
+			}
+			set_temp_variable = { sb_why = 4 }
+		}
+		if = { limit = { NOT = { check_variable = { sb_level < global.state_building_max@var:sb_b } } } set_temp_variable = { sb_why = 3 } }
+		if = { limit = { NOT = { is_owned_by = controller } } set_temp_variable = { sb_why = 1 } }
+	}
+
+	state_building_start = {
+		# State scope. Input (temp): sb_b. Its controller's government starts a level of it, if state_building_check lets it
+		if = {
+			limit = { NOT = { check_variable = { state_building_points@var:sb_b > 0 } } }
+			state_building_check = yes
+			if = {
+				limit = { check_variable = { sb_why = 0 } }
+				state_building_begin = yes
+			}
+		}
+	}
+
+	state_building_begin = {
+		# State scope. Internal: after state_building_quote. The bills come each month, as part of construction spending
+		add_to_variable = { state_building_active = 1 }
+		set_variable = { state_building_payer = controller }
+		set_variable = { state_building_points@var:sb_b = sb_points }
+		set_variable = { state_building_progress@var:sb_b = 0 }
+		set_variable = { state_building_paid@var:sb_b = 0 }
+	}
+
+	state_building_stop = {
+		# State scope. Input (temp): sb_b. Stops it. What has been paid is lost
+		if = {
+			limit = { check_variable = { state_building_points@var:sb_b > 0 } }
+			subtract_from_variable = { state_building_active = 1 }
+			set_variable = { state_building_points@var:sb_b = 0 }
+			set_variable = { state_building_progress@var:sb_b = 0 }
+			set_variable = { state_building_paid@var:sb_b = 0 }
+			if = {
+				limit = { check_variable = { state_building_active < 1 } }
+				set_variable = { state_building_active = 0 }
+				set_variable = { state_building_payer = 0 }
+				set_variable = { state_building_goods = 0 }
+				set_variable = { state_building_cost = 0 }
+			}
+		}
+	}
+
+	state_building_add = {
+		# State scope. Input (temp): sb_b. A level of it, right away
+		if = { limit = { check_variable = { sb_b = token:infrastructure } } add_building_construction = { type = infrastructure level = 1 instant_build = yes } }
+		else_if = { limit = { check_variable = { sb_b = token:air_base } } add_building_construction = { type = air_base level = 1 instant_build = yes } }
+		else_if = { limit = { check_variable = { sb_b = token:anti_air_building } } add_building_construction = { type = anti_air_building level = 1 instant_build = yes } }
+		else_if = { limit = { check_variable = { sb_b = token:radar_station } } add_building_construction = { type = radar_station level = 1 instant_build = yes } }
+	}
+
+	state_buildings_monthly = {
+		# State scope, once a tick. The work that last month's bills paid for gets done, and then come this month's, which
+		# government_construction_update adds to the budget and national_market_states_update to what the market has to supply.
+		# They stop when the state changes hands
+		if = {
+			limit = { check_variable = { state_building_active > 0 } }
+			set_temp_variable = { sb_lost = 1 }
+			if = { limit = { check_variable = { state_building_payer = controller } } set_temp_variable = { sb_lost = 0 } }
+			set_variable = { state_building_goods = 0 }
+			set_variable = { state_building_cost = 0 }
+			for_each_loop = {
+				array = global.state_buildings
+				value = sb_b
+				index = sb_i
+				if = {
+					limit = { check_variable = { state_building_points@var:sb_b > 0 } }
+					if = { limit = { check_variable = { sb_lost = 1 } } state_building_stop = yes }
+					else = {
+						state_building_quote = yes
+						add_to_variable = { state_building_progress@var:sb_b = state_building_paid@var:sb_b }
+						set_temp_variable = { sb_left = { value = state_building_points@var:sb_b subtract = state_building_progress@var:sb_b } }
+						if = {
+							limit = { check_variable = { sb_left < 1 } }
+							state_building_stop = yes
+							state_building_add = yes
+						}
+						else = {
+							set_temp_variable = { sb_part = { value = sb_work min = sb_left } }
+							set_variable = { state_building_paid@var:sb_b = sb_part }
+							add_to_variable = { state_building_cost = { value = sb_part divide = global.state_building_factory_points divide = sb_speed multiply = global.manufacturing_contract_cost } }
+						}
+					}
+				}
+			}
+			if = { # The goods the bills pay for, at today's prices
+				limit = { check_variable = { state_building_cost > 0 } }
+				set_temp_variable = { sb_basket = 0 }
+				for_each_loop = {
+					array = global.category_upgrade_goods
+					value = sb_good
+					index = sb_i
+					set_temp_variable = { sb_amount = global.category_upgrade_goods_amount^sb_i }
+					add_to_temp_variable = { sb_basket = { value = sb_amount multiply = controller:price@var:sb_good } }
+				}
+				if = {
+					limit = { check_variable = { sb_basket > 0 } }
+					set_variable = { state_building_goods = { value = state_building_cost divide = sb_basket } }
+				}
+			}
+		}
+	}
+
+	ai_infrastructure_look = {
+		# State scope, once a tick and only for AI countries. Keeps the state whose transport is the fullest in ai_road_state
+		# (temp, with ai_road_load). HOI4's own AI looks after the military buildings, in the construction queue
+		if = {
+			limit = {
+				is_owned_by = controller
+				check_variable = { industrial_capacity > 0 }
+			}
+			set_temp_variable = { ai_load = { value = industrial_capacity_use divide = industrial_capacity } }
+			if = {
+				limit = { check_variable = { ai_load > ai_road_load } }
+				set_temp_variable = { sb_b = token:infrastructure }
+				state_building_check = yes
+				if = {
+					limit = { check_variable = { sb_why = 0 } }
+					set_temp_variable = { ai_road_load = ai_load }
+					set_temp_variable = { ai_road_state = THIS }
+				}
+			}
+		}
+		if = { limit = { check_variable = { state_building_active > 0 } } set_temp_variable = { ai_road_busy = 1 } }
+	}
+
+	ai_infrastructure_start = {
+		# Country scope, after ai_infrastructure_look has seen its states. One project at a time, and only with a surplus that
+		# covers the bills and a year of them in the treasury
+		if = {
+			limit = {
+				NOT = { check_variable = { ai_road_state = 0 } }
+				check_variable = { ai_road_busy = 0 }
+			}
+			set_temp_variable = { ai_road_bill = { value = global.state_building_factories multiply = global.manufacturing_contract_cost } }
+			set_temp_variable = { ai_road_year = { value = ai_road_bill multiply = 12 } }
+			if = {
+				limit = {
+					check_variable = { net_budget > ai_road_bill }
+					check_variable = { treasury > ai_road_year }
+				}
+				var:ai_road_state = {
+					set_temp_variable = { sb_b = token:infrastructure }
+					state_building_start = yes
+				}
+			}
+		}
+	}
+
 	# National sectors (Q18, Q85): one per industry token on the country's sectors list, which cache_register_industry fills.
 	# Subsistence farms and the government buildings aren't sectors. Each sector keeps its accounts nationally, and its
 	# state-industries are where the work happens
@@ -189,15 +585,7 @@
 					is_sector = yes
 					check_variable = { revenue@var:bu_token > 0 }
 				}
-				set_temp_variable = {
-					margin_temp = {
-						value = revenue@var:bu_token
-						subtract = expenses_payroll@var:bu_token
-						subtract = expenses_input@var:bu_token
-						subtract = expenses_maintenance@var:bu_token
-						divide = revenue@var:bu_token
-					}
-				}
+				industry_margin_calc = yes
 				if = {
 					limit = { check_variable = { margin@var:bu_token = 0 } }
 					set_variable = { margin@var:bu_token = margin_temp }
@@ -240,6 +628,18 @@
 			set_temp_variable = { owners_pro_rata_temp = 1 }
 			add_x_industry_internal = yes
 			set_temp_variable = { skip_update_temp = 0 }
+		}
+	}
+	industry_margin_calc = {
+		# State scope. Input: bu_token, with revenue. Output: margin_temp, last month's operating margin
+		set_temp_variable = {
+			margin_temp = {
+				value = revenue@var:bu_token
+				subtract = expenses_payroll@var:bu_token
+				subtract = expenses_input@var:bu_token
+				subtract = expenses_maintenance@var:bu_token
+				divide = revenue@var:bu_token
+			}
 		}
 	}
 	industry_utilisation_calc = {
@@ -1364,29 +1764,6 @@
 		}
 	}
 
-	refresh_pm_list = {
-		# industry_token, am_select
-		clear_array = pm_show
-
-		if = { # Production Methods
-			limit = { check_variable = { am_select = 0 } }
-			for_each_loop = {
-				array = global.building_production_methods@var:industry_token
-				value = pm_temp
-
-				add_to_array = { pm_show = pm_temp }
-			}
-		}
-		else_if = { # Automation Methods
-			limit = { check_variable = { am_select = 1 } }
-			for_each_loop = {
-				array = global.building_automation_methods@var:industry_token
-				value = pm_temp
-
-				add_to_array = { pm_show = pm_temp }
-			}
-		}
-	}
 	reload_industries_array = {
 		clear_array = buildings
 		clear_array = industries
@@ -1432,29 +1809,6 @@
 		}
 	}
 
-	refresh_construction_list = {
-		clear_array = construction_show
-
-		for_each_loop = {
-			array = global.building_token_array
-			value = industry_token
-
-			if = {
-				limit = {
-					NOT = { is_in_array = { buildings = industry_token } }
-				}
-				if = {
-					limit = {
-						is_valid_industry = yes
-						is_crop_eligible = yes
-					}
-					set_variable = { production_method@var:industry_token = controller:latest_production_method@var:industry_token  }
-					set_variable = { automation_method@var:industry_token = controller:latest_automation_method@var:industry_token  }
-					add_to_array = { construction_show = industry_token }
-				}
-			}
-		}
-	}
 #
 
 # Industry Scripts
@@ -1845,6 +2199,7 @@
 				}
 				set_temp_variable = { initial_cost_temp = total_construction_cost_temp }
 				multiply_temp_variable = { initial_cost_temp = global.start_construction_cost_multiplier }
+				multiply_temp_variable = { initial_cost_temp = x_temp } # For each level
 				if = {
 					limit = {
 						check_variable = { financer_temp > 10500 } #Government (country scope)
@@ -1866,9 +2221,7 @@
 				}
 				add_to_variable = { construction_investment@var:industry_token = initial_cost_temp }
 			}
-			refresh_construction_list = yes
 			reload_industries_array = yes
-			add_to_variable = { update_state_econ_window = 1 }
 		}
 	}
     # cancel_x_industry_construction_no_update = {
@@ -2007,7 +2360,6 @@
 				}
 				add_to_variable = { retooling_investment@var:industry_token = initial_cost_temp }
 			}
-			add_to_variable = { update_state_econ_window = 1 }
 		}
 	}
 #
