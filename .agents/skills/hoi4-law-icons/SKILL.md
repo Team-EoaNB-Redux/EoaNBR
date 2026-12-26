@@ -45,6 +45,7 @@ def law_term_elections():
     line("M 40 74 L 56 90 L 88 58", 11, 95, b=1.5)
 ```
 
+- Reuse the shared objects in [motifs.py](scripts/motifs.py) (coins, buildings, people, ships, tools, `prohibit`, `shield`) before drawing new ones. Place them with `at(motif, x, y, scale, rotation, *args, flip=False)`. `@frame(scale, cx, cy)` resizes and recentres a finished design. The groups in [designs](designs) show how they combine.
 - Each function starts on a fresh 128×128 transparent canvas. Coordinates run right and down from the top left. Paint back to front. Aim for about 6–12 px of clear margin along the long dimension. The renderer draws at 5× internally.
 - `P(path, t=156, b=1.1, edge=.55)` paints a raised face and returns its mask. Use a flat polygon list, `oval(x,y,rx,ry)`, `star(x,y,r)` or absolute path commands `M L Q C Z`. Use `t` about 90–125 for recesses, 140–180 for bronze and 190–215 for highlights. `b` controls bevel width. Try `bulge=15` for roundness.
 - `line(path,width,t)` strokes a path. `mark(path,t,clip=face)` paints a fine flat facet or engraving. `bead(x,y,r)` adds a stud. For broad surfaces use `shade=lambda x,y: ...` to add light in local coordinates with NumPy. See the flag in `law_jingoism`.
