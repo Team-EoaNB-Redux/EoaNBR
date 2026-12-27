@@ -70,15 +70,13 @@ RENAMES = {
     "pm_jet_aircraft": "pm_jet_aircraft_and_platform_automotive_process", "pm_hybrid_cars": "pm_electric_and_composite_vehicles",
     "pm_electric_cars": "pm_autonomous_vehicles", "pm_supercomputers": "pm_microcomputers",
     "pm_polymer_synthesis": "pm_synthetic_polymers", "pm_polyethylene_synthesis": "pm_thermoplastics",
-    "pm_polypropylene_synthesis": "pm_engineering_plastics", "pm_electroactive_polymer_synthesis": "pm_functional_polymers",
     "pm_bioplastic_synthesis": "pm_biopolymers",
-    "pm_nylon": "pm_synthetic_fibers", "pm_polyester": "pm_polymer_fibers", "pm_carbon_fiber": "pm_technical_and_high_strength_fibers",
-    "pm_smart_fabric": "pm_smart_and_functional_fibers",
+    "pm_nylon": "pm_synthetic_fibers", "pm_polyester": "pm_polymer_fibers",
     "pm_methyl_isoprene": "pm_batch_polymerization", "pm_neoprene": "pm_continuous_polymerization", "pm_silicone": "pm_specialty_elastomers",
     "pm_lead_chamber_process": "pm_batch_chemical_production", "pm_leblanc_process": "pm_industrial_chemical_synthesis",
-    "pm_ammonia_soda_process": "pm_electrochemical_processing", "pm_brine_electrolysis": "pm_high_pressure_catalytic_chemistry",
+    "pm_ammonia_soda_process": "pm_electrochemical_processing",
     "pm_haber_bosch_process": "pm_petrochemical_refining", "pm_petrochemicals": "pm_specialty_chemical_synthesis",
-    "pm_fiberglass": "pm_reinforced_polymer_composites", "pm_nanomaterials": "pm_advanced_fiber_composites",
+    "pm_fiberglass": "pm_reinforced_polymer_composites",
     "pm_hydroelectric_dam": "pm_hydroelectricity", "pm_coal_fired_plant": "pm_low_pressure_steam_boiler",
     "pm_steam_turbine_plant": "pm_high_pressure_steam_turbine", "pm_oil_fired_plant": "pm_supercritical_steam_cycle",
     "pm_fission_reactor_plant": "pm_early_fission_reactor", "pm_fusion_reactor_plant": "pm_fusion_reactor",
@@ -86,7 +84,6 @@ RENAMES = {
     "pm_steel_frame_buildings": "pm_corporate_services", "pm_high_rise_buildings": "pm_digital_services",
     "pm_urban_electrification": "pm_electrified_utilities", "pm_subways": "pm_mass_transit_systems",
     "pm_airports": "pm_telecommunications_network", "pm_integrated_transit_network": "pm_digital_infrastructure",
-    "pm_smart_city": "pm_ai_powered_systems",
     "pm_live_theater": "pm_live_performance", "pm_photography": "pm_photographic_arts", "pm_movies": "pm_cinema",
     "pm_sports": "pm_mass_entertainment", "pm_video_games": "pm_interactive_entertainment",
     "pm_virtual_reality": "pm_immersive_visual_entertainment",
@@ -94,37 +91,47 @@ RENAMES = {
     "pm_internet_broadcasting": "pm_internet_distribution",
 }
 
-# Method families, in tier order. Every sheet row must belong to exactly one.
+# Methods Strat cut to keep industries simple: PM_Goods still has their rows, but the PMs tab doesn't list them. They stay out of the game.
+CUT_METHODS = {
+    "Sewing Machines", "Industrial Weaving Systems", "3D Printed Textiles", "Energy Optimizing Process", "Specialized Machinery",
+    "Integrated Circuits", "Nanotechnology", "Additive Manufacturing", "Haptics", "High Performance Computers",
+    "Engineering Plastics", "Functional Polymers", "Technical and High Strength Fibers", "Smart and Functional Fibers", "Thermoplastic Elastomers",
+    "Fluoroelastomer Processing", "High Pressure Catalytic Chemistry", "Advanced Chemical Engineering", "Advanced Fiber Composites", "Metamaterials",
+    "Fischer Tropsch Process", "Reaction Turbine", "Pumped Storage Hydropower", "Fluidized Bed Combustion", "Ultra Supercritical Steam Cycle",
+    "Artificial Intelligence", "AI Powered Systems", "Absolute Block System", "Autonomous Trains",
+}
+
+# Method families, in tier order. Every other sheet row must belong to exactly one.
 PM_FAMILIES = {
     "subsistence": ["Subsistence Farming"],
     "farming": ["Basic Planting", "Intensive Agriculture", "Chemical Fertilizers", "Precision Agriculture"],
-    "textiles": ["Manual Sewing", "Spinning Machines", "Sewing Machines", "Chemical Finishing and Dyeing",
-                 "Industrial Weaving Systems", "Laser and Digital Printing", "3D Printed Textiles"],
+    "textiles": ["Manual Sewing", "Spinning Machines", "Chemical Finishing and Dyeing",
+                 "Laser and Digital Printing"],
     "steel": ["Primitive Steelmaking", "Blister Steel Process", "Bessemer Process", "Open Hearth Process", "Electric Arc Process",
-              "Oxygen Converter Process", "Energy Optimizing Process", "Hydrogen Steel Process"],
-    "machinery": ["Craft Machinery", "Machine Tools", "Specialized Machinery", "Modern Machinery", "CNC Machines", "Robotics",
+              "Oxygen Converter Process", "Hydrogen Steel Process"],
+    "machinery": ["Craft Machinery", "Machine Tools", "Modern Machinery", "CNC Machines", "Robotics",
                   "Smart Robotics", "Autonomous Robotics"],
     "tools": ["Crude Tools", "Iron Tools", "Steel Tools", "Power Tools", "Cordless Tools", "Smart Tools"],
-    "electronics": ["Electromechanical Components", "Lightbulbs", "Vacuum Tubes", "Semiconductors", "Integrated Circuits",
-                    "Microelectronics", "Nanotechnology", "Photonics"],
+    "electronics": ["Electromechanical Components", "Lightbulbs", "Vacuum Tubes", "Semiconductors",
+                    "Microelectronics", "Photonics"],
     "batteries": ["Lead Acid Battery", "Nickel Cadmium Battery", "Alkaline Battery", "Lithium Ion Battery", "Portable Micro Reactors"],
     "consumer_goods": ["Artisinal Goods", "Mechanized Workshops", "Industrial Molded Goods", "Plasticware Manufacturing",
-                       "Composite Goods Process", "Additive Manufacturing"],
-    "appliances": ["Communication Devices", "Home Appliances", "Digital Appliances", "Smart Appliances", "Haptics"],
+                       "Composite Goods Process"],
+    "appliances": ["Communication Devices", "Home Appliances", "Digital Appliances", "Smart Appliances"],
     "vehicles": ["Early Vehicles", "All Metal Aircraft and Advanced Automobiles", "Jet Aircraft and Platform Automotive Process",
                  "Electric and Composite Vehicles", "Autonomous Vehicles"],
-    "computers": ["Electro-Mechanical Computers", "Electronic Computers", "Microcomputers", "High Performance Computers", "Quantum Computers"],
-    "plastics": ["Synthetic Polymers", "Thermoplastics", "Engineering Plastics", "High Performance Polymers", "Functional Polymers", "Biopolymers"],
-    "fibers": ["Synthetic Fibers", "Polymer Fibers", "Technical and High Strength Fibers", "Carbon Fibers", "Smart and Functional Fibers", "Nano Fibers"],
-    "rubber": ["Batch Polymerization", "Continuous Polymerization", "Specialty Elastomers", "Thermoplastic Elastomers",
-               "Fluoroelastomer Processing", "Adaptive Elastomers"],
+    "computers": ["Electro-Mechanical Computers", "Electronic Computers", "Microcomputers", "Quantum Computers"],
+    "plastics": ["Synthetic Polymers", "Thermoplastics", "High Performance Polymers", "Biopolymers"],
+    "fibers": ["Synthetic Fibers", "Polymer Fibers", "Carbon Fibers", "Nano Fibers"],
+    "rubber": ["Batch Polymerization", "Continuous Polymerization", "Specialty Elastomers",
+               "Adaptive Elastomers"],
     "chemicals": ["Batch Chemical Production", "Industrial Chemical Synthesis", "Electrochemical Processing",
-                  "High Pressure Catalytic Chemistry", "Petrochemical Refining", "Specialty Chemical Synthesis", "Advanced Chemical Engineering"],
-    "composites": ["Reinforced Polymer Composites", "Advanced Fiber Composites", "Structural Composites", "Smart Materials", "Metamaterials"],
-    "synthetic_oil": ["Coal Liquefaction", "Fischer Tropsch Process", "Gas to Liquids Production", "Algae Biofuel Production", "Carbon Recycled Hydrocarbons"],
-    "hydro": ["Hydroelectricity", "Reaction Turbine", "Pumped Storage Hydropower", "Advanced Turbine Systems"],
-    "thermal": ["Low Pressure Steam Boiler", "High Pressure Steam Turbine", "Supercritical Steam Cycle", "Fluidized Bed Combustion",
-                "Integrated Gassification Combined Cycle", "Ultra Supercritical Steam Cycle"],
+                  "Petrochemical Refining", "Specialty Chemical Synthesis"],
+    "composites": ["Reinforced Polymer Composites", "Structural Composites", "Smart Materials"],
+    "synthetic_oil": ["Coal Liquefaction", "Gas to Liquids Production", "Algae Biofuel Production", "Carbon Recycled Hydrocarbons"],
+    "hydro": ["Hydroelectricity", "Advanced Turbine Systems"],
+    "thermal": ["Low Pressure Steam Boiler", "High Pressure Steam Turbine", "Supercritical Steam Cycle",
+                "Integrated Gassification Combined Cycle"],
     "nuclear": ["Early Fission Reactor", "Advanced Fission Reactor", "Fusion Reactor"],
     "renewables": ["Wind Turbines", "Gedser Turbines", "Photovoltaic Arrays", "Solar Thermal Plant"],
     "services": ["Mercantile Services", "Professional Services", "Corporate Services", "Digital Services"],
@@ -136,13 +143,13 @@ PM_FAMILIES = {
 }
 AM_FAMILIES = {
     "factory_am": ["Steam Engine", "Industrial Machinery", "Industrial Electrification", "Assembly Lines", "Robots", "Data Servers",
-                   "Artificial Intelligence", "Mass Automation"],
+                   "Mass Automation"],
     "urban_am": ["Gas Streetlights", "Public Transit", "Electrified Utilities", "Mass Transit Systems", "Telecommunications Network",
-                 "Digital Infrastructure", "AI Powered Systems"],
+                 "Digital Infrastructure"],
     "entertainment_am": ["Print Media Distribution", "Electrified Venues", "Radio Broadcasting", "Television Broadcasting",
                          "Internet Distribution", "AI Generated Media"],
-    "rail_am": ["Semaphores", "Absolute Block System", "Color Light Signals", "Centralized Traffic Control", "Electronic Interlocking Systems",
-                "Automated Train Operation", "Autonomous Trains"],
+    "rail_am": ["Semaphores", "Color Light Signals", "Centralized Traffic Control", "Electronic Interlocking Systems",
+                "Automated Train Operation"],
     "port_am": ["Telegraph Dispatch", "Radio Dispatch", "Computerized Logistics", "Digital Port Management", "Automated Cargo Handling"],
     "forestry_am": ["Mechanical Hoists and Winches", "Steam Yarders", "Chainsaws", "Logging Machines", "Digital Forestry", "Autonomous Logging"],
     "mining_am": ["Steam Pump", "Conveyor Belts", "Electric Equipment", "Ultra Class Haul Trucks", "Mine Computerization", "Autonomous Mining"],
@@ -304,6 +311,8 @@ def load_methods():
         if r == 1 or not row.get("A"):
             continue
         name = row["A"]
+        if name in CUT_METHODS:
+            continue
         if name not in family_of:
             sys.exit(f"PM_Goods row {r}: '{name}' isn't in a family (add it to PM_FAMILIES / AM_FAMILIES)")
         tok = tokenize(name)
@@ -454,7 +463,7 @@ def fill_tech(methods, legacy_data):
     old_tech = legacy_data["old_tech"]
     for tok, m in methods.items():
         sheet = m.sheet_tech
-        if tok in TECH_OVERRIDES:
+        if tok in TECH_OVERRIDES and not sheet:
             m.tech = TECH_OVERRIDES[tok]
             m.sources["tech"] = "never (override)"
             continue
@@ -588,8 +597,8 @@ def emit_factors(methods):
 
 
 def emit_modifiers(methods):
-    out = [HEADER, "# Only use these from technologies. They have no localisation: techs carry custom tooltips.",
-           "# throughput: scales the method's outputs AND inputs. employment: scales jobs per K, output unchanged.\n"]
+    out = [HEADER, "# Only use these from technologies.",
+           "# throughput: scales the method's outputs AND inputs. employment: scales the workers left after the PM and AM, output unchanged: -10% is 10% fewer.\n"]
     for t in methods:
         out.append(f"{t}_throughput_modifier = {{ color_type = good value_type = percentage precision = 1 category = country }}")
         out.append(f"{t}_employment_modifier = {{ color_type = bad value_type = percentage precision = 1 category = country }}")
@@ -609,6 +618,10 @@ def emit_localisation(methods):
         label = FAMILY_LABEL[m.family]
         what, color = ("Automation", "G") if m.kind == "am" else ("Production", "o")
         out.append(f' {t}_unlock_tt: "§bEnable§! §O{label}§! §Y{what} Method:§!\\n §{color}${t}$§!"')
+    out.append("")
+    for t in methods:
+        out.append(f' {t}_throughput_modifier: "§Y${t}$§! Throughput"')
+        out.append(f' {t}_employment_modifier: "§Y${t}$§! Employment"')
     return "\n".join(out) + "\n"
 
 
@@ -723,7 +736,7 @@ def main():
     for m in methods.values():
         m.sheet_revenue = m.sheet_inputs = 0.0
     for r, row in pg.items():
-        if r > 1 and row.get("A"):
+        if r > 1 and row.get("A") and row["A"] not in CUT_METHODS:
             m = methods[tokenize(row["A"])]
             value = float(row.get("G", 0) or 0)
             if row.get("C") == "output":

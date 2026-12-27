@@ -98,9 +98,8 @@ class Model:
             per_k["shipping"] = g.get("pm_shipping_capacity@%s" % pm, 0) + g.get("pm_shipping_capacity@%s" % am, 0)
 
         def tier(name):
-            def part(m):
-                return g.get("pm_workforce_%s@%s" % (name, m), 0) * (1 + c.get("pm_employment_factor@%s" % m, 0))
-            return max(0, part(pm) + part(am))
+            share = sum(g.get("pm_workforce_%s@%s" % (name, m), 0) for m in (pm, am))
+            return max(0, share * (1 + sum(c.get("pm_employment_factor@%s" % m, 0) for m in (pm, am))))
 
         jobs = emp * sum(tier(t) for t in ("working", "middle", "peasants"))
         return Level({good: q * emp * modifier for good, q in per_k.items()}, jobs, pm, am, self.value(per_k))

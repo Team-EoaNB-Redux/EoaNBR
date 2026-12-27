@@ -77,7 +77,7 @@ Quality is stored separately from quantity, and output = capacity × utilisation
 Against `m06_base` (`runs/m06_a`):
 - **Diagnostics are unchanged:** 243 errors, no `load_error`.
 - **Speed:** ticks are 4.5% faster (1.275 s/month against 1.335) and startup 10% faster, since thousands of states no longer carry random potential reserves.
-- **PM audit:** `verify_pm_audit.py` finds 0 mismatches. It now lists four methods nothing reads (`pm_hydroelectricity`, `pm_reaction_turbine`, `pm_pumped_storage_hydropower`, `pm_advanced_turbine_systems`), which the sheet gives only to the electricity RGO.
+- **PM audit:** `verify_pm_audit.py` finds 0 mismatches. It now lists four methods nothing reads (`pm_hydroelectricity`, `pm_reaction_turbine`, `pm_pumped_storage_hydropower`, `pm_advanced_turbine_systems`; the middle two were cut in December 2026), which the sheet gives only to the electricity RGO.
 
 **The formula holds:**
 - Wales's coal, at quality 1.25, makes 17.10 at startup against 13.68, exactly 1.25×, with the same jobs.

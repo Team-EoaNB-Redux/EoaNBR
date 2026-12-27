@@ -63,14 +63,22 @@ An industry is one building type in one state, with a **size** (a number of leve
 - **Subsistence farms:** automatic. They fill all arable land nobody else uses and are worked by peasants.
 - HOI4's civilian factories, military factories and dockyards **aren't industries** since M08: they're offmap, and follow the Manufacturing Base (section 5).
 
-Industries unlock with technology. Every industry runs one production method and one automation method.
+Industries unlock with technology, and so do oil, aluminium, tungsten, chromium, titanium, silicon and rare earth deposits. Every industry runs one production method and one automation method.
 
 ### Production methods (PMs) and automation methods (AMs) [LIVE]
 - A **PM** is a recipe. Per thousand base workers it sets how much the industry makes, which inputs it needs, how the jobs split between the working and middle classes, how much transport it uses, and what it costs to build and how long that takes. PMs come in four eras: 1857, 1900, 1950 and 2000.
 - An **AM** is a second layer on top: steam engines, electrification, assembly lines, robots and so on. AMs mainly cut labour and add inputs such as machinery.
 - Technology unlocks PMs and AMs. New buildings start on the latest unlocked method. Existing buildings only change method by retooling, which costs goods and time. Investment retools them when the newer method pays (M09).
 - Every PM number is generated from Strat's "EoaNBR Economy" spreadsheet by a script. The sheet is where balancing happens.
-- Technology bonuses to individual PMs were stripped out in the October 2026 rework and haven't been added back.
+- Technology bonuses go on individual PMs and AMs (`pm_x_throughput_modifier`, `pm_x_employment_modifier`), with few exceptions. The employment one scales the workers left once the AM has made its cut, so −10% always means 10% fewer workers for the same output (an AM that cuts 60% then cuts 64%). A plant's PM and AM modifiers add up.
+
+### The technology trees [LIVE]
+- Eight tabs hold 764 economy techs from 1500 to 2060: agriculture, extraction, industry, transport, electronics, science, socio-economics, and humanities.
+- Each tab's rows fit the institution frames drawn behind it, so a tech sits in the institution it belongs to.
+- A tech has one parent and never merges two lines. Whatever else it needs is a dependency.
+- **Laws:** 248 laws need a tech (`global.tech_unlock@token:law_x`), and the other laws are open from the start. The law list grays out what a country can't pick yet and names the tech. The trigger `law_is_unlocked` answers it for scripts. Tribes (chiefdoms) always have Restorative.
+- **Household needs:** oil waits for Oil Refining, electricity for Transformer and vehicles for Gasoline Automobile.
+- **Start:** each starting tier has every economy tech up to its year (`_eoanbr_history_effects.txt`), except tribes and early kingdoms, which have a handful.
 
 ### Land and resources [LIVE]
 - **Arable land** (M05): each state has some, set in history. Where history doesn't set it, it falls back to the workforce / 15 + 1 until every state's history does. Commercial farms take it up, and whatever is left becomes subsistence farming.
