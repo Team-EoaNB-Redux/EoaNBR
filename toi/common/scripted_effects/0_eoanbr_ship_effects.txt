@@ -4,14 +4,16 @@
 # Each mtg_disband_most_outdated_<archetype> effect destroys ONE ship built on
 # the oldest obsolete hull of that archetype and gives back a typical crew for
 # that hull. Crew is split between the hull and its modules, and an effect
-# cannot see which modules the destroyed ship had, so each refund is the
-# historical complement of the hull's reference ship (the ship its hull
-# manpower was worked out from): hull + that ship's modules.
+# cannot see which modules the destroyed ship had. Each refund is 1.2x the
+# median crew (hull + modules) of designs on that hull with every slot filled,
+# using only modules whose tech is no later than the hull's disband tech,
+# rounded to 5. Recompute if hull or module manpower changes.
 #
 # A hull is obsolete once the country has the tech for a hull in its line that
 # is either 3 generations newer, or 20+ years newer (by tech start_year),
 # whichever comes first. A hull's line carries on into the type that replaced
-# it: corvettes -> torpedo boats, ships of the line -> ironclads, frigates ->
+# it: corvettes -> torpedo boats, ships of the line -> ironclads ->
+# pre-dreadnoughts -> dreadnoughts, frigates ->
 # armored/protected cruisers -> modern cruisers, small intermediate cruisers ->
 # modern cruisers. Each step's comment gives the hull's year and its gate.
 #
@@ -40,6 +42,35 @@ mtg_count_frigate_hull_ships = {
 	add_to_temp_variable = { disband_ships_now = num_ships_with_type@armored_cruiser }
 }
 
+# AI scrapping pass (eoanbr_decision_ai_disband_obsolete_ships): sets the
+# wait before the next pass from the number of ships on the archetypes below
+# (90 days - 1.5 per ship, clamped to 15-90, so 50+ ships = 15), then disbands
+# at most one obsolete ship of each archetype.
+# Out: ai_disband_days_re_enable = the decision's days_re_enable
+# Temps used: disband_fleet_temp
+mtg_ai_disband_obsolete_ships = {
+	set_temp_variable = { disband_fleet_temp = num_ships_with_type@corvette }
+	add_to_temp_variable = { disband_fleet_temp = num_ships_with_type@lineship }
+	add_to_temp_variable = { disband_fleet_temp = num_ships_with_type@ironclad }
+	add_to_temp_variable = { disband_fleet_temp = num_ships_with_type@torpedo_boat }
+	mtg_count_gunboat_hull_ships = yes
+	add_to_temp_variable = { disband_fleet_temp = disband_ships_now }
+	mtg_count_frigate_hull_ships = yes
+	add_to_temp_variable = { disband_fleet_temp = disband_ships_now }
+	set_variable = { ai_disband_days_re_enable = disband_fleet_temp }
+	multiply_variable = { ai_disband_days_re_enable = -1.5 }
+	add_to_variable = { ai_disband_days_re_enable = 90 }
+	clamp_variable = { var = ai_disband_days_re_enable min = 15 max = 90 }
+	round_variable = ai_disband_days_re_enable
+
+	mtg_disband_most_outdated_corvette = yes
+	mtg_disband_most_outdated_gunboat = yes
+	mtg_disband_most_outdated_frigate = yes
+	mtg_disband_most_outdated_lineship = yes
+	mtg_disband_most_outdated_ironclad = yes
+	mtg_disband_most_outdated_torpedo_boat = yes
+}
+
 # Line: corvette_0 1840, _1 1850, _2 1860, _3 1868, _4 1872,
 #       torpedo_boat_0 1875, _1 1884, _2 1890
 mtg_disband_most_outdated_corvette = {
@@ -47,30 +78,30 @@ mtg_disband_most_outdated_corvette = {
 	set_temp_variable = { disband_ships_before = num_ships_with_type@corvette }
 	if = {
 		limit = { check_variable = { disband_ships_before > 0 } }
-		if = { # corvette_0 (1840): corvette_2 is 20 years newer; crew: Cruizer-class brig
+		if = { # corvette_0 (1840): corvette_2 is 20 years newer
 			limit = { has_tech = tech_naval_mtg_1860_corvette_hull }
 			destroy_ships = { type = ship_hull_corvette_0 count = 1 }
-			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@corvette } } add_manpower = 121 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@corvette } } add_manpower = 275 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # corvette_1 (1850): corvette_4 is 3 generations and 22 years newer; crew: same as corvette_2, no 1850 source
+		if = { # corvette_1 (1850): corvette_4 is 3 generations and 22 years newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_iron_corvette_hull }
 			destroy_ships = { type = ship_hull_corvette_1 count = 1 }
-			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@corvette } } add_manpower = 230 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@corvette } } add_manpower = 235 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # corvette_2 (1860): torpedo_boat_0 is 3 generations newer; crew: SMS Augusta
+		if = { # corvette_2 (1860): torpedo_boat_0 is 3 generations newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_early_torpedo_boat }
 			destroy_ships = { type = ship_hull_corvette_2 count = 1 }
-			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@corvette } } add_manpower = 230 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@corvette } } add_manpower = 285 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # corvette_3 (1868): torpedo_boat_1 is 3 generations newer; crew: Amethyst class
+		if = { # corvette_3 (1868): torpedo_boat_1 is 3 generations newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1884_torpedo_boat }
 			destroy_ships = { type = ship_hull_corvette_3 count = 1 }
-			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@corvette } } add_manpower = 225 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@corvette } } add_manpower = 245 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # corvette_4 (1872): torpedo_boat_2 is 3 generations newer; crew: Amethyst class
+		if = { # corvette_4 (1872): torpedo_boat_2 is 3 generations newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1890_torpedo_boat }
 			destroy_ships = { type = ship_hull_corvette_4 count = 1 }
-			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@corvette } } add_manpower = 225 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@corvette } } add_manpower = 245 set_temp_variable = { ship_disbanded = 1 } }
 		}
 	}
 }
@@ -88,53 +119,53 @@ mtg_disband_most_outdated_gunboat = {
 	set_temp_variable = { disband_ships_before = disband_ships_now }
 	if = {
 		limit = { check_variable = { disband_ships_before > 0 } }
-		if = { # gunboat_0 (1840): gunboat_2 is 20 years newer; crew: HMS Conway 1832
+		if = { # gunboat_0 (1840): gunboat_2 is 20 years newer
 			limit = { has_tech = tech_naval_mtg_1860_gunboat }
 			destroy_ships = { type = ship_hull_gunboat_0 count = 1 }
 			mtg_count_gunboat_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 175 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 430 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # gunboat_1 (1850): gunboat_4 is 3 generations and 25 years newer; crew: between gunboat_0 and _2, no source
+		if = { # gunboat_1 (1850): gunboat_4 is 3 generations and 25 years newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1875_gunboat }
 			destroy_ships = { type = ship_hull_gunboat_1 count = 1 }
 			mtg_count_gunboat_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 208 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 430 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # gunboat_2 (1860): gunboat_5 is 3 generations and 30 years newer; crew: HMS Rattlesnake 1861
+		if = { # gunboat_2 (1860): gunboat_5 is 3 generations and 30 years newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1890_gunboat }
 			destroy_ships = { type = ship_hull_gunboat_2 count = 1 }
 			mtg_count_gunboat_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 240 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 535 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # gunboat_3 (1868): gunboat_5 is 22 years newer; crew: HMS Druid 1869
+		if = { # gunboat_3 (1868): gunboat_5 is 22 years newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1890_gunboat }
 			destroy_ships = { type = ship_hull_gunboat_3 count = 1 }
 			mtg_count_gunboat_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 220 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 600 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # gunboat_4 (1875): gunboat_6 is 30 years newer; crew: Emerald class
+		if = { # gunboat_4 (1875): gunboat_6 is 30 years newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1905_gunboat }
 			destroy_ships = { type = ship_hull_gunboat_4 count = 1 }
 			mtg_count_gunboat_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 230 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 490 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # intermediate_small_0 (1877): cruiser_0 is 3 generations newer; crew: HMS Comus, about 265
+		if = { # intermediate_small_0 (1877): cruiser_0 is 3 generations newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_modern_cruiser_prototype }
 			destroy_ships = { type = ship_hull_intermediate_small_0 count = 1 }
 			mtg_count_gunboat_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 265 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 390 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # intermediate_small_1 (1883): cruiser_1 is 3 generations and 22 years newer; crew: HMS Calypso
+		if = { # intermediate_small_1 (1883): cruiser_1 is 3 generations and 22 years newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_modern_cruiser_hull }
 			destroy_ships = { type = ship_hull_intermediate_small_1 count = 1 }
 			mtg_count_gunboat_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 293 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 225 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # intermediate_small_2 (1890): cruiser_2 is 20 years newer; crew: Pearl class
+		if = { # intermediate_small_2 (1890): cruiser_2 is 20 years newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1910_cruiser_hull }
 			destroy_ships = { type = ship_hull_intermediate_small_2 count = 1 }
 			mtg_count_gunboat_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 217 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 235 set_temp_variable = { ship_disbanded = 1 } }
 		}
 	}
 }
@@ -147,35 +178,35 @@ mtg_disband_most_outdated_frigate = {
 	set_temp_variable = { disband_ships_before = disband_ships_now }
 	if = {
 		limit = { check_variable = { disband_ships_before > 0 } }
-		if = { # frigate_0 (1840): the armored cruiser is 33 years newer; crew: Seringapatam class
+		if = { # frigate_0 (1840): the armored cruiser is 33 years newer
 			limit = { has_tech = tech_naval_mtg_1874_armored_cruiser }
 			destroy_ships = { type = ship_hull_frigate_0 count = 1 }
 			mtg_count_frigate_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 315 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 535 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # frigate_1 (1850): the armored cruiser is 23 years newer; crew: HMS Winchester 1822
+		if = { # frigate_1 (1850): the armored cruiser is 23 years newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1874_armored_cruiser }
 			destroy_ships = { type = ship_hull_frigate_1 count = 1 }
 			mtg_count_frigate_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 450 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 650 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # intermediate_large_0 (1873): cruiser_0 is 3 generations newer; crew: HMS Shannon 1875
+		if = { # intermediate_large_0 (1873): cruiser_0 is 3 generations newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_modern_cruiser_prototype }
 			destroy_ships = { type = ship_hull_intermediate_large_0 count = 1 }
 			mtg_count_frigate_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 452 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 720 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # intermediate_large_1 (1881): cruiser_1 is 3 generations and 24 years newer; crew: HMS Mersey 1885
+		if = { # intermediate_large_1 (1881): cruiser_1 is 3 generations and 24 years newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_modern_cruiser_hull }
 			destroy_ships = { type = ship_hull_intermediate_large_1 count = 1 }
 			mtg_count_frigate_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 325 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 785 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # intermediate_large_2 (1887): cruiser_2 is 3 generations and 23 years newer; crew: HMS Apollo
+		if = { # intermediate_large_2 (1887): cruiser_2 is 3 generations and 23 years newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1910_cruiser_hull }
 			destroy_ships = { type = ship_hull_intermediate_large_2 count = 1 }
 			mtg_count_frigate_hull_ships = yes
-			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 273 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_now < disband_ships_before } } add_manpower = 815 set_temp_variable = { ship_disbanded = 1 } }
 		}
 	}
 }
@@ -186,15 +217,79 @@ mtg_disband_most_outdated_lineship = {
 	set_temp_variable = { disband_ships_before = num_ships_with_type@lineship }
 	if = {
 		limit = { check_variable = { disband_ships_before > 0 } }
-		if = { # lineship_0 (1840): ironclad_0 is 20 years newer; crew: HMS Vanguard 1835
+		if = { # lineship_0 (1840): ironclad_0 is 20 years newer
 			limit = { has_tech = tech_naval_mtg_prototype_ironclad }
 			destroy_ships = { type = ship_hull_lineship_0 count = 1 }
-			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@lineship } } add_manpower = 720 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@lineship } } add_manpower = 970 set_temp_variable = { ship_disbanded = 1 } }
 		}
-		if = { # lineship_1 (1857): ironclad_2 is 3 generations newer; crew: average of Duke of Wellington 1,100 and Agamemnon 860
+		if = { # lineship_1 (1857): ironclad_2 is 3 generations newer
 			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_late_ironclad }
 			destroy_ships = { type = ship_hull_lineship_1 count = 1 }
-			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@lineship } } add_manpower = 980 set_temp_variable = { ship_disbanded = 1 } }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@lineship } } add_manpower = 960 set_temp_variable = { ship_disbanded = 1 } }
+		}
+	}
+}
+
+# Line: ironclad_0 1860, _1 1865, _2 1870, _3 1875, _4 1880, _5 1885,
+#       then dreadnought_0 (pre-dreadnought) 1890, dreadnought_1 1900, _2 1905
+mtg_disband_most_outdated_ironclad = {
+	set_temp_variable = { ship_disbanded = 0 }
+	set_temp_variable = { disband_ships_before = num_ships_with_type@ironclad }
+	if = {
+		limit = { check_variable = { disband_ships_before > 0 } }
+		if = { # ironclad_0 (1860): ironclad_3 is 3 generations newer
+			limit = { has_tech = tech_naval_mtg_ironclad_battleship_early }
+			destroy_ships = { type = ship_hull_ironclad_0 count = 1 }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@ironclad } } add_manpower = 670 set_temp_variable = { ship_disbanded = 1 } }
+		}
+		if = { # ironclad_1 (1865): ironclad_4 is 3 generations newer
+			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_ironclad_battleship_improved }
+			destroy_ships = { type = ship_hull_ironclad_1 count = 1 }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@ironclad } } add_manpower = 700 set_temp_variable = { ship_disbanded = 1 } }
+		}
+		if = { # ironclad_2 (1870): ironclad_5 is 3 generations newer
+			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_ironclad_battleship_advanced }
+			destroy_ships = { type = ship_hull_ironclad_2 count = 1 }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@ironclad } } add_manpower = 740 set_temp_variable = { ship_disbanded = 1 } }
+		}
+		if = { # ironclad_3 (1875): dreadnought_0 is 3 generations newer
+			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_early_battleship_hull }
+			destroy_ships = { type = ship_hull_ironclad_3 count = 1 }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@ironclad } } add_manpower = 670 set_temp_variable = { ship_disbanded = 1 } }
+		}
+		if = { # ironclad_4 (1880): dreadnought_1 is 3 generations and 20 years newer
+			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_pre_dreadnought_hull }
+			destroy_ships = { type = ship_hull_ironclad_4 count = 1 }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@ironclad } } add_manpower = 545 set_temp_variable = { ship_disbanded = 1 } }
+		}
+		if = { # ironclad_5 (1885): dreadnought_2 is 3 generations and 20 years newer
+			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_early_dreadnought_hull }
+			destroy_ships = { type = ship_hull_ironclad_5 count = 1 }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@ironclad } } add_manpower = 640 set_temp_variable = { ship_disbanded = 1 } }
+		}
+	}
+}
+
+# Line: torpedo_boat_0 1875, _1 1884, _2 1890, _3 1905, _4 1915
+mtg_disband_most_outdated_torpedo_boat = {
+	set_temp_variable = { ship_disbanded = 0 }
+	set_temp_variable = { disband_ships_before = num_ships_with_type@torpedo_boat }
+	if = {
+		limit = { check_variable = { disband_ships_before > 0 } }
+		if = { # torpedo_boat_0 (1875): torpedo_boat_3 is 3 generations and 30 years newer
+			limit = { has_tech = tech_naval_mtg_1905_torpedo_boat }
+			destroy_ships = { type = ship_hull_torpedo_boat_0 count = 1 }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@torpedo_boat } } add_manpower = 45 set_temp_variable = { ship_disbanded = 1 } }
+		}
+		if = { # torpedo_boat_1 (1884): torpedo_boat_3 is 21 years newer
+			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1905_torpedo_boat }
+			destroy_ships = { type = ship_hull_torpedo_boat_1 count = 1 }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@torpedo_boat } } add_manpower = 75 set_temp_variable = { ship_disbanded = 1 } }
+		}
+		if = { # torpedo_boat_2 (1890): torpedo_boat_4 is 25 years newer
+			limit = { check_variable = { ship_disbanded = 0 } has_tech = tech_naval_mtg_1915_torpedo_boat }
+			destroy_ships = { type = ship_hull_torpedo_boat_2 count = 1 }
+			if = { limit = { check_variable = { disband_ships_before > num_ships_with_type@torpedo_boat } } add_manpower = 80 set_temp_variable = { ship_disbanded = 1 } }
 		}
 	}
 }
