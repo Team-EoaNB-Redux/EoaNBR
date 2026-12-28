@@ -1323,23 +1323,22 @@ This is the first full version, good enough to build with, and it will get anoth
 
 | Category | +2 | +1 | −1 | −2 |
 |---|---|---|---|---|
-| Governance Principles | Theocracy | Monarchy, Social Monarchy | – | Council Republic, AI Governance |
-| Religious Acceptance | State Religion | Freedom of Conscience | – | Secularism, State Atheism |
-| Anti-Corruption | – | Bribery Laws, Independent Inquiries, Anti-Corruption Agency | – | Gifts and Graft |
+| Governance Principles | Theocracy | Monarchy | – | Council Republic, AI Governance |
+| Religious Acceptance | State Religion | Freedom of Conscience | Secularism | State Atheism |
+| Anti-Corruption | – | Independent Inquiries, Anti-Corruption Agency | – | Gifts and Graft |
 | Diplomacy | Just War Doctrine | Ideological Interventionism | Ultramilitarism | – |
 | Colonization | Nation Building | Frontier Colonization, Indirect Colonization, Colonial Resettlement | No Colonial Affairs, Colonial Exploitation | – |
-| Work Hours | Weekly Rest Day | Parental Leave | No Work Time Limit | Voluntary Work |
+| Work Hours | Work Week Limitations, Right to Rest, Parental Leave | Weekly Rest Day | No Work Time Limit | Voluntary Work |
 | Healthcare | Charity Clinics | Mixed-System Healthcare | Private Healthcare, National Health Service | – |
 | Welfare | Charity Only | – | Welfare State | Universal Basic Income |
 | Criminal Justice | Severe Punishments | Penal Labor, Penitentiary System | Criminal Rehabilitation | – |
 | Judicial Composition | Religious Law | Customary | Restorative, Adversarial | – |
-| Speech | Censorship | Socially Regulated, Outlawed Dissent | Right of Assembly | Protected Speech |
+| Speech | Censorship | Socially Regulated | Right of Assembly | Protected Speech |
 | Women's Rights | Legal Guardianship | Enforced Patriarchy, Propertied Women | Women in the Workplace, Women's Suffrage | Gender Equality, Gender Equity |
 | Child Growth | Restricted Child Labor | Compulsory Primary School | Child Labor Allowed, Compulsory Tertiary Education | Child Soldiers Allowed |
-| Slavery | Slavery Banned | Gradual Emancipation | Colonial Slavery | Slave Trade |
 | Drug Regulations | Total Prohibition, Alcohol Banned | – | – | Drug Legalization, Safe Injection Sites |
 | Financial Regulations | Usury Laws | Prudential Regulations | No Financial Regulations | – |
-| Education System | Religious Schools | Private Schools | Informal Schooling, Public Schools, Universal Education | Subsidized Tertiary |
+| Education System | Religious Schools | Private Schools | Public Schools | Subsidized Tertiary, Universal Education |
 | Sociopolitical Policy (policy) | Paternalist | Order First | Night-Watchman State, Welfare State | – |
 
 </details>
@@ -1350,24 +1349,23 @@ This is the first full version, good enough to build with, and it will get anoth
 | Category | +2 | +1 | −1 | −2 |
 |---|---|---|---|---|
 | Centralization | – | Centralized | Fragmented, Confederation | Decentralized |
-| Citizenship | National Supremacy | Ethnostate, Cultural Exclusion | Cosmopolitanism | Multiculturalism |
+| Citizenship | National Supremacy | Ethnostate, Racial Segregation | Cosmopolitanism | Multiculturalism |
 | Anti-Corruption | – | Bribery Laws, Independent Inquiries, Anti-Corruption Agency | Gifts and Graft | – |
-| Diplomacy | Jingoism | Ultramilitarism, Flexible Policy, Just War Doctrine, Armed Neutrality | Collective Security | Pacifism |
+| Diplomacy | Ultramilitarism, Jingoism | Flexible Policy, Just War Doctrine, Armed Neutrality | Collective Security | Pacifism |
 | Army Model | Professional Army | National Militia | Feudal Levies | Private Military, Abolished Army |
-| Conscription Model | Service by Requirement | Scraping the Barrel | Impressment | No Conscription |
-| Officer Composition | Professional Officers | – | Military Caste, Purchased Commissions, Elected Officers | – |
+| Conscription Model | Limited Conscription | Service by Requirement | Impressment | No Conscription |
+| Officer Composition | Professional Officers | – | Military Caste, Purchased Commissions | – |
 | Navy Model | Capital Fleet | Raiding Fleet | – | No Permanent Navy |
-| Trade | Protectionism | Autarky, Mercantilism, Strategic Controls | – | Free Trade |
+| Trade | Protectionism | Autarky, Mercantilism, Strategic Controls | Free Trade | - |
 | Foreign Direct Investment | Foreign Investment Banned | Capital Controls | FDI Encouraged | Foreign Concessions |
-| Migration | Quota Migration | Regulated Migration, Closed Borders, Deportation | Encouraged Immigration, No Migration Controls, Contract Labor | No Borders |
+| Migration | Quota Migration | Regulated Migration, Closed Borders, Deportation | No Migration Controls, Contract Labor | No Borders, Encouraged Immigration |
 | Colonization | Frontier Colonization, Colonial Resettlement | Indirect Colonization, Colonial Exploitation, Neo-Imperialism | No Colonial Affairs, Nation Building | Decolonization |
-| Worker Protections | Offshoring Protections | Employment Security | – | – |
-| Pensions | Military Pensions | Old-Age Pensions, Disability Pensions | No Pensions | – |
+| Worker Protections | Offshoring Protections | - | – | – |
+| Pensions | Public Servant Pensions, Old-Age Pensions, Disability Pensions | Military Pensions | No Pensions | – |
 | Policing | – | Dedicated Police Force, Paramilitary Police | Communal Policing, Private Police | – |
-| Internal Security | National Guard | Domestic Intelligence | Guaranteed Liberties, Police State | No Home Affairs |
+| Internal Security | National Guard | Domestic Intelligence | Guaranteed Liberties | No Home Affairs |
 | Speech | – | Socially Regulated, Censorship | Protected Speech | – |
-| Weapon Ownership | Mandatory Ownership | Unregulated Firearms | Military and Security Only, Gun Control | – |
-| Education System | Public Schools | Subsidized Tertiary | Informal Schooling | – |
+| Weapon Ownership | Mandatory Ownership | Unregulated Firearms, Gun Handouts | Military and Security Only, Firearm Licensing | – |
 | Sociopolitical Policy (policy) | – | Order First, Paternalist | Night-Watchman State | – |
 | Military Readiness (policy) | Rearmament | Armed Peace, Total War | Peacetime | Demobilised |
 
