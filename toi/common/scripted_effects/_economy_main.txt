@@ -17,6 +17,7 @@ _advance_time = {
             }
             set_variable = { global.month = 0 }
             add_to_variable = { global.years_passed = 1 }
+            population_elsewhere_yearly = yes
         }
 
         create_econ_order_array = yes
@@ -577,7 +578,8 @@ on_monthly_pops = {
 	}
 
 	# Demographic Changes
-    pops_population_growth = yes
+    population_monthly = yes # Births and deaths
+    pops_population_growth = yes # ... and whatever events and focuses added or took
     pops_culture_shares_calc = yes
     pops_slaves_monthly = yes
     pops_active_manpower_monthly = yes
@@ -601,8 +603,118 @@ pops_test = {
 	log = "Pops Actual/Ideal: [?pops_workforce_temp] | [?pops_workforce]"
 }
 
+population_monthly = {
+	# State scope, once a tick, before pops_population_growth shares the result out among the classes (Q177). HOI4's own growth is off
+	# (POPULATION_YEARLY_GROWTH_BASE). Output, in thousands of people this month: pop_births, pop_deaths_child, pop_deaths_disease,
+	# pop_deaths_old and pop_deaths_famine. Deaths from overcrowding are homes_deaths (homes_disease)
+	set_variable = { pop_deaths_famine = 0 }
+	if = {
+		limit = { check_variable = { pops > 0 } }
+		famine_monthly = yes
+
+		set_temp_variable = { pm_year = { value = pops divide = 12000 } } # x a yearly rate per thousand people = thousands a month
+		set_temp_variable = {
+			pm_comfort = { # Average wealth, 0 to 1. Slaves have none, and Tribal pops count as poor
+				value = { value = pops@token:tribal multiply = 5 }
+				add = { value = pops@token:peasants multiply = pops_wealth@token:peasants }
+				add = { value = pops@token:working_class multiply = pops_wealth@token:working_class }
+				add = { value = pops@token:middle_class multiply = pops_wealth@token:middle_class }
+				add = { value = pops@token:upper_class multiply = pops_wealth@token:upper_class }
+				divide = pops
+				divide = 100
+				min = 1
+			}
+		}
+		set_temp_variable = {
+			pm_deadly = { # Children's deaths and disease, against a poor, illiterate state with no medicine
+				value = pops_literacy_percentage
+				multiply = global.deaths_per_literacy
+				add = 1
+				multiply = { value = pm_comfort multiply = global.deaths_per_comfort add = 1 }
+				multiply = { value = global.hunger_wealth subtract = pops_wealth@token:peasants max = 0 multiply = global.deaths_per_hunger add = 1 }
+				multiply = owner:disease_deaths_rate
+				multiply = { value = 1 add = modifier@local_disease_deaths_factor max = 0.1 }
+			}
+		}
+		set_variable = {
+			pop_births = {
+				value = global.births_base
+				add = { value = pops_literacy_percentage multiply = global.births_per_literacy }
+				add = { value = pm_comfort multiply = global.births_per_comfort }
+				add = { value = owner:modifier@monthly_population multiply = global.births_per_growth }
+				max = global.births_min
+				multiply = { value = 1 add = modifier@local_birth_rate_factor max = 0 }
+				multiply = pm_year
+			}
+		}
+		set_variable = { pop_deaths_child = { value = global.deaths_child multiply = pm_deadly min = 0.9 multiply = pop_births } }
+		set_variable = { pop_deaths_disease = { value = global.deaths_disease multiply = pm_deadly multiply = pm_year } }
+		set_variable = { pop_deaths_old = { value = global.deaths_old multiply = pm_year } }
+
+		set_temp_variable = { pm_net = { value = pop_births subtract = pop_deaths_child subtract = pop_deaths_disease subtract = pop_deaths_old multiply = 1000 } }
+		round_temp_variable = pm_net
+		add_manpower = pm_net
+	}
+}
+famine_monthly = {
+	# State scope. famine, 0 to 1: how bad it is. It starts by itself where peasants are too poor to eat (global.famine_wealth), or from
+	# start_famine, and fades by global.famine_fade a month to what their poverty causes. It kills peasants and workers only
+	if = {
+		limit = {
+			OR = {
+				check_variable = { famine > 0 }
+				check_variable = { pops_wealth@token:peasants < global.famine_wealth }
+			}
+		}
+		set_temp_variable = { fm_poor = 0 }
+		if = {
+			limit = { check_variable = { pops_workforce@token:peasants > 0.35 } } # Handfuls of peasants keep whatever wealth they had
+			set_temp_variable = { fm_poor = { value = global.famine_wealth subtract = pops_wealth@token:peasants divide = global.famine_wealth max = 0 } }
+		}
+		set_variable = { famine = { value = famine subtract = global.famine_fade max = fm_poor min = 1 } }
+		if = {
+			limit = { check_variable = { famine > 0 } }
+			set_temp_variable = { dt_share = { value = famine multiply = global.famine_deaths } }
+			set_temp_variable = { fm_people = { value = pops@token:peasants add = pops@token:working_class multiply = dt_share multiply = 1000 } }
+			round_temp_variable = fm_people
+			set_variable = { pop_deaths_famine = { value = fm_people divide = 1000 } }
+			multiply_temp_variable = { fm_people = -1 }
+			add_manpower = fm_people
+			set_temp_variable = { dt_class = token:peasants }
+			pops_class_dies = yes
+			set_temp_variable = { dt_class = token:working_class }
+			pops_class_dies = yes
+			set_variable = { pops = { value = pops_workforce divide = global.pops_workforce_participation } }
+		}
+	}
+}
+pops_class_dies = {
+	# State scope. Takes the dead out of one class. Left to pops_population_growth, every class would lose its share. The caller takes
+	# the same people from the state (add_manpower) and then sets pops from pops_workforce. Input (temp): dt_class, dt_share
+	set_temp_variable = { dt_lost = { value = pops_workforce@var:dt_class multiply = dt_share } }
+	subtract_from_variable = { pops_workforce@var:dt_class = dt_lost }
+	subtract_from_variable = { pops_workforce_balance@var:dt_class = dt_lost }
+	subtract_from_variable = { pops_workforce = dt_lost }
+}
+population_elsewhere_yearly = {
+	# Any scope, once a year. The countries the economy leaves out (is_tribal_tag, UCT) still grow, at one flat rate
+	every_country = {
+		limit = {
+			NOT = { is_in_array = { global.econ_order_array = THIS } }
+			any_owned_state = { check_variable = { state_population_k > 0 } }
+		}
+		set_temp_variable = { pe_rate = { value = modifier@monthly_population multiply = global.births_per_growth add = global.growth_elsewhere } } # Yearly, per thousand = people per thousand
+		every_owned_state = {
+			set_temp_variable = { pe_people = { value = state_population_k multiply = pe_rate } }
+			round_temp_variable = pe_people
+			add_manpower = pe_people
+		}
+	}
+}
+
 pops_population_growth = {
-	# Adds additional population from between months, to each class in proportion to its share of the civilian workforce
+	# Adds the population that came or went since the last tick (population_monthly, events, focuses), to each class in proportion to its
+	# share of the civilian workforce
 	set_temp_variable = { pop_growth_temp = state_population_k }
 	subtract_from_temp_variable = { pop_growth_temp = pops }
 	multiply_temp_variable = { pop_growth_temp = pops_workforce_participation }

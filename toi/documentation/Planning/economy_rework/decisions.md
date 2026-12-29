@@ -1672,7 +1672,7 @@ These replace the plan sketched in commit `340d67af7`, which never ran and was r
 
 ## Population change, migration and assimilation (Strat, 2026-12-29)
 
-Not in the mod yet. Strat reviewed the first architecture; the second version is below.
+Population change is built (2026-12-29). Assimilation and migration are designed, not built. Strat reviewed the first architecture; the second version is below.
 
 **Q177. Population change gets its own system,** with birth rates and deaths of children, by disease and by famine. HOI4's population modifiers don't work for single states. It's built together with migration.
 
@@ -1702,7 +1702,7 @@ Not in the mod yet. Strat reviewed the first architecture; the second version is
 
 ### Architecture, second version (2026-12-29)
 
-Strat reviewed the first version and replaced its random shortlists with push, pull and two sweeps. Nothing of it is in the mod yet. The costs come from a working prototype in a copy of the mod in the simulator (`redux-eco-sim/runs/migration_prototype/`): 1,131 populated states, 166 countries, 5,902 state cultures.
+Strat reviewed the first version and replaced its random shortlists with push, pull and two sweeps. Only population change is in the mod so far. The costs come from a working prototype in a copy of the mod in the simulator (`redux-eco-sim/runs/migration_prototype/`): 1,131 populated states, 166 countries, 5,902 state cultures.
 
 **The rule: cost follows the number of states, never states × states or states × cultures.**
 
@@ -1734,12 +1734,20 @@ Anyone nobody has room for waits in the pool until the next turn. Births and dea
 - **It's paid for.** `market_setup` no longer searches the whole world on every market update (`market_members_update`), which took 2.7% off the tick with identical results over 60 months.
 - **Still to do when it's built:** the world's pool has to carry people's schooling. A country's pull abroad has to compare its wages with the world's, because size alone makes Qing China and the Raj attractive.
 
-**Population change**
+**Population change (built 2026-12-29)**
 
-- `POPULATION_YEARLY_GROWTH_BASE` goes from 0.010 to 0, which turns off HOI4's own growth and nothing else. Events and focuses that change population still work, through `pops_population_growth`, as now.
-- The mod's 339 uses of `monthly_population` (laws, technologies, ideas, focuses) keep working: the script reads the country's total and adds it to the birth rate.
-- Birth rate falls with literacy and wealth. Child deaths fall with healthcare, technology and wealth. Disease rises with overcrowding and falls with healthcare, and takes over what `homes_disease` does now. Famine takes peasants and workers first, not everyone alike.
-- Each state keeps last month's births and its deaths by cause, for the screens.
+- `POPULATION_YEARLY_GROWTH_BASE` is 0 instead of 0.010, which turns off HOI4's own growth and nothing else. Events and focuses that change population still work, through `pops_population_growth`.
+- `monthly_population` (laws, technologies, ideas, focuses) changes births: +100% is worth 10 births per thousand people a year, what it was worth before.
+- **Rates,** per thousand people a year (`population_monthly`; the numbers are in `pops_global_var_setup` and are Claude's defaults):
+  - Births: 46, less 0.16 for each 1% of literacy and 18 at an average wealth of 100.
+  - Children who die young: 43% in a poor, illiterate state. Disease: 9. Both fall by 0.6% for each 1% of literacy, by up to 80% with wealth, and with healthcare and medicine. They rise by 7% for each level that peasants' wealth is below 8.
+  - Everything else: 10.
+- **Healthcare and medicine save lives** instead of raising growth. The Healthcare budget no longer feeds `monthly_population`, and 20 medical and sanitation technologies have `disease_deaths_factor` instead of it. A state can have its own `local_birth_rate_factor` and `local_disease_deaths_factor`, which HOI4's population modifiers couldn't do.
+- **Famine** (`famine`, 0 to 1) starts by itself where peasants' wealth is under 4, or from `start_famine`. The worst kills 1% of peasants and workers a month, and nobody else. It eases by 0.05 a month once its cause is gone.
+- **Overcrowding** still kills only city people (`homes_deaths`).
+- **Countries the economy leaves out** (109M people, among them Siam, Vietnam, Burma and Morocco) grow once a year at a flat 5 per thousand plus their `monthly_population`.
+- Each state keeps last month's figures for the screens: `pop_births`, `pop_deaths_child`, `pop_deaths_disease`, `pop_deaths_old`, `pop_deaths_famine`.
+- **Results over five years** (simulator): the world grows by 0.64% a year, Britain and France 1.1% and 1.0%, the USA 0.8% before immigration, Qing China 0.6% and Russia 0.5%. It costs 0.2% of the tick.
 
 **Who moves**
 
@@ -1751,10 +1759,11 @@ Anyone nobody has room for waits in the pool until the next turn. Births and dea
 
 **Homelands and assimilation**
 
-- A state is a homeland of every culture that has at least 30% of its people in the 1857 data, and each culture's biggest state is one even below that. That gives about 1,900 homelands with no data to write by hand, and history or events can add or remove any (`homeland@<culture>`).
+- Homelands are a list Strat edits by hand: `redux-eco-sim/tools/homelands_1857.csv`, one row per state. `make_homelands_list.py` drafted it: a state is a homeland of every culture that has at least 25% of its people in 1857, and each culture's biggest state is one even below that (not for resilient cultures). That gives 2,131 homelands in 1,450 states. History or events can add or remove any (`homeland@<culture>`).
 - In its homeland a culture never assimilates, leaves less, and draws its own people back more.
 - Elsewhere a Tolerated culture joins the largest Primary or Promoted culture of the state, as fast as it meets it: rate × that culture's share. The rate is 2% a year, 3.5% within the same family and 6% within the same group (`global.family@`, `global.group@`, which the mod already has).
-- Resilient cultures (the Jewish group) assimilate at a tenth of that and are only trimmed under 100 people.
+- Resilient cultures (the Jewish group, Romani and Domari) assimilate at a tenth of that and are only trimmed under 100 people.
+- Religions can be resilient too: the Druze have no culture of their own in the data, only a religion in three states. A resilient religion is never trimmed, and when a culture assimilates or is trimmed, its religion's followers stay.
 - **Trimming,** once a year: a culture under 100 people, or under 1% of a state, joins the state's largest accepted one. Homelands and resilient cultures are safe. So is a group that got newcomers this year. Otherwise no immigrant group could ever grow past 1%, because a country's arrivals are split over many states and cultures.
 - **Religion follows culture.** Each culture has a main religion, worked out from the 1857 data (Irish Catholic, English Anglican, Ashkenazi Jewish), and takes it along. 126 of 666 are unclear and need a look by hand. Religions don't convert.
 
@@ -1771,9 +1780,11 @@ Anyone nobody has room for waits in the pool until the next turn. Births and dea
 | Closed Borders | none | none | |
 | Deportation | none | free | Marginalized are sent out, up to 2% a year |
 
-**Order of work:** 1. in-game timing and `add_manpower` test, 2. population change, 3. homelands and assimilation, 4. the two sweeps within a country, and refugees, 5. abroad, laws, Contract Labor and Encourage Settlement, 6. screens, after a mockup. The numbers can only be tuned in M14: the map is stripped to subsistence, so there are few jobs to move for.
+**Order of work:** 1. in-game timing and `add_manpower` test (done), 2. population change (done), 3. homelands and assimilation, 4. the two sweeps within a country, and refugees, 5. abroad, laws, Contract Labor and Encourage Settlement, 6. screens, after a mockup. The numbers can only be tuned in M14: the map is stripped to subsistence, so there are few jobs to move for.
 
-**Timing test (temporary):** `eco_timing_test` in `_economy_debug.txt`, called by a line in `on_actions/_eoanbr_eco.txt`. In the console: `effect set_global_flag = eco_timing_test`, then let a new month start. The game freezes for a while. The times are at the start of the `EOTIME` lines in `game.log`. The sweeps would add about (seconds between lines 2 and 3) ÷ 60 to a month, and births and deaths (seconds between lines 3 and 4) ÷ 100. Remove both afterwards.
+**Timing test (Strat, 2026-12-29):** in-game, 30 rounds of the two sweeps over every state took about 2 seconds, and 100 rounds of births and deaths about 1. So migration would add about 0.03 seconds to a month and births and deaths 0.01, while one `pops_update` of every state takes about 0.6. The log only counts whole seconds, so these are rough. `add_manpower` works on a single state, at once. The test is removed. The console can't set a global flag, only run scripted effects (`e <effect>`).
+
+**First in-game check of the December work (2026-12-29, Strat's June 1857 autosave):** no math errors, and the game matches the simulator after one month: GDP within 0.5%, homes and land prices within 0.4%, forests and Tribal pops within 0.1%. Occupied states work: the four in the save are in India and southern China, and all four produce half as much as in the simulator, which has no such wars (Himachal's GDP follows a month later, because its market leader was counted first). Not covered: every screen, and deaths from overcrowding, because no populated state is short of homes yet.
 
 **Answers (Strat, 2026-12-29)**
 
@@ -1785,8 +1796,8 @@ Anyone nobody has room for waits in the pool until the next turn. Births and dea
 - **Q194.** The timing test may go into `_economy_debug.txt`.
 - **Q195.** `market_setup` fixed.
 
-**Questions left**
+- **Q196.** Homelands at 25% instead of 30% as a start. Strat would rather define them by hand, so they're a list to edit.
+- **Q197.** Romani and Domari are resilient too, and so are the Druze, by religion.
+- **Q198.** Yes, a group that got newcomers this year isn't trimmed.
 
-- **Q196.** Is the homeland rule right (30% in 1857, or a culture's biggest state)? Settler majorities count too, such as English Canadians in Ontario.
-- **Q197.** Which other cultures are resilient, besides the Jewish ones? Proposed: Romani and Domari.
-- **Q198.** Is it right that a group that got newcomers this year isn't trimmed?
+**Data fixed (2026-12-29),** in 1857 and 1870: Lebanon (553) is 47% Sunni and 45% Catholic (its Maronites) instead of 92% Sunni, and Hakkari's (1436) 7% Druze are Yazidi.

@@ -33,6 +33,14 @@ A list of effects that can be used in events, focus tree completion rewards, dec
         <td> Country </td>
     </tr>
     <tr>
+        <td> start_famine </td>
+        <td> <code> x_temp = float </code> <br> How bad the famine is, from 0 to 1. 0.25 is about as bad as Ireland in the 1840s. </td>
+        <td> <code> 113 = { set_temp_variable = { x_temp = 0.25 } start_famine = yes } </code> </td>
+        <td> Starts a famine in a state. It kills up to 1% of peasants and workers a month (at 1), and fades by 0.05 a month. </td>
+        <td> Famines also start by themselves where peasants are very poor. </td>
+        <td> State </td>
+    </tr>
+    <tr>
         <td> add_treasury </td>
         <td> <code> x_temp = float </code> <br> Amount to add/subtract to treasury. </td>
         <td> <code> set_temp_variable = { x_temp = 500 } <br> add_treasury = yes </code> </td>
