@@ -1,6 +1,6 @@
 # Startup companies for the eight great powers, 1857
 
-216 suggested companies for the 1857 roster (M14). Two British ones are already in the game, and nothing else has been added. The next eight countries are in `secondary_power_companies_1857.md`.
+214 suggested companies for the 1857 roster (M14). Two British ones are already in the game, and nothing else has been added. The next eight countries are in `secondary_power_companies_1857.md`.
 
 These are the countries the 1857 start screen ranks in the top eight by power projection. In play, great powers are whoever holds the top eight places, so the list can change.
 
@@ -11,6 +11,7 @@ These are the countries the 1857 start screen ranks in the top eight by power pr
 - **HQ state** is also where the company would hold its levels, unless the row says otherwise. Railways can be spread along their lines.
 - **Type** is `public`, `private` or `state`, which are `company_type_public`, `_private` and `_soe` in the code. Public or private is my judgement.
 - **†** marks a note that includes a claim from memory, which still needs a source. For `state` companies, check the ownership too.
+- **Merged companies:** plants run by one organization share a row, even when they're in different states or industries. The counts by industry use the main one.
 
 ## Suggested start sets
 
@@ -19,11 +20,11 @@ If you don't want the full lists, start with these. They are the top-ranked comp
 | Country | Listed | Start with |
 |---|---|---|
 | Britain | 40 | Horrockses, Miller & Co.; London & North Western Railway; Powell's Steam Coal; Dowlais Iron Company; Great Western Railway; Midland Railway; Platt Brothers; Robert Stephenson & Co.; W. G. Armstrong & Co.; Peninsular & Oriental (P&O) |
-| Russia | 24 | Main Society of Russian Railways; Demidov Works, Nizhny Tagil; Morozov Manufactures; Warsaw–Vienna Railway; Nicholas Railway; Krenholm Manufacture |
+| Russia | 23 | Main Society of Russian Railways; Demidov Works, Nizhny Tagil; Morozov Manufactures; Warsaw–Vienna Railway; Nicholas Railway; Krenholm Manufacture |
 | United States | 40 | Pennsylvania Railroad; New York Central Railroad; New York & Erie Railroad; Illinois Central Railroad; Baltimore & Ohio Railroad; Merrimack Manufacturing Company; Delaware & Hudson Canal Company; Baldwin Locomotive Works; Cambria Iron Company; Phoenix Iron Company |
 | France | 34 | Paris–Lyon–Méditerranée (PLM); Chemins de fer du Nord; Schneider & Cie; Compagnie d'Anzin; Paris–Orléans; De Wendel; Dollfus-Mieg & Cie (DMC); Chemins de fer de l'Est |
 | Austria | 24 | Emperor Ferdinand Northern Railway; Austrian State Railway Company (StEG); Austrian Lloyd; Danube Steamship Company (DDSG); Witkowitz Ironworks; Ganz |
-| Ottoman Empire | 14 | Feshane; Ereğli Coal Mines; Şirket-i Hayriye; Zeytinburnu Ironworks |
+| Ottoman Empire | 13 | Feshane; Ereğli Coal Mines; Şirket-i Hayriye; Zeytinburnu Ironworks |
 | Prussia | 28 | Fried. Krupp; Cologne–Minden Railway; A. Borsig; Rhenish Railway; Upper Silesian Railway; Prussian Eastern Railway; Hörder Verein; Phoenix AG |
 | Brazil | 12 | St. John d'el Rey Mining Company; Ponta da Areia; Amazon Navigation & Trading Company; Dom Pedro II Railway |
 
@@ -32,9 +33,9 @@ If you don't want the full lists, start with these. They are the top-ranked comp
 | Industry | Britain | Russia | United States | France | Austria | Ottoman Empire | Prussia | Brazil |
 |---|---|---|---|---|---|---|---|---|
 | `railway` | 5 | 3 | 5 | 5 | 5 | 2 | 5 | 4 |
-| `textile_mill` | 5 | 5 | 5 | 4 | 4 | 5 | 3 | 2 |
+| `textile_mill` | 5 | 5 | 5 | 4 | 4 | 4 | 3 | 2 |
 | `steel_foundry` | 5 | 4 | 5 | 5 | 3 | 1 | 5 | 1 |
-| `mechanical_works` | 5 | 5 | 5 | 4 | 3 | 1 | 4 | 1 |
+| `mechanical_works` | 5 | 4 | 5 | 4 | 3 | 1 | 4 | 1 |
 | `tooling_workshop` | 4 | – | 3 | 2 | 1 | – | 1 | – |
 | `coal` | 3 | – | 4 | 4 | – | 1 | 4 | – |
 | `iron` | – | – | 1 | – | – | – | – | – |
@@ -45,7 +46,7 @@ If you don't want the full lists, start with these. They are the top-ranked comp
 | `port` | 3 | 3 | 3 | 2 | 2 | 2 | 1 | 2 |
 | `urban_center` | – | – | 1 | 3 | – | – | – | 1 |
 | `entertainment_hub` | 1 | – | – | – | – | – | – | – |
-| **Total** | **40** | **24** | **40** | **34** | **24** | **14** | **28** | **12** |
+| **Total** | **40** | **23** | **40** | **34** | **24** | **13** | **28** | **12** |
 
 ## Britain (`ENG`, 1st)
 
@@ -104,28 +105,27 @@ Many Urals ironworks relied on serfs tied to the factories †.
 |---|---|---|---|---|---|---|
 | 1 | Main Society of Russian Railways | `railway` | public | Sankt Peterburg (195) | 1 | Founded January 1857, largely with French and British money |
 | 4 | Warsaw–Vienna Railway | `railway` | public | Warszawa (1314) | 1 | Running since 1845. Leased to a private company in 1857 † |
-| 5 | Nicholas Railway | `railway` | state | Sankt Peterburg (195) | 1 | The state's St Petersburg–Moscow line |
+| 5 | Nicholas Railway | `railway` | state | Sankt Peterburg (195) | 1, plus 0.5 of `mechanical_works` | The state's St Petersburg–Moscow line, with the Alexandrovsky Works that built its locomotives and cars |
 | 3 | Morozov Manufactures | `textile_mill` | private | Moscow Area (219) | 1 | Cotton mills east of Moscow † |
 | 6 | Krenholm Manufacture | `textile_mill` | private | Reval (13) | 1 | Narva cotton mill. Ludwig Knoop founded it in 1857 † |
-| 13 | Prokhorov Trekhgornaya Manufacture | `textile_mill` | private | Moscow (953) | 0.5 | Moscow calico printers † |
-| 16 | Żyrardów Linen Works | `textile_mill` | private | Lodz (10) | 0.5 | Linen mill west of Warsaw † |
-| 17 | Karl Scheibler | `textile_mill` | private | Lodz (10) | 0.5 | Łódź cotton, from 1854 † |
+| 12 | Prokhorov Trekhgornaya Manufacture | `textile_mill` | private | Moscow (953) | 0.5 | Moscow calico printers † |
+| 15 | Żyrardów Linen Works | `textile_mill` | private | Lodz (10) | 0.5 | Linen mill west of Warsaw † |
+| 16 | Karl Scheibler | `textile_mill` | private | Lodz (10) | 0.5 | Łódź cotton, from 1854 † |
 | 2 | Demidov Works, Nizhny Tagil | `steel_foundry` | private | Ekaterinburg (653) | 1 | The Demidov family's Urals ironworks |
 | 8 | Verkh-Isetsk Works | `steel_foundry` | private | Ekaterinburg (653) | 0.5 | The Yakovlev heirs' works at Ekaterinburg † |
-| 14 | Stroganov Works | `steel_foundry` | private | Perm (398) | 0.5 | Ironworks in Perm † |
-| 15 | Goroblagodat Works | `steel_foundry` | state | Ekaterinburg (653) | 0.5 | State mines and furnaces in the Urals † |
+| 13 | Stroganov Works | `steel_foundry` | private | Perm (398) | 0.5 | Ironworks in Perm † |
+| 14 | Goroblagodat Works | `steel_foundry` | state | Ekaterinburg (653) | 0.5 | State mines and furnaces in the Urals † |
 | 7 | Baird Works | `mechanical_works` | private | Sankt Peterburg (195) | 0.5 | St Petersburg engines. Built Russia's first steamboat |
 | 9 | Evans, Lilpop & Co. | `mechanical_works` | private | Warszawa (1314) | 0.5 | Warsaw foundry dating from 1818 |
-| 11 | Alexandrovsky Works | `mechanical_works` | state | Sankt Peterburg (195) | 0.5 | Locomotives for the Nicholas Railway † |
-| 12 | Semyannikov & Poletika | `mechanical_works` | private | Sankt Peterburg (195) | 0.5 | Founded 1857, later the Nevsky Works † |
-| 19 | Nobel & Sons | `mechanical_works` | private | Sankt Peterburg (195) | 0.5 | Immanuel Nobel's mines and engines. Failed soon after the Crimean War † |
-| 18 | Maltsov Works | `consumer_goods_factory` | private | Bryansk (224) | 0.5 | Glass and iron near Bryansk † |
-| 20 | Yakhnenko & Simirenko | `consumer_goods_factory` | private | Cherkasy (203) | 0.5 | Sugar refinery near Cherkasy † |
-| 21 | Kuznetsov Porcelain | `consumer_goods_factory` | private | Moscow Area (219) | 0.5 | Dulevo porcelain † |
-| 24 | Imperial Porcelain Factory | `consumer_goods_factory` | state | Sankt Peterburg (195) | 0.5 | The court's porcelain works |
+| 11 | Semyannikov & Poletika | `mechanical_works` | private | Sankt Peterburg (195) | 0.5 | Founded 1857, later the Nevsky Works † |
+| 18 | Nobel & Sons | `mechanical_works` | private | Sankt Peterburg (195) | 0.5 | Immanuel Nobel's mines and engines. Failed soon after the Crimean War † |
+| 17 | Maltsov Works | `consumer_goods_factory` | private | Bryansk (224) | 0.5 | Glass and iron near Bryansk † |
+| 19 | Yakhnenko & Simirenko | `consumer_goods_factory` | private | Cherkasy (203) | 0.5 | Sugar refinery near Cherkasy † |
+| 20 | Kuznetsov Porcelain | `consumer_goods_factory` | private | Moscow Area (219) | 0.5 | Dulevo porcelain † |
+| 23 | Imperial Porcelain Factory | `consumer_goods_factory` | state | Sankt Peterburg (195) | 0.5 | The court's porcelain works |
 | 10 | Russian Steam Navigation & Trading (ROPiT) | `port` | public | Odessa (192) | 1 | Odessa Black Sea steamers, founded 1856 † |
-| 22 | Caucasus & Mercury | `port` | public | Nizhny Novgorod (252) | 0.5 | Volga and Caspian steamers † |
-| 23 | Samolet Steamship Company | `port` | public | Tver (247) | 0.5 | Volga passenger steamers, from 1853 † |
+| 21 | Caucasus & Mercury | `port` | public | Nizhny Novgorod (252) | 0.5 | Volga and Caspian steamers † |
+| 22 | Samolet Steamship Company | `port` | public | Tver (247) | 0.5 | Volga passenger steamers, from 1853 † |
 
 **Reserves:** Lena gold miners (`valuables`) †, and the Russian-American Company, chartered in 1799. That one suits a fur or `luxuries` industry only if Russia's Alaska gets one.
 
@@ -259,24 +259,23 @@ Lombardy and Venetia are separate countries in the mod, so their firms aren't li
 
 ## Ottoman Empire (`OTO`, 6th)
 
-Eleven of the fourteen are state companies. The Ottomans now start with `tech_steam_locomotive`, so both railways can work. Neither line had opened by 1857 †.
+Ten of the thirteen are state companies. The Ottomans now start with `tech_steam_locomotive`, so both railways can work. Neither line had opened by 1857 †.
 
 | Rank | Company | Industry | Type | HQ state | Levels | Notes |
 |---|---|---|---|---|---|---|
-| 13 | Ottoman Railway Company | `railway` | public | Izmir (339) | 0.5 | British-owned İzmir–Aydın line, concession 1856 †. |
-| 14 | Danube & Black Sea Railway | `railway` | public | Northern Dobrudja (748) | 0.5 | British-owned Cernavodă–Constanța line, concession 1857 †. |
+| 12 | Ottoman Railway Company | `railway` | public | Izmir (339) | 0.5 | British-owned İzmir–Aydın line, concession 1856 †. |
+| 13 | Danube & Black Sea Railway | `railway` | public | Northern Dobrudja (748) | 0.5 | British-owned Cernavodă–Constanța line, concession 1857 †. |
 | 1 | Feshane | `textile_mill` | state | Constantinople (957) | 1 | Istanbul fez and cloth works, founded 1839 |
-| 5 | Hereke Imperial Factory | `textile_mill` | state | Kocaeli (1440) | 0.5 | Silk and furnishing cloth, 1843–45 |
+| 5 | Hereke Imperial Factory | `textile_mill` | state | Kocaeli (1440) | 0.5 in Kocaeli (1440); 0.5 in Bursa (340) | Silk and furnishing cloth, 1843–45. The state silk works at Bursa was set up to supply it |
 | 7 | İzmit Broadcloth Factory | `textile_mill` | state | Kocaeli (1440) | 0.5 | State cloth works |
-| 8 | Bursa Silk Factory | `textile_mill` | state | Bursa (340) | 0.5 | State silk reeling |
-| 9 | İslimye Broadcloth Factory | `textile_mill` | state | Burgas (1023) | 0.5 | Sliven, Bulgaria, founded 1840 |
+| 8 | İslimye Broadcloth Factory | `textile_mill` | state | Burgas (1023) | 0.5 | Sliven, Bulgaria, founded 1840 |
 | 4 | Zeytinburnu Ironworks | `steel_foundry` | state | Constantinople (957) | 0.5 | State iron and steel works. Its output was finished at Tophane |
 | 6 | Imperial Arsenal | `mechanical_works` | state | Constantinople (957) | 0.5 | Golden Horn shipyard and engine shops † |
 | 2 | Ereğli Coal Mines | `coal` | state | Bolu (347) | 2 | Zonguldak field, mined since the 1840s |
-| 11 | Ergani Copper Mines | `copper` | state | Dyarbakir (1439) | 1 | Main copper source, near Diyarbakır † |
-| 12 | Beykoz Leather Works | `consumer_goods_factory` | state | Constantinople (957) | 0.5 | Army boots and leather † |
+| 10 | Ergani Copper Mines | `copper` | state | Dyarbakir (1439) | 1 | Main copper source, near Diyarbakır † |
+| 11 | Beykoz Leather Works | `consumer_goods_factory` | state | Constantinople (957) | 0.5 | Army boots and leather † |
 | 3 | Şirket-i Hayriye | `port` | public | Constantinople (957) | 1 | Bosphorus ferries, 1851. Often called the first Ottoman joint-stock company |
-| 10 | Fevaid-i Osmaniye | `port` | state | Constantinople (957) | 0.5 | State steamship line † |
+| 9 | Fevaid-i Osmaniye | `port` | state | Constantinople (957) | 0.5 | State steamship line † |
 
 **Reserves:** None. Most large firms were state factories, and the private economy was mainly workshops and foreign merchants.
 
@@ -381,3 +380,4 @@ Claims without a † come from the introductions of the companies' Wikipedia art
 - **Ponta da Areia:** [Wikipedia](https://en.wikipedia.org/wiki/Estabelecimento_de_Fundi%C3%A7%C3%A3o_e_Estaleiros_Ponta_da_Areia) and other search extracts
 - **Dom Pedro II Railway:** [Decree 1,599 of 9 May 1855](https://www2.camara.leg.br/legin/fed/decret/1824-1899/decreto-1599-9-maio-1855-558531-publicacaooriginal-79871-pe.html)
 - **Tennant's St Rollox works:** `toi/documentation/Planning/economy_rework/eng_economy.md`
+- **Alexandrovsky Works:** [Thomas and William Winans](https://en.wikipedia.org/wiki/Thomas_and_William_Winans)

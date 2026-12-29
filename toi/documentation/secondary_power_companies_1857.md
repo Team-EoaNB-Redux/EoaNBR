@@ -1,6 +1,6 @@
 # Startup companies for the secondary powers, 1857
 
-121 suggested companies for the 1857 roster (M14), as a companion to `great_power_companies_1857.md`. None of them is in the game yet.
+120 suggested companies for the 1857 roster (M14), as a companion to `great_power_companies_1857.md`. None of them is in the game yet.
 
 **Which countries these are.** Secondary powers hold places 9 to 16 by power projection. The 1857 start screen names six of them: Qing China, Spain, Sardinia-Piedmont, Sweden, Denmark and Tokugawa Japan. It doesn't say who is 11th or 16th.
 
@@ -13,6 +13,7 @@ I filled those two places with **Belgium** and the **Two Sicilies**, which is a 
 - **HQ state** is also where the company would hold its levels, unless the row says otherwise. Railways can be spread along their lines.
 - **Type** is `public`, `private` or `state`, which are `company_type_public`, `_private` and `_soe` in the code. Public or private is my judgement.
 - **†** marks a note that includes a claim from memory, which still needs a source. For `state` companies, check the ownership too.
+- **Merged companies:** plants run by one organization share a row, even when they're in different states or industries. The counts by industry use the main one.
 
 ## Suggested start sets
 
@@ -20,7 +21,7 @@ If you don't want the full lists, start with these. They are the top-ranked comp
 
 | Country | Listed | Start with |
 |---|---|---|
-| Qing China | 12 | Imperial Silk Workshop, Suzhou; Imperial Silk Workshop, Hangzhou; Wang Sanwei Trust |
+| Qing China | 11 | Imperial Silk Workshops; Wang Sanwei Trust; Jardine, Matheson & Co. |
 | Spain | 19 | Madrid, Zaragoza & Alicante Railway (MZA); La España Industrial; La Maquinista Terrestre y Marítima; Royal Tobacco Factory, Seville; La Constancia (Heredia) |
 | Belgium | 18 | John Cockerill & Cie; Belgian State Railways; Société de la Vieille-Montagne; La Lys; Ougrée; Grand-Hornu |
 | Sardinia-Piedmont | 8 | Gio. Ansaldo & C.; Sardinian State Railways; Rubattino; Victor Emmanuel Railway |
@@ -34,7 +35,7 @@ If you don't want the full lists, start with these. They are the top-ranked comp
 | Industry | Qing China | Spain | Belgium | Sardinia-Piedmont | Sweden | Denmark | Tokugawa Japan | Two Sicilies |
 |---|---|---|---|---|---|---|---|---|
 | `railway` | – | 3 | 3 | 2 | 3 | 1 | – | 2 |
-| `textile_mill` | 2 | 2 | 3 | 2 | 3 | 1 | – | 2 |
+| `textile_mill` | 1 | 2 | 3 | 2 | 3 | 1 | – | 2 |
 | `steel_foundry` | – | 4 | 4 | – | 3 | – | 1 | 1 |
 | `mechanical_works` | – | 1 | 2 | 1 | 5 | 2 | 2 | 3 |
 | `tooling_workshop` | 1 | 1 | – | – | 3 | – | – | 1 |
@@ -47,7 +48,7 @@ If you don't want the full lists, start with these. They are the top-ranked comp
 | `port` | 4 | 1 | – | 1 | – | 2 | – | 1 |
 | `urban_center` | – | 1 | – | – | – | 1 | 4 | – |
 | `entertainment_hub` | – | – | – | – | – | 1 | – | – |
-| **Total** | **12** | **19** | **18** | **8** | **26** | **13** | **14** | **11** |
+| **Total** | **11** | **19** | **18** | **8** | **26** | **13** | **14** | **11** |
 
 ## Qing China (`QNG`, 9th)
 
@@ -55,18 +56,17 @@ Four of these are foreign trading houses, which would fit better as branches of 
 
 | Rank | Company | Industry | Type | HQ state | Levels | Notes |
 |---|---|---|---|---|---|---|
-| 1 | Imperial Silk Workshop, Suzhou | `textile_mill` | state | South Jiangsu (613) | 1 | One of the three court workshops of the lower Yangtze |
-| 2 | Imperial Silk Workshop, Hangzhou | `textile_mill` | state | Hangzhou (1162) | 1 | Sister workshop to Suzhou's. The third, in Nanjing, was ruined in the Taiping war |
-| 11 | Zhang Xiaoquan | `tooling_workshop` | private | Hangzhou (1162) | 0.2 | Hangzhou scissors † |
-| 9 | Yunnan Copper Administration | `copper` | state | Yunnan (325) | 1 | Government-controlled copper mines, disrupted by the revolt that began in 1856 † |
-| 3 | Wang Sanwei Trust | `chemicals` | private | Sichuan (605) | 1 | Salt wells at Zigong, run by a family trust †. Loose fit: salt has no resource type of its own |
-| 7 | Tong Ren Tang | `consumer_goods_factory` | private | Beijing (608) | 0.5 | Beijing medicine maker, founded 1669 |
-| 10 | Liubiju | `consumer_goods_factory` | private | Beijing (608) | 0.2 | Beijing sauces and pickles, dating from the Kangxi era. Tradition says 1530 |
-| 12 | Neiliansheng | `consumer_goods_factory` | private | Beijing (608) | 0.2 | Beijing shoes and court boots, founded 1853 |
-| 4 | Jardine, Matheson & Co. | `port` | private | South Jiangsu (613) | 1 | British-owned. First European firm to open in Shanghai |
-| 5 | Russell & Company | `port` | private | South Jiangsu (613) | 0.5 | Largest American trading house in China. Later ran steamships |
-| 6 | Dent & Co. | `port` | private | South Jiangsu (613) | 0.5 | British-owned, and Jardine's main rival |
-| 8 | Augustine Heard & Co. | `port` | private | Guangzhou (592) | 0.5 | American tea and opium traders |
+| 1 | Imperial Silk Workshops | `textile_mill` | state | South Jiangsu (613) | 1 in South Jiangsu (613); 1 in Hangzhou (1162) | The court workshops at Suzhou and Hangzhou. The third, in Nanjing, was ruined in the Taiping war |
+| 10 | Zhang Xiaoquan | `tooling_workshop` | private | Hangzhou (1162) | 0.2 | Hangzhou scissors † |
+| 8 | Yunnan Copper Administration | `copper` | state | Yunnan (325) | 1 | Government-controlled copper mines, disrupted by the revolt that began in 1856 † |
+| 2 | Wang Sanwei Trust | `chemicals` | private | Sichuan (605) | 1 | Salt wells at Zigong, run by a family trust †. Loose fit: salt has no resource type of its own |
+| 6 | Tong Ren Tang | `consumer_goods_factory` | private | Beijing (608) | 0.5 | Beijing medicine maker, founded 1669 |
+| 9 | Liubiju | `consumer_goods_factory` | private | Beijing (608) | 0.2 | Beijing sauces and pickles, dating from the Kangxi era. Tradition says 1530 |
+| 11 | Neiliansheng | `consumer_goods_factory` | private | Beijing (608) | 0.2 | Beijing shoes and court boots, founded 1853 |
+| 3 | Jardine, Matheson & Co. | `port` | private | South Jiangsu (613) | 1 | British-owned. First European firm to open in Shanghai |
+| 4 | Russell & Company | `port` | private | South Jiangsu (613) | 0.5 | Largest American trading house in China. Later ran steamships |
+| 5 | Dent & Co. | `port` | private | South Jiangsu (613) | 0.5 | British-owned, and Jardine's main rival |
+| 7 | Augustine Heard & Co. | `port` | private | Guangzhou (592) | 0.5 | American tea and opium traders |
 
 **Reserves:** None. Workshops were small and family-run, and modern shipyards and arsenals came after 1860.
 
@@ -106,7 +106,7 @@ Not ranked on the start screen; see the top of this file for why it's here. Its 
 |---|---|---|---|---|---|---|
 | 2 | Belgian State Railways | `railway` | state | Flanders (6) | 1 | Set up by a law of 1834. The main network |
 | 11 | Grande Compagnie du Luxembourg | `railway` | public | Flanders (6) | 0.5 | Brussels toward Luxembourg. Founded 1846 |
-| 12 | Compagnie du Nord-Belge | `railway` | public | Wallonia (34) | 0.5 | French-owned. Began running lines in Wallonia in 1855 |
+| 12 | Compagnie du Nord-Belge | `railway` | public | Wallonia (34) | 0.5 | Belgian arm of France's Chemins de fer du Nord, from 1855. If both are added, make this one a branch |
 | 4 | La Lys | `textile_mill` | public | Flanders (6) | 1 | Large Ghent flax mill, founded 1838 † |
 | 14 | Simonis | `textile_mill` | private | Wallonia (34) | 0.5 | Verviers wool † |
 | 17 | Voortman | `textile_mill` | private | Flanders (6) | 0.5 | Ghent cotton † |
