@@ -7,6 +7,28 @@ Onboarding for coding agents (Codex and Gemini read this file; Claude Code reads
 - Most agent work here is on the **custom economy**, led by Strat (GitHub `Strategy-Gamer`). Focus trees, events and the map are ordinary HOI4 modding.
 - There's no build step. Loading HOI4 is slow (5–10 minutes), so verify scripts with the headless simulator and verify UI layouts with the GUI previewer before testing in-game.
 
+## Vision and ground rules (critical: read before writing or reviewing any content)
+Everything in `toi/documentation/Vision/` is binding for events, decisions, missions, focus trees, scripted wars, AI weights and new systems.
+
+| File | Read it when |
+|---|---|
+| `vision_and_ground_rules.html` | Always. The vision, the 11 ground rules, and the audit of the mod |
+| `content_creation_guide.md` | Writing or changing content |
+| `content_review_guide.md` | Reviewing content. Its "Prove yourself wrong first" list is required: many first-draft findings in the 2026-12 audit were false |
+| `world_systems_design.md` | Working on Great Powers, treaties, crises, wars and peace, unification, World Tension, the Great War, colonies, economic crises, politics checks or military research. Designed, not built |
+| `content_audit_2026-12.md` | Touching existing content: search it for the file, tag or flag first, and delete an entry once it's fixed |
+
+The rules in short:
+- **Causes, not dates.** A date can be a floor or raise the odds. Rails are fine near a bookmark's start (for 1857, up to about 1870) if they can't get stuck.
+- **Everything that starts can end**, without needing a player or a certain country. Every scripted war needs aims, a timed ending, a stalemate result, peace for its allies, and one shared cleanup.
+- **Germany and Italy always unite.** Popular support drives it and Austria can only delay it. Who leads, when and how is open, so never write a result that rules it out.
+- **Negotiated peace is the norm**, the Great War included. HOI4's peace conference is only for the complete destruction of an enemy.
+- **Roles, not names.** Don't depend on a tag, leader, party or ideology that a successor could replace.
+- **Strong tilt, no force.** History gets a higher AI weight while its conditions hold. Never set every other choice to 0 because history is on.
+- **History is the best road, not the only one.** Leaving it costs something and still works. No dead ends: focuses that can become impossible need a `bypass`.
+- **Feed the economy's causes.** Never announce a crash, bubble or panic from an event.
+- **Weapons follow need.** Special Projects are in the base game. MIOs need a DLC, so nothing may depend on one.
+
 ## Tooling, skills & verification (read first)
 1. **HOI4 GUI work (`.gui`, `.gfx`, `scripted_guis`, UI loc):**
    - Use the `hoi4-gui` skill at `.agents/skills/hoi4-gui/SKILL.md` (and measured sprite/font geometry in `.agents/skills/hoi4-gui/references/eoanbr_sprites.md`).
@@ -103,7 +125,7 @@ One-tick lags are intentional (wages use last tick's labour utilisation; target 
 - **M18 (2026-12-23):** simulator-tested (`redux-eco-sim/tools/test_m18.py`, 29 cases). In-game check 1 (2026-12-23): the windows load with no math errors; starting and cancelling a program isn't confirmed in-game yet. Players start programs on Macro → Sectors; the AI starts none and keeps its automatic `development_level` payment.
 - **Ownership, Tribal pops, education and Budget spending (2026-12-28, Q152–Q162):** simulator-tested (`redux-eco-sim/tools/test_occupation.py`, `test_pops.py`, `test_budget_tab.py`). Strat's June 1857 save (2026-12-29) matches the simulator, occupied states included; the Budget screen isn't checked yet. A new game and a full restart are needed. `tribal_share` figures are estimates, raised on 2026-12-29 after Strat's review (108M people in 835 states). The M13 test panel is gone; tariffs can't be set until the trade tab. Next, before M14: housing and land and population change (both built, below), then assimilation and migration: designed at the end of `decisions.md` (push, pull and two sweeps) but not built. Strat's in-game timing test puts migration at about 0.03 seconds a month. Homelands are a list Strat edits by hand, `redux-eco-sim/tools/homelands_1857.csv`; nothing reads it yet.
 - **Homes, land and forests (2026-12-29, Q163–Q176):** simulator-tested (`redux-eco-sim/tools/test_homes.py`). Its figures match the simulator in Strat's June 1857 save (2026-12-29); its screens aren't checked yet. A new game is needed. Its UI is built from the approved mockup: a Land tab on Economy → States (`eco_ui_refresh_state_land`), a Too Few Homes tile, the Budget's Housing row and Rent in the class panel. The AI only sets its Housing budget; it orders no homes and sells no land.
-- **Population change (2026-12-29, Q177):** births, child deaths, disease, famine. Simulator-tested (`redux-eco-sim/tools/test_population.py`), not yet checked in-game. A full restart is needed (define, modifiers, tokens) and a new game. No screen shows births and deaths yet: that comes with migration's screens, after a mockup.
+- **Population change (2026-12-29, Q177):** births, child deaths, disease, famine. Simulator-tested (`redux-eco-sim/tools/test_population.py`), and Strat's September 1857 save (2026-12-29) matches the simulator: the world grew by 0.225% in both, with no math errors. The population tooltips on Economy → States show births and deaths (`eco_ui_sd_pc_*`, `eco_ui_sta_t_pc_*`; not yet checked in-game). HOI4's own tooltip on the state screen says 0% because its growth is off; Strat is fine with that. A proper screen comes with migration's, after a mockup.
 - **Next milestone:** `M14` (1857 startup balance, re-enabling debt & cycles). UI rework (`U0`–`U5`) follows `ui_planning.md`.
 - **Active toggles & map state:** `global.eco_debt_enabled = 0` and `global.eco_cycle_enabled = 0` until M14. The map is stripped to subsistence except `# >>> rework test industries` blocks (ENG 5 states, USA 33 RGO states, BNA 19 states); leave map history alone until M14.
 - **Tech trees (2026-12-26):** the economy tech trees were replaced with Strat's approved ones (764 techs, 1500 to 2060, in the same eight tabs, with Socio-Economics back on). Rules: one `path` parent per tech and never a merge (cross-needs go in `dependencies`), no mutually exclusive techs, years sit on fixed rows per tab (`@1857`-style constants) that fit the institution frames behind them in `eoanbr_country.gui` (electronics starts at 1840, and socio-economics and humanities have their own spacing), effects go on methods (`pm_*`; a negative `_employment_modifier` is the good one, and it scales the workers left after the automation method's cut), and existing ids stay because focuses and history call them. A tech that opens a method also sets `tech_dirty_var_pm_unlock`; prestige and research boosts check that the game has started, so history's techs give none. Laws wait for techs through `global.tech_unlock@token:law_x` and `law_is_unlocked`. Effects for systems that don't exist yet were left out, so about 30 techs do nothing so far. The 29 methods Strat cut from the PMs tab (`CUT_METHODS` in the generator) are out of the game although PM_Goods still has their rows; their techs boost the method in use instead. Column C of the sheet's PMs tab holds the techs that open methods (Strat entered the new ones 2026-12-26). Simulator-tested, not yet checked in-game. New sprites, so the game needs a full restart.
