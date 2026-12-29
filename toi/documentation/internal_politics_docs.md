@@ -262,6 +262,7 @@ This page is the design of the internal politics system: how interest groups, pa
 - [Appendix B: Trait list](#appendix-b-trait-list)
 	- [Traits: Every view](#traits-every-view)
 	- [Traits: Society](#traits-society)
+	- [Traits: Religion](#traits-religion)
 	- [Traits: Government](#traits-government)
 	- [Traits: Economy](#traits-economy)
 	- [Traits: War and empire](#traits-war-and-empire)
@@ -1203,7 +1204,7 @@ Approval moves toward a target made of what the group thinks of the country's cu
 target = 40 + 30 × average view of the current laws + living conditions (−20 to +20) + 10 if in the government
 ```
 
-The average runs from −2 to +2, a little further with traits. Only categories the group cares about count. So it only has to be updated when a law changes. A group that is indifferent to the laws sits at 40, or 50 in the government.
+The average can run from −4 to +4, and a little further with traits. Only categories the group cares about count. So it only has to be updated when a law changes. A group that is indifferent to the laws sits at 40, or 50 in the government.
 
 The real 1857 laws give these targets, for a group outside the government with normal living conditions and no traits:
 
@@ -1351,13 +1352,21 @@ target = 60 − approval + (50 − legitimacy) ÷ 2 + 20 if outside the governme
 
 ### Views on laws
 
-Each interest group has its own view of specific laws, much as in Victoria 3. A view runs from −2 to +2:
+Each interest group has its own view of specific laws, much as in Victoria 3. A view runs from −4 to +4:
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>View</th>
 			<th>Meaning</th>
+		</tr>
+		<tr class="example-row">
+			<td>+4</td>
+			<td>Loves</td>
+		</tr>
+		<tr class="example-row">
+			<td>+3</td>
+			<td>Very strongly likes</td>
 		</tr>
 		<tr class="example-row">
 			<td>+2</td>
@@ -1379,20 +1388,28 @@ Each interest group has its own view of specific laws, much as in Victoria 3. A 
 			<td>−2</td>
 			<td>Strongly dislikes</td>
 		</tr>
+		<tr class="example-row">
+			<td>−3</td>
+			<td>Very strongly dislikes</td>
+		</tr>
+		<tr class="example-row">
+			<td>−4</td>
+			<td>Hates</td>
+		</tr>
 	</table>
 </div>
 
-- **Most groups care about only part of the law list.** A category a group has no view on doesn't move it at all: it abstains, whatever the law. The Navy cares about 10 of the 54 categories, Landowners about 32, and nobody more than 36.
+- **Most groups care about only part of the law list.** A category a group has no view on doesn't move it at all: it abstains, whatever the law. The Navy cares about 13 of the 54 categories, Landowners about 32, and nobody more than 39.
 - **The base views are the same in every country.** Traits, leaders and events make groups differ, and techs and events add traits over time.
 - **Traits can add views where a group had none.** Landowners have no view on slavery, for example. Those in slave-owning countries get it from the Slaver trait, so British landowners don't fight for it.
 
-**What we took from Victoria 3.** Its eight interest groups each have views on 6 to 18 of the game's 26 law groups, on the same five-step scale. Its groups get their views from small shared ideologies. Here the base views belong to the group itself, and traits do the job of ideologies.
+**What we took from Victoria 3.** Its eight interest groups each have views on 6 to 18 of the game's 26 law groups, on a five-step scale. Ours has nine steps. Its groups get their views from small shared ideologies. Here the base views belong to the group itself, and traits do the job of ideologies.
 
 The full tables are in [Appendix A](#appendix-a-views-of-each-group).
 
 ### Traits
 
-Traits make groups differ between countries, and change them over time. A trait adds its own views on specific laws, on a wider scale from −4 to +4.
+Traits make groups differ between countries, and change them over time. A trait adds its own views on specific laws, on the same scale from −4 to +4.
 
 - A trait can cover one category or several, including ones the group had no view on.
 - There is no limit on how many traits a group can have, but they are meant to be used sparingly.
@@ -1451,13 +1468,15 @@ Traits make groups differ between countries, and change them over time. A trait 
 - **3 or 4 points:** what the trait is mainly about.
 - **1 or 2 points:** a side subject, or a law it only mildly cares about.
 
-The range is twice as wide as a group's own views, so a trait has the last word on its main subject. Checked for every trait and all 35 groups: when the two disagree about the best and the worst law there, the trait wins 647 times out of 650 and never loses. On side subjects a strong view of the group can still cancel it out. That is the last row of the table.
+The range is twice as wide as a group's own views, so a trait has the last word on its main subject. Checked for every trait and all 35 groups, before the religion traits were added: when the two disagree about the best and the worst law there, the trait wins 647 times out of 650 and never loses. On side subjects a strong view of the group can still cancel it out. That is the last row of the table.
 
 Positions stop at ±100, so any gap of more than 3 points already counts in full. The finer steps matter most between similar laws, and when a group's own view pulls the other way.
 
 The full list is in [Appendix B](#appendix-b-trait-list). It includes two traits that make all of a group's own views weaker or stronger.
 
 #### Example starting traits
+
+Every Clergy and Moralists group also starts with its [religion trait](#traits-religion).
 
 <div>
 	<table >
@@ -1485,6 +1504,11 @@ The full list is in [Appendix B](#appendix-b-trait-list). It includes two traits
 			<td>United States</td>
 			<td>Clergy</td>
 			<td>Free Church</td>
+		</tr>
+		<tr class="example-row">
+			<td>Confederacy</td>
+			<td>Moralists</td>
+			<td>Slaver</td>
 		</tr>
 		<tr class="example-row">
 			<td>Britain</td>
@@ -1571,13 +1595,13 @@ Parties are dynamic collections of interest groups that have agreed to vote toge
 			<td>Party Leader</td>
 			<td>leader</td>
 			<td>&lt;character_token&gt;</td>
-			<td><p>Character that represents the leader of the party. This character will typically be the leader of the party's most strong interest group and will become your head of state, if the party comes to power within the legislature (dependent on government type).</p><p></p></td>
+			<td><p>Character that represents the leader of the party. This character comes from the party's <a href="#who-leads-a-party">leading group</a> and will become your head of state, if the party comes to power within the legislature (dependent on government type).</p><p></p></td>
 		</tr>
 		<tr class="define-row">
 			<td>Marginalized</td>
 			<td>marginalized</td>
 			<td>&lt;boolean&gt;</td>
-			<td><p>Represents whether the party is considered 'marginalized' in national politics. Marginalized Parties cannot join either the ruling coalition, nor the oppositional coalition. A party is marginalized if the law bans it or it has under 5% of the seats.</p><p></p></td>
+			<td><p>Represents whether the party is considered 'marginalized' in national politics. Marginalized Parties cannot join either the ruling coalition, nor the oppositional coalition. It depends on the country's politics, not on the party's size. See <a href="#marginalized-groups">Marginalized groups</a>.</p><p></p></td>
 		</tr>
 		<tr class="define-row">
 			<td>Interest Groups</td>
@@ -1771,7 +1795,8 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 
 - Laws they both like or both dislike raise it. Laws that one likes and the other dislikes lower it. Only categories both care about count, and strong views count more.
 - Two groups that share fewer than 6 categories are pulled toward 50, because there is too little to compare.
-- A group's fit with a party is its average fit with the party's groups, weighted by their popularity. The fit between two parties works the same way.
+- A group's fit with a party is its average fit with the party's groups, weighted by their popularity.
+- A party has views of its own: the average of its groups' views, weighted by their strength. No view counts as 0. The fit between two parties compares these averages, so two groups that could never share a party can still share a government, when the other groups in their parties bridge the gap.
 - Each trait two groups share adds 10, and each pair of opposite traits takes away 10.
 
 <div>
@@ -1792,7 +1817,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 			<td>Conservatives and Capitalists</td>
 			<td>86</td>
 			<td>Clergy and Liberals</td>
-			<td>47</td>
+			<td>49</td>
 		</tr>
 		<tr class="example-row">
 			<td>Laborists and Collectivist Socialists</td>
@@ -1804,18 +1829,18 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 			<td>Liberals and Entrepreneurs</td>
 			<td>90</td>
 			<td>Monarchists and Liberals</td>
-			<td>33</td>
+			<td>32</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army and Securocrats</td>
-			<td>86</td>
+			<td>85</td>
 			<td>Reactionaries and Egalitarians</td>
 			<td>13</td>
 		</tr>
 	</table>
 </div>
 
-**Fit of every pair.** This is without traits, and the numbers are rounded down. Blue pairs have 60 or more, enough to share a government. That is 237 of the 595 pairs. The groups are ordered so that similar ones sit together, which gives four blocs: nationalists and military, tradition, left with rural and minority groups, and business with liberals.
+**Fit of every pair.** This is without traits, and the numbers are rounded down. Blue pairs have 60 or more, enough to share a party. That is 249 of the 595 pairs. The groups are ordered so that similar ones sit together, which gives four blocs: nationalists and military, tradition, left with rural and minority groups, and business with liberals.
 
 <div class="tablecontainer">
 	<table class="fit-chart">
@@ -1859,143 +1884,143 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Vanguard Socialists</th>
-			<td class="fit-self"></td><td class="fit-a1">60</td><td class="fit-a1">60</td><td class="fit-0">58</td><td class="fit-a2">73</td><td class="fit-a2">76</td><td class="fit-a2">71</td><td class="fit-a2">75</td><td class="fit-0">55</td><td class="fit-d1 fit-gap">32</td><td class="fit-d2">25</td><td class="fit-d1">41</td><td class="fit-0">48</td><td class="fit-d1">43</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">40</td><td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">53</td><td class="fit-0">59</td><td class="fit-0">57</td><td class="fit-a1">67</td><td class="fit-a2">70</td><td class="fit-a1">62</td><td class="fit-a3">84</td><td class="fit-0">50</td><td class="fit-0">58</td><td class="fit-d1">42</td><td class="fit-d1">39</td><td class="fit-a1">60</td><td class="fit-d1">40</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">42</td><td class="fit-d1">32</td><td class="fit-d2">29</td>
+			<td class="fit-self"></td><td class="fit-0">57</td><td class="fit-0">54</td><td class="fit-0">58</td><td class="fit-a2">73</td><td class="fit-a2">76</td><td class="fit-a1">63</td><td class="fit-a2">71</td><td class="fit-0">55</td><td class="fit-d1 fit-gap">32</td><td class="fit-d2">25</td><td class="fit-d1">41</td><td class="fit-0">48</td><td class="fit-0">46</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">40</td><td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">54</td><td class="fit-0">59</td><td class="fit-0">57</td><td class="fit-a1">67</td><td class="fit-a2">70</td><td class="fit-a1">62</td><td class="fit-a3">84</td><td class="fit-0">50</td><td class="fit-0">58</td><td class="fit-d1">42</td><td class="fit-d1">39</td><td class="fit-a1">60</td><td class="fit-d1">40</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">42</td><td class="fit-d1">32</td><td class="fit-d2">29</td>
 		</tr>
 		<tr>
 			<th>Patriots</th>
-			<td class="fit-a1">60</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a3">85</td><td class="fit-a3">83</td><td class="fit-a2">76</td><td class="fit-a3">83</td><td class="fit-a3">86</td><td class="fit-a3">83</td><td class="fit-a3 fit-gap">81</td><td class="fit-0">51</td><td class="fit-a2">78</td><td class="fit-a2">76</td><td class="fit-a1">66</td><td class="fit-0">50</td><td class="fit-d1 fit-gap">41</td><td class="fit-0">54</td><td class="fit-0">47</td><td class="fit-d1">42</td><td class="fit-d2">29</td><td class="fit-d1">38</td><td class="fit-0">55</td><td class="fit-d1">37</td><td class="fit-d2">29</td><td class="fit-d1">42</td><td class="fit-d3">11</td><td class="fit-d2">23</td><td class="fit-d2">21</td><td class="fit-d1">31</td><td class="fit-d3">17</td><td class="fit-d1">30</td><td class="fit-d1 fit-gap">38</td><td class="fit-d1">43</td><td class="fit-d1">41</td><td class="fit-d2">21</td>
+			<td class="fit-0">57</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a3">85</td><td class="fit-a3">81</td><td class="fit-a2">76</td><td class="fit-a2">72</td><td class="fit-a3">83</td><td class="fit-a2">79</td><td class="fit-a3 fit-gap">82</td><td class="fit-0">56</td><td class="fit-a2">76</td><td class="fit-a2">72</td><td class="fit-a1">67</td><td class="fit-a1">62</td><td class="fit-d1 fit-gap">44</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a1">62</td><td class="fit-d1">33</td><td class="fit-d1">40</td><td class="fit-0">54</td><td class="fit-d1">36</td><td class="fit-d1">30</td><td class="fit-d1">38</td><td class="fit-d3">11</td><td class="fit-d2">23</td><td class="fit-d2">21</td><td class="fit-d1">31</td><td class="fit-d3">17</td><td class="fit-d1">33</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">45</td><td class="fit-d1">44</td><td class="fit-d2">21</td>
 		</tr>
 		<tr>
 			<th>Chauvinists</th>
-			<td class="fit-a1">60</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a3">86</td><td class="fit-a3">91</td><td class="fit-a3">82</td><td class="fit-a2">79</td><td class="fit-a3">83</td><td class="fit-a2">77</td><td class="fit-a1 fit-gap">69</td><td class="fit-0">50</td><td class="fit-a2">79</td><td class="fit-a2">75</td><td class="fit-0">58</td><td class="fit-0">46</td><td class="fit-d1 fit-gap">37</td><td class="fit-0">49</td><td class="fit-d1">32</td><td class="fit-d1">32</td><td class="fit-d3">19</td><td class="fit-d2">26</td><td class="fit-0">47</td><td class="fit-d2">20</td><td class="fit-d3">16</td><td class="fit-d1">35</td><td class="fit-d3">7</td><td class="fit-d3">18</td><td class="fit-d3">16</td><td class="fit-d1">30</td><td class="fit-d3">10</td><td class="fit-d2">24</td><td class="fit-d2 fit-gap">25</td><td class="fit-d2">29</td><td class="fit-0">45</td><td class="fit-d3">18</td>
+			<td class="fit-0">54</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a3">86</td><td class="fit-a3">89</td><td class="fit-a3">82</td><td class="fit-a1">66</td><td class="fit-a3">82</td><td class="fit-a2">73</td><td class="fit-a2 fit-gap">74</td><td class="fit-0">59</td><td class="fit-a3">80</td><td class="fit-a2">72</td><td class="fit-a1">67</td><td class="fit-a1">64</td><td class="fit-0 fit-gap">45</td><td class="fit-0">53</td><td class="fit-d1">37</td><td class="fit-0">51</td><td class="fit-d1">30</td><td class="fit-d1">31</td><td class="fit-0">50</td><td class="fit-d2">24</td><td class="fit-d2">22</td><td class="fit-d1">32</td><td class="fit-d3">7</td><td class="fit-d2">20</td><td class="fit-d3">16</td><td class="fit-d1">30</td><td class="fit-d3">13</td><td class="fit-d2">25</td><td class="fit-d1 fit-gap">31</td><td class="fit-d1">37</td><td class="fit-d1">44</td><td class="fit-d2">20</td>
 		</tr>
 		<tr>
 			<th>Supernationalists</th>
-			<td class="fit-0">58</td><td class="fit-a3">85</td><td class="fit-a3">86</td><td class="fit-self"></td><td class="fit-a3">83</td><td class="fit-a2">78</td><td class="fit-0">57</td><td class="fit-a2">78</td><td class="fit-a1">65</td><td class="fit-a2 fit-gap">71</td><td class="fit-0">54</td><td class="fit-a2">73</td><td class="fit-a2">77</td><td class="fit-0">49</td><td class="fit-d1">44</td><td class="fit-0 fit-gap">46</td><td class="fit-d1">35</td><td class="fit-d1">41</td><td class="fit-d1">32</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">43</td><td class="fit-d1">32</td><td class="fit-d1">32</td><td class="fit-d1">40</td><td class="fit-d1">35</td><td class="fit-d3">18</td><td class="fit-d1">35</td><td class="fit-0">50</td><td class="fit-d1">37</td><td class="fit-d1">44</td><td class="fit-0 fit-gap">46</td><td class="fit-0">50</td><td class="fit-0">54</td><td class="fit-d1">36</td>
+			<td class="fit-0">58</td><td class="fit-a3">85</td><td class="fit-a3">86</td><td class="fit-self"></td><td class="fit-a3">83</td><td class="fit-a2">78</td><td class="fit-0">53</td><td class="fit-a2">78</td><td class="fit-a1">65</td><td class="fit-a2 fit-gap">71</td><td class="fit-0">54</td><td class="fit-a2">73</td><td class="fit-a2">77</td><td class="fit-0">45</td><td class="fit-d1">44</td><td class="fit-0 fit-gap">46</td><td class="fit-d1">35</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">43</td><td class="fit-d1">32</td><td class="fit-d1">32</td><td class="fit-d1">40</td><td class="fit-d1">35</td><td class="fit-d3">18</td><td class="fit-d1">35</td><td class="fit-0">50</td><td class="fit-d1">37</td><td class="fit-d1">44</td><td class="fit-0 fit-gap">46</td><td class="fit-0">50</td><td class="fit-0">54</td><td class="fit-d1">36</td>
 		</tr>
 		<tr>
 			<th>Fascists</th>
-			<td class="fit-a2">73</td><td class="fit-a3">83</td><td class="fit-a3">91</td><td class="fit-a3">83</td><td class="fit-self"></td><td class="fit-a3">88</td><td class="fit-a2">77</td><td class="fit-a3">83</td><td class="fit-a2">73</td><td class="fit-0 fit-gap">49</td><td class="fit-0">47</td><td class="fit-a1">68</td><td class="fit-a1">66</td><td class="fit-0">51</td><td class="fit-d1">43</td><td class="fit-d1 fit-gap">37</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">34</td><td class="fit-d1">39</td><td class="fit-d2">29</td><td class="fit-0">46</td><td class="fit-d1">38</td><td class="fit-d2">27</td><td class="fit-0">49</td><td class="fit-d2">23</td><td class="fit-d2">27</td><td class="fit-d3">15</td><td class="fit-d3">14</td><td class="fit-d3">14</td><td class="fit-d3">16</td><td class="fit-d2 fit-gap">25</td><td class="fit-d1">36</td><td class="fit-d1">41</td><td class="fit-d2">28</td>
+			<td class="fit-a2">73</td><td class="fit-a3">81</td><td class="fit-a3">89</td><td class="fit-a3">83</td><td class="fit-self"></td><td class="fit-a3">88</td><td class="fit-a1">63</td><td class="fit-a3">83</td><td class="fit-a1">69</td><td class="fit-0 fit-gap">49</td><td class="fit-0">47</td><td class="fit-a1">68</td><td class="fit-a1">65</td><td class="fit-0">50</td><td class="fit-d1">43</td><td class="fit-d1 fit-gap">37</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d2">29</td><td class="fit-0">46</td><td class="fit-d1">38</td><td class="fit-d2">27</td><td class="fit-0">49</td><td class="fit-d2">23</td><td class="fit-d2">27</td><td class="fit-d3">15</td><td class="fit-d3">14</td><td class="fit-d3">14</td><td class="fit-d3">16</td><td class="fit-d2 fit-gap">25</td><td class="fit-d1">36</td><td class="fit-d1">41</td><td class="fit-d2">28</td>
 		</tr>
 		<tr>
 			<th>Securocrats</th>
-			<td class="fit-a2">76</td><td class="fit-a2">76</td><td class="fit-a3">82</td><td class="fit-a2">78</td><td class="fit-a3">88</td><td class="fit-self"></td><td class="fit-a3">84</td><td class="fit-a3">86</td><td class="fit-a1">64</td><td class="fit-a1 fit-gap">61</td><td class="fit-0">52</td><td class="fit-a2">77</td><td class="fit-a2">75</td><td class="fit-a2">70</td><td class="fit-0">53</td><td class="fit-d2 fit-gap">26</td><td class="fit-d1">37</td><td class="fit-d2">27</td><td class="fit-d1">34</td><td class="fit-d1">40</td><td class="fit-d1">32</td><td class="fit-d2">25</td><td class="fit-d2">24</td><td class="fit-d2">20</td><td class="fit-d1">37</td><td class="fit-d1">40</td><td class="fit-d3">12</td><td class="fit-d3">5</td><td class="fit-d3">7</td><td class="fit-d3">9</td><td class="fit-d3">16</td><td class="fit-d2 fit-gap">29</td><td class="fit-d1">41</td><td class="fit-0">55</td><td class="fit-0">48</td>
+			<td class="fit-a2">76</td><td class="fit-a2">76</td><td class="fit-a3">82</td><td class="fit-a2">78</td><td class="fit-a3">88</td><td class="fit-self"></td><td class="fit-a2">70</td><td class="fit-a3">85</td><td class="fit-a2">75</td><td class="fit-a1 fit-gap">61</td><td class="fit-0">52</td><td class="fit-a2">77</td><td class="fit-a2">75</td><td class="fit-a1">67</td><td class="fit-0">53</td><td class="fit-d2 fit-gap">26</td><td class="fit-d1">37</td><td class="fit-d2">27</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">32</td><td class="fit-d2">25</td><td class="fit-d2">24</td><td class="fit-d2">20</td><td class="fit-d1">37</td><td class="fit-d1">40</td><td class="fit-d3">12</td><td class="fit-d3">5</td><td class="fit-d3">7</td><td class="fit-d3">9</td><td class="fit-d3">16</td><td class="fit-d2 fit-gap">29</td><td class="fit-d1">41</td><td class="fit-0">55</td><td class="fit-0">48</td>
 		</tr>
 		<tr>
 			<th>Bureaucrats</th>
-			<td class="fit-a2">71</td><td class="fit-a3">83</td><td class="fit-a2">79</td><td class="fit-0">57</td><td class="fit-a2">77</td><td class="fit-a3">84</td><td class="fit-self"></td><td class="fit-a3">81</td><td class="fit-a2">79</td><td class="fit-0 fit-gap">48</td><td class="fit-d1">33</td><td class="fit-d1">37</td><td class="fit-a1">60</td><td class="fit-0">45</td><td class="fit-d1">42</td><td class="fit-d2 fit-gap">21</td><td class="fit-0">46</td><td class="fit-0">55</td><td class="fit-a1">69</td><td class="fit-a2">77</td><td class="fit-a1">69</td><td class="fit-a2">72</td><td class="fit-a2">72</td><td class="fit-a1">61</td><td class="fit-a1">61</td><td class="fit-a2">71</td><td class="fit-d1">30</td><td class="fit-d2">26</td><td class="fit-d1">37</td><td class="fit-d1">37</td><td class="fit-d1">43</td><td class="fit-0 fit-gap">49</td><td class="fit-0">45</td><td class="fit-d1">37</td><td class="fit-d1">31</td>
+			<td class="fit-a1">63</td><td class="fit-a2">72</td><td class="fit-a1">66</td><td class="fit-0">53</td><td class="fit-a1">63</td><td class="fit-a2">70</td><td class="fit-self"></td><td class="fit-a2">75</td><td class="fit-a1">69</td><td class="fit-a1 fit-gap">60</td><td class="fit-d1">37</td><td class="fit-d1">37</td><td class="fit-0">56</td><td class="fit-a1">60</td><td class="fit-0">54</td><td class="fit-d2 fit-gap">25</td><td class="fit-0">53</td><td class="fit-a1">60</td><td class="fit-a2">78</td><td class="fit-a3">80</td><td class="fit-a2">77</td><td class="fit-a2">73</td><td class="fit-a2">72</td><td class="fit-a1">67</td><td class="fit-0">59</td><td class="fit-a2">73</td><td class="fit-d1">41</td><td class="fit-d2">27</td><td class="fit-d1">40</td><td class="fit-d1">41</td><td class="fit-0">45</td><td class="fit-a1 fit-gap">63</td><td class="fit-0">52</td><td class="fit-d1">44</td><td class="fit-d1">39</td>
 		</tr>
 		<tr>
 			<th>Army</th>
-			<td class="fit-a2">75</td><td class="fit-a3">86</td><td class="fit-a3">83</td><td class="fit-a2">78</td><td class="fit-a3">83</td><td class="fit-a3">86</td><td class="fit-a3">81</td><td class="fit-self"></td><td class="fit-a3">93</td><td class="fit-a1 fit-gap">63</td><td class="fit-0">47</td><td class="fit-a3">82</td><td class="fit-a3">83</td><td class="fit-0">59</td><td class="fit-0">45</td><td class="fit-d2 fit-gap">21</td><td class="fit-d2">21</td><td class="fit-d1">39</td><td class="fit-0">50</td><td class="fit-0">50</td><td class="fit-d1">40</td><td class="fit-0">50</td><td class="fit-0">46</td><td class="fit-d1">34</td><td class="fit-0">55</td><td class="fit-d3">17</td><td class="fit-d3">16</td><td class="fit-d3">10</td><td class="fit-d2">24</td><td class="fit-d3">14</td><td class="fit-d1">37</td><td class="fit-d2 fit-gap">28</td><td class="fit-d1">36</td><td class="fit-0">45</td><td class="fit-d2">29</td>
+			<td class="fit-a2">71</td><td class="fit-a3">83</td><td class="fit-a3">82</td><td class="fit-a2">78</td><td class="fit-a3">83</td><td class="fit-a3">85</td><td class="fit-a2">75</td><td class="fit-self"></td><td class="fit-a3">92</td><td class="fit-a1 fit-gap">68</td><td class="fit-0">55</td><td class="fit-a2">79</td><td class="fit-a2">79</td><td class="fit-a1">63</td><td class="fit-a1">60</td><td class="fit-d1 fit-gap">30</td><td class="fit-d1">32</td><td class="fit-d1">42</td><td class="fit-a1">61</td><td class="fit-0">48</td><td class="fit-d1">41</td><td class="fit-0">52</td><td class="fit-d1">42</td><td class="fit-d1">31</td><td class="fit-d1">43</td><td class="fit-d3">17</td><td class="fit-d3">19</td><td class="fit-d3">10</td><td class="fit-d2">24</td><td class="fit-d2">21</td><td class="fit-d1">37</td><td class="fit-d1 fit-gap">36</td><td class="fit-d1">41</td><td class="fit-0">45</td><td class="fit-d1">38</td>
 		</tr>
 		<tr>
 			<th>Navy</th>
-			<td class="fit-0">55</td><td class="fit-a3">83</td><td class="fit-a2">77</td><td class="fit-a1">65</td><td class="fit-a2">73</td><td class="fit-a1">64</td><td class="fit-a2">79</td><td class="fit-a3">93</td><td class="fit-self"></td><td class="fit-a1 fit-gap">65</td><td class="fit-0">47</td><td class="fit-a1">64</td><td class="fit-a2">73</td><td class="fit-0">52</td><td class="fit-0">45</td><td class="fit-d2 fit-gap">24</td><td class="fit-d2">22</td><td class="fit-d1">39</td><td class="fit-0">48</td><td class="fit-0">54</td><td class="fit-0">48</td><td class="fit-a1">67</td><td class="fit-0">52</td><td class="fit-d1">43</td><td class="fit-d1">40</td><td class="fit-d3">19</td><td class="fit-d3">19</td><td class="fit-d1">39</td><td class="fit-d1">43</td><td class="fit-d1">42</td><td class="fit-0">50</td><td class="fit-d1 fit-gap">43</td><td class="fit-d1">43</td><td class="fit-0">50</td><td class="fit-d1">33</td>
+			<td class="fit-0">55</td><td class="fit-a2">79</td><td class="fit-a2">73</td><td class="fit-a1">65</td><td class="fit-a1">69</td><td class="fit-a2">75</td><td class="fit-a1">69</td><td class="fit-a3">92</td><td class="fit-self"></td><td class="fit-a1 fit-gap">64</td><td class="fit-0">47</td><td class="fit-a1">63</td><td class="fit-a3">80</td><td class="fit-0">50</td><td class="fit-0">45</td><td class="fit-d2 fit-gap">22</td><td class="fit-d2">22</td><td class="fit-d1">35</td><td class="fit-0">55</td><td class="fit-a1">65</td><td class="fit-0">50</td><td class="fit-a1">62</td><td class="fit-0">50</td><td class="fit-d1">44</td><td class="fit-d1">39</td><td class="fit-d2">28</td><td class="fit-d2">21</td><td class="fit-d1">33</td><td class="fit-d1">36</td><td class="fit-d1">42</td><td class="fit-0">50</td><td class="fit-0 fit-gap">49</td><td class="fit-0">53</td><td class="fit-0">55</td><td class="fit-d1">42</td>
 		</tr>
 		<tr class=fit-gap-row>
 			<th>Conservatives</th>
-			<td class="fit-d1">32</td><td class="fit-a3">81</td><td class="fit-a1">69</td><td class="fit-a2">71</td><td class="fit-0">49</td><td class="fit-a1">61</td><td class="fit-0">48</td><td class="fit-a1">63</td><td class="fit-a1">65</td><td class="fit-self fit-gap"></td><td class="fit-a3">85</td><td class="fit-a2">76</td><td class="fit-a2">75</td><td class="fit-a3">81</td><td class="fit-a3">81</td><td class="fit-0 fit-gap">55</td><td class="fit-a1">61</td><td class="fit-0">45</td><td class="fit-0">58</td><td class="fit-d1">42</td><td class="fit-0">52</td><td class="fit-d1">33</td><td class="fit-d2">28</td><td class="fit-d1">31</td><td class="fit-d3">18</td><td class="fit-d1">33</td><td class="fit-d1">33</td><td class="fit-d1">32</td><td class="fit-d1">39</td><td class="fit-d1">35</td><td class="fit-0">52</td><td class="fit-a2 fit-gap">70</td><td class="fit-a2">73</td><td class="fit-a3">86</td><td class="fit-a2">77</td>
+			<td class="fit-d1">32</td><td class="fit-a3">82</td><td class="fit-a2">74</td><td class="fit-a2">71</td><td class="fit-0">49</td><td class="fit-a1">61</td><td class="fit-a1">60</td><td class="fit-a1">68</td><td class="fit-a1">64</td><td class="fit-self fit-gap"></td><td class="fit-a3">85</td><td class="fit-a2">76</td><td class="fit-a2">74</td><td class="fit-a3">81</td><td class="fit-a3">81</td><td class="fit-0 fit-gap">55</td><td class="fit-a1">61</td><td class="fit-0">45</td><td class="fit-a1">62</td><td class="fit-d1">42</td><td class="fit-0">52</td><td class="fit-d1">33</td><td class="fit-d2">28</td><td class="fit-d1">31</td><td class="fit-d3">18</td><td class="fit-d1">33</td><td class="fit-d1">33</td><td class="fit-d1">32</td><td class="fit-d1">39</td><td class="fit-d1">35</td><td class="fit-0">52</td><td class="fit-a2 fit-gap">70</td><td class="fit-a2">73</td><td class="fit-a3">86</td><td class="fit-a2">77</td>
 		</tr>
 		<tr>
 			<th>Landowners</th>
-			<td class="fit-d2">25</td><td class="fit-0">51</td><td class="fit-0">50</td><td class="fit-0">54</td><td class="fit-0">47</td><td class="fit-0">52</td><td class="fit-d1">33</td><td class="fit-0">47</td><td class="fit-0">47</td><td class="fit-a3 fit-gap">85</td><td class="fit-self"></td><td class="fit-a3">90</td><td class="fit-a3">84</td><td class="fit-a3">82</td><td class="fit-a3">83</td><td class="fit-a2 fit-gap">73</td><td class="fit-a1">64</td><td class="fit-d1">40</td><td class="fit-0">46</td><td class="fit-d2">24</td><td class="fit-d1">32</td><td class="fit-d2">22</td><td class="fit-d3">19</td><td class="fit-d2">21</td><td class="fit-d3">15</td><td class="fit-d1">38</td><td class="fit-d1">33</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-d1">35</td><td class="fit-0">51</td><td class="fit-0 fit-gap">49</td><td class="fit-0">55</td><td class="fit-a2">77</td><td class="fit-a2">74</td>
+			<td class="fit-d2">25</td><td class="fit-0">56</td><td class="fit-0">59</td><td class="fit-0">54</td><td class="fit-0">47</td><td class="fit-0">52</td><td class="fit-d1">37</td><td class="fit-0">55</td><td class="fit-0">47</td><td class="fit-a3 fit-gap">85</td><td class="fit-self"></td><td class="fit-a3">90</td><td class="fit-a3">83</td><td class="fit-a2">75</td><td class="fit-a3">83</td><td class="fit-a2 fit-gap">73</td><td class="fit-a1">64</td><td class="fit-d1">40</td><td class="fit-0">49</td><td class="fit-d2">24</td><td class="fit-d1">32</td><td class="fit-d2">22</td><td class="fit-d3">19</td><td class="fit-d2">21</td><td class="fit-d3">15</td><td class="fit-d1">38</td><td class="fit-d1">33</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-d1">35</td><td class="fit-0">51</td><td class="fit-0 fit-gap">49</td><td class="fit-0">55</td><td class="fit-a2">77</td><td class="fit-a2">74</td>
 		</tr>
 		<tr>
 			<th>Reactionaries</th>
-			<td class="fit-d1">41</td><td class="fit-a2">78</td><td class="fit-a2">79</td><td class="fit-a2">73</td><td class="fit-a1">68</td><td class="fit-a2">77</td><td class="fit-d1">37</td><td class="fit-a3">82</td><td class="fit-a1">64</td><td class="fit-a2 fit-gap">76</td><td class="fit-a3">90</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a3">82</td><td class="fit-a2">76</td><td class="fit-a2 fit-gap">72</td><td class="fit-0">56</td><td class="fit-d2">25</td><td class="fit-d1">34</td><td class="fit-d3">14</td><td class="fit-d3">17</td><td class="fit-d3">15</td><td class="fit-d3">13</td><td class="fit-d3">13</td><td class="fit-d3">19</td><td class="fit-d2">27</td><td class="fit-d2">23</td><td class="fit-d2">23</td><td class="fit-d2">25</td><td class="fit-d3">13</td><td class="fit-d2">24</td><td class="fit-d1 fit-gap">31</td><td class="fit-d1">43</td><td class="fit-a1">68</td><td class="fit-a1">63</td>
+			<td class="fit-d1">41</td><td class="fit-a2">76</td><td class="fit-a3">80</td><td class="fit-a2">73</td><td class="fit-a1">68</td><td class="fit-a2">77</td><td class="fit-d1">37</td><td class="fit-a2">79</td><td class="fit-a1">63</td><td class="fit-a2 fit-gap">76</td><td class="fit-a3">90</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a2">78</td><td class="fit-a2">77</td><td class="fit-a2 fit-gap">72</td><td class="fit-0">56</td><td class="fit-d2">25</td><td class="fit-d1">39</td><td class="fit-d3">14</td><td class="fit-d3">17</td><td class="fit-d3">15</td><td class="fit-d3">13</td><td class="fit-d3">13</td><td class="fit-d3">19</td><td class="fit-d2">27</td><td class="fit-d2">23</td><td class="fit-d2">23</td><td class="fit-d2">25</td><td class="fit-d3">13</td><td class="fit-d2">24</td><td class="fit-d1 fit-gap">31</td><td class="fit-d1">43</td><td class="fit-a1">68</td><td class="fit-a1">63</td>
 		</tr>
 		<tr>
 			<th>Monarchists</th>
-			<td class="fit-0">48</td><td class="fit-a2">76</td><td class="fit-a2">75</td><td class="fit-a2">77</td><td class="fit-a1">66</td><td class="fit-a2">75</td><td class="fit-a1">60</td><td class="fit-a3">83</td><td class="fit-a2">73</td><td class="fit-a2 fit-gap">75</td><td class="fit-a3">84</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a3">88</td><td class="fit-a2">78</td><td class="fit-a1 fit-gap">61</td><td class="fit-0">48</td><td class="fit-d2">26</td><td class="fit-0">47</td><td class="fit-d2">28</td><td class="fit-d1">30</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d3">18</td><td class="fit-d2">24</td><td class="fit-d1">37</td><td class="fit-d2">21</td><td class="fit-d3">14</td><td class="fit-d2">23</td><td class="fit-d3">15</td><td class="fit-d1">31</td><td class="fit-d1 fit-gap">33</td><td class="fit-d1">30</td><td class="fit-a1">62</td><td class="fit-0">58</td>
+			<td class="fit-0">48</td><td class="fit-a2">72</td><td class="fit-a2">72</td><td class="fit-a2">77</td><td class="fit-a1">65</td><td class="fit-a2">75</td><td class="fit-0">56</td><td class="fit-a2">79</td><td class="fit-a3">80</td><td class="fit-a2 fit-gap">74</td><td class="fit-a3">83</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a2">72</td><td class="fit-a2">79</td><td class="fit-a1 fit-gap">61</td><td class="fit-0">48</td><td class="fit-d2">25</td><td class="fit-0">51</td><td class="fit-d2">28</td><td class="fit-d2">29</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d3">18</td><td class="fit-d2">24</td><td class="fit-d1">37</td><td class="fit-d2">22</td><td class="fit-d3">17</td><td class="fit-d2">23</td><td class="fit-d3">17</td><td class="fit-d1">31</td><td class="fit-d1 fit-gap">32</td><td class="fit-d2">28</td><td class="fit-a1">62</td><td class="fit-a1">63</td>
 		</tr>
 		<tr>
 			<th>Moralists</th>
-			<td class="fit-d1">43</td><td class="fit-a1">66</td><td class="fit-0">58</td><td class="fit-0">49</td><td class="fit-0">51</td><td class="fit-a2">70</td><td class="fit-0">45</td><td class="fit-0">59</td><td class="fit-0">52</td><td class="fit-a3 fit-gap">81</td><td class="fit-a3">82</td><td class="fit-a3">82</td><td class="fit-a3">88</td><td class="fit-self"></td><td class="fit-a3">90</td><td class="fit-a1 fit-gap">63</td><td class="fit-a1">69</td><td class="fit-0">59</td><td class="fit-a2">75</td><td class="fit-d2">29</td><td class="fit-d1">40</td><td class="fit-0">48</td><td class="fit-d1">36</td><td class="fit-d1">35</td><td class="fit-d1">32</td><td class="fit-d1">41</td><td class="fit-d2">27</td><td class="fit-d1">39</td><td class="fit-d1">44</td><td class="fit-d1">35</td><td class="fit-d1">40</td><td class="fit-0 fit-gap">49</td><td class="fit-0">53</td><td class="fit-0">59</td><td class="fit-d1">40</td>
+			<td class="fit-0">46</td><td class="fit-a1">67</td><td class="fit-a1">67</td><td class="fit-0">45</td><td class="fit-0">50</td><td class="fit-a1">67</td><td class="fit-a1">60</td><td class="fit-a1">63</td><td class="fit-0">50</td><td class="fit-a3 fit-gap">81</td><td class="fit-a2">75</td><td class="fit-a2">78</td><td class="fit-a2">72</td><td class="fit-self"></td><td class="fit-a3">89</td><td class="fit-a1 fit-gap">63</td><td class="fit-a2">73</td><td class="fit-a1">66</td><td class="fit-a2">77</td><td class="fit-d1">42</td><td class="fit-0">48</td><td class="fit-0">56</td><td class="fit-d1">41</td><td class="fit-d1">38</td><td class="fit-d1">36</td><td class="fit-0">45</td><td class="fit-d1">35</td><td class="fit-d1">39</td><td class="fit-0">45</td><td class="fit-d1">43</td><td class="fit-d1">40</td><td class="fit-0 fit-gap">55</td><td class="fit-a1">60</td><td class="fit-0">59</td><td class="fit-d1">40</td>
 		</tr>
 		<tr>
 			<th>Clergy</th>
-			<td class="fit-d1">35</td><td class="fit-0">50</td><td class="fit-0">46</td><td class="fit-d1">44</td><td class="fit-d1">43</td><td class="fit-0">53</td><td class="fit-d1">42</td><td class="fit-0">45</td><td class="fit-0">45</td><td class="fit-a3 fit-gap">81</td><td class="fit-a3">83</td><td class="fit-a2">76</td><td class="fit-a2">78</td><td class="fit-a3">90</td><td class="fit-self"></td><td class="fit-a2 fit-gap">74</td><td class="fit-a2">76</td><td class="fit-0">54</td><td class="fit-a2">75</td><td class="fit-d1">36</td><td class="fit-d1">40</td><td class="fit-d1">40</td><td class="fit-d1">35</td><td class="fit-d1">35</td><td class="fit-d2">28</td><td class="fit-0">52</td><td class="fit-d1">38</td><td class="fit-0">45</td><td class="fit-0">47</td><td class="fit-d1">43</td><td class="fit-d1">40</td><td class="fit-0 fit-gap">47</td><td class="fit-0">55</td><td class="fit-a1">62</td><td class="fit-0">55</td>
+			<td class="fit-d1">35</td><td class="fit-a1">62</td><td class="fit-a1">64</td><td class="fit-d1">44</td><td class="fit-d1">43</td><td class="fit-0">53</td><td class="fit-0">54</td><td class="fit-a1">60</td><td class="fit-0">45</td><td class="fit-a3 fit-gap">81</td><td class="fit-a3">83</td><td class="fit-a2">77</td><td class="fit-a2">79</td><td class="fit-a3">89</td><td class="fit-self"></td><td class="fit-a2 fit-gap">74</td><td class="fit-a2">77</td><td class="fit-0">50</td><td class="fit-a2">75</td><td class="fit-d1">39</td><td class="fit-d1">44</td><td class="fit-d1">42</td><td class="fit-d1">35</td><td class="fit-d1">35</td><td class="fit-d2">27</td><td class="fit-0">52</td><td class="fit-d1">40</td><td class="fit-0">51</td><td class="fit-0">51</td><td class="fit-0">50</td><td class="fit-d1">40</td><td class="fit-0 fit-gap">49</td><td class="fit-0">58</td><td class="fit-a1">63</td><td class="fit-a1">60</td>
 		</tr>
 		<tr class=fit-gap-row>
 			<th>Tribalists</th>
-			<td class="fit-d1">40</td><td class="fit-d1">41</td><td class="fit-d1">37</td><td class="fit-0">46</td><td class="fit-d1">37</td><td class="fit-d2">26</td><td class="fit-d2">21</td><td class="fit-d2">21</td><td class="fit-d2">24</td><td class="fit-0 fit-gap">55</td><td class="fit-a2">73</td><td class="fit-a2">72</td><td class="fit-a1">61</td><td class="fit-a1">63</td><td class="fit-a2">74</td><td class="fit-self fit-gap"></td><td class="fit-a2">79</td><td class="fit-a1">60</td><td class="fit-0">54</td><td class="fit-d1">35</td><td class="fit-d1">38</td><td class="fit-0">45</td><td class="fit-d1">42</td><td class="fit-d1">44</td><td class="fit-d1">43</td><td class="fit-a1">63</td><td class="fit-a2">70</td><td class="fit-a3">86</td><td class="fit-a3">81</td><td class="fit-a2">70</td><td class="fit-0">51</td><td class="fit-0 fit-gap">47</td><td class="fit-0">45</td><td class="fit-d1">41</td><td class="fit-d1">42</td>
+			<td class="fit-d1">40</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-0">46</td><td class="fit-d1">37</td><td class="fit-d2">26</td><td class="fit-d2">25</td><td class="fit-d1">30</td><td class="fit-d2">22</td><td class="fit-0 fit-gap">55</td><td class="fit-a2">73</td><td class="fit-a2">72</td><td class="fit-a1">61</td><td class="fit-a1">63</td><td class="fit-a2">74</td><td class="fit-self fit-gap"></td><td class="fit-a2">79</td><td class="fit-a1">60</td><td class="fit-0">53</td><td class="fit-d1">35</td><td class="fit-d1">38</td><td class="fit-0">45</td><td class="fit-d1">42</td><td class="fit-d1">44</td><td class="fit-d1">43</td><td class="fit-a1">63</td><td class="fit-a2">70</td><td class="fit-a3">86</td><td class="fit-a3">81</td><td class="fit-a2">70</td><td class="fit-0">51</td><td class="fit-0 fit-gap">47</td><td class="fit-0">45</td><td class="fit-d1">41</td><td class="fit-d1">42</td>
 		</tr>
 		<tr>
 			<th>Ruralists</th>
-			<td class="fit-d1">44</td><td class="fit-0">54</td><td class="fit-0">49</td><td class="fit-d1">35</td><td class="fit-d1">40</td><td class="fit-d1">37</td><td class="fit-0">46</td><td class="fit-d2">21</td><td class="fit-d2">22</td><td class="fit-a1 fit-gap">61</td><td class="fit-a1">64</td><td class="fit-0">56</td><td class="fit-0">48</td><td class="fit-a1">69</td><td class="fit-a2">76</td><td class="fit-a2 fit-gap">79</td><td class="fit-self"></td><td class="fit-a3">86</td><td class="fit-a2">72</td><td class="fit-d1">44</td><td class="fit-0">52</td><td class="fit-a2">70</td><td class="fit-0">56</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a1">62</td><td class="fit-a1">68</td><td class="fit-a2">73</td><td class="fit-a1">66</td><td class="fit-0">55</td><td class="fit-d1">39</td><td class="fit-a1 fit-gap">66</td><td class="fit-a1">63</td><td class="fit-0">49</td><td class="fit-0">49</td>
+			<td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">53</td><td class="fit-d1">35</td><td class="fit-d1">40</td><td class="fit-d1">37</td><td class="fit-0">53</td><td class="fit-d1">32</td><td class="fit-d2">22</td><td class="fit-a1 fit-gap">61</td><td class="fit-a1">64</td><td class="fit-0">56</td><td class="fit-0">48</td><td class="fit-a2">73</td><td class="fit-a2">77</td><td class="fit-a2 fit-gap">79</td><td class="fit-self"></td><td class="fit-a3">86</td><td class="fit-a2">73</td><td class="fit-d1">44</td><td class="fit-0">52</td><td class="fit-a2">70</td><td class="fit-0">56</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a1">62</td><td class="fit-a1">68</td><td class="fit-a2">73</td><td class="fit-a1">66</td><td class="fit-0">55</td><td class="fit-d1">39</td><td class="fit-a1 fit-gap">66</td><td class="fit-a1">63</td><td class="fit-0">49</td><td class="fit-0">49</td>
 		</tr>
 		<tr>
 			<th>Agrarians</th>
-			<td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-d1">32</td><td class="fit-d1">41</td><td class="fit-d1">39</td><td class="fit-d2">27</td><td class="fit-0">55</td><td class="fit-d1">39</td><td class="fit-d1">39</td><td class="fit-0 fit-gap">45</td><td class="fit-d1">40</td><td class="fit-d2">25</td><td class="fit-d2">26</td><td class="fit-0">59</td><td class="fit-0">54</td><td class="fit-a1 fit-gap">60</td><td class="fit-a3">86</td><td class="fit-self"></td><td class="fit-a3">83</td><td class="fit-a2">73</td><td class="fit-a3">83</td><td class="fit-a3">81</td><td class="fit-a3">82</td><td class="fit-a3">85</td><td class="fit-a2">71</td><td class="fit-a2">76</td><td class="fit-a2">79</td><td class="fit-a1">64</td><td class="fit-a1">64</td><td class="fit-a2">79</td><td class="fit-0">54</td><td class="fit-a2 fit-gap">71</td><td class="fit-a1">67</td><td class="fit-d1">42</td><td class="fit-d1">39</td>
+			<td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-d1">37</td><td class="fit-d1">41</td><td class="fit-d1">39</td><td class="fit-d2">27</td><td class="fit-a1">60</td><td class="fit-d1">42</td><td class="fit-d1">35</td><td class="fit-0 fit-gap">45</td><td class="fit-d1">40</td><td class="fit-d2">25</td><td class="fit-d2">25</td><td class="fit-a1">66</td><td class="fit-0">50</td><td class="fit-a1 fit-gap">60</td><td class="fit-a3">86</td><td class="fit-self"></td><td class="fit-a3">81</td><td class="fit-a2">73</td><td class="fit-a3">83</td><td class="fit-a3">81</td><td class="fit-a3">82</td><td class="fit-a3">85</td><td class="fit-a2">71</td><td class="fit-a2">76</td><td class="fit-a2">79</td><td class="fit-a1">64</td><td class="fit-a1">64</td><td class="fit-a2">79</td><td class="fit-0">54</td><td class="fit-a2 fit-gap">71</td><td class="fit-a1">67</td><td class="fit-d1">42</td><td class="fit-d1">39</td>
 		</tr>
 		<tr>
 			<th>Solidarists</th>
-			<td class="fit-0">53</td><td class="fit-d1">42</td><td class="fit-d1">32</td><td class="fit-d1">32</td><td class="fit-d1">34</td><td class="fit-d1">34</td><td class="fit-a1">69</td><td class="fit-0">50</td><td class="fit-0">48</td><td class="fit-0 fit-gap">58</td><td class="fit-0">46</td><td class="fit-d1">34</td><td class="fit-0">47</td><td class="fit-a2">75</td><td class="fit-a2">75</td><td class="fit-0 fit-gap">54</td><td class="fit-a2">72</td><td class="fit-a3">83</td><td class="fit-self"></td><td class="fit-a3">86</td><td class="fit-a3">85</td><td class="fit-a2">79</td><td class="fit-a2">76</td><td class="fit-a2">79</td><td class="fit-a1">62</td><td class="fit-a2">77</td><td class="fit-a1">67</td><td class="fit-a1">69</td><td class="fit-a1">67</td><td class="fit-a3">86</td><td class="fit-a1">69</td><td class="fit-a2 fit-gap">72</td><td class="fit-a1">63</td><td class="fit-0">45</td><td class="fit-d1">42</td>
+			<td class="fit-0">54</td><td class="fit-a1">62</td><td class="fit-0">51</td><td class="fit-d1">40</td><td class="fit-d1">40</td><td class="fit-d1">41</td><td class="fit-a2">78</td><td class="fit-a1">61</td><td class="fit-0">55</td><td class="fit-a1 fit-gap">62</td><td class="fit-0">49</td><td class="fit-d1">39</td><td class="fit-0">51</td><td class="fit-a2">77</td><td class="fit-a2">75</td><td class="fit-0 fit-gap">53</td><td class="fit-a2">73</td><td class="fit-a3">81</td><td class="fit-self"></td><td class="fit-a3">83</td><td class="fit-a3">81</td><td class="fit-a2">77</td><td class="fit-a2">74</td><td class="fit-a2">75</td><td class="fit-a1">62</td><td class="fit-a2">72</td><td class="fit-a1">62</td><td class="fit-0">59</td><td class="fit-a1">61</td><td class="fit-a2">75</td><td class="fit-a1">60</td><td class="fit-a2 fit-gap">70</td><td class="fit-a1">62</td><td class="fit-d1">44</td><td class="fit-d1">41</td>
 		</tr>
 		<tr>
 			<th>Urbanists</th>
-			<td class="fit-0">59</td><td class="fit-d2">29</td><td class="fit-d3">19</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">40</td><td class="fit-a2">77</td><td class="fit-0">50</td><td class="fit-0">54</td><td class="fit-d1 fit-gap">42</td><td class="fit-d2">24</td><td class="fit-d3">14</td><td class="fit-d2">28</td><td class="fit-d2">29</td><td class="fit-d1">36</td><td class="fit-d1 fit-gap">35</td><td class="fit-d1">44</td><td class="fit-a2">73</td><td class="fit-a3">86</td><td class="fit-self"></td><td class="fit-a3">93</td><td class="fit-a3">80</td><td class="fit-a3">86</td><td class="fit-a3">90</td><td class="fit-a2">74</td><td class="fit-a3">80</td><td class="fit-a1">69</td><td class="fit-0">55</td><td class="fit-0">59</td><td class="fit-a3">83</td><td class="fit-a3">86</td><td class="fit-a2 fit-gap">78</td><td class="fit-a1">69</td><td class="fit-0">45</td><td class="fit-d1">43</td>
+			<td class="fit-0">59</td><td class="fit-d1">33</td><td class="fit-d1">30</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">40</td><td class="fit-a3">80</td><td class="fit-0">48</td><td class="fit-a1">65</td><td class="fit-d1 fit-gap">42</td><td class="fit-d2">24</td><td class="fit-d3">14</td><td class="fit-d2">28</td><td class="fit-d1">42</td><td class="fit-d1">39</td><td class="fit-d1 fit-gap">35</td><td class="fit-d1">44</td><td class="fit-a2">73</td><td class="fit-a3">83</td><td class="fit-self"></td><td class="fit-a3">93</td><td class="fit-a3">80</td><td class="fit-a3">86</td><td class="fit-a3">90</td><td class="fit-a2">74</td><td class="fit-a3">80</td><td class="fit-a1">69</td><td class="fit-0">55</td><td class="fit-0">59</td><td class="fit-a3">83</td><td class="fit-a3">86</td><td class="fit-a2 fit-gap">78</td><td class="fit-a1">69</td><td class="fit-0">45</td><td class="fit-d1">43</td>
 		</tr>
 		<tr>
 			<th>Intelligentsia</th>
-			<td class="fit-0">57</td><td class="fit-d1">38</td><td class="fit-d2">26</td><td class="fit-d1">39</td><td class="fit-d2">29</td><td class="fit-d1">32</td><td class="fit-a1">69</td><td class="fit-d1">40</td><td class="fit-0">48</td><td class="fit-0 fit-gap">52</td><td class="fit-d1">32</td><td class="fit-d3">17</td><td class="fit-d1">30</td><td class="fit-d1">40</td><td class="fit-d1">40</td><td class="fit-d1 fit-gap">38</td><td class="fit-0">52</td><td class="fit-a3">83</td><td class="fit-a3">85</td><td class="fit-a3">93</td><td class="fit-self"></td><td class="fit-a3">85</td><td class="fit-a3">87</td><td class="fit-a3">89</td><td class="fit-a2">76</td><td class="fit-a3">85</td><td class="fit-a2">73</td><td class="fit-a1">69</td><td class="fit-a2">75</td><td class="fit-a3">86</td><td class="fit-a3">82</td><td class="fit-a3 fit-gap">90</td><td class="fit-a3">83</td><td class="fit-0">50</td><td class="fit-0">53</td>
+			<td class="fit-0">57</td><td class="fit-d1">40</td><td class="fit-d1">31</td><td class="fit-d1">39</td><td class="fit-d2">29</td><td class="fit-d1">32</td><td class="fit-a2">77</td><td class="fit-d1">41</td><td class="fit-0">50</td><td class="fit-0 fit-gap">52</td><td class="fit-d1">32</td><td class="fit-d3">17</td><td class="fit-d2">29</td><td class="fit-0">48</td><td class="fit-d1">44</td><td class="fit-d1 fit-gap">38</td><td class="fit-0">52</td><td class="fit-a3">83</td><td class="fit-a3">81</td><td class="fit-a3">93</td><td class="fit-self"></td><td class="fit-a3">85</td><td class="fit-a3">87</td><td class="fit-a3">89</td><td class="fit-a2">76</td><td class="fit-a3">85</td><td class="fit-a2">73</td><td class="fit-a1">69</td><td class="fit-a2">75</td><td class="fit-a3">86</td><td class="fit-a3">82</td><td class="fit-a3 fit-gap">90</td><td class="fit-a3">83</td><td class="fit-0">50</td><td class="fit-0">53</td>
 		</tr>
 		<tr>
 			<th>Laborists</th>
-			<td class="fit-a1">67</td><td class="fit-0">55</td><td class="fit-0">47</td><td class="fit-d1">43</td><td class="fit-0">46</td><td class="fit-d2">25</td><td class="fit-a2">72</td><td class="fit-0">50</td><td class="fit-a1">67</td><td class="fit-d1 fit-gap">33</td><td class="fit-d2">22</td><td class="fit-d3">15</td><td class="fit-d2">22</td><td class="fit-0">48</td><td class="fit-d1">40</td><td class="fit-0 fit-gap">45</td><td class="fit-a2">70</td><td class="fit-a3">81</td><td class="fit-a2">79</td><td class="fit-a3">80</td><td class="fit-a3">85</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a3">89</td><td class="fit-a3">82</td><td class="fit-a2">71</td><td class="fit-a2">79</td><td class="fit-a3">80</td><td class="fit-a3">85</td><td class="fit-a3">81</td><td class="fit-a1">68</td><td class="fit-a1 fit-gap">61</td><td class="fit-0">45</td><td class="fit-d2">25</td><td class="fit-d2">21</td>
+			<td class="fit-a1">67</td><td class="fit-0">54</td><td class="fit-0">50</td><td class="fit-d1">43</td><td class="fit-0">46</td><td class="fit-d2">25</td><td class="fit-a2">73</td><td class="fit-0">52</td><td class="fit-a1">62</td><td class="fit-d1 fit-gap">33</td><td class="fit-d2">22</td><td class="fit-d3">15</td><td class="fit-d2">22</td><td class="fit-0">56</td><td class="fit-d1">42</td><td class="fit-0 fit-gap">45</td><td class="fit-a2">70</td><td class="fit-a3">81</td><td class="fit-a2">77</td><td class="fit-a3">80</td><td class="fit-a3">85</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a3">89</td><td class="fit-a3">82</td><td class="fit-a2">71</td><td class="fit-a2">79</td><td class="fit-a3">80</td><td class="fit-a3">85</td><td class="fit-a3">81</td><td class="fit-a1">68</td><td class="fit-a1 fit-gap">61</td><td class="fit-0">45</td><td class="fit-d2">25</td><td class="fit-d2">21</td>
 		</tr>
 		<tr>
 			<th>Collectivist Socialists</th>
-			<td class="fit-a2">70</td><td class="fit-d1">37</td><td class="fit-d2">20</td><td class="fit-d1">32</td><td class="fit-d1">38</td><td class="fit-d2">24</td><td class="fit-a2">72</td><td class="fit-0">46</td><td class="fit-0">52</td><td class="fit-d2 fit-gap">28</td><td class="fit-d3">19</td><td class="fit-d3">13</td><td class="fit-d2">22</td><td class="fit-d1">36</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">56</td><td class="fit-a3">82</td><td class="fit-a2">76</td><td class="fit-a3">86</td><td class="fit-a3">87</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a3">90</td><td class="fit-a2">78</td><td class="fit-a1 fit-gap">64</td><td class="fit-0">50</td><td class="fit-d2">27</td><td class="fit-d2">26</td>
+			<td class="fit-a2">70</td><td class="fit-d1">36</td><td class="fit-d2">24</td><td class="fit-d1">32</td><td class="fit-d1">38</td><td class="fit-d2">24</td><td class="fit-a2">72</td><td class="fit-d1">42</td><td class="fit-0">50</td><td class="fit-d2 fit-gap">28</td><td class="fit-d3">19</td><td class="fit-d3">13</td><td class="fit-d2">22</td><td class="fit-d1">41</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">56</td><td class="fit-a3">82</td><td class="fit-a2">74</td><td class="fit-a3">86</td><td class="fit-a3">87</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a3">90</td><td class="fit-a2">78</td><td class="fit-a1 fit-gap">64</td><td class="fit-0">50</td><td class="fit-d2">27</td><td class="fit-d2">26</td>
 		</tr>
 		<tr>
 			<th>Egalitarians</th>
-			<td class="fit-a1">62</td><td class="fit-d2">29</td><td class="fit-d3">16</td><td class="fit-d1">32</td><td class="fit-d2">27</td><td class="fit-d2">20</td><td class="fit-a1">61</td><td class="fit-d1">34</td><td class="fit-d1">43</td><td class="fit-d1 fit-gap">31</td><td class="fit-d2">21</td><td class="fit-d3">13</td><td class="fit-d3">18</td><td class="fit-d1">35</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">44</td><td class="fit-0">56</td><td class="fit-a3">85</td><td class="fit-a2">79</td><td class="fit-a3">90</td><td class="fit-a3">89</td><td class="fit-a3">89</td><td class="fit-a3">94</td><td class="fit-self"></td><td class="fit-a3">87</td><td class="fit-a3">90</td><td class="fit-a3">88</td><td class="fit-a3">88</td><td class="fit-a3">84</td><td class="fit-a3">92</td><td class="fit-a3">84</td><td class="fit-a2 fit-gap">75</td><td class="fit-a1">63</td><td class="fit-d1">33</td><td class="fit-d1">37</td>
+			<td class="fit-a1">62</td><td class="fit-d1">30</td><td class="fit-d2">22</td><td class="fit-d1">32</td><td class="fit-d2">27</td><td class="fit-d2">20</td><td class="fit-a1">67</td><td class="fit-d1">31</td><td class="fit-d1">44</td><td class="fit-d1 fit-gap">31</td><td class="fit-d2">21</td><td class="fit-d3">13</td><td class="fit-d3">18</td><td class="fit-d1">38</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">44</td><td class="fit-0">56</td><td class="fit-a3">85</td><td class="fit-a2">75</td><td class="fit-a3">90</td><td class="fit-a3">89</td><td class="fit-a3">89</td><td class="fit-a3">94</td><td class="fit-self"></td><td class="fit-a3">87</td><td class="fit-a3">90</td><td class="fit-a3">88</td><td class="fit-a3">88</td><td class="fit-a3">84</td><td class="fit-a3">92</td><td class="fit-a3">84</td><td class="fit-a2 fit-gap">75</td><td class="fit-a1">63</td><td class="fit-d1">33</td><td class="fit-d1">37</td>
 		</tr>
 		<tr>
 			<th>Communists</th>
-			<td class="fit-a3">84</td><td class="fit-d1">42</td><td class="fit-d1">35</td><td class="fit-d1">40</td><td class="fit-0">49</td><td class="fit-d1">37</td><td class="fit-a1">61</td><td class="fit-0">55</td><td class="fit-d1">40</td><td class="fit-d3 fit-gap">18</td><td class="fit-d3">15</td><td class="fit-d3">19</td><td class="fit-d2">24</td><td class="fit-d1">32</td><td class="fit-d2">28</td><td class="fit-d1 fit-gap">43</td><td class="fit-0">47</td><td class="fit-a2">71</td><td class="fit-a1">62</td><td class="fit-a2">74</td><td class="fit-a2">76</td><td class="fit-a3">82</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-self"></td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a2">73</td><td class="fit-a1">69</td><td class="fit-a3">84</td><td class="fit-a1">66</td><td class="fit-0 fit-gap">52</td><td class="fit-d1">44</td><td class="fit-d2">22</td><td class="fit-d2">25</td>
+			<td class="fit-a3">84</td><td class="fit-d1">38</td><td class="fit-d1">32</td><td class="fit-d1">40</td><td class="fit-0">49</td><td class="fit-d1">37</td><td class="fit-0">59</td><td class="fit-d1">43</td><td class="fit-d1">39</td><td class="fit-d3 fit-gap">18</td><td class="fit-d3">15</td><td class="fit-d3">19</td><td class="fit-d2">24</td><td class="fit-d1">36</td><td class="fit-d2">27</td><td class="fit-d1 fit-gap">43</td><td class="fit-0">47</td><td class="fit-a2">71</td><td class="fit-a1">62</td><td class="fit-a2">74</td><td class="fit-a2">76</td><td class="fit-a3">82</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-self"></td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a2">73</td><td class="fit-a1">69</td><td class="fit-a3">84</td><td class="fit-a1">66</td><td class="fit-0 fit-gap">52</td><td class="fit-d1">44</td><td class="fit-d2">22</td><td class="fit-d2">25</td>
 		</tr>
 		<tr>
 			<th>Environmentalists</th>
-			<td class="fit-0">50</td><td class="fit-d3">11</td><td class="fit-d3">7</td><td class="fit-d1">35</td><td class="fit-d2">23</td><td class="fit-d1">40</td><td class="fit-a2">71</td><td class="fit-d3">17</td><td class="fit-d3">19</td><td class="fit-d1 fit-gap">33</td><td class="fit-d1">38</td><td class="fit-d2">27</td><td class="fit-d1">37</td><td class="fit-d1">41</td><td class="fit-0">52</td><td class="fit-a1 fit-gap">63</td><td class="fit-a1">62</td><td class="fit-a2">76</td><td class="fit-a2">77</td><td class="fit-a3">80</td><td class="fit-a3">85</td><td class="fit-a2">71</td><td class="fit-a3">87</td><td class="fit-a3">90</td><td class="fit-a2">79</td><td class="fit-self"></td><td class="fit-a2">78</td><td class="fit-a1">64</td><td class="fit-0">59</td><td class="fit-a2">72</td><td class="fit-0">57</td><td class="fit-a1 fit-gap">63</td><td class="fit-0">46</td><td class="fit-d2">22</td><td class="fit-d2">27</td>
+			<td class="fit-0">50</td><td class="fit-d3">11</td><td class="fit-d3">7</td><td class="fit-d1">35</td><td class="fit-d2">23</td><td class="fit-d1">40</td><td class="fit-a2">73</td><td class="fit-d3">17</td><td class="fit-d2">28</td><td class="fit-d1 fit-gap">33</td><td class="fit-d1">38</td><td class="fit-d2">27</td><td class="fit-d1">37</td><td class="fit-0">45</td><td class="fit-0">52</td><td class="fit-a1 fit-gap">63</td><td class="fit-a1">62</td><td class="fit-a2">76</td><td class="fit-a2">72</td><td class="fit-a3">80</td><td class="fit-a3">85</td><td class="fit-a2">71</td><td class="fit-a3">87</td><td class="fit-a3">90</td><td class="fit-a2">79</td><td class="fit-self"></td><td class="fit-a2">78</td><td class="fit-a1">64</td><td class="fit-0">59</td><td class="fit-a2">72</td><td class="fit-0">57</td><td class="fit-a1 fit-gap">63</td><td class="fit-0">46</td><td class="fit-d2">22</td><td class="fit-d2">27</td>
 		</tr>
 		<tr>
 			<th>Anarchists</th>
-			<td class="fit-0">58</td><td class="fit-d2">23</td><td class="fit-d3">18</td><td class="fit-d3">18</td><td class="fit-d2">27</td><td class="fit-d3">12</td><td class="fit-d1">30</td><td class="fit-d3">16</td><td class="fit-d3">19</td><td class="fit-d1 fit-gap">33</td><td class="fit-d1">33</td><td class="fit-d2">23</td><td class="fit-d2">21</td><td class="fit-d2">27</td><td class="fit-d1">38</td><td class="fit-a2 fit-gap">70</td><td class="fit-a1">68</td><td class="fit-a2">79</td><td class="fit-a1">67</td><td class="fit-a1">69</td><td class="fit-a2">73</td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a2">78</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">88</td><td class="fit-a3">91</td><td class="fit-a3">81</td><td class="fit-a2 fit-gap">72</td><td class="fit-a1">65</td><td class="fit-d1">41</td><td class="fit-0">45</td>
+			<td class="fit-0">58</td><td class="fit-d2">23</td><td class="fit-d2">20</td><td class="fit-d3">18</td><td class="fit-d2">27</td><td class="fit-d3">12</td><td class="fit-d1">41</td><td class="fit-d3">19</td><td class="fit-d2">21</td><td class="fit-d1 fit-gap">33</td><td class="fit-d1">33</td><td class="fit-d2">23</td><td class="fit-d2">22</td><td class="fit-d1">35</td><td class="fit-d1">40</td><td class="fit-a2 fit-gap">70</td><td class="fit-a1">68</td><td class="fit-a2">79</td><td class="fit-a1">62</td><td class="fit-a1">69</td><td class="fit-a2">73</td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a2">78</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">88</td><td class="fit-a3">91</td><td class="fit-a3">81</td><td class="fit-a2 fit-gap">72</td><td class="fit-a1">65</td><td class="fit-d1">41</td><td class="fit-0">45</td>
 		</tr>
 		<tr>
 			<th>Separatists</th>
-			<td class="fit-d1">42</td><td class="fit-d2">21</td><td class="fit-d3">16</td><td class="fit-d1">35</td><td class="fit-d3">15</td><td class="fit-d3">5</td><td class="fit-d2">26</td><td class="fit-d3">10</td><td class="fit-d1">39</td><td class="fit-d1 fit-gap">32</td><td class="fit-d1">44</td><td class="fit-d2">23</td><td class="fit-d3">14</td><td class="fit-d1">39</td><td class="fit-0">45</td><td class="fit-a3 fit-gap">86</td><td class="fit-a2">73</td><td class="fit-a1">64</td><td class="fit-a1">69</td><td class="fit-0">55</td><td class="fit-a1">69</td><td class="fit-a3">80</td><td class="fit-a3">88</td><td class="fit-a3">88</td><td class="fit-a2">73</td><td class="fit-a1">64</td><td class="fit-a3">94</td><td class="fit-self"></td><td class="fit-a3">97</td><td class="fit-a3">92</td><td class="fit-a2">75</td><td class="fit-a3 fit-gap">83</td><td class="fit-0">59</td><td class="fit-d1">37</td><td class="fit-0">51</td>
+			<td class="fit-d1">42</td><td class="fit-d2">21</td><td class="fit-d3">16</td><td class="fit-d1">35</td><td class="fit-d3">15</td><td class="fit-d3">5</td><td class="fit-d2">27</td><td class="fit-d3">10</td><td class="fit-d1">33</td><td class="fit-d1 fit-gap">32</td><td class="fit-d1">44</td><td class="fit-d2">23</td><td class="fit-d3">17</td><td class="fit-d1">39</td><td class="fit-0">51</td><td class="fit-a3 fit-gap">86</td><td class="fit-a2">73</td><td class="fit-a1">64</td><td class="fit-0">59</td><td class="fit-0">55</td><td class="fit-a1">69</td><td class="fit-a3">80</td><td class="fit-a3">88</td><td class="fit-a3">88</td><td class="fit-a2">73</td><td class="fit-a1">64</td><td class="fit-a3">94</td><td class="fit-self"></td><td class="fit-a3">97</td><td class="fit-a3">92</td><td class="fit-a2">75</td><td class="fit-a3 fit-gap">83</td><td class="fit-0">59</td><td class="fit-d1">37</td><td class="fit-0">51</td>
 		</tr>
 		<tr>
 			<th>Independence Supporters</th>
-			<td class="fit-d1">39</td><td class="fit-d1">31</td><td class="fit-d1">30</td><td class="fit-0">50</td><td class="fit-d3">14</td><td class="fit-d3">7</td><td class="fit-d1">37</td><td class="fit-d2">24</td><td class="fit-d1">43</td><td class="fit-d1 fit-gap">39</td><td class="fit-0">45</td><td class="fit-d2">25</td><td class="fit-d2">23</td><td class="fit-d1">44</td><td class="fit-0">47</td><td class="fit-a3 fit-gap">81</td><td class="fit-a1">66</td><td class="fit-a1">64</td><td class="fit-a1">67</td><td class="fit-0">59</td><td class="fit-a2">75</td><td class="fit-a3">85</td><td class="fit-a3">85</td><td class="fit-a3">84</td><td class="fit-a1">69</td><td class="fit-0">59</td><td class="fit-a3">88</td><td class="fit-a3">97</td><td class="fit-self"></td><td class="fit-a3">93</td><td class="fit-a2">71</td><td class="fit-a2 fit-gap">73</td><td class="fit-0">58</td><td class="fit-d1">40</td><td class="fit-d1">43</td>
+			<td class="fit-d1">39</td><td class="fit-d1">31</td><td class="fit-d1">30</td><td class="fit-0">50</td><td class="fit-d3">14</td><td class="fit-d3">7</td><td class="fit-d1">40</td><td class="fit-d2">24</td><td class="fit-d1">36</td><td class="fit-d1 fit-gap">39</td><td class="fit-0">45</td><td class="fit-d2">25</td><td class="fit-d2">23</td><td class="fit-0">45</td><td class="fit-0">51</td><td class="fit-a3 fit-gap">81</td><td class="fit-a1">66</td><td class="fit-a1">64</td><td class="fit-a1">61</td><td class="fit-0">59</td><td class="fit-a2">75</td><td class="fit-a3">85</td><td class="fit-a3">85</td><td class="fit-a3">84</td><td class="fit-a1">69</td><td class="fit-0">59</td><td class="fit-a3">88</td><td class="fit-a3">97</td><td class="fit-self"></td><td class="fit-a3">93</td><td class="fit-a2">71</td><td class="fit-a2 fit-gap">73</td><td class="fit-0">58</td><td class="fit-d1">40</td><td class="fit-d1">43</td>
 		</tr>
 		<tr>
 			<th>Cultural Minorities</th>
-			<td class="fit-a1">60</td><td class="fit-d3">17</td><td class="fit-d3">10</td><td class="fit-d1">37</td><td class="fit-d3">14</td><td class="fit-d3">9</td><td class="fit-d1">37</td><td class="fit-d3">14</td><td class="fit-d1">42</td><td class="fit-d1 fit-gap">35</td><td class="fit-d1">35</td><td class="fit-d3">13</td><td class="fit-d3">15</td><td class="fit-d1">35</td><td class="fit-d1">43</td><td class="fit-a2 fit-gap">70</td><td class="fit-0">55</td><td class="fit-a2">79</td><td class="fit-a3">86</td><td class="fit-a3">83</td><td class="fit-a3">86</td><td class="fit-a3">81</td><td class="fit-a3">90</td><td class="fit-a3">92</td><td class="fit-a3">84</td><td class="fit-a2">72</td><td class="fit-a3">91</td><td class="fit-a3">92</td><td class="fit-a3">93</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3 fit-gap">82</td><td class="fit-a2">74</td><td class="fit-0">47</td><td class="fit-0">55</td>
+			<td class="fit-a1">60</td><td class="fit-d3">17</td><td class="fit-d3">13</td><td class="fit-d1">37</td><td class="fit-d3">14</td><td class="fit-d3">9</td><td class="fit-d1">41</td><td class="fit-d2">21</td><td class="fit-d1">42</td><td class="fit-d1 fit-gap">35</td><td class="fit-d1">35</td><td class="fit-d3">13</td><td class="fit-d3">17</td><td class="fit-d1">43</td><td class="fit-0">50</td><td class="fit-a2 fit-gap">70</td><td class="fit-0">55</td><td class="fit-a2">79</td><td class="fit-a2">75</td><td class="fit-a3">83</td><td class="fit-a3">86</td><td class="fit-a3">81</td><td class="fit-a3">90</td><td class="fit-a3">92</td><td class="fit-a3">84</td><td class="fit-a2">72</td><td class="fit-a3">91</td><td class="fit-a3">92</td><td class="fit-a3">93</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3 fit-gap">82</td><td class="fit-a2">74</td><td class="fit-0">47</td><td class="fit-0">55</td>
 		</tr>
 		<tr>
 			<th>Religious Minorities</th>
-			<td class="fit-d1">40</td><td class="fit-d1">30</td><td class="fit-d2">24</td><td class="fit-d1">44</td><td class="fit-d3">16</td><td class="fit-d3">16</td><td class="fit-d1">43</td><td class="fit-d1">37</td><td class="fit-0">50</td><td class="fit-0 fit-gap">52</td><td class="fit-0">51</td><td class="fit-d2">24</td><td class="fit-d1">31</td><td class="fit-d1">40</td><td class="fit-d1">40</td><td class="fit-0 fit-gap">51</td><td class="fit-d1">39</td><td class="fit-0">54</td><td class="fit-a1">69</td><td class="fit-a3">86</td><td class="fit-a3">82</td><td class="fit-a1">68</td><td class="fit-a2">78</td><td class="fit-a3">84</td><td class="fit-a1">66</td><td class="fit-0">57</td><td class="fit-a3">81</td><td class="fit-a2">75</td><td class="fit-a2">71</td><td class="fit-a3">94</td><td class="fit-self"></td><td class="fit-a3 fit-gap">82</td><td class="fit-a1">65</td><td class="fit-a1">67</td><td class="fit-a1">65</td>
+			<td class="fit-d1">40</td><td class="fit-d1">33</td><td class="fit-d2">25</td><td class="fit-d1">44</td><td class="fit-d3">16</td><td class="fit-d3">16</td><td class="fit-0">45</td><td class="fit-d1">37</td><td class="fit-0">50</td><td class="fit-0 fit-gap">52</td><td class="fit-0">51</td><td class="fit-d2">24</td><td class="fit-d1">31</td><td class="fit-d1">40</td><td class="fit-d1">40</td><td class="fit-0 fit-gap">51</td><td class="fit-d1">39</td><td class="fit-0">54</td><td class="fit-a1">60</td><td class="fit-a3">86</td><td class="fit-a3">82</td><td class="fit-a1">68</td><td class="fit-a2">78</td><td class="fit-a3">84</td><td class="fit-a1">66</td><td class="fit-0">57</td><td class="fit-a3">81</td><td class="fit-a2">75</td><td class="fit-a2">71</td><td class="fit-a3">94</td><td class="fit-self"></td><td class="fit-a3 fit-gap">82</td><td class="fit-a1">65</td><td class="fit-a1">67</td><td class="fit-a1">65</td>
 		</tr>
 		<tr class=fit-gap-row>
 			<th>Liberals</th>
-			<td class="fit-d1">42</td><td class="fit-d1">38</td><td class="fit-d2">25</td><td class="fit-0">46</td><td class="fit-d2">25</td><td class="fit-d2">29</td><td class="fit-0">49</td><td class="fit-d2">28</td><td class="fit-d1">43</td><td class="fit-a2 fit-gap">70</td><td class="fit-0">49</td><td class="fit-d1">31</td><td class="fit-d1">33</td><td class="fit-0">49</td><td class="fit-0">47</td><td class="fit-0 fit-gap">47</td><td class="fit-a1">66</td><td class="fit-a2">71</td><td class="fit-a2">72</td><td class="fit-a2">78</td><td class="fit-a3">90</td><td class="fit-a1">61</td><td class="fit-a1">64</td><td class="fit-a2">75</td><td class="fit-0">52</td><td class="fit-a1">63</td><td class="fit-a2">72</td><td class="fit-a3">83</td><td class="fit-a2">73</td><td class="fit-a3">82</td><td class="fit-a3">82</td><td class="fit-self fit-gap"></td><td class="fit-a3">90</td><td class="fit-a3">80</td><td class="fit-a2">77</td>
+			<td class="fit-d1">42</td><td class="fit-d1">42</td><td class="fit-d1">31</td><td class="fit-0">46</td><td class="fit-d2">25</td><td class="fit-d2">29</td><td class="fit-a1">63</td><td class="fit-d1">36</td><td class="fit-0">49</td><td class="fit-a2 fit-gap">70</td><td class="fit-0">49</td><td class="fit-d1">31</td><td class="fit-d1">32</td><td class="fit-0">55</td><td class="fit-0">49</td><td class="fit-0 fit-gap">47</td><td class="fit-a1">66</td><td class="fit-a2">71</td><td class="fit-a2">70</td><td class="fit-a2">78</td><td class="fit-a3">90</td><td class="fit-a1">61</td><td class="fit-a1">64</td><td class="fit-a2">75</td><td class="fit-0">52</td><td class="fit-a1">63</td><td class="fit-a2">72</td><td class="fit-a3">83</td><td class="fit-a2">73</td><td class="fit-a3">82</td><td class="fit-a3">82</td><td class="fit-self fit-gap"></td><td class="fit-a3">90</td><td class="fit-a3">80</td><td class="fit-a2">77</td>
 		</tr>
 		<tr>
 			<th>Entrepreneurs</th>
-			<td class="fit-d1">42</td><td class="fit-d1">43</td><td class="fit-d2">29</td><td class="fit-0">50</td><td class="fit-d1">36</td><td class="fit-d1">41</td><td class="fit-0">45</td><td class="fit-d1">36</td><td class="fit-d1">43</td><td class="fit-a2 fit-gap">73</td><td class="fit-0">55</td><td class="fit-d1">43</td><td class="fit-d1">30</td><td class="fit-0">53</td><td class="fit-0">55</td><td class="fit-0 fit-gap">45</td><td class="fit-a1">63</td><td class="fit-a1">67</td><td class="fit-a1">63</td><td class="fit-a1">69</td><td class="fit-a3">83</td><td class="fit-0">45</td><td class="fit-0">50</td><td class="fit-a1">63</td><td class="fit-d1">44</td><td class="fit-0">46</td><td class="fit-a1">65</td><td class="fit-0">59</td><td class="fit-0">58</td><td class="fit-a2">74</td><td class="fit-a1">65</td><td class="fit-a3 fit-gap">90</td><td class="fit-self"></td><td class="fit-a3">85</td><td class="fit-a2">73</td>
+			<td class="fit-d1">42</td><td class="fit-0">45</td><td class="fit-d1">37</td><td class="fit-0">50</td><td class="fit-d1">36</td><td class="fit-d1">41</td><td class="fit-0">52</td><td class="fit-d1">41</td><td class="fit-0">53</td><td class="fit-a2 fit-gap">73</td><td class="fit-0">55</td><td class="fit-d1">43</td><td class="fit-d2">28</td><td class="fit-a1">60</td><td class="fit-0">58</td><td class="fit-0 fit-gap">45</td><td class="fit-a1">63</td><td class="fit-a1">67</td><td class="fit-a1">62</td><td class="fit-a1">69</td><td class="fit-a3">83</td><td class="fit-0">45</td><td class="fit-0">50</td><td class="fit-a1">63</td><td class="fit-d1">44</td><td class="fit-0">46</td><td class="fit-a1">65</td><td class="fit-0">59</td><td class="fit-0">58</td><td class="fit-a2">74</td><td class="fit-a1">65</td><td class="fit-a3 fit-gap">90</td><td class="fit-self"></td><td class="fit-a3">85</td><td class="fit-a2">73</td>
 		</tr>
 		<tr>
 			<th>Capitalists</th>
-			<td class="fit-d1">32</td><td class="fit-d1">41</td><td class="fit-0">45</td><td class="fit-0">54</td><td class="fit-d1">41</td><td class="fit-0">55</td><td class="fit-d1">37</td><td class="fit-0">45</td><td class="fit-0">50</td><td class="fit-a3 fit-gap">86</td><td class="fit-a2">77</td><td class="fit-a1">68</td><td class="fit-a1">62</td><td class="fit-0">59</td><td class="fit-a1">62</td><td class="fit-d1 fit-gap">41</td><td class="fit-0">49</td><td class="fit-d1">42</td><td class="fit-0">45</td><td class="fit-0">45</td><td class="fit-0">50</td><td class="fit-d2">25</td><td class="fit-d2">27</td><td class="fit-d1">33</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d1">41</td><td class="fit-d1">37</td><td class="fit-d1">40</td><td class="fit-0">47</td><td class="fit-a1">67</td><td class="fit-a3 fit-gap">80</td><td class="fit-a3">85</td><td class="fit-self"></td><td class="fit-a3">90</td>
+			<td class="fit-d1">32</td><td class="fit-d1">44</td><td class="fit-d1">44</td><td class="fit-0">54</td><td class="fit-d1">41</td><td class="fit-0">55</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-0">55</td><td class="fit-a3 fit-gap">86</td><td class="fit-a2">77</td><td class="fit-a1">68</td><td class="fit-a1">62</td><td class="fit-0">59</td><td class="fit-a1">63</td><td class="fit-d1 fit-gap">41</td><td class="fit-0">49</td><td class="fit-d1">42</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-0">50</td><td class="fit-d2">25</td><td class="fit-d2">27</td><td class="fit-d1">33</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d1">41</td><td class="fit-d1">37</td><td class="fit-d1">40</td><td class="fit-0">47</td><td class="fit-a1">67</td><td class="fit-a3 fit-gap">80</td><td class="fit-a3">85</td><td class="fit-self"></td><td class="fit-a3">90</td>
 		</tr>
 		<tr>
 			<th>Foreign Interests</th>
-			<td class="fit-d2">29</td><td class="fit-d2">21</td><td class="fit-d3">18</td><td class="fit-d1">36</td><td class="fit-d2">28</td><td class="fit-0">48</td><td class="fit-d1">31</td><td class="fit-d2">29</td><td class="fit-d1">33</td><td class="fit-a2 fit-gap">77</td><td class="fit-a2">74</td><td class="fit-a1">63</td><td class="fit-0">58</td><td class="fit-d1">40</td><td class="fit-0">55</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">49</td><td class="fit-d1">39</td><td class="fit-d1">42</td><td class="fit-d1">43</td><td class="fit-0">53</td><td class="fit-d2">21</td><td class="fit-d2">26</td><td class="fit-d1">37</td><td class="fit-d2">25</td><td class="fit-d2">27</td><td class="fit-0">45</td><td class="fit-0">51</td><td class="fit-d1">43</td><td class="fit-0">55</td><td class="fit-a1">65</td><td class="fit-a2 fit-gap">77</td><td class="fit-a2">73</td><td class="fit-a3">90</td><td class="fit-self"></td>
+			<td class="fit-d2">29</td><td class="fit-d2">21</td><td class="fit-d2">20</td><td class="fit-d1">36</td><td class="fit-d2">28</td><td class="fit-0">48</td><td class="fit-d1">39</td><td class="fit-d1">38</td><td class="fit-d1">42</td><td class="fit-a2 fit-gap">77</td><td class="fit-a2">74</td><td class="fit-a1">63</td><td class="fit-a1">63</td><td class="fit-d1">40</td><td class="fit-a1">60</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">49</td><td class="fit-d1">39</td><td class="fit-d1">41</td><td class="fit-d1">43</td><td class="fit-0">53</td><td class="fit-d2">21</td><td class="fit-d2">26</td><td class="fit-d1">37</td><td class="fit-d2">25</td><td class="fit-d2">27</td><td class="fit-0">45</td><td class="fit-0">51</td><td class="fit-d1">43</td><td class="fit-0">55</td><td class="fit-a1">65</td><td class="fit-a2 fit-gap">77</td><td class="fit-a2">73</td><td class="fit-a3">90</td><td class="fit-self"></td>
 		</tr>
 		<tr class="example-header">
 			<th></th>
@@ -2046,20 +2071,39 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 	</table>
 </div>
 
-- Parties form governments, not single groups, so what counts in the game is the average fit of the parties' groups.
+- The chart shows who can share a party. Governments are formed by comparing whole parties, so groups under 60 can still end up in one together.
 - [interest_group_fit.html](interest_group_fit.html) has a clickable map of the groups and this chart in two color versions: the spectrum, and plain blue or red for eligible or not. Open it in a browser.
-- The chart is calculated from [Appendix A](#appendix-a-views-of-each-group) as it was on 2026-12-28. Both the chart and the page have to be recalculated when views change.
+- The chart is calculated from [Appendix A](#appendix-a-views-of-each-group) as it was on 2026-12-29. Both the chart and the page have to be recalculated when views change.
 
-The groups in every default party fit together at 63 or more. In the hand-made parties, 95% of memberships are above the leaving point of 45.
+The root groups of every default party fit together at 63 or more. The hand-made parties are looser: 37 of the 59 with more than one group have a pair under the limit (60, or 45 in a Big Tent), 154 of 625 pairs in all. They keep their starting groups, but couldn't form that way during a game.
 
 *In code:* the base views are the same in every country, so the fit of every pair is a stored table. The similarity is the cosine of the two lists of views.
 
 #### Joining and leaving
 
 - **Root groups** (see [Default parties](#default-parties)) define a party and never leave it.
-- **Other groups** join the party with the best fit, if it is at least 60. They leave if it falls below 45.
-- A group that fits nowhere has no party. It keeps its own seats and votes for itself.
+- **Other groups** join the party with the best fit, if it is at least 60. They also need a fit of at least 60 with every single group already in it, or 45 in a Big Tent party.
+- They leave if their fit with the party falls below 45. A pair that falls below 60 later doesn't split the party by itself.
+- A group that fits nowhere is independent. It keeps its own seats and votes for itself, and it can [join a government](#independent-groups-in-a-government).
 - A party without groups disappears.
+
+#### Who leads a party
+A party is led by its root group, or the strongest one if it has several. Its leader and any elected head of state come from that group.
+
+- If the root group has under 15% of the strength inside its own party, the party's strongest group takes over the leadership at the next election.
+- Without elections this never happens by default. Only events can change it.
+- The root group stays in the party, and leads again from the next election after it is back at 15%.
+
+#### Marginalized groups
+A marginalized group is one the rest of politics refuses to work with. It depends on the country, not on size: a very popular group can be marginalized, as the AfD is in modern Germany, and a tiny one can be fully accepted. Most are marked in the country's setup, and events can add or remove the mark during a game.
+
+- The Political Parties law decides [who can be marginalized, and what it costs them](#marginalized-groups-under-each-law).
+- It can't join the ruling coalition.
+- It can only share a party with other marginalized groups, and only founds one together with another.
+- A party made of marginalized groups is marginalized as well.
+- Its seats still count in votes, except under Only Underground, where it is banned and has none. So a large marginalized party makes a majority harder to find for everyone else.
+- If a group is marked while it is in a normal party, it leaves at once.
+- The head of state's own group is never marginalized.
 
 #### New parties
 
@@ -2100,7 +2144,7 @@ A party's type changes these rules:
 			<td>Big Tent</td>
 			<td>50</td>
 			<td>35</td>
-			<td>Its groups vote together less</td>
+			<td>Only needs 45 between each pair of its groups, where other types need 60. Its groups vote together less</td>
 		</tr>
 		<tr class="example-row">
 			<td>Ideological</td>
@@ -2167,6 +2211,7 @@ votes = followers × right to vote × turnout × campaign × Political Parties l
 - Seats are shared out in proportion to votes. They are held by each group, and a party's seats are the sum of its groups'.
 
 #### What the Political Parties law does
+It changes election results, and it decides who can be [marginalized](#marginalized-groups) and what that costs them.
 
 <div>
 	<table >
@@ -2176,7 +2221,7 @@ votes = followers × right to vote × turnout × campaign × Political Parties l
 		</tr>
 		<tr class="example-row">
 			<td>Only Underground</td>
-			<td><p>Parties that don't fit with the head of state's party (under 55) are banned and marginalized</p></td>
+			<td><p>Marginalized parties are banned and get no seats</p></td>
 		</tr>
 		<tr class="example-row">
 			<td>Harassment</td>
@@ -2201,9 +2246,64 @@ votes = followers × right to vote × turnout × campaign × Political Parties l
 	</table>
 </div>
 
-The Political Parties law only acts on election results, except for the ban under Only Underground, which also applies without elections. Other laws, such as Governance Principles, Distribution of Power and Anticorruption, change how much strength and money interest groups have. Money is kept by parties, so in practice these laws change how much each group brings in for its party.
+##### Marginalized groups under each law
+These are starting numbers to adjust in playtests. Under strict laws the ruler decides who is shut out. Under free ones it takes most of the other parties.
 
-**Why Only Underground bans only unfriendly parties.** The first version banned every party outside the government. Marginalized parties can't join a government, so in the 261 countries that start with this law the government could never change except by revolution. A ruler tolerates factions that suit them. The ban stays at a fit of 55, below the 60 needed to share a government, so parties between the two are legal but stay in opposition.
+<div>
+	<table >
+		<tr class="example-header">
+			<th width=140px>Law</th>
+			<th width=140px>Who can be marginalized</th>
+			<th width=140px>Party treasury growth</th>
+			<th>Strength</th>
+		</tr>
+		<tr class="example-row">
+			<td>Only Underground</td>
+			<td><p>Everyone with a fit under 55 with the head of state's party, automatically</p></td>
+			<td>−75%</td>
+			<td>−50%</td>
+		</tr>
+		<tr class="example-row">
+			<td>Harassment</td>
+			<td><p>Groups with a fit under 45 with the leading party, by events</p></td>
+			<td>−50%</td>
+			<td>−25%</td>
+		</tr>
+		<tr class="example-row">
+			<td>Patronage Politics</td>
+			<td><p>Groups with a fit under 35 with the leading party, by events</p></td>
+			<td>−50%</td>
+			<td>−10%</td>
+		</tr>
+		<tr class="example-row">
+			<td>Non-Secret Ballots</td>
+			<td><p>Ideological and contextual groups with a fit under 35 with the leading party, by events</p></td>
+			<td>−25%</td>
+			<td>−10%</td>
+		</tr>
+		<tr class="example-row">
+			<td>Secret Ballots</td>
+			<td><p>Groups with a fit under 45 with parties that hold over half of the seats, by events</p></td>
+			<td>−25%</td>
+			<td>None</td>
+		</tr>
+		<tr class="example-row">
+			<td>Non-Partisan Commissions</td>
+			<td><p>Groups with a fit under 45 with parties that hold over two thirds of the seats, by events</p></td>
+			<td>None</td>
+			<td>None</td>
+		</tr>
+	</table>
+</div>
+
+- The country's setup can mark any group, whatever the law says. The limits are for marks added during a game.
+- When the law changes, a group that can no longer be marginalized loses its mark, unless the setup gave it. Only events remove those.
+- The strength a marginalized group loses is shared out among the others. Its popularity doesn't change, so a popular group can be shut out but not made to disappear, and it can still start a [revolution](#6-revolutions).
+- Without elections, seats equal strength, so the strength penalty lowers its seats too.
+
+Other laws, such as Governance Principles, Distribution of Power and Anticorruption, also change how much strength and money interest groups have. Money is kept by parties, so in practice these laws change how much each group brings in for its party.
+
+**Why Only Underground bans only unfriendly parties.** The first version banned every party outside the government. Marginalized parties can't join a government, so in the 261 countries that start with this law the government could never change except by revolution. A ruler tolerates factions that suit them. The limit of 55 is the same as the one for sharing a government, so every party that is still legal could join one.
 
 #### When elections happen (for playtesting)
 
@@ -2238,7 +2338,7 @@ A snap election restarts the 4 years. One that the player calls gives no legitim
 
 ### Heads of state
 
-The head of state always belongs to one interest group. For an elected one it is the strongest group in their party. For a monarch it is usually the Monarchists, but a ruler can belong to another group.
+The head of state always belongs to one interest group. For an elected one it is the group that [leads their party](#who-leads-a-party). For a monarch it is usually the Monarchists, but a ruler can belong to another group.
 
 ### Coalitions
 
@@ -2276,11 +2376,13 @@ Coalitions are dynamic groups of parties within a country's legislature that *ty
 ### How a coalition forms
 
 1. **Who leads.** If the head of state decides Sponsorship, their party leads, with or without a majority. Under Separation of Powers it is the president's party, which is the one with the most votes. In a monarchy with that law, such as Prussia, it is the monarch's party instead. Otherwise it is the party with the most seats.
-2. **Partners.** The leader adds the party with the best fit, one at a time, until the coalition has more than half the seats. Two parties with a fit below 60 never share a government.
-3. **The player chooses.** An event offers every coalition that could work with these results, from one to three of them. Where the head of state's party leads, it is part of every choice.
-4. **Minority governments** are allowed. They have 20 less cohesion.
+2. **Partners.** A party or independent group can join if its fit with the leading party is at least 55. That is the default, and laws or events can change it. Fit is measured against the whole leading party, not only its root group. Partners don't need 55 with each other, but a poor fit between them lowers cohesion.
+3. **The player chooses.** The game looks for every coalition with more than half the seats and no partner it could do without. An event offers the three with the highest base [cohesion](#coalition-cohesion), or fewer if there aren't three. The leading party is part of every choice. The AI takes the first one.
+4. **Minority governments** are allowed when no majority is possible. The leading party then takes every partner that fits, and has 20 less cohesion.
 
-Every party then falls into one group: ruling coalition, opposition, or marginalized. A party is marginalized if the law bans it or it has under 5% of the seats. Marginalized parties can't join a government. Their seats don't count in votes.
+Every party then falls into one group: ruling coalition, opposition, or [marginalized](#marginalized-groups). There is no minimum size. A head of state's party leads even if it is tiny, and being small never breaks a party or a coalition by itself.
+
+Past dealings, approval and amenability don't affect who can join. Only fit counts for now.
 
 **Legitimacy.** Choosing a coalition changes Political Legitimacy by how far its share of the seats is from 55%:
 
@@ -2296,17 +2398,94 @@ A coalition with 44% costs 11 legitimacy, and one with 60% gives 5.
 
 **Countries without elections** use the same rules, even where there is no real parliament. Seats equal strength, the head of state's party always leads, and banned parties can't join. They choose a new government when the head of state changes or the government collapses, and their seats are updated on 1 January.
 
-**Too weak to offer.** The event shows the best three coalitions at most. One that would start under 20 cohesion would fall apart at once, so it is never offered unless it is the only one. All partners fit at 60 or more, so only a minority government can start that low.
+**Too weak to offer.** A coalition that would start under 20 cohesion would fall apart at once, so it is never offered unless it is the only one. That can be a minority government, or one whose partners clash with each other.
+
+#### Independent groups in a government
+An independent group can join a government like a party can, with the same fit of 55. Its seats count in full for the majority and in votes. Inside the coalition it has less leverage than a party, so its views count for less: when the coalition's cohesion is averaged, and when its groups decide whether to sponsor a law.
+
+```
+leverage = Political Parties value + Distribution of Power value      (from 20% to 100%)
+```
+
+These are starting numbers to adjust in playtests. The idea is that a party matters most where votes and rewards run through parties, and least where a few people rule and knowing them is enough.
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th width=140px>Political Parties law</th>
+			<th>Value</th>
+		</tr>
+		<tr class="example-row">
+			<td>Only Underground</td>
+			<td>80%</td>
+		</tr>
+		<tr class="example-row">
+			<td>Harassment</td>
+			<td>70%</td>
+		</tr>
+		<tr class="example-row">
+			<td>Patronage Politics</td>
+			<td>40%</td>
+		</tr>
+		<tr class="example-row">
+			<td>Non-Secret Ballots</td>
+			<td>50%</td>
+		</tr>
+		<tr class="example-row">
+			<td>Secret Ballots</td>
+			<td>60%</td>
+		</tr>
+		<tr class="example-row">
+			<td>Non-Partisan Commissions</td>
+			<td>70%</td>
+		</tr>
+	</table>
+</div>
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th width=140px>Distribution of Power law</th>
+			<th>Value</th>
+		</tr>
+		<tr class="example-row">
+			<td>Autocracy</td>
+			<td>+20</td>
+		</tr>
+		<tr class="example-row">
+			<td>Oligarchy, Technocracy</td>
+			<td>+10</td>
+		</tr>
+		<tr class="example-row">
+			<td>Landed, Wealth and Census Voting</td>
+			<td>0</td>
+		</tr>
+		<tr class="example-row">
+			<td>Universal Suffrage, Direct Democracy</td>
+			<td>−10</td>
+		</tr>
+		<tr class="example-row">
+			<td>Single-Party State</td>
+			<td>−20</td>
+		</tr>
+		<tr class="example-row">
+			<td>Anarchy</td>
+			<td>+20</td>
+		</tr>
+	</table>
+</div>
+
+For example, an independent Clergy has 100% leverage in an Autocracy with Only Underground, 50% under Wealth Voting with Non-Secret Ballots, and 30% under Universal Suffrage with Patronage Politics.
 
 ### Coalition Cohesion
 
 It moves toward a target, by up to 3 a month:
 
-- **Base:** (average fit between the partners − 50) × 2. A government of one party has a base of 100. Partners at the lowest allowed fit of 60 have a base of 20, the point where a government falls apart, so any setback breaks it.
+- **Base:** (average fit between the partners − 45) × 2, at most 100. A government of one party has a base of 100. Every pair of partners counts, so partners that clash with each other lower it even if both fit with the leading party. Two partners at the lowest allowed fit of 55 have a base of 20, the point where a government falls apart, so any setback breaks it. With 50 in the formula they would start at 10 and could never govern.
 - **Down:** a minority government, passing laws that a partner rejects, and breaking deals.
 - **Up:** passing laws that every partner supports.
 
-When it falls below 20, the partner with the worst fit leaves. If that ends the majority, a snap election follows where the Election Cycles law allows one. Elsewhere the player chooses a new government from the same seats.
+When it falls below 20, the partner with the worst fit with the leading party leaves. If that ends the majority, a snap election follows where the Election Cycles law allows one. Elsewhere the player chooses a new government from the same seats.
 
 There is no time limit on a government. Governments change through elections, events or a collapse, never just because they are old.
 
@@ -2707,7 +2886,7 @@ An amenable group is already closer to the next level, so it is cheaper to win o
 - *Level:* a group can be moved one level per law, up or down, and stays there until the law ends.
 - *Interested in* a law or policy means its position on it would be +20 or more. The law has to be unlocked.
 - *Money* comes from the country's treasury and grows with the group's strength and the country's GDP. It goes to the treasury of the group's party and raises corruption.
-- *Cabinet post:* the group counts as part of the governing coalition, so it can sponsor laws, gains approval and is less militant. Its party stays where it is. Taking the post away before the government ends breaks the deal.
+- *Cabinet post:* the group counts as part of the governing coalition, so it can sponsor laws, gains approval and is less militant. Its party stays where it is. A marginalized group can't be given one. Taking the post away before the government ends breaks the deal.
 - *Policy:* changing it back within 24 months breaks the deal.
 - *Promises:* one open promise per group. A broken one costs 30 amenability and 20 approval, or half of that if the player tried and the law was rejected. A kept one gives 10 amenability.
 
@@ -2810,7 +2989,7 @@ When its own slot is free, it looks at the laws its coalition or head of state w
 
 Policies are what the government sets without a vote. They are the four budget doctrines from `Planning/economy_rework/ui_planning.md` §4.5: fiscal management, economic development, sociopolitical policy and military readiness.
 
-Interest groups have views on policies as well as laws, on the same scale from −2 to +2. They are listed with each [group's views](#appendix-a-views-of-each-group), marked "(policy)".
+Interest groups have views on policies as well as laws, on the same scale from −4 to +4. They are listed with each [group's views](#appendix-a-views-of-each-group), marked "(policy)".
 
 <div>
 	<table >
@@ -3047,7 +3226,7 @@ None. Everything needed for build step 1 is agreed, and the design is ready for 
 
 ### Left for later
 
-- Another pass over the [views of each group](#appendix-a-views-of-each-group), and traits for the nine categories without one.
+- Another pass over the [views of each group](#appendix-a-views-of-each-group), and traits for the seven categories without one.
 - Overriding a head of state's veto with two thirds of the seats.
 - Parties merging.
 - Asking a group not to change parties during the three-month alert, at a cost in amenability.
@@ -3075,198 +3254,314 @@ This is the first full version, good enough to build with, and it will get anoth
 ### Views: Institutional groups
 
 <details>
-<summary><b>Monarchists</b>: crown, church, rank and an officer class of nobles (20 of 54 law categories)</summary>
+<summary><b>Monarchists</b>: crown, church, rank and an officer class of nobles (22 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Monarchy</td>
 			<td>Social Monarchy</td>
 			<td>Theocracy</td>
 			<td>Chiefdom, Corporate State</td>
 			<td>Republic, Council Republic, AI Governance</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Autocracy</td>
 			<td>Oligarchy, Landed Voting</td>
 			<td>Wealth Voting</td>
 			<td>Single-Party State, Technocracy, Census Voting</td>
 			<td>Universal Suffrage, Direct Democracy, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Executive Legislation</td>
 			<td>Consultative Assembly, Crown in Council</td>
 			<td>Rationalized Parliament</td>
 			<td>Separation of Powers</td>
 			<td>Parliamentary Government, Directoral Government, Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Centralized</td>
 			<td>–</td>
 			<td>Confederation, Devolved</td>
 			<td>Fragmented</td>
 			<td>Decentralized</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Subjecthood</td>
 			<td>National Supremacy, Cultural Exclusion</td>
 			<td>Ethnostate, Racial Segregation, Cosmopolitanism</td>
 			<td>Multiculturalism</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Religion</td>
 			<td>Freedom of Conscience</td>
 			<td>–</td>
 			<td>Separation of Church and State, Secularism</td>
 			<td>State Atheism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Only Underground, Harassment</td>
 			<td>Patronage Politics, Non-Secret Ballots</td>
 			<td>Secret Ballots</td>
 			<td>Non-Partisan Commissions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Elections</td>
 			<td>Snap Elections</td>
 			<td>Term and Snap Elections</td>
 			<td>Term Elections</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Gifts and Graft</td>
+			<td>–</td>
+			<td>Bribery Laws</td>
+			<td>Anti-Corruption Agency</td>
+			<td>Independent Inquiries</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Jingoism, Flexible Policy, Just War Doctrine</td>
 			<td>Ideological Interventionism, Collective Security, Armed Neutrality</td>
 			<td>Ultramilitarism, Pacifism</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Feudal Levies, Professional Army</td>
 			<td>National Militia</td>
 			<td>Private Military</td>
 			<td>Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Inherited Service, Service by Requirement, Limited Conscription, Impressment</td>
+			<td>No Conscription, Scraping the Barrel</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Aristocratic Officers</td>
 			<td>Military Caste, Purchased Commissions</td>
 			<td>Professional Officers</td>
 			<td>–</td>
 			<td>Politicized Officers, Elected Officers</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Navy Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Diplomatic Fleet, Capital Fleet</td>
 			<td>Merchant Fleet, Raiding Fleet, Coastal Defense</td>
 			<td>No Permanent Navy</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Serfdom, Estate Society</td>
 			<td>Caste System</td>
 			<td>Stratified Society</td>
 			<td>Meritocracy</td>
 			<td>Affirmative Action</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Royal Monopolies</td>
 			<td>State Enterprises Only</td>
 			<td>Industry Titans, Non-Interference, Anti-Trust Regulation, Consumer Protection</td>
 			<td>Stakeholder Corporations</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Hereditary, Appointments</td>
 			<td>Patronage</td>
 			<td>Venal Offices</td>
 			<td>Examinations, Managerial</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Religious Schools, Elite Schools</td>
 			<td>Informal Schooling, Private Schools, Public Schools</td>
 			<td>Subsidized Tertiary, Universal Education</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Dedicated Police Force, Paramilitary Police</td>
 			<td>Local Police Force</td>
 			<td>Communal Policing, Private Police</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Regional Bailiffs, Domestic Intelligence, Secret Police</td>
 			<td>National Guard, Police State</td>
 			<td>No Home Affairs, Guaranteed Liberties</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Arbitrary Justice, Severe Punishments</td>
 			<td>Political Incarceration, Penal Labor</td>
 			<td>Penitentiary System, Penal Correction</td>
 			<td>Criminal Rehabilitation</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Censorship</td>
 			<td>Socially Regulated, Outlawed Dissent</td>
 			<td>–</td>
 			<td>Right of Assembly</td>
 			<td>Protected Speech</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Paternalist</td>
 			<td>Order First</td>
 			<td>Night-Watchman State</td>
 			<td>Welfare State</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Armed Peace, Rearmament</td>
 			<td>Peacetime</td>
 			<td>Demobilised, Total War</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Anti-Corruption, Conscription Model, Trade, Foreign Direct Investment, Migration, Colonization, Personal Taxation, Asset Taxation, Taxation Level, Economic System, Monetary System, Financial System, Property Law, Industrial Policy, Regulatory Structure, Labor Associations, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Healthcare, Welfare, Pensions, Housing, Research System, Judicial Composition, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Weapon Ownership, Fiscal Management (policy), Economic Development (policy).
+**Indifferent to everything in:** Trade, Foreign Direct Investment, Migration, Colonization, Personal Taxation, Asset Taxation, Taxation Level, Economic System, Monetary System, Financial System, Property Law, Industrial Policy, Regulatory Structure, Labor Associations, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Healthcare, Welfare, Pensions, Housing, Research System, Judicial Composition, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Weapon Ownership, Fiscal Management (policy), Economic Development (policy).
 
 </details>
 
@@ -3277,283 +3572,423 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Monarchy, Theocracy</td>
 			<td>Chiefdom, Republic, Corporate State, Social Monarchy</td>
 			<td>–</td>
 			<td>Council Republic, AI Governance</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Landed Voting</td>
 			<td>Autocracy, Oligarchy, Wealth Voting</td>
 			<td>–</td>
 			<td>Single-Party State, Census Voting</td>
 			<td>Technocracy, Universal Suffrage, Direct Democracy, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Consultative Assembly, Crown in Council, Parliamentary Government</td>
 			<td>Executive Legislation, Separation of Powers, Rationalized Parliament</td>
 			<td>Directoral Government</td>
 			<td>Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Decentralized, Fragmented, Confederation</td>
 			<td>Devolved</td>
 			<td>Centralized</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Subjecthood, National Supremacy, Racial Segregation, Cultural Exclusion</td>
 			<td>Ethnostate</td>
 			<td>Cosmopolitanism</td>
 			<td>Multiculturalism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>State Religion, Freedom of Conscience</td>
 			<td>Separation of Church and State</td>
 			<td>Secularism</td>
 			<td>State Atheism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Harassment</td>
 			<td>Patronage Politics</td>
 			<td>Only Underground, Non-Secret Ballots</td>
 			<td>Secret Ballots</td>
 			<td>Non-Partisan Commissions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Anti-Corruption</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gifts and Graft, Bribery Laws</td>
 			<td>Independent Inquiries, Anti-Corruption Agency</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Feudal Levies, National Militia</td>
 			<td>Professional Army, Private Military</td>
 			<td>–</td>
 			<td>Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Aristocratic Officers, Purchased Commissions</td>
 			<td>–</td>
 			<td>Military Caste</td>
 			<td>Professional Officers</td>
 			<td>Politicized Officers, Elected Officers</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Mercantilism, Protectionism, Export Oriented</td>
 			<td>Strategic Controls, Free Trade</td>
 			<td>Autarky, State Controlled Trade</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Contract Labor</td>
 			<td>Encouraged Immigration, No Migration Controls</td>
 			<td>Regulated Migration, Quota Migration</td>
 			<td>No Borders, Closed Borders, Deportation</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Poll Taxation</td>
 			<td>No Personal Taxation, Class-Based</td>
 			<td>–</td>
 			<td>Proportional</td>
 			<td>Graduated, Profit Expropriation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Yield Tithe</td>
 			<td>No Asset Taxation</td>
 			<td>–</td>
 			<td>Land Assessment, Property Valuation</td>
 			<td>Wealth Tax</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Low Taxation</td>
 			<td>Minimal Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>High Taxation</td>
 			<td>Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Customary Economy, Agrarian Economy</td>
 			<td>Rentier Economy</td>
 			<td>Extraction Economy, State Guided Capitalism</td>
 			<td>Free Market Capitalism</td>
 			<td>Market Socialism, Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Serfdom</td>
 			<td>Caste System, Estate Society</td>
 			<td>Stratified Society</td>
 			<td>Meritocracy</td>
 			<td>Affirmative Action</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Customary Tenure</td>
 			<td>Property Rights, Intellectual Property Protections</td>
 			<td>Arbitrary Enforcement</td>
 			<td>State Ownership and Leasing</td>
 			<td>Cooperative Ownership</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Agriculture Focus</td>
 			<td>Extraction Focus</td>
 			<td>No Focus, Services Focus</td>
 			<td>Light Industry Focus, Heavy Industry Focus</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Guild System</td>
 			<td>Combination Acts, Anti-Strike Laws</td>
 			<td>Right To Associate, Union Protections, Corporatized Unions</td>
 			<td>Factory Councils</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Commodity Regulations</td>
 			<td>Quality Standards</td>
 			<td>Production Quotas</td>
 			<td>Price Controls</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Land Development</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Unregulated Development</td>
 			<td>Urban Planning</td>
 			<td>Building Codes</td>
 			<td>Municipal Zoning</td>
 			<td>State Directed Development, Growth Controls</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Hereditary, Patronage</td>
 			<td>Venal Offices</td>
 			<td>Appointments</td>
 			<td>Examinations</td>
 			<td>Managerial</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Elite Schools</td>
 			<td>Informal Schooling, Religious Schools, Private Schools</td>
 			<td>Public Schools</td>
 			<td>Subsidized Tertiary</td>
 			<td>Universal Education</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Charity Only</td>
 			<td>Poor Laws</td>
 			<td>–</td>
 			<td>Income Security, Safety Net</td>
 			<td>Welfare State, Universal Basic Income</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Local Police Force</td>
 			<td>Private Police</td>
 			<td>Communal Policing, Dedicated Police Force, Paramilitary Police</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Regional Bailiffs</td>
 			<td>National Guard</td>
 			<td>No Home Affairs, Guaranteed Liberties, Domestic Intelligence, Secret Police</td>
 			<td>Police State</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Housing</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Public Housing, Housing Assistance, Housing Projects</td>
 			<td>Social Housing</td>
 			<td>State Housing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Severe Punishments</td>
 			<td>Arbitrary Justice, Penal Labor</td>
 			<td>Political Incarceration, Penitentiary System</td>
 			<td>Penal Correction, Criminal Rehabilitation</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Legal Guardianship</td>
 			<td>Enforced Patriarchy, Propertied Women</td>
 			<td>–</td>
 			<td>Women in the Workplace, Women's Suffrage</td>
 			<td>Gender Equality, Gender Equity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Child Labor Allowed</td>
 			<td>Child Soldiers Allowed, Restricted Child Labor</td>
 			<td>–</td>
 			<td>Compulsory Primary School</td>
 			<td>Compulsory Secondary School, Compulsory Tertiary Education</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Peonage</td>
 			<td>Debtors' Prison</td>
 			<td>Creditor Liquidation, Bankruptcy Discharge, Debt Restructuring</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Laissez-Faire, Infrastructure First</td>
 			<td>–</td>
 			<td>Industrial Promotion</td>
 			<td>Developmental State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Night-Watchman State, Order First, Paternalist</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Welfare State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -3563,286 +3998,458 @@ This is the first full version, good enough to build with, and it will get anoth
 </details>
 
 <details>
-<summary><b>Bureaucrats</b>: central rule, good tax income, state direction and paid officials (30 of 54 law categories)</summary>
+<summary><b>Bureaucrats</b>: central rule, good tax income, state direction and paid officials (32 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Technocracy</td>
-			<td>Single-Party State</td>
+			<td>–</td>
 			<td>Autocracy, Oligarchy, Landed Voting, Wealth Voting, Census Voting</td>
-			<td>Universal Suffrage</td>
+			<td>Universal Suffrage, Single-Party State</td>
 			<td>Direct Democracy, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Rationalized Parliament</td>
-			<td>Executive Legislation, Consultative Assembly</td>
-			<td>Crown in Council, Parliamentary Government, Party-State Assembly</td>
-			<td>Separation of Powers, Directoral Government</td>
+			<td>Consultative Assembly, Parliamentary Government</td>
+			<td>Crown in Council, Separation of Powers</td>
+			<td>Directoral Government, Executive Legislation, Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Centralized</td>
 			<td>Devolved</td>
 			<td>–</td>
 			<td>Confederation</td>
 			<td>Decentralized, Fragmented</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gifts and Graft, Anti-Corruption Agency</td>
 			<td>Bribery Laws</td>
 			<td>Independent Inquiries</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Flexible Policy</td>
+			<td>Collective Security</td>
+			<td>Armed Neutrality, Just War Doctrine, Ideological Interventionism, Jingoism, Pacifism</td>
+			<td>–</td>
+			<td>Ultramilitarism</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Professional Officers</td>
 			<td>Politicized Officers</td>
 			<td>Military Caste, Aristocratic Officers, Purchased Commissions, Elected Officers</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
 			<td>–</td>
-			<td>State Controlled Trade, Mercantilism, Protectionism, Strategic Controls</td>
-			<td>Autarky, Export Oriented</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Mercantilism, Protectionism, Strategic Controls</td>
+			<td>Autarky, Export Oriented, State Controlled Trade</td>
 			<td>Free Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Regulated Foreign Investment</td>
 			<td>Capital Controls</td>
 			<td>Foreign Investment Banned, FDI Encouraged</td>
 			<td>–</td>
 			<td>Foreign Concessions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Regulated Migration</td>
 			<td>Quota Migration</td>
 			<td>Encouraged Immigration, Contract Labor, Closed Borders, Deportation</td>
 			<td>No Migration Controls</td>
 			<td>No Borders</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Graduated</td>
 			<td>Proportional</td>
 			<td>Poll Taxation, Class-Based, Profit Expropriation</td>
 			<td>–</td>
 			<td>No Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Property Valuation</td>
 			<td>Land Assessment</td>
 			<td>Wealth Tax</td>
 			<td>Yield Tithe</td>
 			<td>No Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
-			<td>Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>High Taxation</td>
-			<td>Moderate Taxation</td>
+			<td>Moderate Taxation, Extreme Taxation</td>
 			<td>Low Taxation</td>
 			<td>Minimal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
-			<td>State Guided Capitalism, Market Socialism</td>
-			<td>Command Economy</td>
-			<td>Agrarian Economy, Extraction Economy</td>
+			<td>–</td>
+			<td>–</td>
+			<td>State Guided Capitalism</td>
+			<td>–</td>
+			<td>Agrarian Economy, Extraction Economy, Command Economy, Market Socialism</td>
 			<td>Customary Economy, Rentier Economy</td>
 			<td>Free Market Capitalism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Monetary System</td>
 			<td>–</td>
-			<td>Mixed Standard, Fiat Standard, Pegged Currency</td>
-			<td>Single Commodity Standard, Dual Commodity Standard</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Mixed Standard, Pegged Currency</td>
+			<td>Single Commodity Standard, Dual Commodity Standard, Fiat Standard</td>
 			<td>–</td>
 			<td>No Standard</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
-			<td>Independent Central Bank, Central Bank Interference</td>
-			<td>Bank Nationalization</td>
-			<td>Commercial Banking</td>
-			<td>Capital Markets</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Independent Central Bank</td>
+			<td>–</td>
+			<td>Commercial Banking, Bank Nationalization, Central Bank Interference, Capital Markets</td>
+			<td>–</td>
 			<td>No Banking System, Free Banking</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Meritocracy</td>
 			<td>Stratified Society</td>
 			<td>Estate Society</td>
 			<td>Serfdom, Affirmative Action</td>
 			<td>Caste System</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
-			<td>State Ownership and Leasing</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Property Rights</td>
-			<td>Cooperative Ownership, Intellectual Property Protections</td>
+			<td>Cooperative Ownership, Intellectual Property Protections, State Ownership and Leasing</td>
 			<td>Arbitrary Enforcement, Customary Tenure</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Regulatory Structure</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Command and Control</td>
 			<td>Management-Based, Responsive and Risk Based</td>
 			<td>Performance-Based</td>
 			<td>Incentive-Based</td>
 			<td>Self-Regulation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
 			<td>–</td>
-			<td>Royal Monopolies, Anti-Trust Regulation, Consumer Protection, State Enterprises Only</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Royal Monopolies, Anti-Trust Regulation, Consumer Protection</td>
 			<td>Stakeholder Corporations</td>
-			<td>Industry Titans</td>
+			<td>Industry Titans, State Enterprises Only</td>
 			<td>Non-Interference</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
 			<td>–</td>
-			<td>Anti-Strike Laws, Corporatized Unions</td>
-			<td>Guild System, Combination Acts, Right To Associate, Union Protections</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Anti-Strike Laws</td>
+			<td>Guild System, Combination Acts, Right To Associate, Union Protections, Corporatized Unions</td>
 			<td>Factory Councils</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Prudential Regulations, Investment Regulations</td>
 			<td>Financial Disclosure</td>
 			<td>Usury Laws</td>
 			<td>–</td>
 			<td>No Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Quality Standards, Price Controls</td>
 			<td>Production Quotas</td>
 			<td>No Commodity Regulations</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Land Development</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Directed Development</td>
 			<td>Urban Planning, Building Codes</td>
 			<td>Municipal Zoning, Growth Controls</td>
 			<td>–</td>
 			<td>Unregulated Development</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Managerial</td>
 			<td>Examinations</td>
 			<td>Patronage, Appointments</td>
 			<td>Hereditary, Venal Offices</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Public Schools</td>
 			<td>Subsidized Tertiary, Universal Education</td>
 			<td>Religious Schools, Elite Schools, Private Schools</td>
 			<td>–</td>
 			<td>Informal Schooling</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Healthcare</td>
 			<td>Mixed-System Healthcare, National Health Service</td>
 			<td>–</td>
 			<td>Charity Clinics, Private Healthcare</td>
 			<td>Traditional Remedies</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Safety Net</td>
-			<td>Income Security, Welfare State</td>
-			<td>Poor Laws</td>
+			<td>Income Security</td>
+			<td>Poor Laws, Welfare State</td>
 			<td>Universal Basic Income</td>
 			<td>Charity Only</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Pensions</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Old-Age Pensions, Disability Pensions</td>
 			<td>Public Servant Pensions</td>
 			<td>Military Pensions</td>
 			<td>–</td>
 			<td>No Pensions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Dedicated Police Force</td>
 			<td>–</td>
 			<td>Local Police Force, Paramilitary Police</td>
 			<td>Private Police</td>
 			<td>Communal Policing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
 			<td>–</td>
-			<td>Domestic Intelligence, Police State</td>
-			<td>Guaranteed Liberties, Regional Bailiffs, National Guard, Secret Police</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Domestic Intelligence</td>
+			<td>Guaranteed Liberties, Regional Bailiffs, National Guard, Secret Police, Police State</td>
 			<td>No Home Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Research System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Research Institutes</td>
 			<td>Academic Societies, Research Councils, Mission Oriented Research</td>
 			<td>Corporate Laboratories</td>
 			<td>Uninstitutionalized, Independent Scholarship</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Penitentiary System</td>
+			<td>Penal Correction</td>
+			<td>Severe Punishments, Criminal Rehabilitation, Penal Labor</td>
+			<td>Political Incarceration</td>
+			<td>Arbitrary Justice</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
 			<td>–</td>
-			<td>Balanced Budget, Steady Deficit</td>
-			<td>Debt Reduction, Expansionary</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Balanced Budget</td>
+			<td>Debt Reduction, Expansionary, Steady Deficit</td>
 			<td>–</td>
 			<td>Austerity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Developmental State</td>
 			<td>Infrastructure First, Industrial Promotion</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Laissez-Faire</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Paternalist, Welfare State</td>
 			<td>Order First</td>
 			<td>–</td>
 			<td>Night-Watchman State</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Peacetime</td>
+			<td>–</td>
+			<td>Armed Peace, Demobilised</td>
+			<td>Rearmament</td>
+			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Governance Principles, Citizenship, Religious Acceptance, Political Parties, Election Cycles, Diplomacy, Army Model, Conscription Model, Navy Model, Colonization, Industrial Policy, Work Hours, Worker Protections, Environmental Protection, Housing, Criminal Justice, Judicial Composition, Speech, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Weapon Ownership, Military Readiness (policy).
+**Indifferent to everything in:** Governance Principles, Citizenship, Religious Acceptance, Political Parties, Election Cycles, Army Model, Conscription Model, Navy Model, Colonization, Industrial Policy, Work Hours, Worker Protections, Environmental Protection, Housing, Judicial Composition, Speech, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Weapon Ownership.
 
 </details>
 
@@ -3853,259 +4460,387 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Republic</td>
 			<td>Monarchy, AI Governance</td>
 			<td>Chiefdom, Council Republic, Corporate State, Social Monarchy</td>
 			<td>Theocracy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Technocracy, Wealth Voting, Census Voting</td>
 			<td>Universal Suffrage, Direct Democracy</td>
 			<td>Oligarchy, Landed Voting</td>
 			<td>Single-Party State, Autocracy, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Separation of Powers</td>
 			<td>Parliamentary Government, Directoral Government</td>
 			<td>Crown in Council, Rationalized Parliament</td>
 			<td>Consultative Assembly</td>
 			<td>Executive Legislation, Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cultural Exclusion</td>
 			<td>Cosmopolitanism</td>
 			<td>Racial Segregation</td>
 			<td>Subjecthood, National Supremacy, Multiculturalism</td>
 			<td>Ethnostate</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Separation of Church and State, Secularism</td>
 			<td>Freedom of Conscience</td>
 			<td>–</td>
 			<td>State Atheism</td>
 			<td>State Religion</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Non-Partisan Commissions</td>
 			<td>Secret Ballots</td>
 			<td>Non-Secret Ballots</td>
 			<td>Harassment, Patronage Politics</td>
 			<td>Only Underground</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Term and Snap Elections, Term Elections</td>
 			<td>Snap Elections</td>
 			<td>–</td>
 			<td>No Elections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Independent Inquiries</td>
 			<td>Anti-Corruption Agency</td>
 			<td>Bribery Laws</td>
 			<td>–</td>
 			<td>Gifts and Graft</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Just War Doctrine</td>
 			<td>Flexible Policy, Collective Security</td>
 			<td>Ideological Interventionism, Armed Neutrality, Pacifism</td>
 			<td>Jingoism</td>
 			<td>Ultramilitarism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Professional Officers</td>
 			<td>–</td>
 			<td>Elected Officers</td>
 			<td>Aristocratic Officers, Purchased Commissions, Politicized Officers</td>
 			<td>Military Caste</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Encouraged Immigration, No Migration Controls, Regulated Migration</td>
 			<td>No Borders</td>
 			<td>Quota Migration, Closed Borders</td>
 			<td>Contract Labor, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Nation Building</td>
 			<td>Decolonization</td>
 			<td>No Colonial Affairs, Frontier Colonization, Indirect Colonization, Colonial Resettlement</td>
 			<td>Neo-Imperialism</td>
 			<td>Colonial Exploitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Meritocracy</td>
 			<td>Stratified Society</td>
 			<td>Affirmative Action</td>
 			<td>Estate Society</td>
 			<td>Caste System, Serfdom</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Examinations</td>
 			<td>Managerial</td>
 			<td>Appointments</td>
 			<td>Patronage</td>
 			<td>Hereditary, Venal Offices</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Subsidized Tertiary, Universal Education</td>
 			<td>Public Schools</td>
 			<td>Elite Schools, Private Schools</td>
 			<td>Religious Schools</td>
 			<td>Informal Schooling</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Mixed-System Healthcare</td>
 			<td>Universal Healthcare, National Health Service</td>
 			<td>–</td>
 			<td>Charity Clinics, Private Healthcare</td>
 			<td>Traditional Remedies</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Income Security, Safety Net, Welfare State</td>
 			<td>Universal Basic Income</td>
 			<td>Charity Only, Poor Laws</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Local Police Force, Dedicated Police Force</td>
 			<td>Communal Policing</td>
 			<td>–</td>
 			<td>Paramilitary Police, Private Police</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Guaranteed Liberties</td>
 			<td>–</td>
 			<td>No Home Affairs, Regional Bailiffs, National Guard</td>
 			<td>Domestic Intelligence</td>
 			<td>Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Research System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Academic Societies, Research Councils</td>
 			<td>Independent Scholarship</td>
 			<td>Mission Oriented Research, State Research Institutes</td>
 			<td>Corporate Laboratories</td>
 			<td>Uninstitutionalized</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Penal Correction</td>
 			<td>Penitentiary System, Criminal Rehabilitation</td>
 			<td>–</td>
 			<td>Penal Labor, Severe Punishments</td>
 			<td>Arbitrary Justice, Political Incarceration</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Adversarial</td>
 			<td>Inquisitive, Restorative</td>
 			<td>–</td>
 			<td>Customary</td>
 			<td>Religious Law</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Protected Speech</td>
 			<td>Right of Assembly</td>
 			<td>Socially Regulated</td>
 			<td>Censorship</td>
 			<td>Outlawed Dissent</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Women's Suffrage</td>
 			<td>Propertied Women, Women in the Workplace, Gender Equality</td>
 			<td>Gender Equity</td>
 			<td>Legal Guardianship</td>
 			<td>Enforced Patriarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Compulsory Secondary School</td>
 			<td>Compulsory Primary School, Compulsory Tertiary Education</td>
 			<td>Restricted Child Labor</td>
 			<td>–</td>
 			<td>Child Soldiers Allowed, Child Labor Allowed</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Slavery Banned</td>
 			<td>Gradual Emancipation</td>
 			<td>–</td>
 			<td>Legacy Slavery</td>
 			<td>Slave Trade, Colonial Slavery</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Drug Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Controlled Substances</td>
 			<td>Safe Injection Sites</td>
 			<td>Traditional Substances Only, Drug Legalization</td>
 			<td>Total Prohibition, Alcohol Banned</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gun Control</td>
 			<td>Firearm Licensing</td>
 			<td>Military and Security Only</td>
 			<td>Unregulated Firearms, Mandatory Ownership</td>
 			<td>Gun Handouts</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Infrastructure First, Industrial Promotion</td>
 			<td>Developmental State</td>
 			<td>Laissez-Faire</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Welfare State</td>
 			<td>Night-Watchman State, Paternalist</td>
 			<td>Order First</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Demobilised, Peacetime</td>
 			<td>Armed Peace</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -4121,243 +4856,363 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Chiefdom</td>
 			<td>–</td>
 			<td>Monarchy, Theocracy, Social Monarchy</td>
 			<td>Republic, Corporate State</td>
 			<td>Council Republic, AI Governance</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Oligarchy, Direct Democracy</td>
 			<td>Autocracy, Landed Voting, Anarchy</td>
 			<td>Single-Party State, Technocracy, Wealth Voting, Census Voting, Universal Suffrage</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Consultative Assembly</td>
 			<td>–</td>
 			<td>Executive Legislation, Crown in Council, Directoral Government</td>
 			<td>Separation of Powers, Parliamentary Government, Rationalized Parliament, Party-State Assembly</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Decentralized, Fragmented</td>
 			<td>Confederation</td>
 			<td>–</td>
 			<td>Devolved</td>
 			<td>Centralized</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Subjecthood, Ethnostate, National Supremacy</td>
 			<td>Cultural Exclusion</td>
 			<td>Racial Segregation, Cosmopolitanism</td>
 			<td>Multiculturalism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>State Religion, Freedom of Conscience</td>
 			<td>–</td>
 			<td>Separation of Church and State</td>
 			<td>Secularism, State Atheism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Armed Neutrality</td>
 			<td>–</td>
 			<td>Ultramilitarism, Jingoism, Flexible Policy, Just War Doctrine</td>
 			<td>Ideological Interventionism, Collective Security, Pacifism</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Feudal Levies</td>
 			<td>National Militia</td>
 			<td>–</td>
 			<td>Professional Army, Private Military</td>
 			<td>Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Inherited Service, No Conscription</td>
 			<td>Limited Conscription</td>
 			<td>Impressment</td>
 			<td>Service by Requirement, Scraping the Barrel</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Decolonization</td>
 			<td>No Colonial Affairs</td>
 			<td>Indirect Colonization</td>
 			<td>Nation Building, Neo-Imperialism</td>
 			<td>Frontier Colonization, Colonial Resettlement, Colonial Exploitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Minimal Taxation</td>
 			<td>Low Taxation</td>
 			<td>–</td>
 			<td>Moderate Taxation</td>
 			<td>High Taxation, Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Customary Economy</td>
 			<td>Agrarian Economy</td>
 			<td>Market Socialism</td>
 			<td>Rentier Economy, Free Market Capitalism</td>
 			<td>Extraction Economy, State Guided Capitalism, Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Monetary System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Standard</td>
 			<td>–</td>
 			<td>Single Commodity Standard, Dual Commodity Standard</td>
 			<td>Mixed Standard, Pegged Currency</td>
 			<td>Fiat Standard</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Banking System</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Commercial Banking, Free Banking, Independent Central Bank, Central Bank Interference, Bank Nationalization</td>
 			<td>Capital Markets</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Caste System, Estate Society</td>
 			<td>Stratified Society</td>
 			<td>Serfdom, Meritocracy, Affirmative Action</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Customary Tenure</td>
 			<td>Cooperative Ownership</td>
 			<td>Arbitrary Enforcement</td>
 			<td>–</td>
 			<td>State Ownership and Leasing, Property Rights, Intellectual Property Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Focus, Agriculture Focus</td>
 			<td>Services Focus</td>
 			<td>Light Industry Focus</td>
 			<td>Extraction Focus, Heavy Industry Focus</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Environmental Protection</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Nature Conservation</td>
 			<td>Forest Protection, Pollution Controls</td>
 			<td>Emission Controls, Net Zero, Industry Bans</td>
 			<td>No Environmental Laws</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Hereditary</td>
 			<td>Patronage</td>
 			<td>Venal Offices, Appointments</td>
 			<td>Examinations, Managerial</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Informal Schooling</td>
 			<td>–</td>
 			<td>Religious Schools</td>
 			<td>Elite Schools, Private Schools, Public Schools, Subsidized Tertiary</td>
 			<td>Universal Education</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Traditional Remedies</td>
 			<td>–</td>
 			<td>Charity Clinics</td>
 			<td>Private Healthcare, Mixed-System Healthcare, Universal Healthcare</td>
 			<td>National Health Service</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Communal Policing</td>
 			<td>–</td>
 			<td>Local Police Force</td>
 			<td>Dedicated Police Force, Private Police</td>
 			<td>Paramilitary Police</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Home Affairs</td>
 			<td>–</td>
 			<td>Guaranteed Liberties</td>
 			<td>Regional Bailiffs, National Guard, Domestic Intelligence</td>
 			<td>Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Customary, Restorative</td>
 			<td>Religious Law</td>
 			<td>–</td>
 			<td>Adversarial</td>
 			<td>Inquisitive</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Enforced Patriarchy</td>
 			<td>Legal Guardianship</td>
 			<td>Women in the Workplace</td>
 			<td>Propertied Women, Women's Suffrage, Gender Equality</td>
 			<td>Gender Equity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Drug Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Traditional Substances Only</td>
 			<td>–</td>
 			<td>Drug Legalization</td>
 			<td>Total Prohibition, Alcohol Banned, Controlled Substances, Safe Injection Sites</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Unregulated Firearms</td>
 			<td>Gun Handouts</td>
 			<td>Mandatory Ownership</td>
 			<td>Firearm Licensing, Gun Control</td>
 			<td>Military and Security Only</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Laissez-Faire</td>
 			<td>Infrastructure First</td>
 			<td>Industrial Promotion</td>
 			<td>Developmental State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Night-Watchman State, Paternalist</td>
 			<td>Welfare State</td>
 			<td>–</td>
 			<td>Order First</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -4367,438 +5222,746 @@ This is the first full version, good enough to build with, and it will get anoth
 </details>
 
 <details>
-<summary><b>Clergy</b>: the state church, church schools, charity and a weekly rest day (15 of 54 law categories)</summary>
+<summary><b>Clergy</b>: the state church, church schools, charity and a weekly rest day (17 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Theocracy</td>
 			<td>Monarchy</td>
 			<td>Chiefdom, Republic, Corporate State, Social Monarchy</td>
 			<td>–</td>
 			<td>Council Republic, AI Governance</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Autocracy, Oligarchy, Landed Voting</td>
+			<td>Wealth Voting, Census Voting</td>
+			<td>Technocracy, Universal Suffrage, Direct Democracy</td>
+			<td>Single-Party State, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Religion</td>
 			<td>Freedom of Conscience</td>
 			<td>–</td>
 			<td>Separation of Church and State</td>
 			<td>Secularism, State Atheism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Just War Doctrine</td>
 			<td>Collective Security, Pacifism</td>
 			<td>Ideological Interventionism, Flexible Policy, Armed Neutrality</td>
 			<td>Jingoism</td>
 			<td>Ultramilitarism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Customary Economy, Agrarian Economy</td>
 			<td>Extraction Economy, Rentier Economy, Free Market Capitalism, State Guided Capitalism</td>
 			<td>Market Socialism</td>
 			<td>Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Estate Society, Stratified Society</td>
 			<td>Meritocracy, Affirmative Action</td>
 			<td>Caste System, Serfdom</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Weekly Rest Day</td>
 			<td>Work Week Limitations, Parental Leave</td>
 			<td>Right To Rest</td>
 			<td>No Work Time Limit, Voluntary Work</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Religious Schools</td>
 			<td>Informal Schooling, Elite Schools</td>
 			<td>Private Schools</td>
 			<td>Public Schools, Subsidized Tertiary, Universal Education</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Charity Clinics</td>
 			<td>Mixed-System Healthcare</td>
 			<td>Traditional Remedies, Private Healthcare, Universal Healthcare</td>
 			<td>National Health Service</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Charity Only</td>
 			<td>Poor Laws</td>
 			<td>Income Security, Safety Net</td>
 			<td>Welfare State</td>
 			<td>Universal Basic Income</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Communal Policing, Local Police Force</td>
+			<td>Dedicated Police Force</td>
+			<td>Paramilitary Police, Private Police</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Research System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Uninstitutionalized, Independent Scholarship, Academic Societies</td>
 			<td>Corporate Laboratories, Research Councils, Mission Oriented Research, State Research Institutes</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Religious Law</td>
 			<td>Customary, Restorative</td>
 			<td>Inquisitive</td>
 			<td>Adversarial</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Socially Regulated</td>
 			<td>Censorship</td>
 			<td>Outlawed Dissent, Right of Assembly</td>
 			<td>Protected Speech</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Legal Guardianship</td>
 			<td>Enforced Patriarchy</td>
 			<td>Propertied Women</td>
 			<td>Women in the Workplace, Women's Suffrage</td>
 			<td>Gender Equality, Gender Equity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Child Labor Allowed, Restricted Child Labor, Compulsory Primary School, Compulsory Secondary School, Compulsory Tertiary Education</td>
 			<td>Child Soldiers Allowed</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Drug Regulations</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Traditional Substances Only, Controlled Substances</td>
 			<td>Total Prohibition, Alcohol Banned</td>
 			<td>–</td>
 			<td>Drug Legalization, Safe Injection Sites</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Paternalist</td>
 			<td>–</td>
 			<td>Order First, Welfare State</td>
 			<td>Night-Watchman State</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Distribution of Power, Role of the Legislature, Centralization, Citizenship, Political Parties, Election Cycles, Anti-Corruption, Army Model, Conscription Model, Officer Composition, Navy Model, Trade, Foreign Direct Investment, Migration, Colonization, Personal Taxation, Asset Taxation, Taxation Level, Monetary System, Financial System, Property Law, Industrial Policy, Regulatory Structure, Corporate Affairs, Labor Associations, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Pensions, Policing, Internal Security, Housing, Criminal Justice, Slavery, Insolvency Law, Weapon Ownership, Fiscal Management (policy), Economic Development (policy), Military Readiness (policy).
+**Indifferent to everything in:** Role of the Legislature, Centralization, Citizenship, Political Parties, Election Cycles, Anti-Corruption, Army Model, Conscription Model, Officer Composition, Navy Model, Trade, Foreign Direct Investment, Migration, Colonization, Personal Taxation, Asset Taxation, Taxation Level, Monetary System, Financial System, Property Law, Industrial Policy, Regulatory Structure, Corporate Affairs, Labor Associations, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Pensions, Internal Security, Housing, Criminal Justice, Slavery, Insolvency Law, Weapon Ownership, Fiscal Management (policy), Economic Development (policy), Military Readiness (policy).
 
 </details>
 
 <details>
-<summary><b>Army</b>: a professional army, conscription, its own officers, and order at home (14 of 54 law categories)</summary>
+<summary><b>Army</b>: a professional army, conscription, its own officers, and order at home (18 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Devolved, Centralized</td>
 			<td>Confederation</td>
 			<td>Fragmented</td>
 			<td>Decentralized</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Gifts and Graft</td>
+			<td>Bribery Laws</td>
+			<td>Anti-Corruption Agency</td>
+			<td>Independent Inquiries</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Jingoism</td>
 			<td>Ultramilitarism, Ideological Interventionism, Flexible Policy</td>
 			<td>Just War Doctrine, Collective Security, Armed Neutrality</td>
 			<td>–</td>
 			<td>Pacifism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Professional Army</td>
 			<td>–</td>
 			<td>–</td>
 			<td>National Militia, Private Military</td>
 			<td>Feudal Levies, Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Service by Requirement</td>
 			<td>Limited Conscription, Scraping the Barrel</td>
 			<td>Inherited Service, Impressment</td>
 			<td>–</td>
 			<td>No Conscription</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Professional Officers</td>
 			<td>Military Caste, Aristocratic Officers</td>
 			<td>–</td>
 			<td>Purchased Commissions</td>
 			<td>Politicized Officers, Elected Officers</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Strategic Controls</td>
 			<td>Protectionism</td>
 			<td>Autarky, State Controlled Trade, Mercantilism, Free Trade, Export Oriented</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Regulated Migration</td>
+			<td>Contract Labor, Quota Migration, Closed Borders, Deportation, Encouraged Immigration</td>
+			<td>No Migration Controls</td>
+			<td>No Borders</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>High Taxation, Extreme Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>Minimal Taxation, Low Taxation</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Stratified Society</td>
+			<td>Estate Society, Meritocracy</td>
+			<td>Caste System</td>
+			<td>Serfdom</td>
+			<td>Affirmative Action</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Heavy Industry Focus</td>
 			<td>Extraction Focus</td>
 			<td>No Focus, Agriculture Focus, Light Industry Focus</td>
 			<td>Services Focus</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Pensions</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Military Pensions, Public Servant Pensions, Old-Age Pensions, Disability Pensions</td>
 			<td>–</td>
 			<td>–</td>
 			<td>No Pensions</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Paramilitary Police</td>
 			<td>Dedicated Police Force</td>
 			<td>Local Police Force</td>
 			<td>Communal Policing, Private Police</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>National Guard, Domestic Intelligence, Secret Police</td>
 			<td>Regional Bailiffs, Police State</td>
 			<td>No Home Affairs</td>
 			<td>Guaranteed Liberties</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Research System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Mission Oriented Research</td>
 			<td>State Research Institutes</td>
 			<td>Uninstitutionalized, Independent Scholarship, Academic Societies, Corporate Laboratories, Research Councils</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Outlawed Dissent, Censorship</td>
 			<td>Socially Regulated</td>
 			<td>Right of Assembly, Protected Speech</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Legal Guardianship</td>
+			<td>Enforced Patriarchy, Propertied Women, Women in the Workplace</td>
+			<td>Women's Suffrage</td>
+			<td>Gender Equality, Gender Equity</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Military and Security Only, Firearm Licensing, Mandatory Ownership</td>
 			<td>Gun Control</td>
 			<td>Unregulated Firearms, Gun Handouts</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Steady Deficit, Expansionary</td>
 			<td>Balanced Budget</td>
 			<td>Debt Reduction</td>
 			<td>Austerity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Industrial Promotion</td>
 			<td>Infrastructure First, Developmental State</td>
 			<td>Laissez-Faire</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Order First</td>
 			<td>Paternalist</td>
 			<td>Night-Watchman State, Welfare State</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Rearmament</td>
 			<td>Armed Peace, Total War</td>
 			<td>–</td>
 			<td>Peacetime</td>
 			<td>Demobilised</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Governance Principles, Distribution of Power, Role of the Legislature, Citizenship, Religious Acceptance, Political Parties, Election Cycles, Anti-Corruption, Navy Model, Foreign Direct Investment, Migration, Colonization, Personal Taxation, Asset Taxation, Economic System, Monetary System, Financial System, Social Mobility, Property Law, Regulatory Structure, Corporate Affairs, Labor Associations, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Housing, Criminal Justice, Judicial Composition, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations.
+**Indifferent to everything in:** Governance Principles, Distribution of Power, Role of the Legislature, Citizenship, Religious Acceptance, Political Parties, Election Cycles, Navy Model, Foreign Direct Investment, Colonization, Personal Taxation, Asset Taxation, Economic System, Monetary System, Financial System, Property Law, Regulatory Structure, Corporate Affairs, Labor Associations, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Housing, Criminal Justice, Judicial Composition, Child Growth, Slavery, Insolvency Law, Drug Regulations.
 
 </details>
 
 <details>
-<summary><b>Navy</b>: a capital fleet, colonies and military spending (10 of 54 law categories)</summary>
+<summary><b>Navy</b>: a capital fleet, colonies and military spending (13 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
+		</tr>
+		<tr class="example-row">
+			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Gifts and Graft, Bribery Laws, Anti-Corruption Agency</td>
+			<td>Independent Inquiries</td>
+			<td>–</td>
+			<td>-</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Jingoism</td>
 			<td>Ideological Interventionism, Flexible Policy</td>
 			<td>Ultramilitarism, Just War Doctrine, Collective Security</td>
 			<td>Armed Neutrality</td>
 			<td>Pacifism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Impressment, Limited Conscription, Service by Requirement</td>
 			<td>Inherited Service</td>
 			<td>No Conscription, Scraping the Barrel</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Professional Officers</td>
 			<td>Aristocratic Officers</td>
 			<td>Military Caste</td>
 			<td>Purchased Commissions</td>
 			<td>Politicized Officers, Elected Officers</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Navy Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Capital Fleet</td>
 			<td>Diplomatic Fleet, Raiding Fleet</td>
 			<td>Coastal Defense</td>
 			<td>Merchant Fleet</td>
 			<td>No Permanent Navy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Controlled Trade, Mercantilism, Protectionism, Strategic Controls, Free Trade, Export Oriented</td>
 			<td>–</td>
 			<td>Autarky</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Indirect Colonization, Colonial Resettlement, Colonial Exploitation</td>
 			<td>Frontier Colonization, Nation Building, Neo-Imperialism</td>
 			<td>No Colonial Affairs</td>
 			<td>Decolonization</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>High Taxation, Extreme Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>Minimal Taxation, Low Taxation</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>State Guided Capitalism, Free Market Capitalism, Extraction Economy</td>
+			<td>Rentier Economy</td>
+			<td>Customary Economy, Market Socialism, Command Economy</td>
+			<td>Agrarian Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Heavy Industry Focus</td>
 			<td>–</td>
 			<td>No Focus, Extraction Focus, Light Industry Focus, Services Focus</td>
 			<td>Agriculture Focus</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Pensions</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Military Pensions, Public Servant Pensions, Old-Age Pensions, Disability Pensions</td>
 			<td>–</td>
 			<td>–</td>
 			<td>No Pensions</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Research System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Mission Oriented Research</td>
 			<td>State Research Institutes</td>
 			<td>Uninstitutionalized, Independent Scholarship, Academic Societies, Corporate Laboratories, Research Councils</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Military and Security Only, Firearm Licensing</td>
+			<td>Gun Control, Mandatory Ownership</td>
+			<td>Unregulated Firearms, Gun Handouts</td>
+			<td>–</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Steady Deficit, Expansionary</td>
 			<td>Balanced Budget</td>
 			<td>Debt Reduction</td>
 			<td>Austerity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Infrastructure First, Industrial Promotion</td>
 			<td>Laissez-Faire, Developmental State</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Rearmament</td>
 			<td>Armed Peace</td>
 			<td>Total War</td>
 			<td>Peacetime</td>
 			<td>Demobilised</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Governance Principles, Distribution of Power, Role of the Legislature, Centralization, Citizenship, Religious Acceptance, Political Parties, Election Cycles, Anti-Corruption, Army Model, Foreign Direct Investment, Migration, Personal Taxation, Asset Taxation, Economic System, Monetary System, Financial System, Social Mobility, Property Law, Regulatory Structure, Corporate Affairs, Labor Associations, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Policing, Internal Security, Housing, Criminal Justice, Judicial Composition, Speech, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Weapon Ownership, Sociopolitical Policy (policy).
+**Indifferent to everything in:** Governance Principles, Distribution of Power, Role of the Legislature, Centralization, Citizenship, Religious Acceptance, Political Parties, Election Cycles, Army Model, Foreign Direct Investment, Migration, Personal Taxation, Asset Taxation, Monetary System, Financial System, Social Mobility, Property Law, Regulatory Structure, Corporate Affairs, Labor Associations, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Policing, Internal Security, Housing, Criminal Justice, Judicial Composition, Speech, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Sociopolitical Policy (policy).
 
 </details>
 
@@ -4809,195 +5972,291 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>AI Governance</td>
 			<td>Chiefdom, Monarchy, Theocracy, Republic, Council Republic, Corporate State, Social Monarchy</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Single-Party State</td>
 			<td>Autocracy, Oligarchy, Technocracy</td>
 			<td>Landed Voting, Wealth Voting, Census Voting</td>
 			<td>Universal Suffrage</td>
 			<td>Direct Democracy, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Party-State Assembly</td>
 			<td>Executive Legislation, Consultative Assembly, Rationalized Parliament</td>
 			<td>Crown in Council</td>
 			<td>Separation of Powers, Parliamentary Government</td>
 			<td>Directoral Government</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Centralized</td>
 			<td>–</td>
 			<td>Devolved</td>
 			<td>Fragmented, Confederation</td>
 			<td>Decentralized</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Only Underground, Harassment</td>
 			<td>Patronage Politics</td>
 			<td>Non-Secret Ballots</td>
 			<td>Secret Ballots</td>
 			<td>Non-Partisan Commissions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Elections</td>
 			<td>–</td>
 			<td>Snap Elections, Term and Snap Elections</td>
 			<td>Term Elections</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Anti-Corruption Agency</td>
 			<td>Gifts and Graft, Bribery Laws</td>
 			<td>Independent Inquiries</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Ultramilitarism, Jingoism, Ideological Interventionism, Flexible Policy</td>
 			<td>Just War Doctrine, Armed Neutrality</td>
 			<td>Collective Security</td>
 			<td>Pacifism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Professional Army</td>
 			<td>Private Military</td>
 			<td>Feudal Levies, National Militia</td>
 			<td>Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Politicized Officers</td>
 			<td>Military Caste, Professional Officers</td>
 			<td>Aristocratic Officers</td>
 			<td>Purchased Commissions</td>
 			<td>Elected Officers</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Foreign Investment Banned, Capital Controls, Regulated Foreign Investment</td>
 			<td>–</td>
 			<td>FDI Encouraged</td>
 			<td>Foreign Concessions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Regulated Migration, Quota Migration, Closed Borders, Deportation</td>
 			<td>Contract Labor</td>
 			<td>Encouraged Immigration</td>
 			<td>No Borders, No Migration Controls</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Corporatized Unions</td>
 			<td>Combination Acts, Anti-Strike Laws</td>
 			<td>Guild System</td>
 			<td>Right To Associate, Union Protections</td>
 			<td>Factory Councils</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Appointments</td>
 			<td>Managerial</td>
 			<td>Patronage, Examinations</td>
 			<td>Hereditary, Venal Offices</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Paramilitary Police</td>
 			<td>Dedicated Police Force</td>
 			<td>Local Police Force</td>
 			<td>Private Police</td>
 			<td>Communal Policing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Secret Police, Police State</td>
 			<td>Domestic Intelligence</td>
 			<td>National Guard</td>
 			<td>Regional Bailiffs</td>
 			<td>No Home Affairs, Guaranteed Liberties</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Political Incarceration</td>
 			<td>Penal Labor, Severe Punishments</td>
 			<td>Arbitrary Justice, Penitentiary System</td>
 			<td>Penal Correction</td>
 			<td>Criminal Rehabilitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Inquisitive</td>
 			<td>–</td>
 			<td>Religious Law</td>
 			<td>Customary, Adversarial</td>
 			<td>Restorative</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Outlawed Dissent</td>
 			<td>Censorship</td>
 			<td>–</td>
 			<td>Socially Regulated</td>
 			<td>Right of Assembly, Protected Speech</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Drug Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Total Prohibition, Controlled Substances</td>
 			<td>Alcohol Banned, Traditional Substances Only</td>
 			<td>–</td>
 			<td>Drug Legalization, Safe Injection Sites</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Military and Security Only</td>
 			<td>Firearm Licensing, Gun Control</td>
 			<td>–</td>
 			<td>Mandatory Ownership</td>
 			<td>Unregulated Firearms, Gun Handouts</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Order First</td>
 			<td>Paternalist</td>
 			<td>–</td>
 			<td>Welfare State</td>
 			<td>Night-Watchman State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Armed Peace, Rearmament</td>
 			<td>Peacetime, Total War</td>
 			<td>–</td>
 			<td>Demobilised</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -5013,331 +6272,495 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Monarchy, Republic, AI Governance</td>
 			<td>Chiefdom, Theocracy, Corporate State, Social Monarchy</td>
 			<td>Council Republic</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Wealth Voting</td>
 			<td>Oligarchy, Landed Voting</td>
 			<td>Technocracy, Census Voting</td>
 			<td>Single-Party State, Autocracy, Universal Suffrage</td>
 			<td>Direct Democracy, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Separation of Powers, Parliamentary Government, Rationalized Parliament</td>
 			<td>Consultative Assembly, Crown in Council, Directoral Government</td>
 			<td>Executive Legislation</td>
 			<td>Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Patronage Politics</td>
 			<td>Non-Secret Ballots</td>
 			<td>Harassment, Secret Ballots</td>
 			<td>Only Underground, Non-Partisan Commissions</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Private Military</td>
 			<td>Professional Army</td>
 			<td>National Militia</td>
 			<td>Feudal Levies, Abolished Army</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Navy Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Merchant Fleet</td>
 			<td>Diplomatic Fleet</td>
 			<td>Capital Fleet, Coastal Defense</td>
 			<td>Raiding Fleet, No Permanent Navy</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Free Trade</td>
 			<td>Protectionism, Export Oriented</td>
 			<td>–</td>
 			<td>Mercantilism, Strategic Controls</td>
 			<td>Autarky, State Controlled Trade</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>FDI Encouraged</td>
 			<td>Regulated Foreign Investment</td>
 			<td>Foreign Investment Banned, Capital Controls, Foreign Concessions</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Encouraged Immigration, Contract Labor</td>
 			<td>No Migration Controls</td>
 			<td>No Borders, Regulated Migration</td>
 			<td>Quota Migration</td>
 			<td>Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Colonial Exploitation, Neo-Imperialism</td>
 			<td>Frontier Colonization, Indirect Colonization</td>
 			<td>Colonial Resettlement, Nation Building</td>
 			<td>No Colonial Affairs, Decolonization</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Personal Taxation, Poll Taxation</td>
 			<td>Proportional</td>
 			<td>Class-Based</td>
 			<td>Graduated</td>
 			<td>Profit Expropriation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Asset Taxation, Yield Tithe, Land Assessment</td>
 			<td>Property Valuation</td>
 			<td>–</td>
 			<td>Wealth Tax</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Low Taxation</td>
 			<td>Minimal Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>–</td>
 			<td>High Taxation, Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Free Market Capitalism</td>
 			<td>Extraction Economy, Rentier Economy, State Guided Capitalism</td>
 			<td>–</td>
 			<td>Customary Economy, Agrarian Economy, Market Socialism</td>
 			<td>Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Monetary System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Single Commodity Standard</td>
 			<td>Dual Commodity Standard, Pegged Currency</td>
 			<td>Mixed Standard</td>
 			<td>Fiat Standard</td>
 			<td>No Standard</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Capital Markets</td>
 			<td>Commercial Banking, Independent Central Bank</td>
 			<td>Free Banking</td>
 			<td>Central Bank Interference</td>
 			<td>No Banking System, Bank Nationalization</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Intellectual Property Protections</td>
 			<td>Property Rights</td>
 			<td>–</td>
 			<td>Customary Tenure</td>
 			<td>Arbitrary Enforcement, State Ownership and Leasing, Cooperative Ownership</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Focus, Light Industry Focus, Heavy Industry Focus, Services Focus</td>
 			<td>Extraction Focus</td>
 			<td>Agriculture Focus</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Regulatory Structure</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Self-Regulation</td>
 			<td>Incentive-Based</td>
 			<td>Performance-Based</td>
 			<td>Management-Based, Responsive and Risk Based</td>
 			<td>Command and Control</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Industry Titans</td>
 			<td>Non-Interference</td>
 			<td>Anti-Trust Regulation</td>
 			<td>Royal Monopolies, Consumer Protection</td>
 			<td>Stakeholder Corporations, State Enterprises Only</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Combination Acts</td>
 			<td>Anti-Strike Laws</td>
 			<td>Right To Associate, Corporatized Unions</td>
 			<td>Guild System, Union Protections</td>
 			<td>Factory Councils</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Work Time Limit</td>
 			<td>Weekly Rest Day</td>
 			<td>Work Week Limitations</td>
 			<td>Right To Rest, Parental Leave</td>
 			<td>Voluntary Work</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Worker Protections</td>
 			<td>Workplace Safety Standards</td>
 			<td>Workers' Compensation, Minimum Wage</td>
 			<td>Employment Security</td>
 			<td>Offshoring Protections, Automation Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Financial Regulations</td>
 			<td>Usury Laws</td>
 			<td>Financial Disclosure</td>
 			<td>Prudential Regulations</td>
 			<td>Investment Regulations</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Commodity Regulations</td>
 			<td>Quality Standards</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Price Controls, Production Quotas</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Environmental Protection</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Environmental Laws, Forest Protection</td>
 			<td>Nature Conservation</td>
 			<td>Pollution Controls, Emission Controls</td>
 			<td>Net Zero, Industry Bans</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Land Development</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Unregulated Development, Urban Planning</td>
 			<td>Building Codes</td>
 			<td>Municipal Zoning, State Directed Development</td>
 			<td>Growth Controls</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Patronage, Appointments, Managerial</td>
 			<td>Venal Offices, Examinations</td>
 			<td>Hereditary</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Private Schools</td>
 			<td>Elite Schools</td>
 			<td>Religious Schools, Public Schools, Subsidized Tertiary</td>
 			<td>Informal Schooling</td>
 			<td>Universal Education</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Private Healthcare</td>
 			<td>Charity Clinics</td>
 			<td>Mixed-System Healthcare</td>
 			<td>Traditional Remedies, Universal Healthcare</td>
 			<td>National Health Service</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Poor Laws</td>
 			<td>Charity Only</td>
 			<td>Income Security</td>
 			<td>Safety Net</td>
 			<td>Welfare State, Universal Basic Income</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Pensions</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Pensions</td>
 			<td>Military Pensions</td>
 			<td>Public Servant Pensions</td>
 			<td>Old-Age Pensions</td>
 			<td>Disability Pensions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Private Police</td>
 			<td>Dedicated Police Force</td>
 			<td>Local Police Force, Paramilitary Police</td>
 			<td>Communal Policing</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Research System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Corporate Laboratories</td>
 			<td>Independent Scholarship, Academic Societies, Mission Oriented Research</td>
 			<td>Research Councils</td>
 			<td>Uninstitutionalized, State Research Institutes</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Child Labor Allowed</td>
 			<td>Child Soldiers Allowed, Restricted Child Labor</td>
 			<td>Compulsory Primary School</td>
 			<td>Compulsory Secondary School</td>
 			<td>Compulsory Tertiary Education</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Debt Restructuring</td>
 			<td>Bankruptcy Discharge</td>
 			<td>Peonage, Debtors' Prison, Creditor Liquidation</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Balanced Budget</td>
 			<td>Austerity, Debt Reduction</td>
 			<td>–</td>
 			<td>Steady Deficit, Expansionary</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Laissez-Faire</td>
 			<td>Infrastructure First, Industrial Promotion</td>
 			<td>Developmental State</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Night-Watchman State</td>
 			<td>Order First</td>
 			<td>Paternalist</td>
 			<td>–</td>
 			<td>Welfare State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Peacetime, Armed Peace</td>
 			<td>Rearmament</td>
 			<td>Demobilised</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -5353,258 +6776,386 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Census Voting</td>
 			<td>Technocracy, Wealth Voting</td>
 			<td>Landed Voting, Universal Suffrage</td>
 			<td>Autocracy, Oligarchy, Direct Democracy</td>
 			<td>Single-Party State, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Separation of Powers, Parliamentary Government, Directoral Government</td>
 			<td>Crown in Council, Rationalized Parliament</td>
 			<td>Consultative Assembly</td>
 			<td>Executive Legislation, Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Non-Secret Ballots, Secret Ballots, Non-Partisan Commissions</td>
 			<td>–</td>
 			<td>Only Underground, Harassment, Patronage Politics</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Anti-Corruption Agency</td>
 			<td>Independent Inquiries</td>
 			<td>Bribery Laws</td>
 			<td>–</td>
 			<td>Gifts and Graft</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Export Oriented</td>
 			<td>Protectionism, Free Trade</td>
 			<td>Strategic Controls</td>
 			<td>Autarky, Mercantilism</td>
 			<td>State Controlled Trade</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Regulated Foreign Investment, FDI Encouraged</td>
 			<td>Foreign Investment Banned, Capital Controls</td>
 			<td>–</td>
 			<td>Foreign Concessions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Encouraged Immigration, No Migration Controls</td>
 			<td>No Borders, Regulated Migration, Contract Labor</td>
 			<td>Quota Migration</td>
 			<td>Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Personal Taxation</td>
 			<td>Proportional</td>
 			<td>Poll Taxation</td>
 			<td>Class-Based, Graduated</td>
 			<td>Profit Expropriation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Asset Taxation, Land Assessment</td>
 			<td>Yield Tithe, Property Valuation</td>
 			<td>–</td>
 			<td>Wealth Tax</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Minimal Taxation</td>
 			<td>Low Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>–</td>
 			<td>High Taxation, Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Free Market Capitalism</td>
 			<td>State Guided Capitalism</td>
 			<td>–</td>
 			<td>Agrarian Economy, Extraction Economy, Market Socialism</td>
 			<td>Customary Economy, Rentier Economy, Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Monetary System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Single Commodity Standard, Dual Commodity Standard, Mixed Standard</td>
 			<td>Fiat Standard, Pegged Currency</td>
 			<td>No Standard</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Capital Markets</td>
 			<td>Commercial Banking, Independent Central Bank</td>
 			<td>Free Banking, Central Bank Interference</td>
 			<td>Bank Nationalization</td>
 			<td>No Banking System</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Meritocracy</td>
 			<td>Stratified Society</td>
 			<td>Affirmative Action</td>
 			<td>Estate Society</td>
 			<td>Caste System, Serfdom</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Intellectual Property Protections</td>
 			<td>Property Rights</td>
 			<td>Customary Tenure</td>
 			<td>Cooperative Ownership</td>
 			<td>Arbitrary Enforcement, State Ownership and Leasing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Light Industry Focus</td>
 			<td>No Focus, Services Focus</td>
 			<td>Heavy Industry Focus</td>
 			<td>Agriculture Focus, Extraction Focus</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Regulatory Structure</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Self-Regulation</td>
 			<td>Performance-Based</td>
 			<td>Incentive-Based</td>
 			<td>Responsive and Risk Based</td>
 			<td>Command and Control, Management-Based</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Anti-Trust Regulation</td>
 			<td>Non-Interference</td>
 			<td>Consumer Protection</td>
 			<td>Stakeholder Corporations</td>
 			<td>Royal Monopolies, Industry Titans, State Enterprises Only</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Combination Acts, Anti-Strike Laws</td>
 			<td>Right To Associate</td>
 			<td>Union Protections, Corporatized Unions</td>
 			<td>Guild System, Factory Councils</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Work Time Limit</td>
 			<td>Weekly Rest Day</td>
 			<td>Work Week Limitations</td>
 			<td>Right To Rest, Parental Leave</td>
 			<td>Voluntary Work</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Worker Protections</td>
 			<td>Workplace Safety Standards</td>
 			<td>Workers' Compensation, Minimum Wage</td>
 			<td>Employment Security, Offshoring Protections</td>
 			<td>Automation Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Financial Regulations, Financial Disclosure</td>
 			<td>Usury Laws, Prudential Regulations</td>
 			<td>Investment Regulations</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Land Development</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Unregulated Development, Building Codes</td>
 			<td>Urban Planning, Municipal Zoning</td>
 			<td>State Directed Development</td>
 			<td>Growth Controls</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Examinations, Managerial</td>
 			<td>Appointments</td>
 			<td>Patronage</td>
 			<td>Hereditary, Venal Offices</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Subsidized Tertiary</td>
 			<td>Private Schools, Public Schools</td>
 			<td>Informal Schooling, Religious Schools, Universal Education</td>
 			<td>Elite Schools</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Charity Only</td>
 			<td>Poor Laws, Income Security, Safety Net</td>
 			<td>Universal Basic Income</td>
 			<td>Welfare State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Research System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Independent Scholarship</td>
 			<td>Corporate Laboratories, Research Councils</td>
 			<td>Academic Societies, Mission Oriented Research</td>
 			<td>Uninstitutionalized, State Research Institutes</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Debt Restructuring</td>
 			<td>Bankruptcy Discharge</td>
 			<td>Creditor Liquidation</td>
 			<td>–</td>
 			<td>Peonage, Debtors' Prison</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Debt Reduction, Balanced Budget</td>
 			<td>Austerity, Steady Deficit, Expansionary</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Laissez-Faire</td>
 			<td>Infrastructure First</td>
 			<td>Industrial Promotion</td>
 			<td>–</td>
 			<td>Developmental State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Night-Watchman State</td>
 			<td>–</td>
 			<td>Order First</td>
 			<td>Paternalist, Welfare State</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 	</table>
@@ -5621,283 +7172,423 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Republic, Council Republic</td>
 			<td>Corporate State, Social Monarchy</td>
 			<td>Chiefdom, Monarchy, Theocracy, AI Governance</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Suffrage</td>
 			<td>Census Voting, Direct Democracy</td>
 			<td>Wealth Voting, Anarchy</td>
 			<td>Single-Party State, Technocracy</td>
 			<td>Autocracy, Oligarchy, Landed Voting</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Secret Ballots</td>
 			<td>Non-Partisan Commissions</td>
 			<td>Non-Secret Ballots</td>
 			<td>Patronage Politics</td>
 			<td>Only Underground, Harassment</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Snap Elections, Term and Snap Elections, Term Elections</td>
 			<td>–</td>
 			<td>No Elections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Protectionism</td>
 			<td>State Controlled Trade, Strategic Controls, Export Oriented</td>
 			<td>Autarky, Mercantilism</td>
 			<td>Free Trade</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Quota Migration, Closed Borders</td>
 			<td>Regulated Migration</td>
 			<td>Deportation</td>
 			<td>No Borders, Encouraged Immigration, No Migration Controls</td>
 			<td>Contract Labor</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Graduated</td>
 			<td>Profit Expropriation</td>
 			<td>No Personal Taxation, Proportional</td>
 			<td>Class-Based</td>
 			<td>Poll Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Wealth Tax</td>
 			<td>Property Valuation</td>
 			<td>Land Assessment</td>
 			<td>No Asset Taxation, Yield Tithe</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Moderate Taxation, High Taxation</td>
 			<td>Low Taxation</td>
 			<td>Minimal Taxation, Extreme Taxation</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Market Socialism</td>
 			<td>State Guided Capitalism, Command Economy</td>
 			<td>–</td>
 			<td>Customary Economy, Agrarian Economy, Free Market Capitalism</td>
 			<td>Extraction Economy, Rentier Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Meritocracy, Affirmative Action</td>
 			<td>Stratified Society</td>
 			<td>Estate Society</td>
 			<td>Caste System, Serfdom</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cooperative Ownership</td>
 			<td>State Ownership and Leasing</td>
 			<td>Customary Tenure</td>
 			<td>Property Rights, Intellectual Property Protections</td>
 			<td>Arbitrary Enforcement</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Heavy Industry Focus</td>
 			<td>Extraction Focus, Light Industry Focus</td>
 			<td>Agriculture Focus</td>
 			<td>No Focus, Services Focus</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Stakeholder Corporations</td>
 			<td>Consumer Protection, State Enterprises Only</td>
 			<td>Anti-Trust Regulation</td>
 			<td>Non-Interference</td>
 			<td>Royal Monopolies, Industry Titans</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Union Protections</td>
 			<td>Guild System, Right To Associate, Factory Councils</td>
 			<td>–</td>
 			<td>Anti-Strike Laws, Corporatized Unions</td>
 			<td>Combination Acts</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Parental Leave</td>
 			<td>Right To Rest, Voluntary Work</td>
 			<td>Work Week Limitations</td>
 			<td>Weekly Rest Day</td>
 			<td>No Work Time Limit</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Employment Security</td>
 			<td>Minimum Wage</td>
 			<td>Workers' Compensation, Offshoring Protections, Automation Protections</td>
 			<td>Workplace Safety Standards</td>
 			<td>No Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Usury Laws, Prudential Regulations, Investment Regulations</td>
 			<td>Financial Disclosure</td>
 			<td>–</td>
 			<td>No Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Price Controls</td>
 			<td>Quality Standards</td>
 			<td>Production Quotas</td>
 			<td>No Commodity Regulations</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Education</td>
 			<td>Public Schools, Subsidized Tertiary</td>
 			<td>Informal Schooling, Religious Schools</td>
 			<td>Private Schools</td>
 			<td>Elite Schools</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Healthcare</td>
 			<td>Mixed-System Healthcare, National Health Service</td>
 			<td>–</td>
 			<td>Charity Clinics</td>
 			<td>Traditional Remedies, Private Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Safety Net, Welfare State</td>
 			<td>Income Security</td>
 			<td>Universal Basic Income</td>
 			<td>Charity Only</td>
 			<td>Poor Laws</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Pensions</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Disability Pensions</td>
 			<td>Old-Age Pensions</td>
 			<td>Public Servant Pensions</td>
 			<td>Military Pensions</td>
 			<td>No Pensions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Communal Policing, Local Police Force</td>
 			<td>Dedicated Police Force</td>
 			<td>–</td>
 			<td>Paramilitary Police, Private Police</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Guaranteed Liberties</td>
 			<td>–</td>
 			<td>No Home Affairs, Regional Bailiffs</td>
 			<td>National Guard, Domestic Intelligence</td>
 			<td>Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Housing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Social Housing</td>
 			<td>Housing Projects, State Housing</td>
 			<td>Housing Assistance</td>
 			<td>No Public Housing</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Right of Assembly</td>
 			<td>Protected Speech</td>
 			<td>Socially Regulated</td>
 			<td>Censorship</td>
 			<td>Outlawed Dissent</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Compulsory Primary School</td>
 			<td>Restricted Child Labor, Compulsory Secondary School</td>
 			<td>Compulsory Tertiary Education</td>
 			<td>Child Labor Allowed</td>
 			<td>Child Soldiers Allowed</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Slavery Banned</td>
 			<td>Gradual Emancipation</td>
 			<td>Slave Trade, Colonial Slavery, Legacy Slavery</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Bankruptcy Discharge</td>
 			<td>Debt Restructuring</td>
 			<td>–</td>
 			<td>Debtors' Prison, Creditor Liquidation</td>
 			<td>Peonage</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Expansionary</td>
 			<td>Steady Deficit</td>
 			<td>Balanced Budget</td>
 			<td>Debt Reduction</td>
 			<td>Austerity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Infrastructure First, Industrial Promotion, Developmental State</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Laissez-Faire</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Welfare State</td>
 			<td>–</td>
 			<td>Paternalist</td>
 			<td>Order First</td>
 			<td>Night-Watchman State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Demobilised, Peacetime</td>
 			<td>Armed Peace</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -5913,267 +7604,399 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Technocracy, Census Voting, Universal Suffrage</td>
 			<td>Wealth Voting, Direct Democracy</td>
 			<td>Single-Party State, Autocracy, Oligarchy</td>
 			<td>Landed Voting, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Devolved</td>
 			<td>Confederation, Centralized</td>
 			<td>Decentralized, Fragmented</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cosmopolitanism</td>
 			<td>Multiculturalism</td>
 			<td>Cultural Exclusion</td>
 			<td>Subjecthood, National Supremacy, Racial Segregation</td>
 			<td>Ethnostate</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Freedom of Conscience, Separation of Church and State, Secularism</td>
 			<td>–</td>
 			<td>State Religion, State Atheism</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Secret Ballots, Non-Partisan Commissions</td>
 			<td>Non-Secret Ballots</td>
 			<td>Only Underground, Harassment, Patronage Politics</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Encouraged Immigration</td>
 			<td>No Migration Controls, Regulated Migration</td>
 			<td>No Borders</td>
 			<td>Quota Migration, Contract Labor</td>
 			<td>Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Property Valuation</td>
 			<td>Land Assessment, Wealth Tax</td>
 			<td>No Asset Taxation, Yield Tithe</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Moderate Taxation</td>
 			<td>Low Taxation</td>
 			<td>High Taxation</td>
 			<td>Minimal Taxation, Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Guided Capitalism</td>
 			<td>Free Market Capitalism, Market Socialism</td>
 			<td>–</td>
 			<td>Extraction Economy, Rentier Economy, Command Economy</td>
 			<td>Customary Economy, Agrarian Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Meritocracy</td>
 			<td>Stratified Society, Affirmative Action</td>
 			<td>–</td>
 			<td>Estate Society</td>
 			<td>Caste System, Serfdom</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Services Focus</td>
 			<td>Light Industry Focus</td>
 			<td>No Focus, Heavy Industry Focus</td>
 			<td>Agriculture Focus, Extraction Focus</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Regulatory Structure</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Responsive and Risk Based</td>
 			<td>Performance-Based</td>
 			<td>Command and Control, Incentive-Based, Management-Based</td>
 			<td>–</td>
 			<td>Self-Regulation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Consumer Protection</td>
 			<td>Anti-Trust Regulation, Stakeholder Corporations</td>
 			<td>–</td>
 			<td>Royal Monopolies, Industry Titans, Non-Interference, State Enterprises Only</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Quality Standards</td>
 			<td>Price Controls</td>
 			<td>–</td>
 			<td>Production Quotas</td>
 			<td>No Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Environmental Protection</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Pollution Controls, Emission Controls</td>
 			<td>Nature Conservation, Net Zero</td>
 			<td>Forest Protection</td>
 			<td>Industry Bans</td>
 			<td>No Environmental Laws</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Land Development</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Growth Controls</td>
 			<td>Municipal Zoning, State Directed Development</td>
 			<td>Building Codes</td>
 			<td>Urban Planning</td>
 			<td>Unregulated Development</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Managerial</td>
 			<td>Examinations</td>
 			<td>Appointments</td>
 			<td>Patronage</td>
 			<td>Hereditary, Venal Offices</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Subsidized Tertiary</td>
 			<td>Public Schools, Universal Education</td>
 			<td>Religious Schools, Elite Schools, Private Schools</td>
 			<td>Informal Schooling</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Healthcare</td>
 			<td>Mixed-System Healthcare</td>
 			<td>National Health Service</td>
 			<td>Traditional Remedies, Charity Clinics, Private Healthcare</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Income Security, Safety Net, Welfare State</td>
 			<td>Poor Laws, Universal Basic Income</td>
 			<td>Charity Only</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Dedicated Police Force</td>
 			<td>–</td>
 			<td>Local Police Force</td>
 			<td>Communal Policing, Private Police</td>
 			<td>Paramilitary Police</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Housing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Housing Projects, Social Housing</td>
 			<td>Housing Assistance</td>
 			<td>State Housing</td>
 			<td>No Public Housing</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Criminal Rehabilitation</td>
 			<td>Penitentiary System, Penal Correction</td>
 			<td>–</td>
 			<td>Political Incarceration, Penal Labor, Severe Punishments</td>
 			<td>Arbitrary Justice</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Right of Assembly, Protected Speech</td>
 			<td>Socially Regulated</td>
 			<td>Censorship</td>
 			<td>Outlawed Dissent</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Women's Suffrage</td>
 			<td>Women in the Workplace, Gender Equality, Gender Equity</td>
 			<td>Propertied Women</td>
 			<td>Enforced Patriarchy, Legal Guardianship</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Compulsory Secondary School</td>
 			<td>Compulsory Primary School, Compulsory Tertiary Education</td>
 			<td>–</td>
 			<td>Restricted Child Labor</td>
 			<td>Child Soldiers Allowed, Child Labor Allowed</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Drug Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Drug Legalization, Safe Injection Sites</td>
 			<td>Controlled Substances</td>
 			<td>Traditional Substances Only</td>
 			<td>Alcohol Banned</td>
 			<td>Total Prohibition</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gun Control</td>
 			<td>Firearm Licensing</td>
 			<td>Military and Security Only</td>
 			<td>Mandatory Ownership</td>
 			<td>Unregulated Firearms, Gun Handouts</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Steady Deficit, Expansionary</td>
 			<td>Balanced Budget</td>
 			<td>Debt Reduction</td>
 			<td>Austerity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Infrastructure First</td>
 			<td>Industrial Promotion</td>
 			<td>Developmental State</td>
 			<td>Laissez-Faire</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Welfare State</td>
 			<td>–</td>
 			<td>Order First, Paternalist</td>
 			<td>Night-Watchman State</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Peacetime</td>
 			<td>Demobilised</td>
 			<td>Armed Peace</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -6189,243 +8012,363 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Decentralized, Fragmented, Confederation</td>
 			<td>Devolved</td>
 			<td>–</td>
 			<td>Centralized</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Ethnostate, National Supremacy, Racial Segregation</td>
 			<td>Subjecthood, Cultural Exclusion</td>
 			<td>Cosmopolitanism</td>
 			<td>Multiculturalism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>State Religion, Freedom of Conscience</td>
 			<td>Separation of Church and State</td>
 			<td>Secularism</td>
 			<td>State Atheism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Armed Neutrality</td>
 			<td>Pacifism</td>
 			<td>Flexible Policy, Just War Doctrine</td>
 			<td>Jingoism, Ideological Interventionism, Collective Security</td>
 			<td>Ultramilitarism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>National Militia</td>
 			<td>–</td>
 			<td>Feudal Levies, Abolished Army</td>
 			<td>Professional Army, Private Military</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Conscription</td>
 			<td>–</td>
 			<td>Inherited Service, Limited Conscription</td>
 			<td>Service by Requirement</td>
 			<td>Impressment, Scraping the Barrel</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Closed Borders</td>
 			<td>Regulated Migration, Quota Migration, Deportation</td>
 			<td>–</td>
 			<td>Encouraged Immigration, No Migration Controls, Contract Labor</td>
 			<td>No Borders</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Colonial Affairs, Frontier Colonization</td>
 			<td>Indirect Colonization, Colonial Resettlement, Nation Building, Decolonization</td>
 			<td>Colonial Exploitation, Neo-Imperialism</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Personal Taxation, Proportional, Graduated</td>
 			<td>Profit Expropriation</td>
 			<td>Poll Taxation</td>
 			<td>Class-Based</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Asset Taxation, Wealth Tax</td>
 			<td>Property Valuation</td>
 			<td>Yield Tithe, Land Assessment</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Low Taxation</td>
 			<td>Minimal Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>High Taxation</td>
 			<td>Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Agrarian Economy</td>
 			<td>Customary Economy</td>
 			<td>State Guided Capitalism, Market Socialism</td>
 			<td>Extraction Economy, Rentier Economy, Free Market Capitalism</td>
 			<td>Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Banking System, Commercial Banking</td>
 			<td>Free Banking, Central Bank Interference, Bank Nationalization</td>
 			<td>Independent Central Bank</td>
 			<td>Capital Markets</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Stratified Society</td>
 			<td>Estate Society, Meritocracy</td>
 			<td>Caste System, Affirmative Action</td>
 			<td>Serfdom</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Property Rights</td>
 			<td>Customary Tenure, Cooperative Ownership, Intellectual Property Protections</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Arbitrary Enforcement, State Ownership and Leasing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Agriculture Focus</td>
 			<td>–</td>
 			<td>No Focus, Extraction Focus, Light Industry Focus</td>
 			<td>Heavy Industry Focus, Services Focus</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Non-Interference, Anti-Trust Regulation, Consumer Protection, Stakeholder Corporations</td>
 			<td>Royal Monopolies, State Enterprises Only</td>
 			<td>Industry Titans</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Usury Laws</td>
 			<td>Financial Disclosure</td>
 			<td>Prudential Regulations, Investment Regulations</td>
 			<td>No Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Environmental Protection</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Environmental Laws, Pollution Controls, Emission Controls</td>
 			<td>Forest Protection, Nature Conservation, Net Zero, Industry Bans</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Informal Schooling, Religious Schools, Public Schools</td>
 			<td>Subsidized Tertiary</td>
 			<td>Private Schools, Universal Education</td>
 			<td>Elite Schools</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Charity Only, Safety Net</td>
 			<td>Income Security, Welfare State</td>
 			<td>Poor Laws, Universal Basic Income</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Local Police Force</td>
 			<td>Communal Policing</td>
 			<td>Dedicated Police Force</td>
 			<td>Private Police</td>
 			<td>Paramilitary Police</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Child Labor Allowed</td>
 			<td>Restricted Child Labor</td>
 			<td>Compulsory Primary School</td>
 			<td>Compulsory Secondary School</td>
 			<td>Child Soldiers Allowed, Compulsory Tertiary Education</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Bankruptcy Discharge</td>
 			<td>Debt Restructuring</td>
 			<td>Creditor Liquidation</td>
 			<td>Debtors' Prison</td>
 			<td>Peonage</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Drug Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Traditional Substances Only</td>
 			<td>–</td>
 			<td>Total Prohibition, Controlled Substances</td>
 			<td>Alcohol Banned, Drug Legalization, Safe Injection Sites</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Unregulated Firearms</td>
 			<td>Mandatory Ownership</td>
 			<td>Gun Handouts</td>
 			<td>Gun Control</td>
 			<td>Military and Security Only, Firearm Licensing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Infrastructure First</td>
 			<td>Laissez-Faire</td>
 			<td>Industrial Promotion, Developmental State</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Night-Watchman State, Paternalist</td>
 			<td>Order First, Welfare State</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Demobilised, Peacetime</td>
 			<td>Armed Peace</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -6437,338 +8380,554 @@ This is the first full version, good enough to build with, and it will get anoth
 ### Views: Ideological groups
 
 <details>
-<summary><b>Moralists</b>: religion, family, temperance and strict justice (16 of 54 law categories)</summary>
+<summary><b>Moralists</b>: religion, family, temperance and strict justice (18 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Theocracy</td>
 			<td>Monarchy</td>
 			<td>Chiefdom, Republic, Corporate State, Social Monarchy</td>
 			<td>–</td>
 			<td>Council Republic, AI Governance</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Religion</td>
 			<td>Freedom of Conscience</td>
 			<td>Separation of Church and State</td>
 			<td>Secularism</td>
 			<td>State Atheism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Independent Inquiries, Anti-Corruption Agency</td>
 			<td>Bribery Laws</td>
 			<td>–</td>
 			<td>Gifts and Graft</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Just War Doctrine</td>
 			<td>Ideological Interventionism</td>
 			<td>Jingoism, Flexible Policy, Collective Security, Armed Neutrality, Pacifism</td>
 			<td>Ultramilitarism</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Nation Building</td>
 			<td>Frontier Colonization, Indirect Colonization, Colonial Resettlement</td>
 			<td>Neo-Imperialism, Decolonization</td>
 			<td>No Colonial Affairs, Colonial Exploitation</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Stratified Society, Meritocracy</td>
+			<td>Estate Society</td>
+			<td>Caste System, Affirmative Action</td>
+			<td>Serfdom</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Work Week Limitations, Right To Rest, Parental Leave</td>
 			<td>Weekly Rest Day</td>
 			<td>–</td>
 			<td>No Work Time Limit</td>
 			<td>Voluntary Work</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Usury Laws</td>
 			<td>Prudential Regulations</td>
 			<td>Financial Disclosure, Investment Regulations</td>
 			<td>No Financial Regulations</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Religious Schools</td>
 			<td>Private Schools</td>
 			<td>Informal Schooling, Elite Schools</td>
 			<td>Public Schools</td>
 			<td>Subsidized Tertiary, Universal Education</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Charity Clinics</td>
 			<td>Mixed-System Healthcare</td>
 			<td>Traditional Remedies, Universal Healthcare</td>
 			<td>Private Healthcare, National Health Service</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Charity Only</td>
 			<td>–</td>
 			<td>Poor Laws, Income Security, Safety Net</td>
 			<td>Welfare State</td>
 			<td>Universal Basic Income</td>
-		</tr>
-		<tr class="example-row">
-			<td>Criminal Justice</td>
-			<td>Severe Punishments</td>
-			<td>Penal Labor, Penitentiary System</td>
-			<td>Arbitrary Justice, Political Incarceration, Penal Correction</td>
-			<td>Criminal Rehabilitation</td>
 			<td>–</td>
-		</tr>
-		<tr class="example-row">
-			<td>Judicial Composition</td>
-			<td>Religious Law</td>
-			<td>Customary</td>
-			<td>Inquisitive</td>
-			<td>Restorative, Adversarial</td>
-			<td>–</td>
-		</tr>
-		<tr class="example-row">
-			<td>Speech</td>
-			<td>Censorship</td>
-			<td>Socially Regulated</td>
-			<td>Outlawed Dissent</td>
-			<td>Right of Assembly</td>
-			<td>Protected Speech</td>
-		</tr>
-		<tr class="example-row">
-			<td>Women's Rights</td>
-			<td>Legal Guardianship</td>
-			<td>Enforced Patriarchy, Propertied Women</td>
-			<td>–</td>
-			<td>Women in the Workplace, Women's Suffrage</td>
-			<td>Gender Equality, Gender Equity</td>
-		</tr>
-		<tr class="example-row">
-			<td>Child Growth</td>
-			<td>Restricted Child Labor</td>
-			<td>Compulsory Primary School</td>
-			<td>Compulsory Secondary School</td>
-			<td>Child Labor Allowed, Compulsory Tertiary Education</td>
-			<td>Child Soldiers Allowed</td>
-		</tr>
-		<tr class="example-row">
-			<td>Drug Regulations</td>
-			<td>Total Prohibition, Alcohol Banned</td>
-			<td>–</td>
-			<td>Traditional Substances Only, Controlled Substances</td>
-			<td>–</td>
-			<td>Drug Legalization, Safe Injection Sites</td>
-		</tr>
-		<tr class="example-row">
-			<td>Sociopolitical Policy (policy)</td>
-			<td>Paternalist</td>
-			<td>Order First</td>
-			<td>–</td>
-			<td>Night-Watchman State, Welfare State</td>
-			<td>–</td>
-		</tr>
-	</table>
-</div>
-
-**Indifferent to everything in:** Distribution of Power, Role of the Legislature, Centralization, Citizenship, Political Parties, Election Cycles, Army Model, Conscription Model, Officer Composition, Navy Model, Trade, Foreign Direct Investment, Migration, Personal Taxation, Asset Taxation, Taxation Level, Economic System, Monetary System, Financial System, Social Mobility, Property Law, Industrial Policy, Regulatory Structure, Corporate Affairs, Labor Associations, Worker Protections, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Pensions, Policing, Internal Security, Housing, Research System, Slavery, Insolvency Law, Weapon Ownership, Fiscal Management (policy), Economic Development (policy), Military Readiness (policy).
-
-</details>
-
-<details>
-<summary><b>Patriots</b>: nation, army, navy and protected trade (18 of 54 law categories)</summary>
-
-<div>
-	<table >
-		<tr class="example-header">
-			<th width=140px>Category</th>
-			<th>+2</th>
-			<th>+1</th>
-			<th>0</th>
-			<th>−1</th>
-			<th>−2</th>
-		</tr>
-		<tr class="example-row">
-			<td>Centralization</td>
-			<td>–</td>
-			<td>Centralized</td>
-			<td>Devolved</td>
-			<td>Fragmented, Confederation</td>
-			<td>Decentralized</td>
-		</tr>
-		<tr class="example-row">
-			<td>Citizenship</td>
-			<td>National Supremacy</td>
-			<td>Ethnostate, Racial Segregation</td>
-			<td>Subjecthood, Cultural Exclusion</td>
-			<td>Cosmopolitanism</td>
-			<td>Multiculturalism</td>
-		</tr>
-		<tr class="example-row">
-			<td>Anti-Corruption</td>
-			<td>–</td>
-			<td>Bribery Laws, Independent Inquiries, Anti-Corruption Agency</td>
-			<td>–</td>
-			<td>Gifts and Graft</td>
-			<td>–</td>
-		</tr>
-		<tr class="example-row">
-			<td>Diplomacy</td>
-			<td>Ultramilitarism, Jingoism</td>
-			<td>Flexible Policy, Just War Doctrine, Armed Neutrality</td>
-			<td>Ideological Interventionism</td>
-			<td>Collective Security</td>
-			<td>Pacifism</td>
-		</tr>
-		<tr class="example-row">
-			<td>Army Model</td>
-			<td>Professional Army</td>
-			<td>National Militia</td>
-			<td>–</td>
-			<td>Feudal Levies</td>
-			<td>Private Military, Abolished Army</td>
-		</tr>
-		<tr class="example-row">
-			<td>Conscription Model</td>
-			<td>Limited Conscription</td>
-			<td>Service by Requirement</td>
-			<td>Inherited Service, Scraping the Barrel</td>
-			<td>Impressment</td>
-			<td>No Conscription</td>
-		</tr>
-		<tr class="example-row">
-			<td>Officer Composition</td>
-			<td>Professional Officers</td>
-			<td>–</td>
-			<td>Aristocratic Officers, Politicized Officers, Elected Officers</td>
-			<td>Military Caste, Purchased Commissions</td>
-			<td>–</td>
-		</tr>
-		<tr class="example-row">
-			<td>Navy Model</td>
-			<td>Capital Fleet</td>
-			<td>Raiding Fleet</td>
-			<td>Diplomatic Fleet, Merchant Fleet, Coastal Defense</td>
-			<td>–</td>
-			<td>No Permanent Navy</td>
-		</tr>
-		<tr class="example-row">
-			<td>Trade</td>
-			<td>Protectionism</td>
-			<td>Autarky, Mercantilism, Strategic Controls</td>
-			<td>State Controlled Trade, Export Oriented</td>
-			<td>Free Trade</td>
-			<td>–</td>
-		</tr>
-		<tr class="example-row">
-			<td>Foreign Direct Investment</td>
-			<td>Foreign Investment Banned</td>
-			<td>Capital Controls</td>
-			<td>Regulated Foreign Investment</td>
-			<td>FDI Encouraged</td>
-			<td>Foreign Concessions</td>
-		</tr>
-		<tr class="example-row">
-			<td>Migration</td>
-			<td>Quota Migration</td>
-			<td>Regulated Migration, Closed Borders, Deportation</td>
-			<td>–</td>
-			<td>No Migration Controls, Contract Labor</td>
-			<td>No Borders, Encouraged Immigration</td>
-		</tr>
-		<tr class="example-row">
-			<td>Colonization</td>
-			<td>Frontier Colonization, Colonial Resettlement</td>
-			<td>Indirect Colonization, Colonial Exploitation, Neo-Imperialism</td>
-			<td>–</td>
-			<td>No Colonial Affairs, Nation Building</td>
-			<td>Decolonization</td>
-		</tr>
-		<tr class="example-row">
-			<td>Worker Protections</td>
-			<td>Offshoring Protections</td>
-			<td>–</td>
-			<td>No Worker Protections, Workplace Safety Standards, Workers' Compensation, Minimum Wage, Employment Security, Automation Protections</td>
-			<td>–</td>
-			<td>–</td>
-		</tr>
-		<tr class="example-row">
-			<td>Pensions</td>
-			<td>Public Servant Pensions, Old-Age Pensions, Disability Pensions</td>
-			<td>Military Pensions</td>
-			<td>–</td>
-			<td>No Pensions</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
 			<td>–</td>
-			<td>Dedicated Police Force, Paramilitary Police</td>
-			<td>Local Police Force</td>
-			<td>Communal Policing, Private Police</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Dedicated Police Force</td>
+			<td>Local Police Force, Communal Policing</td>
+			<td>Paramilitary Police</td>
+			<td>Private Police</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
-			<td>Internal Security</td>
-			<td>National Guard</td>
-			<td>Domestic Intelligence</td>
-			<td>Regional Bailiffs, Secret Police, Police State</td>
-			<td>Guaranteed Liberties</td>
-			<td>No Home Affairs</td>
+			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Severe Punishments</td>
+			<td>Penal Labor, Penitentiary System</td>
+			<td>Arbitrary Justice, Political Incarceration, Penal Correction</td>
+			<td>Criminal Rehabilitation</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Religious Law</td>
+			<td>Customary</td>
+			<td>Inquisitive</td>
+			<td>Restorative, Adversarial</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
 			<td>–</td>
-			<td>Socially Regulated, Censorship</td>
-			<td>Outlawed Dissent, Right of Assembly</td>
+			<td>–</td>
+			<td>Censorship</td>
+			<td>Socially Regulated</td>
+			<td>Outlawed Dissent</td>
+			<td>Right of Assembly</td>
 			<td>Protected Speech</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
-			<td>Weapon Ownership</td>
-			<td>Mandatory Ownership</td>
-			<td>Unregulated Firearms, Gun Handouts</td>
-			<td>Gun Control</td>
-			<td>Military and Security Only, Firearm Licensing</td>
+			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Legal Guardianship</td>
+			<td>Enforced Patriarchy, Propertied Women</td>
+			<td>–</td>
+			<td>Women in the Workplace, Women's Suffrage</td>
+			<td>Gender Equality, Gender Equity</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Restricted Child Labor</td>
+			<td>Compulsory Primary School</td>
+			<td>Compulsory Secondary School</td>
+			<td>Child Labor Allowed, Compulsory Tertiary Education</td>
+			<td>Child Soldiers Allowed</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Drug Regulations</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Total Prohibition, Alcohol Banned</td>
+			<td>–</td>
+			<td>Traditional Substances Only, Controlled Substances</td>
+			<td>–</td>
+			<td>Drug Legalization, Safe Injection Sites</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
 			<td>–</td>
-			<td>Order First, Paternalist</td>
-			<td>Welfare State</td>
-			<td>Night-Watchman State</td>
+			<td>–</td>
+			<td>Paternalist</td>
+			<td>Order First</td>
+			<td>–</td>
+			<td>Night-Watchman State, Welfare State</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Peacetime, Armed Peace</td>
+			<td>Demobilised</td>
+			<td>Rearmament</td>
+			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+	</table>
+</div>
+
+**Indifferent to everything in:** Distribution of Power, Role of the Legislature, Centralization, Citizenship, Political Parties, Election Cycles, Army Model, Conscription Model, Officer Composition, Navy Model, Trade, Foreign Direct Investment, Migration, Personal Taxation, Asset Taxation, Taxation Level, Economic System, Monetary System, Financial System, Property Law, Industrial Policy, Regulatory Structure, Corporate Affairs, Labor Associations, Worker Protections, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Pensions, Internal Security, Housing, Research System, Slavery, Insolvency Law, Weapon Ownership, Fiscal Management (policy), Economic Development (policy).
+
+</details>
+
+<details>
+<summary><b>Patriots</b>: nation, army, navy and protected trade (20 of 54 law categories)</summary>
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
+			<th>+2</th>
+			<th>+1</th>
+			<th>0</th>
+			<th>−1</th>
+			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
+		</tr>
+		<tr class="example-row">
+			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Centralized</td>
+			<td>Devolved</td>
+			<td>Fragmented, Confederation</td>
+			<td>Decentralized</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
+			<td>National Supremacy</td>
+			<td>Ethnostate, Racial Segregation</td>
+			<td>Subjecthood, Cultural Exclusion</td>
+			<td>Cosmopolitanism</td>
+			<td>Multiculturalism</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>State Religion, Freedom of Conscience</td>
+			<td>Separation of Church and State, Secularism</td>
+			<td>–</td>
+			<td>State Atheism</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Bribery Laws, Independent Inquiries, Anti-Corruption Agency</td>
+			<td>–</td>
+			<td>Gifts and Graft</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Ultramilitarism, Jingoism</td>
+			<td>Flexible Policy, Just War Doctrine, Armed Neutrality</td>
+			<td>Ideological Interventionism</td>
+			<td>Collective Security</td>
+			<td>Pacifism</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Professional Army</td>
+			<td>National Militia</td>
+			<td>–</td>
+			<td>Feudal Levies</td>
+			<td>Private Military, Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Limited Conscription</td>
+			<td>Service by Requirement</td>
+			<td>Inherited Service, Scraping the Barrel</td>
+			<td>Impressment</td>
+			<td>No Conscription</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Professional Officers</td>
+			<td>–</td>
+			<td>Aristocratic Officers, Politicized Officers, Elected Officers</td>
+			<td>Military Caste, Purchased Commissions</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Navy Model</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Capital Fleet</td>
+			<td>Raiding Fleet</td>
+			<td>Diplomatic Fleet, Merchant Fleet, Coastal Defense</td>
+			<td>–</td>
+			<td>No Permanent Navy</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Protectionism</td>
+			<td>Autarky, Mercantilism, Strategic Controls</td>
+			<td>State Controlled Trade, Export Oriented</td>
+			<td>Free Trade</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Foreign Investment Banned</td>
+			<td>Capital Controls</td>
+			<td>Regulated Foreign Investment</td>
+			<td>FDI Encouraged</td>
+			<td>Foreign Concessions</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Quota Migration</td>
+			<td>Regulated Migration, Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>No Migration Controls, Contract Labor</td>
+			<td>No Borders, Encouraged Immigration</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Frontier Colonization, Colonial Resettlement</td>
+			<td>Indirect Colonization, Colonial Exploitation, Neo-Imperialism</td>
+			<td>–</td>
+			<td>No Colonial Affairs, Nation Building</td>
+			<td>Decolonization</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Offshoring Protections</td>
+			<td>–</td>
+			<td>No Worker Protections, Workplace Safety Standards, Workers' Compensation, Minimum Wage, Employment Security, Automation Protections</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Income Security, Poor Laws</td>
+			<td>Charity Only, Safety Net, Welfare State</td>
+			<td>–</td>
+			<td>Universal Basic Income</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Pensions</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Public Servant Pensions, Old-Age Pensions, Disability Pensions</td>
+			<td>Military Pensions</td>
+			<td>–</td>
+			<td>No Pensions</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Dedicated Police Force, Paramilitary Police</td>
+			<td>Local Police Force</td>
+			<td>Communal Policing, Private Police</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
+			<td>National Guard</td>
+			<td>Domestic Intelligence</td>
+			<td>Regional Bailiffs, Secret Police, Police State</td>
+			<td>Guaranteed Liberties</td>
+			<td>No Home Affairs</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Socially Regulated, Censorship</td>
+			<td>Outlawed Dissent, Right of Assembly</td>
+			<td>Protected Speech</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Mandatory Ownership</td>
+			<td>Unregulated Firearms, Gun Handouts</td>
+			<td>Gun Control</td>
+			<td>Military and Security Only, Firearm Licensing</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Order First, Paternalist</td>
+			<td>Welfare State</td>
+			<td>Night-Watchman State</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Rearmament</td>
 			<td>Armed Peace, Total War</td>
 			<td>–</td>
 			<td>Peacetime</td>
 			<td>Demobilised</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Governance Principles, Distribution of Power, Role of the Legislature, Religious Acceptance, Political Parties, Election Cycles, Personal Taxation, Asset Taxation, Taxation Level, Economic System, Monetary System, Financial System, Social Mobility, Property Law, Industrial Policy, Regulatory Structure, Corporate Affairs, Labor Associations, Work Hours, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Housing, Research System, Criminal Justice, Judicial Composition, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Fiscal Management (policy), Economic Development (policy).
+**Indifferent to everything in:** Governance Principles, Distribution of Power, Role of the Legislature, Political Parties, Election Cycles, Personal Taxation, Asset Taxation, Taxation Level, Economic System, Monetary System, Financial System, Social Mobility, Property Law, Industrial Policy, Regulatory Structure, Corporate Affairs, Labor Associations, Work Hours, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Education System, Healthcare, Housing, Research System, Criminal Justice, Judicial Composition, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Fiscal Management (policy), Economic Development (policy).
 
 </details>
 
@@ -6779,267 +8938,399 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Republic</td>
 			<td>Chiefdom, Monarchy, Theocracy, Corporate State, Social Monarchy</td>
 			<td>Council Republic</td>
 			<td>AI Governance</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Suffrage, Direct Democracy</td>
 			<td>Census Voting</td>
 			<td>Wealth Voting, Anarchy</td>
 			<td>Single-Party State, Autocracy, Landed Voting</td>
 			<td>Oligarchy, Technocracy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Separation of Powers, Directoral Government</td>
 			<td>Parliamentary Government, Rationalized Parliament</td>
 			<td>–</td>
 			<td>Consultative Assembly, Crown in Council, Party-State Assembly</td>
 			<td>Executive Legislation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Confederation, Devolved</td>
 			<td>Decentralized, Fragmented</td>
 			<td>–</td>
 			<td>Centralized</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Secret Ballots</td>
 			<td>Non-Partisan Commissions</td>
 			<td>Non-Secret Ballots</td>
 			<td>Harassment, Patronage Politics</td>
 			<td>Only Underground</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Term Elections</td>
 			<td>Term and Snap Elections</td>
 			<td>–</td>
 			<td>Snap Elections</td>
 			<td>No Elections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Independent Inquiries</td>
 			<td>Bribery Laws, Anti-Corruption Agency</td>
 			<td>–</td>
 			<td>Gifts and Graft</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>National Militia</td>
 			<td>–</td>
 			<td>Abolished Army</td>
 			<td>Professional Army, Private Military</td>
 			<td>Feudal Levies</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Export Oriented</td>
 			<td>Free Trade</td>
 			<td>Strategic Controls</td>
 			<td>Autarky, State Controlled Trade, Mercantilism, Protectionism</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Regulated Migration, Quota Migration</td>
 			<td>Encouraged Immigration, No Migration Controls, Closed Borders</td>
 			<td>No Borders, Deportation</td>
 			<td>Contract Labor</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Frontier Colonization</td>
 			<td>No Colonial Affairs, Colonial Resettlement</td>
 			<td>Nation Building, Decolonization</td>
 			<td>Indirect Colonization, Neo-Imperialism</td>
 			<td>Colonial Exploitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Graduated</td>
 			<td>Proportional</td>
 			<td>No Personal Taxation, Profit Expropriation</td>
 			<td>Class-Based</td>
 			<td>Poll Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Property Valuation</td>
 			<td>No Asset Taxation, Wealth Tax</td>
 			<td>Land Assessment</td>
 			<td>Yield Tithe</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Minimal Taxation</td>
 			<td>Low Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>High Taxation</td>
 			<td>Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Agrarian Economy</td>
 			<td>Customary Economy</td>
 			<td>State Guided Capitalism, Market Socialism</td>
 			<td>Extraction Economy, Free Market Capitalism, Command Economy</td>
 			<td>Rentier Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Monetary System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Dual Commodity Standard</td>
 			<td>Mixed Standard, Fiat Standard</td>
 			<td>No Standard</td>
 			<td>Pegged Currency</td>
 			<td>Single Commodity Standard</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Central Bank Interference, Bank Nationalization</td>
 			<td>No Banking System, Commercial Banking, Free Banking</td>
 			<td>Capital Markets, Independent Central Bank</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Meritocracy</td>
 			<td>Stratified Society, Affirmative Action</td>
 			<td>Estate Society</td>
 			<td>Caste System, Serfdom</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cooperative Ownership</td>
 			<td>Customary Tenure, Property Rights</td>
 			<td>–</td>
 			<td>State Ownership and Leasing, Intellectual Property Protections</td>
 			<td>Arbitrary Enforcement</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Agriculture Focus</td>
 			<td>–</td>
 			<td>No Focus, Light Industry Focus</td>
 			<td>Extraction Focus, Services Focus</td>
 			<td>Heavy Industry Focus</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Anti-Trust Regulation</td>
 			<td>Consumer Protection, Stakeholder Corporations</td>
 			<td>State Enterprises Only</td>
 			<td>Non-Interference</td>
 			<td>Royal Monopolies, Industry Titans</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Usury Laws</td>
 			<td>Financial Disclosure, Prudential Regulations, Investment Regulations</td>
 			<td>–</td>
 			<td>–</td>
 			<td>No Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Production Quotas</td>
 			<td>Quality Standards, Price Controls</td>
 			<td>No Commodity Regulations</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Examinations</td>
 			<td>Appointments</td>
 			<td>Patronage, Managerial</td>
 			<td>Hereditary, Venal Offices</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Public Schools</td>
 			<td>Subsidized Tertiary</td>
 			<td>Informal Schooling, Religious Schools, Universal Education</td>
 			<td>Private Schools</td>
 			<td>Elite Schools</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Income Security, Safety Net, Welfare State</td>
 			<td>Universal Basic Income</td>
 			<td>Charity Only</td>
 			<td>Poor Laws</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Gradual Emancipation, Slavery Banned</td>
 			<td>Colonial Slavery</td>
 			<td>Legacy Slavery</td>
 			<td>Slave Trade</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Bankruptcy Discharge, Debt Restructuring</td>
 			<td>–</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Peonage, Debtors' Prison, Creditor Liquidation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Steady Deficit, Expansionary</td>
 			<td>Balanced Budget</td>
 			<td>Debt Reduction</td>
 			<td>Austerity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Infrastructure First</td>
 			<td>–</td>
 			<td>Developmental State</td>
 			<td>Laissez-Faire, Industrial Promotion</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Welfare State</td>
 			<td>Night-Watchman State, Paternalist</td>
 			<td>Order First</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Peacetime</td>
 			<td>Demobilised</td>
 			<td>Armed Peace</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -7055,283 +9346,423 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Council Republic</td>
 			<td>–</td>
 			<td>Chiefdom, Republic</td>
 			<td>Monarchy, Theocracy, Corporate State, Social Monarchy, AI Governance</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Direct Democracy, Anarchy</td>
 			<td>–</td>
 			<td>Universal Suffrage</td>
 			<td>Census Voting</td>
 			<td>Single-Party State, Autocracy, Oligarchy, Technocracy, Landed Voting, Wealth Voting</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Directoral Government</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Separation of Powers, Parliamentary Government</td>
 			<td>Executive Legislation, Consultative Assembly, Crown in Council, Rationalized Parliament, Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Decentralized</td>
 			<td>Fragmented, Confederation</td>
 			<td>Devolved</td>
 			<td>–</td>
 			<td>Centralized</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Multiculturalism</td>
 			<td>Cosmopolitanism</td>
 			<td>–</td>
 			<td>Cultural Exclusion</td>
 			<td>Subjecthood, Ethnostate, National Supremacy, Racial Segregation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Secularism</td>
 			<td>Separation of Church and State, State Atheism</td>
 			<td>Freedom of Conscience</td>
 			<td>–</td>
 			<td>State Religion</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Secret Ballots, Non-Partisan Commissions</td>
 			<td>Non-Secret Ballots</td>
 			<td>Patronage Politics</td>
 			<td>Only Underground, Harassment</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Pacifism</td>
 			<td>–</td>
 			<td>Ideological Interventionism, Flexible Policy, Just War Doctrine, Collective Security, Armed Neutrality</td>
 			<td>–</td>
 			<td>Ultramilitarism, Jingoism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Abolished Army</td>
 			<td>National Militia</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Feudal Levies, Professional Army, Private Military</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Conscription</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Limited Conscription</td>
 			<td>Inherited Service, Impressment, Service by Requirement, Scraping the Barrel</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Elected Officers</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Professional Officers, Politicized Officers</td>
 			<td>Military Caste, Aristocratic Officers, Purchased Commissions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Borders</td>
 			<td>Encouraged Immigration, No Migration Controls</td>
 			<td>–</td>
 			<td>Regulated Migration</td>
 			<td>Quota Migration, Contract Labor, Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Colonial Affairs, Decolonization</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Frontier Colonization, Indirect Colonization</td>
 			<td>Colonial Resettlement, Colonial Exploitation, Nation Building, Neo-Imperialism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Personal Taxation</td>
 			<td>Profit Expropriation</td>
 			<td>–</td>
 			<td>Proportional, Graduated</td>
 			<td>Poll Taxation, Class-Based</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Minimal Taxation</td>
 			<td>Low Taxation</td>
 			<td>–</td>
 			<td>Moderate Taxation</td>
 			<td>High Taxation, Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Market Socialism</td>
 			<td>Customary Economy, Agrarian Economy</td>
 			<td>State Guided Capitalism</td>
 			<td>Extraction Economy, Rentier Economy, Free Market Capitalism, Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Affirmative Action</td>
 			<td>Meritocracy</td>
 			<td>Stratified Society</td>
 			<td>Caste System, Serfdom, Estate Society</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cooperative Ownership</td>
 			<td>Customary Tenure</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Arbitrary Enforcement, State Ownership and Leasing, Property Rights, Intellectual Property Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Stakeholder Corporations</td>
 			<td>Anti-Trust Regulation, Consumer Protection</td>
 			<td>–</td>
 			<td>Royal Monopolies, Industry Titans, Non-Interference, State Enterprises Only</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Factory Councils</td>
 			<td>Right To Associate, Union Protections</td>
 			<td>–</td>
 			<td>Guild System</td>
 			<td>Combination Acts, Anti-Strike Laws, Corporatized Unions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Parental Leave</td>
 			<td>Right To Rest</td>
 			<td>Work Week Limitations, Voluntary Work</td>
 			<td>Weekly Rest Day</td>
 			<td>No Work Time Limit</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Informal Schooling, Universal Education</td>
 			<td>Subsidized Tertiary</td>
 			<td>Private Schools, Public Schools</td>
 			<td>Religious Schools, Elite Schools</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Communal Policing</td>
 			<td>–</td>
 			<td>Local Police Force</td>
 			<td>–</td>
 			<td>Dedicated Police Force, Paramilitary Police, Private Police</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Home Affairs, Guaranteed Liberties</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Regional Bailiffs, National Guard</td>
 			<td>Domestic Intelligence, Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Criminal Rehabilitation</td>
 			<td>Penal Correction</td>
 			<td>Penitentiary System</td>
 			<td>Arbitrary Justice, Political Incarceration, Penal Labor, Severe Punishments</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Restorative</td>
 			<td>Customary</td>
 			<td>Adversarial</td>
 			<td>–</td>
 			<td>Inquisitive, Religious Law</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Protected Speech</td>
 			<td>Right of Assembly</td>
 			<td>–</td>
 			<td>Socially Regulated</td>
 			<td>Outlawed Dissent, Censorship</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Gender Equality</td>
 			<td>Women's Suffrage, Gender Equity</td>
 			<td>Women in the Workplace</td>
 			<td>Enforced Patriarchy, Legal Guardianship, Propertied Women</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Slavery Banned</td>
 			<td>–</td>
 			<td>Gradual Emancipation</td>
 			<td>–</td>
 			<td>Slave Trade, Colonial Slavery, Legacy Slavery</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Bankruptcy Discharge</td>
 			<td>Debt Restructuring</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Peonage, Debtors' Prison, Creditor Liquidation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Drug Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Drug Legalization</td>
 			<td>Safe Injection Sites</td>
 			<td>Traditional Substances Only</td>
 			<td>Controlled Substances</td>
 			<td>Total Prohibition, Alcohol Banned</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gun Handouts</td>
 			<td>Unregulated Firearms</td>
 			<td>Mandatory Ownership</td>
 			<td>Firearm Licensing</td>
 			<td>Military and Security Only, Gun Control</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Night-Watchman State</td>
 			<td>Welfare State</td>
 			<td>Paternalist</td>
 			<td>Order First</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Demobilised</td>
 			<td>Peacetime</td>
 			<td>–</td>
 			<td>Armed Peace</td>
 			<td>Rearmament, Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -7347,131 +9778,195 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Collective Security, Pacifism</td>
 			<td>Just War Doctrine</td>
 			<td>Flexible Policy, Armed Neutrality</td>
 			<td>Ideological Interventionism</td>
 			<td>Ultramilitarism, Jingoism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Conscription</td>
 			<td>Inherited Service, Limited Conscription</td>
 			<td>Impressment, Service by Requirement</td>
 			<td>Scraping the Barrel</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Decolonization</td>
 			<td>Nation Building</td>
 			<td>No Colonial Affairs, Indirect Colonization</td>
 			<td>Neo-Imperialism</td>
 			<td>Frontier Colonization, Colonial Resettlement, Colonial Exploitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Agrarian Economy, State Guided Capitalism, Market Socialism</td>
 			<td>Customary Economy</td>
 			<td>Rentier Economy, Free Market Capitalism, Command Economy</td>
 			<td>Extraction Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Services Focus</td>
 			<td>Light Industry Focus</td>
 			<td>No Focus, Agriculture Focus</td>
 			<td>–</td>
 			<td>Extraction Focus, Heavy Industry Focus</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Regulatory Structure</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Command and Control</td>
 			<td>Performance-Based, Responsive and Risk Based</td>
 			<td>Incentive-Based, Management-Based</td>
 			<td>–</td>
 			<td>Self-Regulation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Consumer Protection, Stakeholder Corporations</td>
 			<td>Anti-Trust Regulation</td>
 			<td>Royal Monopolies, State Enterprises Only</td>
 			<td>–</td>
 			<td>Industry Titans, Non-Interference</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Quality Standards, Production Quotas</td>
 			<td>Price Controls</td>
 			<td>–</td>
 			<td>No Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Environmental Protection</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Net Zero, Industry Bans</td>
 			<td>Emission Controls</td>
 			<td>Pollution Controls</td>
 			<td>Nature Conservation</td>
 			<td>No Environmental Laws, Forest Protection</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Land Development</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Growth Controls</td>
 			<td>Urban Planning, Building Codes, Municipal Zoning</td>
 			<td>–</td>
 			<td>State Directed Development</td>
 			<td>Unregulated Development</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Basic Income</td>
 			<td>Welfare State</td>
 			<td>Income Security, Safety Net</td>
 			<td>Charity Only, Poor Laws</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Protected Speech</td>
 			<td>Right of Assembly</td>
 			<td>Socially Regulated</td>
 			<td>Outlawed Dissent, Censorship</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Firearm Licensing</td>
 			<td>Gun Control</td>
 			<td>Military and Security Only</td>
 			<td>–</td>
 			<td>Unregulated Firearms, Mandatory Ownership, Gun Handouts</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Infrastructure First</td>
 			<td>Laissez-Faire, Developmental State</td>
 			<td>Industrial Promotion</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Demobilised</td>
 			<td>Peacetime</td>
 			<td>–</td>
 			<td>Armed Peace</td>
 			<td>Rearmament, Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -7487,314 +9982,470 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Council Republic</td>
 			<td>–</td>
 			<td>AI Governance</td>
 			<td>Republic, Corporate State</td>
 			<td>Chiefdom, Monarchy, Theocracy, Social Monarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Direct Democracy, Anarchy</td>
 			<td>Universal Suffrage</td>
 			<td>Single-Party State</td>
 			<td>Technocracy, Census Voting</td>
 			<td>Autocracy, Oligarchy, Landed Voting, Wealth Voting</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Directoral Government</td>
 			<td>Party-State Assembly</td>
 			<td>Parliamentary Government</td>
 			<td>Executive Legislation, Separation of Powers, Rationalized Parliament</td>
 			<td>Consultative Assembly, Crown in Council</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Centralized</td>
 			<td>Confederation, Devolved</td>
 			<td>Decentralized, Fragmented</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Multiculturalism</td>
 			<td>Cosmopolitanism</td>
 			<td>Cultural Exclusion</td>
 			<td>Racial Segregation</td>
 			<td>Subjecthood, Ethnostate, National Supremacy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Atheism</td>
 			<td>Secularism</td>
 			<td>Separation of Church and State</td>
 			<td>Freedom of Conscience</td>
 			<td>State Religion</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Secret Ballots, Non-Partisan Commissions</td>
 			<td>Non-Secret Ballots</td>
 			<td>Patronage Politics</td>
 			<td>Only Underground, Harassment</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Ideological Interventionism</td>
 			<td>–</td>
 			<td>Flexible Policy, Just War Doctrine, Collective Security, Armed Neutrality, Pacifism</td>
 			<td>Ultramilitarism</td>
 			<td>Jingoism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>National Militia</td>
 			<td>–</td>
 			<td>Abolished Army</td>
 			<td>Professional Army</td>
 			<td>Feudal Levies, Private Military</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Controlled Trade</td>
 			<td>Autarky, Strategic Controls</td>
 			<td>Protectionism</td>
 			<td>Mercantilism, Export Oriented</td>
 			<td>Free Trade</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Foreign Investment Banned, Capital Controls</td>
 			<td>–</td>
 			<td>Regulated Foreign Investment</td>
 			<td>FDI Encouraged</td>
 			<td>Foreign Concessions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Borders</td>
 			<td>Encouraged Immigration, No Migration Controls</td>
 			<td>Regulated Migration</td>
 			<td>Quota Migration</td>
 			<td>Contract Labor, Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Decolonization</td>
 			<td>No Colonial Affairs, Nation Building</td>
 			<td>–</td>
 			<td>Frontier Colonization, Indirect Colonization</td>
 			<td>Colonial Resettlement, Colonial Exploitation, Neo-Imperialism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Profit Expropriation</td>
 			<td>Graduated</td>
 			<td>No Personal Taxation</td>
 			<td>Proportional</td>
 			<td>Poll Taxation, Class-Based</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Wealth Tax</td>
 			<td>–</td>
 			<td>Property Valuation</td>
 			<td>No Asset Taxation, Land Assessment</td>
 			<td>Yield Tithe</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>High Taxation, Extreme Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>Minimal Taxation, Low Taxation</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Command Economy</td>
 			<td>Market Socialism</td>
 			<td>–</td>
 			<td>Customary Economy, Agrarian Economy, State Guided Capitalism</td>
 			<td>Extraction Economy, Rentier Economy, Free Market Capitalism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Bank Nationalization</td>
 			<td>–</td>
 			<td>No Banking System, Central Bank Interference</td>
 			<td>Commercial Banking, Independent Central Bank</td>
 			<td>Free Banking, Capital Markets</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Affirmative Action</td>
 			<td>–</td>
 			<td>Meritocracy</td>
 			<td>–</td>
 			<td>Caste System, Serfdom, Estate Society, Stratified Society</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cooperative Ownership</td>
 			<td>State Ownership and Leasing</td>
 			<td>Customary Tenure</td>
 			<td>Arbitrary Enforcement</td>
 			<td>Property Rights, Intellectual Property Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Enterprises Only</td>
 			<td>Stakeholder Corporations</td>
 			<td>Consumer Protection</td>
 			<td>Anti-Trust Regulation</td>
 			<td>Royal Monopolies, Industry Titans, Non-Interference</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Factory Councils</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Union Protections, Corporatized Unions</td>
 			<td>Guild System, Combination Acts, Anti-Strike Laws, Right To Associate</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Right To Rest, Parental Leave</td>
 			<td>–</td>
 			<td>Work Week Limitations, Voluntary Work</td>
 			<td>Weekly Rest Day</td>
 			<td>No Work Time Limit</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Employment Security</td>
 			<td>Minimum Wage, Offshoring Protections</td>
 			<td>Workers' Compensation, Automation Protections</td>
 			<td>Workplace Safety Standards</td>
 			<td>No Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Production Quotas</td>
 			<td>Price Controls</td>
 			<td>Quality Standards</td>
 			<td>–</td>
 			<td>No Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Examinations</td>
 			<td>Appointments, Managerial</td>
 			<td>Patronage</td>
 			<td>Hereditary, Venal Offices</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Education</td>
 			<td>Subsidized Tertiary</td>
 			<td>Public Schools</td>
 			<td>Informal Schooling</td>
 			<td>Religious Schools, Elite Schools, Private Schools</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>National Health Service</td>
 			<td>Universal Healthcare</td>
 			<td>–</td>
 			<td>Traditional Remedies, Charity Clinics, Mixed-System Healthcare</td>
 			<td>Private Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Basic Income</td>
 			<td>Welfare State</td>
 			<td>Safety Net</td>
 			<td>Income Security</td>
 			<td>Charity Only, Poor Laws</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Pensions</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Disability Pensions</td>
 			<td>Old-Age Pensions</td>
 			<td>–</td>
 			<td>No Pensions, Military Pensions, Public Servant Pensions</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Housing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Housing</td>
 			<td>Social Housing</td>
 			<td>Housing Projects</td>
 			<td>Housing Assistance</td>
 			<td>No Public Housing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gender Equality, Gender Equity</td>
 			<td>–</td>
 			<td>Women in the Workplace, Women's Suffrage</td>
 			<td>–</td>
 			<td>Enforced Patriarchy, Legal Guardianship, Propertied Women</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Compulsory Secondary School, Compulsory Tertiary Education</td>
 			<td>Compulsory Primary School</td>
 			<td>–</td>
 			<td>Restricted Child Labor</td>
 			<td>Child Soldiers Allowed, Child Labor Allowed</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Slavery Banned</td>
 			<td>–</td>
 			<td>Gradual Emancipation</td>
 			<td>Slave Trade, Colonial Slavery, Legacy Slavery</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Bankruptcy Discharge, Debt Restructuring</td>
 			<td>–</td>
 			<td>Peonage, Debtors' Prison, Creditor Liquidation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Developmental State</td>
 			<td>Infrastructure First, Industrial Promotion</td>
 			<td>–</td>
 			<td>Laissez-Faire</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Welfare State</td>
 			<td>–</td>
 			<td>Order First, Paternalist</td>
 			<td>Night-Watchman State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Demobilised</td>
 			<td>Peacetime, Armed Peace</td>
 			<td>Rearmament, Total War</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 		</tr>
 	</table>
@@ -7805,366 +10456,542 @@ This is the first full version, good enough to build with, and it will get anoth
 </details>
 
 <details>
-<summary><b>Vanguard Socialists</b>: one party, a command economy and a strong state (36 of 54 law categories)</summary>
+<summary><b>Vanguard Socialists</b>: one party, a command economy and a strong state (39 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Council Republic</td>
 			<td>–</td>
 			<td>AI Governance</td>
 			<td>Republic, Corporate State</td>
 			<td>Chiefdom, Monarchy, Theocracy, Social Monarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Single-Party State</td>
 			<td>Technocracy</td>
 			<td>Autocracy</td>
 			<td>Universal Suffrage, Direct Democracy</td>
 			<td>Oligarchy, Landed Voting, Wealth Voting, Census Voting, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Party-State Assembly</td>
 			<td>–</td>
 			<td>Executive Legislation, Rationalized Parliament</td>
 			<td>–</td>
 			<td>Consultative Assembly, Crown in Council, Separation of Powers, Parliamentary Government, Directoral Government</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cosmopolitanism</td>
 			<td>Multiculturalism</td>
 			<td>Cultural Exclusion</td>
 			<td>Subjecthood, National Supremacy</td>
 			<td>Ethnostate, Racial Segregation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Atheism</td>
 			<td>–</td>
 			<td>Secularism</td>
 			<td>–</td>
 			<td>State Religion, Freedom of Conscience, Separation of Church and State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Elections</td>
 			<td>–</td>
 			<td>Snap Elections</td>
 			<td>–</td>
 			<td>Term and Snap Elections, Term Elections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Secret Ballots, Non-Partisan Commissions</td>
 			<td>Non-Secret Ballots</td>
 			<td>Patronage Politics</td>
 			<td>Only Underground, Harassment</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Ideological Interventionism</td>
 			<td>Ultramilitarism</td>
 			<td>Flexible Policy, Collective Security, Armed Neutrality</td>
 			<td>Jingoism, Just War Doctrine</td>
 			<td>Pacifism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Professional Army</td>
 			<td>–</td>
 			<td>–</td>
 			<td>National Militia</td>
 			<td>Feudal Levies, Private Military, Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Politicized Officers</td>
 			<td>–</td>
 			<td>Elected Officers</td>
 			<td>Professional Officers</td>
 			<td>Military Caste, Aristocratic Officers, Purchased Commissions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Controlled Trade</td>
 			<td>Autarky, Protectionism, Strategic Controls</td>
 			<td>Mercantilism</td>
 			<td>Export Oriented</td>
 			<td>Free Trade</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Foreign Investment Banned, Capital Controls</td>
 			<td>–</td>
 			<td>-</td>
 			<td>Regulated Foreign Investment , FDI Encouraged</td>
 			<td>Foreign Concessions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Nation Building, Neo-Imperialism, Decolonization</td>
 			<td>–</td>
 			<td>No Colonial Affairs, Frontier Colonization</td>
 			<td>Indirect Colonization, Colonial Resettlement</td>
 			<td>Colonial Exploitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Profit Expropriation</td>
 			<td>Graduated</td>
 			<td>–</td>
 			<td>–</td>
 			<td>No Personal Taxation, Poll Taxation, Class-Based, Proportional</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Wealth Tax</td>
 			<td>–</td>
 			<td>Land Assessment, Property Valuation</td>
 			<td>–</td>
 			<td>No Asset Taxation, Yield Tithe</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Command Economy</td>
 			<td>–</td>
 			<td>Market Socialism</td>
 			<td>Agrarian Economy, State Guided Capitalism</td>
 			<td>Customary Economy, Extraction Economy, Rentier Economy, Free Market Capitalism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Bank Nationalization</td>
 			<td>–</td>
 			<td>No Banking System, Central Bank Interference</td>
 			<td>–</td>
 			<td>Commercial Banking, Free Banking, Capital Markets, Independent Central Bank</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Meritocracy</td>
 			<td>Affirmative Action</td>
 			<td>Stratified Society</td>
 			<td>Caste System, Serfdom, Estate Society</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Ownership and Leasing</td>
 			<td>Cooperative Ownership</td>
 			<td>Arbitrary Enforcement</td>
 			<td>–</td>
 			<td>Customary Tenure, Property Rights, Intellectual Property Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Heavy Industry Focus</td>
 			<td>Extraction Focus, Light Industry Focus</td>
 			<td>Agriculture Focus</td>
 			<td>Services Focus</td>
 			<td>No Focus</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Enterprises Only</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Stakeholder Corporations</td>
 			<td>Royal Monopolies, Industry Titans, Non-Interference, Anti-Trust Regulation, Consumer Protection</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Corporatized Unions</td>
 			<td>Factory Councils</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Guild System, Combination Acts, Anti-Strike Laws, Right To Associate, Union Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Work Week Limitations</td>
 			<td>Weekly Rest Day, Right To Rest, Parental Leave</td>
 			<td>No Work Time Limit</td>
 			<td>Voluntary Work</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Employment Security</td>
 			<td>Minimum Wage, Offshoring Protections</td>
 			<td>Workplace Safety Standards, Workers' Compensation</td>
 			<td>Automation Protections</td>
 			<td>No Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Production Quotas</td>
 			<td>Price Controls</td>
 			<td>–</td>
 			<td>Quality Standards</td>
 			<td>No Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Appointments</td>
 			<td>Patronage, Managerial</td>
 			<td>Examinations</td>
 			<td>–</td>
 			<td>Hereditary, Venal Offices</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Public Schools, Universal Education</td>
 			<td>Subsidized Tertiary</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Informal Schooling, Religious Schools, Elite Schools, Private Schools</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>National Health Service</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Universal Healthcare</td>
 			<td>Traditional Remedies, Charity Clinics, Private Healthcare, Mixed-System Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Welfare State</td>
 			<td>Safety Net</td>
 			<td>Income Security</td>
 			<td>Charity Only, Universal Basic Income</td>
 			<td>Poor Laws</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Paramilitary Police</td>
 			<td>Dedicated Police Force</td>
 			<td>–</td>
 			<td>Communal Policing, Local Police Force</td>
 			<td>Private Police</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Police State</td>
 			<td>Secret Police</td>
 			<td>Domestic Intelligence</td>
 			<td>Regional Bailiffs, National Guard</td>
 			<td>No Home Affairs, Guaranteed Liberties</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Housing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Housing</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Social Housing</td>
 			<td>No Public Housing, Housing Assistance, Housing Projects</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Research System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Research Institutes</td>
 			<td>Mission Oriented Research</td>
 			<td>Research Councils</td>
 			<td>Uninstitutionalized</td>
 			<td>Independent Scholarship, Academic Societies, Corporate Laboratories</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Outlawed Dissent</td>
 			<td>Censorship</td>
 			<td>–</td>
 			<td>Socially Regulated, Right of Assembly</td>
 			<td>Protected Speech</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>-</td>
 			<td>Women in the Workplace, Women's Suffrage</td>
 			<td>Propertied Women, Gender Equality</td>
 			<td>Gender Equity</td>
 			<td>Enforced Patriarchy, Legal Guardianship</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Penal Labor</td>
 			<td>Penal Correction, Arbitrary Justice, Political Incarceration, Severe Punishments</td>
 			<td>Penitentiary System</td>
 			<td>–</td>
 			<td>Criminal Rehabilitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Slavery Banned</td>
 			<td>–</td>
 			<td>Gradual Emancipation</td>
 			<td>Slave Trade, Colonial Slavery, Legacy Slavery</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Drug Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Traditional Substances Only</td>
 			<td>-</td>
 			<td>Controlled Substances</td>
 			<td>-</td>
 			<td>Drug Legalization, Total Prohibition, Alcohol Banned, Safe Injection Sites</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Military and Security Only</td>
 			<td>-</td>
 			<td>Gun Control</td>
 			<td>Firearm Licensing</td>
 			<td>Unregulated Firearms, Gun Handouts, Mandatory Ownership</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Steady Deficit, Expansionary</td>
 			<td>Debt Reduction, Balanced Budget</td>
 			<td>Austerity</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Industrial Promotion</td>
 			<td>Infrastructure First</td>
 			<td>Developmental State</td>
 			<td>–</td>
 			<td>Laissez-Faire</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Order First</td>
 			<td>–</td>
 			<td>Paternalist</td>
 			<td>Welfare State</td>
 			<td>Night-Watchman State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Armed Peace</td>
 			<td>Rearmament, Total War</td>
 			<td>Peacetime</td>
 			<td>Demobilised</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Anti-Corruption, Conscription Model, Navy Model, Migration, Taxation Level, Monetary System, Regulatory Structure, Financial Regulations, Environmental Protection, Land Development, Pensions, Judicial Composition, Child Growth, Insolvency Law, Drug Regulations, Weapon Ownership.
+**Indifferent to everything in:** Centralization, Anti-Corruption, Conscription Model, Navy Model, Migration, Taxation Level, Monetary System, Regulatory Structure, Financial Regulations, Environmental Protection, Land Development, Pensions, Judicial Composition, Child Growth, Insolvency Law.
 
 </details>
 
@@ -8175,315 +11002,471 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Council Republic</td>
 			<td>Republic</td>
 			<td>Corporate State</td>
 			<td>Chiefdom, Social Monarchy, Monarchy, AI Governance</td>
 			<td>Theocracy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Suffrage</td>
 			<td>Direct Democracy</td>
 			<td>Census Voting, Anarchy</td>
 			<td>Technocracy</td>
 			<td>Single-Party State, Autocracy, Oligarchy, Landed Voting, Wealth Voting</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Parliamentary Government</td>
 			<td>Directoral Government</td>
 			<td>Separation of Powers, Rationalized Parliament</td>
 			<td>Party-State Assembly</td>
 			<td>Executive Legislation, Consultative Assembly, Crown in Council</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cosmopolitanism</td>
 			<td>Multiculturalism</td>
 			<td>Cultural Exclusion</td>
 			<td>National Supremacy</td>
 			<td>Subjecthood, Ethnostate, Racial Segregation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Secularism</td>
 			<td>Separation of Church and State</td>
 			<td>Freedom of Conscience, State Atheism</td>
 			<td>–</td>
 			<td>State Religion</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Secret Ballots</td>
 			<td>Non-Partisan Commissions</td>
 			<td>Non-Secret Ballots</td>
 			<td>Patronage Politics</td>
 			<td>Only Underground, Harassment</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Term and Snap Elections, Term Elections</td>
 			<td>Snap Elections</td>
 			<td>–</td>
 			<td>No Elections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Collective Security</td>
 			<td>Just War Doctrine, Pacifism</td>
 			<td>Ideological Interventionism, Flexible Policy, Armed Neutrality</td>
 			<td>–</td>
 			<td>Ultramilitarism, Jingoism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>National Militia</td>
 			<td>Abolished Army</td>
 			<td>Professional Army</td>
 			<td>Feudal Levies</td>
 			<td>Private Military</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Migration Controls, Regulated Migration</td>
 			<td>No Borders</td>
 			<td>Quota Migration, Encouraged Immigration</td>
 			<td>Contract Labor, Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Decolonization</td>
 			<td>No Colonial Affairs</td>
 			<td>Nation Building</td>
 			<td>Frontier Colonization, Colonial Resettlement, Indirect Colonization</td>
 			<td>Colonial Exploitation, Neo-Imperialism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Graduated</td>
 			<td>Profit Expropriation</td>
 			<td>No Personal Taxation, Proportional</td>
 			<td>–</td>
 			<td>Poll Taxation, Class-Based</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Wealth Tax</td>
 			<td>Property Valuation</td>
 			<td>Land Assessment</td>
 			<td>–</td>
 			<td>No Asset Taxation, Yield Tithe</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Extreme Taxation</td>
 			<td>High Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>Low Taxation</td>
 			<td>Minimal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Market Socialism</td>
 			<td>State Guided Capitalism</td>
 			<td>Command Economy</td>
 			<td>Customary Economy, Agrarian Economy</td>
 			<td>Extraction Economy, Rentier Economy, Free Market Capitalism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Bank Nationalization</td>
 			<td>Central Bank Interference</td>
 			<td>No Banking System, Independent Central Bank</td>
 			<td>Commercial Banking</td>
 			<td>Free Banking, Capital Markets</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Affirmative Action</td>
 			<td>Meritocracy</td>
 			<td>–</td>
 			<td>Stratified Society</td>
 			<td>Caste System, Serfdom, Estate Society</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cooperative Ownership</td>
 			<td>State Ownership and Leasing</td>
 			<td>Customary Tenure</td>
 			<td>Property Rights, Intellectual Property Protections</td>
 			<td>Arbitrary Enforcement</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Stakeholder Corporations</td>
 			<td>Consumer Protection, State Enterprises Only</td>
 			<td>Anti-Trust Regulation</td>
 			<td>–</td>
 			<td>Royal Monopolies, Industry Titans, Non-Interference</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Corporatized Unions, Union Protections</td>
 			<td>Right To Associate</td>
 			<td>Factory Councils</td>
 			<td>Guild System</td>
 			<td>Combination Acts, Anti-Strike Laws</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Right To Rest, Parental Leave</td>
 			<td>Work Week Limitations</td>
 			<td>Voluntary Work</td>
 			<td>Weekly Rest Day</td>
 			<td>No Work Time Limit</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Employment Security, Automation Protections</td>
 			<td>Workers' Compensation, Offshoring Protections</td>
 			<td>Minimum Wage</td>
 			<td>–</td>
 			<td>No Worker Protections, Workplace Safety Standards</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Examinations</td>
 			<td>Managerial</td>
 			<td>Appointments</td>
 			<td>Patronage</td>
 			<td>Hereditary, Venal Offices</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Public Schools, Universal Education</td>
 			<td>Subsidized Tertiary</td>
 			<td>–</td>
 			<td>Informal Schooling, Private Schools</td>
 			<td>Religious Schools, Elite Schools</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Healthcare, National Health Service</td>
 			<td>–</td>
 			<td>Mixed-System Healthcare</td>
 			<td>Charity Clinics</td>
 			<td>Traditional Remedies, Private Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Welfare State</td>
 			<td>Safety Net, Universal Basic Income</td>
 			<td>Income Security</td>
 			<td>–</td>
 			<td>Charity Only, Poor Laws</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Pensions</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Old-Age Pensions, Disability Pensions</td>
 			<td>–</td>
 			<td>Public Servant Pensions</td>
 			<td>Military Pensions</td>
 			<td>No Pensions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Guaranteed Liberties</td>
 			<td>–</td>
 			<td>No Home Affairs, Regional Bailiffs, National Guard</td>
 			<td>Domestic Intelligence</td>
 			<td>Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Housing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Social Housing</td>
 			<td>Housing Projects</td>
 			<td>Housing Assistance, State Housing</td>
 			<td>–</td>
 			<td>No Public Housing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Right of Assembly</td>
 			<td>Protected Speech</td>
 			<td>Socially Regulated</td>
 			<td>–</td>
 			<td>Outlawed Dissent, Censorship</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gender Equality</td>
 			<td>Women's Suffrage, Gender Equity</td>
 			<td>Women in the Workplace</td>
 			<td>Propertied Women</td>
 			<td>Enforced Patriarchy, Legal Guardianship</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Compulsory Secondary School</td>
 			<td>Compulsory Primary School, Compulsory Tertiary Education</td>
 			<td>Restricted Child Labor</td>
 			<td>–</td>
 			<td>Child Soldiers Allowed, Child Labor Allowed</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Slavery Banned</td>
 			<td>–</td>
 			<td>Gradual Emancipation</td>
 			<td>Slave Trade, Colonial Slavery, Legacy Slavery</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Debt Restructuring</td>
 			<td>Bankruptcy Discharge</td>
 			<td>–</td>
 			<td>Creditor Liquidation</td>
 			<td>Peonage, Debtors' Prison</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Expansionary</td>
 			<td>Steady Deficit</td>
 			<td>Balanced Budget</td>
 			<td>Debt Reduction</td>
 			<td>Austerity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Infrastructure First, Industrial Promotion, Developmental State</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Laissez-Faire</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Welfare State</td>
 			<td>–</td>
 			<td>Paternalist</td>
 			<td>–</td>
 			<td>Night-Watchman State, Order First</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Peacetime</td>
 			<td>Demobilised</td>
 			<td>Armed Peace</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -8499,291 +11482,435 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Republic</td>
 			<td>Council Republic</td>
 			<td>AI Governance</td>
 			<td>Chiefdom, Social Monarchy, Corporate State</td>
 			<td>Monarchy, Theocracy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Suffrage, Direct Democracy</td>
 			<td>–</td>
 			<td>Anarchy</td>
 			<td>Technocracy, Census Voting</td>
 			<td>Single-Party State, Autocracy, Oligarchy, Landed Voting, Wealth Voting</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Parliamentary Government, Directoral Government</td>
 			<td>Separation of Powers, Rationalized Parliament</td>
 			<td>-</td>
 			<td>–</td>
 			<td>Executive Legislation, Consultative Assembly, Crown in Council, Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cosmopolitanism</td>
 			<td>-</td>
 			<td>Multiculturalism, Cultural Exclusion</td>
 			<td>Subjecthood</td>
 			<td> Ethnostate, National Supremacy, Racial Segregation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Separation of Church and State</td>
 			<td>Freedom of Conscience, Secularism</td>
 			<td>–</td>
 			<td>State Atheism</td>
 			<td>State Religion</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Secret Ballots, Non-Partisan Commissions</td>
 			<td>–</td>
 			<td>Non-Secret Ballots</td>
 			<td>Patronage Politics</td>
 			<td>Only Underground, Harassment</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Term Elections</td>
 			<td>Term and Snap Elections</td>
 			<td>–</td>
 			<td>Snap Elections</td>
 			<td>No Elections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Anti-Corruption Agency</td>
 			<td>Independent Inquiries</td>
 			<td>–</td>
 			<td>Bribery Laws</td>
 			<td>Gifts and Graft</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Collective Security</td>
 			<td>Ideological Interventionism, Just War Doctrine, Pacifism</td>
 			<td>Flexible Policy, Armed Neutrality</td>
 			<td>–</td>
 			<td>Ultramilitarism, Jingoism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Migration Controls</td>
 			<td>Encouraged Immigration</td>
 			<td>Regulated Migration</td>
 			<td>No Borders, Quota Migration</td>
 			<td>Contract Labor, Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Nation Building, Decolonization</td>
 			<td>No Colonial Affairs</td>
 			<td>Frontier Colonization</td>
 			<td>Indirect Colonization</td>
 			<td>Colonial Resettlement, Colonial Exploitation, Neo-Imperialism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Graduated</td>
 			<td>Profit Expropriation</td>
 			<td>Proportional</td>
 			<td>No Personal Taxation</td>
 			<td>Poll Taxation, Class-Based</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>State Guided Capitalism, Market Socialism</td>
 			<td>Agrarian Economy, Free Market Capitalism</td>
 			<td>Customary Economy,  Extraction Economy</td>
 			<td>Rentier Economy, Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Affirmative Action</td>
 			<td>Meritocracy</td>
 			<td>–</td>
 			<td>Stratified Society</td>
 			<td>Caste System, Serfdom, Estate Society</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Stakeholder Corporations</td>
 			<td>Consumer Protection</td>
 			<td>Anti-Trust Regulation</td>
 			<td>Industry Titans, Non-Interference, State Enterprises Only</td>
 			<td>Royal Monopolies</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Union Protections</td>
 			<td>Right To Associate</td>
 			<td>Factory Councils</td>
 			<td>Guild System, Corporatized Unions</td>
 			<td>Combination Acts, Anti-Strike Laws</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Parental Leave</td>
 			<td>Right To Rest, Voluntary Work</td>
 			<td>Work Week Limitations</td>
 			<td>Weekly Rest Day</td>
 			<td>No Work Time Limit</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Employment Security</td>
 			<td>Minimum Wage, Automation Protections</td>
 			<td>Workers' Compensation, Offshoring Protections</td>
 			<td>Workplace Safety Standards</td>
 			<td>No Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Managerial</td>
 			<td>Examinations</td>
 			<td>Appointments</td>
 			<td>Patronage</td>
 			<td>Hereditary, Venal Offices</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Education</td>
 			<td>Subsidized Tertiary</td>
 			<td>Public Schools</td>
 			<td>Religious Schools, Private Schools</td>
 			<td>Informal Schooling, Elite Schools</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Universal Healthcare</td>
 			<td>National Health Service</td>
 			<td>Mixed-System Healthcare</td>
 			<td>Charity Clinics</td>
 			<td>Traditional Remedies, Private Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Welfare State, Universal Basic Income</td>
 			<td>Safety Net</td>
 			<td>Income Security</td>
 			<td>–</td>
 			<td>Charity Only, Poor Laws</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Pensions</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Disability Pensions</td>
 			<td>Old-Age Pensions</td>
 			<td>–</td>
 			<td>Military Pensions, Public Servant Pensions</td>
 			<td>No Pensions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Guaranteed Liberties</td>
 			<td>–</td>
 			<td>No Home Affairs, Regional Bailiffs</td>
 			<td>National Guard, Domestic Intelligence</td>
 			<td>Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Housing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Social Housing</td>
 			<td>Housing Projects</td>
 			<td>Housing Assistance</td>
 			<td>State Housing</td>
 			<td>No Public Housing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Criminal Rehabilitation</td>
 			<td>Penal Correction</td>
 			<td>Penitentiary System</td>
 			<td>–</td>
 			<td>Arbitrary Justice, Political Incarceration, Penal Labor, Severe Punishments</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Restorative</td>
 			<td>Adversarial</td>
 			<td>–</td>
 			<td>Customary</td>
 			<td>Inquisitive, Religious Law</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Protected Speech</td>
 			<td>Right of Assembly</td>
 			<td>–</td>
 			<td>Socially Regulated</td>
 			<td>Outlawed Dissent, Censorship</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gender Equality, Gender Equity</td>
 			<td>Women's Suffrage</td>
 			<td>Women in the Workplace</td>
 			<td>Propertied Women</td>
 			<td>Enforced Patriarchy, Legal Guardianship</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Compulsory Secondary School, Compulsory Tertiary Education</td>
 			<td>Compulsory Primary School</td>
 			<td>–</td>
 			<td>Restricted Child Labor</td>
 			<td>Child Soldiers Allowed, Child Labor Allowed</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Slavery Banned</td>
 			<td>–</td>
 			<td>Gradual Emancipation</td>
 			<td>–</td>
 			<td>Slave Trade, Colonial Slavery, Legacy Slavery</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Debt Restructuring</td>
 			<td>Bankruptcy Discharge</td>
 			<td>–</td>
 			<td>Creditor Liquidation</td>
 			<td>Peonage, Debtors' Prison</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Steady Deficit, Expansionary</td>
 			<td>Balanced Budget</td>
 			<td>Debt Reduction</td>
 			<td>Austerity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Welfare State</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Night-Watchman State, Paternalist</td>
 			<td>Order First</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Demobilised, Peacetime</td>
 			<td>Armed Peace</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -8793,302 +11920,494 @@ This is the first full version, good enough to build with, and it will get anoth
 </details>
 
 <details>
-<summary><b>Solidarists</b>: Christian social policy: family, unions, welfare and property together (31 of 54 law categories)</summary>
+<summary><b>Solidarists</b>: Christian social policy: family, unions, welfare and property together (35 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Social Monarchy, Corporate State</td>
 			<td>Monarchy, Theocracy</td>
 			<td>Chiefdom, Republic</td>
 			<td>-</td>
 			<td>AI Governance, Council Republic</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Census Voting, Universal Suffrage</td>
 			<td>Technocracy, Wealth Voting, Direct Democracy</td>
 			<td>Autocracy, Oligarchy, Landed Voting</td>
 			<td>Single-Party State, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Parliamentary Government, Rationalized Parliament</td>
 			<td>Consultative Assembly, Crown in Council, Separation of Powers, Directoral Government</td>
 			<td>Executive Legislation</td>
 			<td>Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Devolved</td>
 			<td>Confederation</td>
 			<td>Decentralized, Fragmented</td>
 			<td>Centralized</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
 			<td>–</td>
-			<td>Cultural Exclusion, Cosmopolitanism</td>
-			<td>Multiculturalism</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Cultural Exclusion</td>
+			<td>Multiculturalism, Cosmopolitanism</td>
 			<td>Subjecthood, National Supremacy, Racial Segregation</td>
 			<td>Ethnostate</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Freedom of Conscience</td>
 			<td>State Religion</td>
 			<td>Separation of Church and State</td>
 			<td>Secularism</td>
 			<td>State Atheism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Secret Ballots, Non-Partisan Commissions</td>
 			<td>Patronage Politics, Non-Secret Ballots</td>
 			<td>Only Underground, Harassment</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Just War Doctrine</td>
-			<td>Ideological Interventionism, Collective Security, Pacifism</td>
-			<td>Flexible Policy, Armed Neutrality</td>
+			<td>Ideological Interventionism, Collective Security</td>
+			<td>Flexible Policy, Armed Neutrality, Pacifism</td>
 			<td>Jingoism</td>
 			<td>Ultramilitarism</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Professional Army, National Militia</td>
+			<td>Feudal Levies</td>
+			<td>Abolished Army</td>
+			<td>Private Military</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Protectionism</td>
+			<td>–</td>
+			<td>Strategic Controls, State Controlled Trade, Export Oriented, Mercantilism, Autarky</td>
+			<td>Free Trade</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Regulated Migration</td>
-			<td>Encouraged Immigration</td>
-			<td>No Migration Controls, Quota Migration</td>
+			<td>Quota Migration</td>
+			<td>No Migration Controls, Encouraged Immigration</td>
 			<td>No Borders, Closed Borders</td>
 			<td>Contract Labor, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Nation Building</td>
-			<td>Decolonization</td>
-			<td>No Colonial Affairs, Frontier Colonization, Indirect Colonization, Colonial Resettlement</td>
+			<td>–</td>
+			<td>No Colonial Affairs, Frontier Colonization, Indirect Colonization, Colonial Resettlement, Decolonization</td>
 			<td>Neo-Imperialism</td>
 			<td>Colonial Exploitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Graduated</td>
 			<td>Proportional</td>
 			<td>–</td>
 			<td>No Personal Taxation, Poll Taxation, Class-Based</td>
 			<td>Profit Expropriation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Moderate Taxation</td>
 			<td>–</td>
 			<td>Low Taxation, High Taxation</td>
 			<td>Minimal Taxation</td>
 			<td>Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Guided Capitalism</td>
 			<td>Agrarian Economy</td>
 			<td>Customary Economy, Market Socialism</td>
 			<td>Extraction Economy, Rentier Economy, Free Market Capitalism</td>
 			<td>Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Meritocracy, Affirmative Action</td>
 			<td>Estate Society, Stratified Society</td>
 			<td>–</td>
 			<td>Caste System, Serfdom</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
-			<td>Cooperative Ownership</td>
-			<td>Customary Tenure, Property Rights</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Cooperative Ownership, Property Rights</td>
+			<td>Customary Tenure</td>
 			<td>Intellectual Property Protections</td>
 			<td>–</td>
 			<td>Arbitrary Enforcement, State Ownership and Leasing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Stakeholder Corporations</td>
 			<td>Consumer Protection</td>
 			<td>Anti-Trust Regulation</td>
 			<td>Royal Monopolies, Non-Interference, State Enterprises Only</td>
 			<td>Industry Titans</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Guild System</td>
 			<td>Right To Associate, Union Protections, Corporatized Unions</td>
 			<td>–</td>
 			<td>Factory Councils, Anti-Strike Laws</td>
 			<td>Combination Acts</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Work Hours</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Parental Leave</td>
 			<td>Weekly Rest Day, Work Week Limitations, Right To Rest</td>
 			<td>–</td>
 			<td>Voluntary Work</td>
 			<td>No Work Time Limit</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Workers' Compensation, Minimum Wage, Employment Security</td>
 			<td>Workplace Safety Standards, Offshoring Protections</td>
 			<td>Automation Protections</td>
 			<td>–</td>
 			<td>No Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Usury Laws</td>
 			<td>Financial Disclosure, Prudential Regulations</td>
 			<td>Investment Regulations</td>
 			<td>No Financial Regulations</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Environmental Protection</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Pollution Controls</td>
 			<td>Nature Conservation, Emission Controls</td>
 			<td>Forest Protection, Net Zero</td>
 			<td>No Environmental Laws, Industry Bans</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Religious Schools</td>
 			<td>Public Schools, Subsidized Tertiary</td>
 			<td>Private Schools, Universal Education</td>
 			<td>Informal Schooling, Elite Schools</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Healthcare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Mixed-System Healthcare</td>
 			<td>Charity Clinics, Universal Healthcare</td>
 			<td>National Health Service</td>
 			<td>Traditional Remedies, Private Healthcare</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Safety Net</td>
 			<td>Income Security, Welfare State</td>
 			<td>Charity Only</td>
 			<td>Poor Laws, Universal Basic Income</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Pensions</td>
-			<td>Old-Age Pensions</td>
-			<td>Disability Pensions</td>
-			<td>Military Pensions, Public Servant Pensions</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Old-Age Pensions, Disability Pensions</td>
+			<td>Public Servant Pensions</td>
+			<td>Military Pensions</td>
 			<td>–</td>
 			<td>No Pensions</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
+			<td>National Guard</td>
+			<td>Domestic Intelligence</td>
+			<td>Regional Bailiffs, Secret Police, Guaranteed Liberties</td>
+			<td>Police State</td>
+			<td>No Home Affairs</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Housing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Housing Assistance</td>
 			<td>Housing Projects, Social Housing</td>
 			<td>–</td>
 			<td>No Public Housing, State Housing</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Penal Correction</td>
 			<td>Penitentiary System, Criminal Rehabilitation</td>
 			<td>Severe Punishments</td>
 			<td>Penal Labor</td>
 			<td>Arbitrary Justice, Political Incarceration</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Socially Regulated</td>
+			<td>–</td>
+			<td>Censorship, Right of Assembly, Outlawed Dissent</td>
+			<td>Protected Speech</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
 			<td>–</td>
-			<td>Propertied Women, Women in the Workplace,  Women's Suffrage</td>
-			<td>Legal Guardianship, Gender Equality</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Propertied Women, Women in the Workplace, Women's Suffrage, Legal Guardianship</td>
+			<td>Gender Equality</td>
 			<td>Gender Equity</td>
 			<td>Enforced Patriarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Compulsory Secondary School</td>
 			<td>Compulsory Primary School</td>
 			<td>Restricted Child Labor, Compulsory Tertiary Education</td>
 			<td>–</td>
 			<td>Child Soldiers Allowed, Child Labor Allowed</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Slavery Banned</td>
 			<td>Gradual Emancipation</td>
 			<td>–</td>
 			<td>Legacy Slavery</td>
 			<td>Slave Trade, Colonial Slavery</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>-</td>
 			<td>Debt Restructuring, Bankruptcy Discharge</td>
 			<td>Creditor Liquidation</td>
 			<td>–</td>
 			<td>Peonage, Debtors' Prison</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Balanced Budget</td>
 			<td>–</td>
 			<td>Debt Reduction, Steady Deficit</td>
 			<td>Austerity, Expansionary</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Infrastructure First, Industrial Promotion</td>
 			<td>Developmental State</td>
 			<td>Laissez-Faire</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Paternalist</td>
 			<td>Welfare State</td>
 			<td>Order First</td>
 			<td>Night-Watchman State</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
 			<td>–</td>
-			<td>Demobilised, Peacetime</td>
-			<td>Armed Peace</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Peacetime</td>
+			<td>Armed Peace, Demobilised</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Election Cycles, Anti-Corruption, Army Model, Conscription Model, Officer Composition, Navy Model, Trade, Foreign Direct Investment, Asset Taxation, Monetary System, Financial System, Industrial Policy, Regulatory Structure, Commodity Regulations, Land Development, Bureaucracy, Policing, Internal Security, Research System, Judicial Composition, Speech, Drug Regulations, Weapon Ownership.
+**Indifferent to everything in:** Election Cycles, Anti-Corruption, Conscription Model, Officer Composition, Navy Model, Foreign Direct Investment, Asset Taxation, Monetary System, Financial System, Industrial Policy, Regulatory Structure, Commodity Regulations, Land Development, Bureaucracy, Policing, Research System, Judicial Composition, Drug Regulations, Weapon Ownership.
 
 </details>
 
@@ -9099,315 +12418,471 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Republic</td>
 			<td>Monarchy</td>
 			<td>Chiefdom, AI Governance</td>
 			<td>Theocracy, Council Republic, Corporate State, Social Monarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Census Voting, Wealth Voting</td>
 			<td>Universal Suffrage</td>
 			<td>Technocracy</td>
 			<td>Oligarchy, Landed Voting, Direct Democracy</td>
 			<td>Single-Party State, Autocracy, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Separation of Powers, Parliamentary Government</td>
 			<td>Directoral Government, Rationalized Parliament</td>
 			<td>Crown in Council</td>
 			<td>Consultative Assembly</td>
 			<td>Executive Legislation, Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Cultural Exclusion</td>
 			<td>-</td>
 			<td>Racial Segregation, Cosmopolitanism</td>
 			<td>Subjecthood, National Supremacy, Multiculturalism</td>
 			<td>Ethnostate</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Separation of Church and State</td>
 			<td>Freedom of Conscience, Secularism</td>
 			<td>–</td>
 			<td>State Atheism</td>
 			<td>State Religion</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Secret Ballots</td>
 			<td>Non-Secret Ballots, Non-Partisan Commissions</td>
 			<td>Patronage Politics</td>
 			<td>Harassment</td>
 			<td>Only Underground</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>-</td>
 			<td>Term and Snap Elections, Term Elections, Snap Elections</td>
 			<td>–</td>
 			<td>No Elections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Independent Inquiries</td>
 			<td>Anti-Corruption Agency</td>
 			<td>Bribery Laws</td>
 			<td>Gifts and Graft</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Flexible Policy</td>
 			<td>Ideological Interventionism, Just War Doctrine, Collective Security</td>
 			<td>Armed Neutrality, Jingoism</td>
 			<td>Pacifism</td>
 			<td>Ultramilitarism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Conscription</td>
 			<td>Limited Conscription</td>
 			<td>–</td>
 			<td>Service by Requirement</td>
 			<td>Inherited Service, Impressment, Scraping the Barrel</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Free Trade</td>
 			<td>Strategic Controls</td>
 			<td>Export Oriented</td>
 			<td>Protectionism</td>
 			<td>Autarky, State Controlled Trade, Mercantilism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
 			<td>FDI Encouraged</td>
 			<td>Regulated Foreign Investment</td>
 			<td>–</td>
 			<td>Capital Controls, Foreign Concessions</td>
 			<td>Foreign Investment Banned</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Migration Controls</td>
 			<td>Encouraged Immigration, Regulated Migration</td>
 			<td>Quota Migration</td>
 			<td>No Borders</td>
 			<td>Contract Labor, Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Proportional</td>
 			<td>No Personal Taxation</td>
 			<td>Graduated</td>
 			<td>Class-Based, Poll Taxation</td>
 			<td>Profit Expropriation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Low Taxation</td>
 			<td>Minimal Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>High Taxation</td>
 			<td>Extreme Taxation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Free Market Capitalism</td>
 			<td>–</td>
 			<td>State Guided Capitalism</td>
 			<td>Customary Economy, Agrarian Economy, Extraction Economy, Rentier Economy, Market Socialism</td>
 			<td>Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Monetary System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Single Commodity Standard</td>
 			<td>Dual Commodity Standard, Pegged Currency</td>
 			<td>Mixed Standard</td>
 			<td>Fiat Standard</td>
 			<td>No Standard</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Independent Central Bank</td>
 			<td>Free Banking, Capital Markets</td>
 			<td>Commercial Banking</td>
 			<td>Central Bank Interference</td>
 			<td>No Banking System, Bank Nationalization</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Meritocracy</td>
 			<td>Stratified Society</td>
 			<td>Affirmative Action</td>
 			<td>Estate Society</td>
 			<td>Caste System, Serfdom</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Property Rights</td>
 			<td>Intellectual Property Protections</td>
 			<td>–</td>
 			<td>Customary Tenure, Cooperative Ownership</td>
 			<td>Arbitrary Enforcement, State Ownership and Leasing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Anti-Trust Regulation</td>
 			<td>Non-Interference</td>
 			<td>Consumer Protection</td>
 			<td>Industry Titans, Stakeholder Corporations</td>
 			<td>Royal Monopolies, State Enterprises Only</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Right To Associate</td>
 			<td>–</td>
 			<td>Anti-Strike Laws, Union Protections</td>
 			<td>Combination Acts</td>
 			<td>Guild System, Corporatized Unions, Factory Councils</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Workplace Safety Standards, Workers' Compensation</td>
 			<td>No Worker Protections</td>
 			<td>Minimum Wage, Offshoring Protections</td>
 			<td>Employment Security, Automation Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Examinations</td>
 			<td>Managerial</td>
 			<td>Patronage</td>
 			<td>Appointments</td>
 			<td>Hereditary, Venal Offices</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Public Schools</td>
 			<td>Private Schools, Subsidized Tertiary</td>
 			<td>Elite Schools, Universal Education</td>
 			<td>Religious Schools</td>
 			<td>Informal Schooling</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Income Security</td>
 			<td>Charity Only, Poor Laws</td>
 			<td>Safety Net</td>
 			<td>Welfare State, Universal Basic Income</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Guaranteed Liberties</td>
 			<td>National Guard</td>
 			<td>No Home Affairs, Regional Bailiffs</td>
 			<td>Domestic Intelligence</td>
 			<td>Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Penal Correction</td>
 			<td>Penitentiary System, Criminal Rehabilitation</td>
 			<td>–</td>
 			<td>Penal Labor, Severe Punishments</td>
 			<td>Arbitrary Justice, Political Incarceration</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Adversarial</td>
 			<td>–</td>
 			<td>Restorative</td>
 			<td>Customary</td>
 			<td>Inquisitive, Religious Law</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Protected Speech</td>
 			<td>Right of Assembly</td>
 			<td>Socially Regulated</td>
 			<td>Censorship</td>
 			<td>Outlawed Dissent</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Propertied Women</td>
 			<td>Women in the Workplace, Women's Suffrage</td>
 			<td>Gender Equality</td>
 			<td>Legal Guardianship, Gender Equity</td>
 			<td>Enforced Patriarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Compulsory Primary School</td>
 			<td>Restricted Child Labor, Compulsory Secondary School</td>
 			<td>Compulsory Tertiary Education</td>
 			<td>Child Labor Allowed</td>
 			<td>Child Soldiers Allowed</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>-</td>
 			<td>-</td>
 			<td>Slavery Banned, Gradual Emancipation</td>
 			<td>Legacy Slavery, Slave Trade, Colonial Slavery</td>
 			<td>-</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Insolvency Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>-</td>
 			<td>Debt Restructuring, Bankruptcy Discharge</td>
 			<td>Creditor Liquidation</td>
 			<td>Debtors' Prison</td>
 			<td>Peonage</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Balanced Budget</td>
 			<td>Austerity, Debt Reduction</td>
 			<td>–</td>
 			<td>Steady Deficit</td>
 			<td>Expansionary</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Laissez-Faire</td>
 			<td>Infrastructure First</td>
 			<td>–</td>
 			<td>Industrial Promotion</td>
 			<td>Developmental State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Night-Watchman State</td>
 			<td>–</td>
 			<td>Paternalist, Welfare State</td>
 			<td>Order First</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Peacetime</td>
 			<td>Armed Peace</td>
 			<td>Demobilised</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -9417,710 +12892,1118 @@ This is the first full version, good enough to build with, and it will get anoth
 </details>
 
 <details>
-<summary><b>Conservatives</b>: order, property, church and slow change (31 of 54 law categories)</summary>
+<summary><b>Conservatives</b>: order, property, church and slow change (30 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Republic, Monarchy</td>
 			<td>Chiefdom, Corporate State, Social Monarchy</td>
 			<td>Theocracy</td>
 			<td>Council Republic, AI Governance</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Wealth Voting</td>
 			<td>Oligarchy, Landed Voting, Census Voting</td>
 			<td>Autocracy, Technocracy</td>
 			<td>Single-Party State, Universal Suffrage</td>
 			<td>Direct Democracy, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Crown in Council, Separation of Powers, Parliamentary Government, Rationalized Parliament</td>
 			<td>Consultative Assembly</td>
 			<td>Directoral Government, Executive Legislation</td>
 			<td>Party-State Assembly</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>National Supremacy</td>
 			<td>Cultural Exclusion, Racial Segregation</td>
 			<td>Subjecthood, Ethnostate</td>
 			<td>Cosmopolitanism</td>
 			<td>Multiculturalism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>State Religion, Freedom of Conscience</td>
 			<td>Separation of Church and State</td>
 			<td>Secularism</td>
 			<td>State Atheism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Harassment, Patronage Politics, Non-Secret Ballots</td>
 			<td>Secret Ballots</td>
 			<td>Non-Partisan Commissions, Only Underground</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Snap Elections, Term and Snap Elections</td>
 			<td>Term Elections</td>
 			<td>No Elections</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Jingoism, Flexible Policy</td>
 			<td>Just War Doctrine, Armed Neutrality</td>
 			<td>Ideological Interventionism, Collective Security</td>
 			<td>Ultramilitarism</td>
 			<td>Pacifism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Professional Army</td>
 			<td>–</td>
 			<td>Feudal Levies, National Militia, Private Military</td>
 			<td>–</td>
 			<td>Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Limited Conscription</td>
 			<td>Service by Requirement</td>
 			<td>Inherited Service, No Conscription</td>
 			<td>Scraping the Barrel, Impressment</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Mercantilism</td>
 			<td>Protectionism, Export Oriented</td>
 			<td>Strategic Controls, Free Trade</td>
 			<td>Autarky</td>
 			<td>State Controlled Trade</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Indirect Colonization</td>
 			<td>Frontier Colonization, Colonial Resettlement, Neo-Imperialism</td>
 			<td>Colonial Exploitation</td>
 			<td>No Colonial Affairs, Nation Building</td>
 			<td>Decolonization</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Personal Taxation, Poll Taxation, Proportional</td>
 			<td>Class-Based</td>
 			<td>Graduated</td>
 			<td>Profit Expropriation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Asset Taxation, Land Assessment</td>
 			<td>Yield Tithe, Property Valuation</td>
 			<td>–</td>
 			<td>Wealth Tax</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>-</td>
 			<td>Low Taxation, Moderate Taxation</td>
 			<td>Minimal Taxation, High Taxation</td>
 			<td>Extreme Taxation</td>
 			<td>-</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Customary Economy, Agrarian Economy, Free Market Capitalism, State Guided Capitalism</td>
 			<td>Extraction Economy, Rentier Economy</td>
 			<td>–</td>
 			<td>Market Socialism, Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Monetary System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Single Commodity Standard</td>
 			<td>Dual Commodity Standard, Pegged Currency</td>
 			<td>Mixed Standard</td>
 			<td>No Standard, Fiat Standard</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Commercial Banking, Capital Markets, Independent Central Bank</td>
 			<td>Central Bank Interference, Free Banking</td>
 			<td>No Banking System</td>
 			<td>Bank Nationalization</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Stratified Society, Estate Society</td>
 			<td>Meritocracy</td>
 			<td>Caste System, Serfdom</td>
 			<td>Affirmative Action</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>-</td>
 			<td>Property Rights, Customary Tenure</td>
 			<td>Intellectual Property Protections</td>
 			<td>Arbitrary Enforcement, Cooperative Ownership</td>
 			<td>State Ownership and Leasing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Royal Monopolies, Industry Titans, Non-Interference</td>
 			<td>Anti-Trust Regulation, Consumer Protection</td>
 			<td>Stakeholder Corporations</td>
 			<td>State Enterprises Only</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Guild System, Combination Acts, Anti-Strike Laws</td>
 			<td>Right To Associate</td>
 			<td>Union Protections, Corporatized Unions</td>
 			<td>Factory Councils</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Patronage</td>
 			<td>Venal Offices, Appointments</td>
 			<td>Hereditary, Examinations</td>
 			<td>Managerial</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Private Schools</td>
 			<td>Religious Schools, Elite Schools</td>
 			<td>Informal Schooling, Public Schools</td>
 			<td>Universal Education, Subsidized Tertiary</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Poor Laws</td>
 			<td>Charity Only</td>
 			<td>Income Security</td>
 			<td>Safety Net</td>
 			<td>Welfare State, Universal Basic Income</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Dedicated Police Force</td>
 			<td>Local Police Force</td>
 			<td>Paramilitary Police, Private Police</td>
 			<td>Communal Policing</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>-</td>
 			<td>National Guard, Regional Bailiffs, Domestic Intelligence</td>
 			<td>Guaranteed Liberties, Secret Police</td>
 			<td>No Home Affairs</td>
 			<td>Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Severe Punishments, Penal Labor</td>
 			<td>Penitentiary System, Political Incarceration, Penal Correction</td>
 			<td>Criminal Rehabilitation, Arbitrary Justice</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Socially Regulated</td>
 			<td>Censorship</td>
 			<td>Right of Assembly</td>
 			<td>Protected Speech, Outlawed Dissent</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Legal Guardianship</td>
 			<td>Propertied Women</td>
 			<td>Enforced Patriarchy, Women in the Workplace</td>
 			<td>Women's Suffrage, Gender Equality</td>
 			<td>Gender Equity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Debt Reduction</td>
 			<td>Austerity, Balanced Budget</td>
 			<td>–</td>
 			<td>Steady Deficit</td>
 			<td>Expansionary</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Infrastructure First, Industrial Promotion</td>
 			<td>Laissez-Faire</td>
 			<td>Developmental State</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Night-Watchman State, Order First, Paternalist</td>
 			<td>–</td>
 			<td>Welfare State</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Armed Peace</td>
 			<td>Peacetime</td>
 			<td>Rearmament</td>
 			<td>Demobilised, Total War</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Centralization, Anti-Corruption, Officer Composition, Navy Model, Foreign Direct Investment, Migration, Industrial Policy, Regulatory Structure, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Healthcare, Pensions, Housing, Research System, Judicial Composition, Child Growth, Insolvency Law, Drug Regulations, Weapon Ownership.
+**Indifferent to everything in:** Centralization, Anti-Corruption, Officer Composition, Navy Model, Foreign Direct Investment, Migration, Industrial Policy, Regulatory Structure, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Healthcare, Pensions, Housing, Research System, Judicial Composition, Child Growth, Slavery, Insolvency Law, Drug Regulations, Weapon Ownership.
 
 </details>
 
 <details>
-<summary><b>Reactionaries</b>: throne, altar and the old ranks (29 of 54 law categories)</summary>
+<summary><b>Reactionaries</b>: throne, altar and the old ranks (27 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Monarchy</td>
 			<td>Theocracy</td>
 			<td>Chiefdom</td>
 			<td>Social Monarchy, Corporate State</td>
 			<td>Republic, Council Republic, AI Governance</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Autocracy</td>
 			<td>Oligarchy, Landed Voting</td>
 			<td>Single-Party State, Wealth Voting</td>
 			<td>Technocracy</td>
 			<td>Census Voting, Universal Suffrage, Direct Democracy, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Executive Legislation, Consultative Assembly</td>
 			<td>Crown in Council</td>
 			<td>Rationalized Parliament</td>
 			<td>Separation of Powers, Party-State Assembly</td>
 			<td>Parliamentary Government, Directoral Government</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Subjecthood, National Supremacy</td>
 			<td>Ethnostate</td>
 			<td>Racial Segregation</td>
 			<td>Cultural Exclusion</td>
 			<td>Cosmopolitanism, Multiculturalism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Religion</td>
 			<td>–</td>
 			<td>Freedom of Conscience</td>
 			<td>Separation of Church and State</td>
 			<td>Secularism, State Atheism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Only Underground</td>
 			<td>Harassment</td>
 			<td>Patronage Politics</td>
 			<td>Secret Ballots, Non-Secret Ballots</td>
 			<td>Non-Partisan Commissions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Elections</td>
 			<td>–</td>
 			<td>Snap Elections</td>
 			<td>Term and Snap Elections</td>
 			<td>Term Elections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Jingoism</td>
 			<td>Ultramilitarism, Flexible Policy, Armed Neutrality</td>
 			<td>Ideological Interventionism, Just War Doctrine</td>
 			<td>Collective Security</td>
 			<td>Pacifism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Feudal Levies, Professional Army</td>
 			<td>National Militia, Private Military</td>
 			<td>–</td>
 			<td>Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Aristocratic Officers</td>
 			<td>Purchased Commissions</td>
 			<td>Military Caste</td>
 			<td>Professional Officers, Politicized Officers</td>
 			<td>Elected Officers</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Personal Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Poll Taxation</td>
 			<td>Class-Based</td>
 			<td>No Personal Taxation</td>
 			<td>Proportional</td>
 			<td>Graduated, Profit Expropriation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Asset Taxation</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Yield Tithe</td>
 			<td>No Asset Taxation</td>
 			<td>Land Assessment</td>
 			<td>Property Valuation</td>
 			<td>Wealth Tax</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Customary Economy</td>
 			<td>Rentier Economy, Agrarian Economy</td>
 			<td>Extraction Economy, State Guided Capitalism</td>
 			<td>Free Market Capitalism</td>
 			<td>Market Socialism, Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Serfdom</td>
 			<td>Estate Society</td>
 			<td>Caste System, Stratified Society</td>
 			<td>–</td>
 			<td>Meritocracy, Affirmative Action</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Customary Tenure</td>
 			<td>Arbitrary Enforcement</td>
 			<td>Intellectual Property Protections, Property Rights</td>
 			<td>State Ownership and Leasing</td>
 			<td>Cooperative Ownership</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Guild System, Combination Acts</td>
 			<td>Anti-Strike Laws</td>
 			<td>–</td>
 			<td>Corporatized Unions</td>
 			<td>Right To Associate, Union Protections, Factory Councils</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>-</td>
 			<td>Hereditary, Venal Offices, Patronage</td>
 			<td>Appointments</td>
 			<td>–</td>
 			<td>Examinations, Managerial</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Informal Schooling</td>
 			<td>Elite Schools</td>
 			<td>Religious Schools</td>
 			<td>Private Schools</td>
 			<td>Public Schools, Subsidized Tertiary, Universal Education</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Welfare</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Charity Only</td>
 			<td>–</td>
 			<td>Poor Laws</td>
 			<td>-</td>
 			<td>Income Security, Safety Net, Welfare State, Universal Basic Income</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Regional Bailiffs, Secret Police</td>
 			<td>National Guard, Domestic Intelligence</td>
 			<td>Police State</td>
 			<td>No Home Affairs</td>
 			<td>Guaranteed Liberties</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Arbitrary Justice, Severe Punishments</td>
 			<td>Political Incarceration, Penal Labor</td>
 			<td>Penitentiary System</td>
 			<td>Penal Correction</td>
 			<td>Criminal Rehabilitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Customary, Religious Law</td>
 			<td>Inquisitive</td>
 			<td>Adversarial</td>
 			<td>Restorative</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Censorship</td>
 			<td>Socially Regulated, Outlawed Dissent</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Right of Assembly, Protected Speech</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Enforced Patriarchy, Legal Guardianship</td>
 			<td>–</td>
 			<td>Propertied Women</td>
 			<td>Women in the Workplace</td>
 			<td>Women's Suffrage, Gender Equality, Gender Equity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Child Growth</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Child Soldiers Allowed</td>
 			<td>Child Labor Allowed</td>
 			<td>Restricted Child Labor</td>
 			<td>Compulsory Primary School</td>
 			<td>Compulsory Secondary School, Compulsory Tertiary Education</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Slave Trade</td>
 			<td>Colonial Slavery</td>
 			<td>Legacy Slavery</td>
 			<td>Gradual Emancipation</td>
 			<td>Slavery Banned</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Drug Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Traditional Substances Only, Alcohol Banned, Total Prohibition</td>
 			<td></td>
 			<td></td>
 			<td>Controlled Substances</td>
 			<td>Drug Legalization, Safe Injection Sites</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Order First</td>
 			<td>Paternalist</td>
 			<td>Night-Watchman State</td>
 			<td>–</td>
 			<td>Welfare State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Armed Peace, Rearmament</td>
 			<td>Peacetime, Total War</td>
 			<td>Demobilised</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Centralization, Anti-Corruption, Conscription Model, Navy Model, Foreign Direct Investment, Taxation Level, Monetary System, Financial System, Industrial Policy, Regulatory Structure, Corporate Affairs, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Healthcare, Pensions, Housing, Research System, Insolvency Law, Weapon Ownership, Fiscal Management (policy).
+**Indifferent to everything in:** Centralization, Anti-Corruption, Conscription Model, Navy Model, Trade, Foreign Direct Investment, Migration, Colonization, Taxation Level, Monetary System, Financial System, Industrial Policy, Regulatory Structure, Corporate Affairs, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Healthcare, Pensions, Policing, Housing, Research System, Insolvency Law, Weapon Ownership, Fiscal Management (policy), Economic Development (policy).
 
 </details>
 
 <details>
-<summary><b>Chauvinists</b>: nation first, colonies, conscription and protected trade (17 of 54 law categories)</summary>
+<summary><b>Chauvinists</b>: nation first, colonies, conscription and protected trade (22 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Corporate State, Social Monarchy, AI Governance</td>
 			<td>Monarchy, Republic</td>
 			<td>Chiefdom, Theocracy</td>
 			<td>Council Republic</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Executive Legislation, Rationalized Parliament</td>
 			<td>Consultative Assembly, Crown in Council, Party-State Assembly</td>
 			<td>Separation of Powers, Parliamentary Government</td>
 			<td>Directoral Government</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Centralized</td>
 			<td>–</td>
 			<td>Devolved</td>
 			<td>Fragmented, Confederation</td>
 			<td>Decentralized</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Ethnostate, National Supremacy</td>
 			<td>Racial Segregation</td>
 			<td>Subjecthood, Cultural Exclusion</td>
 			<td>–</td>
 			<td>Cosmopolitanism, Multiculturalism</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>State Religion</td>
+			<td>Freedom of Conscience, Separation of Church and State, Secularism</td>
+			<td>–</td>
+			<td>State Atheism</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Bribery Laws, Anti-Corruption Agency</td>
+			<td>–</td>
+			<td>Independent Inquiries, Gifts and Graft</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Jingoism</td>
 			<td>Ultramilitarism</td>
 			<td>Ideological Interventionism, Flexible Policy, Armed Neutrality</td>
 			<td>Just War Doctrine</td>
 			<td>Collective Security, Pacifism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Professional Army</td>
 			<td>–</td>
 			<td>National Militia, Private Military</td>
 			<td>Feudal Levies</td>
 			<td>Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Service by Requirement, Scraping the Barrel</td>
 			<td>-</td>
 			<td>Inherited Service, Impressment, Limited Conscription</td>
 			<td>–</td>
 			<td>No Conscription</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Professional Officers, Politicized Officers</td>
 			<td>Military Caste, Aristocratic Officers</td>
 			<td>Purchased Commissions</td>
 			<td>Elected Officers</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Navy Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Capital Fleet</td>
 			<td>Diplomatic Fleet</td>
 			<td>Raiding Fleet</td>
 			<td>Merchant Fleet, Coastal Defense</td>
 			<td>No Permanent Navy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Autarky, Protectionism</td>
 			<td>Mercantilism, State Controlled Trade</td>
 			<td>Strategic Controls, Export Oriented</td>
 			<td>–</td>
 			<td>Free Trade</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Foreign Investment Banned</td>
 			<td>Capital Controls</td>
 			<td>–</td>
 			<td>Regulated Foreign Investment</td>
 			<td>FDI Encouraged, Foreign Concessions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Closed Borders, Deportation</td>
 			<td>Quota Migration</td>
 			<td>Regulated Migration</td>
 			<td>Contract Labor</td>
 			<td>No Borders, Encouraged Immigration, No Migration Controls</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Colonial Resettlement, Colonial Exploitation, Neo-Imperialism</td>
 			<td>Frontier Colonization, Indirect Colonization</td>
 			<td>–</td>
 			<td>Nation Building</td>
 			<td>No Colonial Affairs, Decolonization</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>High Taxation, Moderate Taxation</td>
+			<td>Low Taxation, Extreme Taxation</td>
+			<td>Minimal Taxation</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Stratified Society</td>
+			<td>Estate Society, Meritocracy</td>
+			<td>Serfdom, Caste System</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Affirmative Action</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>National Guard, Domestic Intelligence, Secret Police</td>
 			<td>Regional Bailiffs, Police State</td>
 			<td>Guaranteed Liberties</td>
 			<td>No Home Affairs</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Housing</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Housing Assistance, Housing Projects</td>
+			<td>No Public Housing, Social Housing</td>
+			<td>State Housing</td>
+			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Censorship</td>
 			<td>Outlawed Dissent</td>
 			<td>Socially Regulated</td>
 			<td>Right of Assembly, Protected Speech</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
+		</tr>
+		<tr class="example-row">
+			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
+			<td>Legal Guardianship</td>
+			<td>Enforced Patriarchy</td>
+			<td>Propertied Women</td>
+			<td>Women in the Workplace, Women's Suffrage</td>
+			<td>Gender Equality, Gender Equity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Mandatory Ownership</td>
 			<td>Gun Handouts</td>
 			<td>Unregulated Firearms</td>
 			<td>Military and Security Only, Firearm Licensing, Gun Control</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Order First, Paternalist</td>
 			<td>Welfare State</td>
 			<td>Night-Watchman State</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
 			<td>Armed Peace</td>
 			<td>Peacetime</td>
 			<td>Demobilised</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Distribution of Power, Religious Acceptance, Political Parties, Election Cycles, Anti-Corruption, Personal Taxation, Asset Taxation, Taxation Level, Monetary System, Financial System, Social Mobility, Property Law, Industrial Policy, Regulatory Structure, Corporate Affairs, Labor Associations, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Pensions, Policing, Housing, Research System, Criminal Justice, Judicial Composition, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Fiscal Management (policy).
+**Indifferent to everything in:** Distribution of Power, Political Parties, Election Cycles, Personal Taxation, Asset Taxation, Economic System, Monetary System, Financial System, Property Law, Industrial Policy, Regulatory Structure, Corporate Affairs, Labor Associations, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Pensions, Policing, Research System, Criminal Justice, Judicial Composition, Child Growth, Slavery, Insolvency Law, Drug Regulations, Fiscal Management (policy), Economic Development (policy).
 
 </details>
 
@@ -10131,291 +14014,435 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Corporate State, Social Monarchy, AI Governance</td>
 			<td>–</td>
 			<td>-</td>
 			<td>Monarchy, Chiefdom, Theocracy</td>
 			<td>Republic, Council Republic</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Single-Party State</td>
 			<td>-</td>
 			<td>Autocracy, Technocracy</td>
 			<td>Oligarchy, </td>
 			<td>Landed Voting, Wealth Voting, Census Voting, Universal Suffrage, Direct Democracy, Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Role of the Legislature</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Executive Legislation, Party-State Assembly</td>
 			<td>–</td>
 			<td>Consultative Assembly</td>
 			<td>Crown in Council, Rationalized Parliament</td>
 			<td>Separation of Powers, Parliamentary Government, Directoral Government</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Centralized</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Devolved</td>
 			<td>Decentralized, Fragmented, Confederation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Ethnostate</td>
 			<td>National Supremacy, </td>
 			<td>Subjecthood, Racial Segregation</td>
 			<td>Cultural Exclusion</td>
 			<td>Cosmopolitanism, Multiculturalism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>State Religion, Secularism, State Atheism</td>
 			<td>-</td>
 			<td>–</td>
 			<td>Freedom of Conscience, Separation of Church and State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Harassment</td>
 			<td>Only Underground</td>
 			<td>-</td>
 			<td>Patronage Politics, Non-Secret Ballots, Secret Ballots</td>
 			<td>Non-Partisan Commissions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Election Cycles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Elections</td>
 			<td>Snap Elections</td>
 			<td>–</td>
 			<td>Term and Snap Elections</td>
 			<td>Term Elections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Ultramilitarism</td>
 			<td>Ideological Interventionism, Jingoism</td>
 			<td>Flexible Policy</td>
 			<td>Armed Neutrality</td>
 			<td>Just War Doctrine, Collective Security, Pacifism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Professional Army</td>
 			<td>–</td>
 			<td>Private Military, National Militia</td>
 			<td>-</td>
 			<td>Feudal Levies, Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Service by Requirement, Scraping the Barrel</td>
 			<td>–</td>
 			<td>Impressment, Limited Conscription</td>
 			<td>Inherited Service</td>
 			<td>No Conscription</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Officer Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Politicized Officers</td>
 			<td>Military Caste</td>
 			<td>Professional Officers</td>
 			<td>Aristocratic Officers</td>
 			<td>Purchased Commissions, Elected Officers</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Navy Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Raiding Fleet, Capital Fleet</td>
 			<td>-</td>
 			<td>Diplomatic Fleet</td>
 			<td>Merchant Fleet, Coastal Defense</td>
 			<td>No Permanent Navy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Autarky, State Controlled Trade</td>
 			<td>Mercantilism, Protectionism, Strategic Controls</td>
 			<td>–</td>
 			<td>Export Oriented</td>
 			<td>Free Trade</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Foreign Investment Banned, Capital Controls</td>
 			<td>–</td>
 			<td>Regulated Foreign Investment</td>
 			<td>–</td>
 			<td>FDI Encouraged, Foreign Concessions</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Deportation</td>
 			<td>Quota Migration, Closed Borders</td>
 			<td>Contract Labor</td>
 			<td>Regulated Migration</td>
 			<td>No Borders, Encouraged Immigration, No Migration Controls</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Colonial Resettlement, Colonial Exploitation</td>
 			<td>Frontier Colonization, Neo-Imperialism</td>
 			<td>–</td>
 			<td>Indirect Colonization</td>
 			<td>No Colonial Affairs, Nation Building, Decolonization</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>State Guided Capitalism, Market Socialism</td>
 			<td>Agrarian Economy, Command Economy</td>
 			<td>Extraction Economy</td>
 			<td>Customary Economy, Rentier Economy, Free Market Capitalism</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Bank Nationalization, Central Bank Interference</td>
 			<td>-</td>
 			<td>Commercial Banking</td>
 			<td>Capital Markets</td>
 			<td>No Banking System, Independent Central Bank, Free Banking</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Caste System, Stratified Society</td>
 			<td>Estate Society, Meritocracy</td>
 			<td>Serfdom</td>
 			<td>Affirmative Action</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Heavy Industry Focus</td>
 			<td>Agriculture Focus, Extraction Focus</td>
 			<td>Light Industry Focus</td>
 			<td>No Focus, Services Focus</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Industry Titans, State Enterprises Only</td>
 			<td>Royal Monopolies, Consumer Protection, Stakeholder Corporations</td>
 			<td>Anti-Trust Regulation</td>
 			<td>Non-Interference</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Corporatized Unions</td>
 			<td>Combination Acts, Anti-Strike Laws</td>
 			<td>Guild System</td>
 			<td>–</td>
 			<td>Right To Associate, Union Protections, Factory Councils</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucracy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Patronage, Appointments</td>
 			<td>Managerial</td>
 			<td>Venal Offices, Examinations</td>
 			<td>Hereditary</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Public Schools</td>
 			<td>Subsidized Tertiary, Universal Education</td>
 			<td>Elite Schools</td>
 			<td>Informal Schooling, Religious Schools, Private Schools</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Paramilitary Police</td>
 			<td>–</td>
 			<td>Dedicated Police Force</td>
 			<td>Local Police Force, Private Police</td>
 			<td>Communal Policing</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Police State</td>
 			<td>Secret Police</td>
 			<td>Domestic Intelligence</td>
 			<td>National Guard, Regional Bailiffs</td>
 			<td>No Home Affairs, Guaranteed Liberties</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Criminal Justice</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Political Incarceration</td>
 			<td>Arbitrary Justice, Penal Labor</td>
 			<td>Severe Punishments</td>
 			<td>Penitentiary System</td>
 			<td>Penal Correction, Criminal Rehabilitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Outlawed Dissent</td>
 			<td>–</td>
 			<td>Censorship</td>
 			<td>Socially Regulated</td>
 			<td>Right of Assembly, Protected Speech</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Women's Rights</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Legal Guardianship</td>
 			<td>Women in the Workplace, Propertied Women, Enforced Patriarchy</td>
 			<td>-</td>
 			<td>Women's Suffrage</td>
 			<td>Gender Equality, Gender Equity</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>-</td>
 			<td>Mandatory Ownership, Military and Security Only</td>
 			<td>Firearm Licensing, Gun Control, Gun Handouts</td>
 			<td>Unregulated Firearms</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Expansionary</td>
 			<td>Steady Deficit</td>
 			<td>Balanced Budget</td>
 			<td>Austerity</td>
 			<td>Debt Reduction</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Developmental State</td>
 			<td>Industrial Promotion</td>
 			<td>Infrastructure First</td>
 			<td>–</td>
 			<td>Laissez-Faire</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Order First</td>
 			<td>–</td>
 			<td>Paternalist, Welfare State</td>
 			<td>–</td>
 			<td>Night-Watchman State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
 			<td>Armed Peace</td>
 			<td>–</td>
 			<td>Demobilised, Peacetime</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -10433,72 +14460,104 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Census Voting, Universal Suffrage, Direct Democracy</td>
 			<td>Landed Voting, Wealth Voting, Anarchy</td>
 			<td>Single-Party State, Autocracy, Oligarchy, Technocracy</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Secret Ballots, Non-Partisan Commissions</td>
 			<td>Patronage Politics, Non-Secret Ballots</td>
 			<td>–</td>
 			<td>Only Underground, Harassment</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Decolonization</td>
 			<td>No Colonial Affairs, Nation Building</td>
 			<td>Indirect Colonization</td>
 			<td>Frontier Colonization, Neo-Imperialism</td>
 			<td>Colonial Resettlement, Colonial Exploitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Local Police Force, Communal Policing</td>
 			<td>–</td>
 			<td>Private Police, Dedicated Police Force</td>
 			<td>-</td>
 			<td>Paramilitary Police</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Home Affairs, Guaranteed Liberties</td>
 			<td>Regional Bailiffs</td>
 			<td>National Guard</td>
 			<td>Domestic Intelligence, Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Right of Assembly</td>
 			<td>Protected Speech</td>
 			<td>Socially Regulated</td>
 			<td>–</td>
 			<td>Outlawed Dissent, Censorship</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gun Handouts</td>
 			<td>Unregulated Firearms</td>
 			<td>Mandatory Ownership</td>
 			<td>Firearm Licensing, Gun Control</td>
 			<td>Military and Security Only</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Governance Principles, Role of the Legislature, Centralization, Citizenship, Religious Acceptance, Election Cycles, Anti-Corruption, Diplomacy, Army Model, Conscription Model, Officer Composition, Navy Model, Trade, Migration, Personal Taxation, Asset Taxation, Taxation Level, Economic System, Monetary System, Financial System, Social Mobility, Property Law, Industrial Policy, Regulatory Structure, Corporate Affairs, Labor Associations, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Pensions, Policing, Housing, Research System, Criminal Justice, Judicial Composition, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Fiscal Management (policy), Economic Development (policy), Sociopolitical Policy (policy), Military Readiness (policy).
+**Indifferent to everything in:** Governance Principles, Role of the Legislature, Centralization, Citizenship, Religious Acceptance, Election Cycles, Anti-Corruption, Diplomacy, Army Model, Conscription Model, Officer Composition, Navy Model, Trade, Foreign Direct Investment, Migration, Personal Taxation, Asset Taxation, Taxation Level, Economic System, Monetary System, Financial System, Social Mobility, Property Law, Industrial Policy, Regulatory Structure, Corporate Affairs, Labor Associations, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Pensions, Housing, Research System, Criminal Justice, Judicial Composition, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Fiscal Management (policy), Economic Development (policy), Sociopolitical Policy (policy), Military Readiness (policy).
 
 </details>
 
@@ -10509,123 +14568,183 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Universal Suffrage, Direct Democracy</td>
 			<td>Technocracy, Census Voting, Anarchy</td>
 			<td>Autocracy, Oligarchy, Landed Voting, Wealth Voting</td>
 			<td>Single-Party State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Decentralized, Devolved</td>
 			<td>Fragmented, Confederation</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Centralized</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Multiculturalism</td>
 			<td>Cosmopolitanism</td>
 			<td>–</td>
 			<td>Cultural Exclusion</td>
 			<td>Subjecthood, Ethnostate, National Supremacy, Racial Segregation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Non-Partisan Commissions, Secret Ballots</td>
 			<td>-</td>
 			<td>Patronage Politics, Non-Secret Ballots</td>
 			<td>–</td>
 			<td>Only Underground, Harassment</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>No Conscription</td>
 			<td>Inherited Service, Limited Conscription</td>
 			<td>Impressment, Service by Requirement</td>
 			<td>Scraping the Barrel</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Encouraged Immigration</td>
 			<td>No Borders, No Migration Controls, Regulated Migration</td>
 			<td>–</td>
 			<td>Quota Migration, Contract Labor</td>
 			<td>Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Nation Building, Decolonization</td>
 			<td>No Colonial Affairs, Indirect Colonization, Neo-Imperialism</td>
 			<td>Frontier Colonization</td>
 			<td>Colonial Resettlement, Colonial Exploitation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Mobility</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Affirmative Action</td>
 			<td>Meritocracy</td>
 			<td>Stratified Society</td>
 			<td>Serfdom, Estate Society</td>
 			<td>Caste System</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Communal Policing</td>
 			<td>Local Police Force</td>
 			<td>Dedicated Police Force</td>
 			<td>Private Police</td>
 			<td>Paramilitary Police</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Guaranteed Liberties</td>
 			<td>No Home Affairs</td>
 			<td>Regional Bailiffs</td>
 			<td>National Guard, Domestic Intelligence</td>
 			<td>Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Customary, Restorative, Adversarial</td>
 			<td>–</td>
 			<td>Inquisitive, Religious Law</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Protected Speech</td>
 			<td>Right of Assembly</td>
 			<td>–</td>
 			<td>Socially Regulated, Censorship</td>
 			<td>Outlawed Dissent</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Slavery</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Slavery Banned</td>
 			<td>Gradual Emancipation</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Slave Trade, Colonial Slavery, Legacy Slavery</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Night-Watchman State, Welfare State</td>
 			<td>Paternalist</td>
 			<td>–</td>
 			<td>Order First</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -10641,83 +14760,123 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Republic</td>
 			<td>Chiefdom, Monarchy, Council Republic, Corporate State, Social Monarchy, AI Governance</td>
 			<td>–</td>
 			<td>Theocracy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Multiculturalism</td>
 			<td>Cosmopolitanism</td>
 			<td>Cultural Exclusion</td>
 			<td>Subjecthood, National Supremacy, Racial Segregation</td>
 			<td>Ethnostate</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Religious Acceptance</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Separation of Church and State, Freedom of Conscience</td>
 			<td>Secularism</td>
 			<td>-</td>
 			<td>–</td>
 			<td>State Religion, State Atheism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Secret Ballots</td>
 			<td>Patronage Politics, Non-Secret Ballots, Non-Partisan Commissions</td>
 			<td>Only Underground, Harassment</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Encouraged Immigration</td>
 			<td>No Migration Controls, Regulated Migration</td>
 			<td>No Borders, Contract Labor</td>
 			<td>Quota Migration, Closed Borders</td>
 			<td>Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Education System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Private Schools</td>
 			<td>Informal Schooling, Religious Schools</td>
 			<td>Elite Schools, Subsidized Tertiary, Universal Education</td>
 			<td>Public Schools</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Guaranteed Liberties</td>
 			<td>–</td>
 			<td>No Home Affairs, Regional Bailiffs, National Guard</td>
 			<td>Domestic Intelligence</td>
 			<td>Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Judicial Composition</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Restorative, Adversarial</td>
 			<td>Customary</td>
 			<td>Inquisitive</td>
 			<td>Religious Law</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Protected Speech</td>
 			<td>Right of Assembly</td>
 			<td>–</td>
 			<td>Socially Regulated, Censorship</td>
 			<td>Outlawed Dissent</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -10733,91 +14892,135 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Decentralized, Fragmented</td>
 			<td>Confederation</td>
 			<td>Devolved</td>
 			<td>–</td>
 			<td>Centralized</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Multiculturalism</td>
 			<td>Subjecthood, Cosmopolitanism</td>
 			<td>-</td>
 			<td>Cultural Exclusion, Ethnostate, National Supremacy, Racial Segregation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Political Parties</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Secret Ballots, Non-Partisan Commissions</td>
 			<td>Patronage Politics, Non-Secret Ballots</td>
 			<td>–</td>
 			<td>Only Underground, Harassment</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conscription Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Conscription</td>
 			<td>–</td>
 			<td>-</td>
 			<td>Inherited Service, Limited Conscription, Service by Requirement</td>
 			<td>Impressment, Scraping the Barrel</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Colonization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Decolonization</td>
 			<td>-</td>
 			<td>No Colonial Affairs, Nation Building</td>
 			<td>Indirect Colonization</td>
 			<td>Frontier Colonization, Colonial Exploitation, Neo-Imperialism, Colonial Resettlement</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Communal Policing</td>
 			<td>Local Police Force</td>
 			<td>Private Police</td>
 			<td>Dedicated Police Force</td>
 			<td>Paramilitary Police</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Internal Security</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Home Affairs</td>
 			<td>Guaranteed Liberties</td>
 			<td>Regional Bailiffs</td>
 			<td>National Guard</td>
 			<td>Domestic Intelligence, Secret Police, Police State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Speech</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Right of Assembly</td>
 			<td>Protected Speech</td>
 			<td>Socially Regulated</td>
 			<td>–</td>
 			<td>Outlawed Dissent, Censorship</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Weapon Ownership</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gun Handouts</td>
 			<td>Unregulated Firearms</td>
 			<td>Mandatory Ownership</td>
 			<td>Firearm Licensing</td>
 			<td>Military and Security Only, Gun Control</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Sociopolitical Policy (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Night-Watchman State</td>
 			<td>Paternalist, Welfare State</td>
 			<td>–</td>
 			<td>Order First</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -10833,51 +15036,75 @@ This is the first full version, good enough to build with, and it will get anoth
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Centralization</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Centralized</td>
 			<td>–</td>
 			<td>Confederation, Devolved</td>
 			<td>–</td>
 			<td>Decentralized, Fragmented</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>National Supremacy</td>
 			<td>Ethnostate, Cultural Exclusion</td>
 			<td>Subjecthood, Racial Segregation</td>
 			<td>Cosmopolitanism, Multiculturalism</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Diplomacy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Jingoism</td>
 			<td>Ultramilitarism, Flexible Policy</td>
 			<td>Ideological Interventionism, Just War Doctrine</td>
 			<td>Collective Security, Armed Neutrality</td>
 			<td>Pacifism</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Professional Army</td>
 			<td>National Militia</td>
 			<td>Private Military</td>
 			<td>Feudal Levies</td>
 			<td>Abolished Army</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Rearmament</td>
 			<td>Armed Peace, Total War</td>
 			<td>–</td>
 			<td>Peacetime</td>
 			<td>Demobilised</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
@@ -10887,222 +15114,326 @@ This is the first full version, good enough to build with, and it will get anoth
 </details>
 
 <details>
-<summary><b>Foreign Interests</b>: concessions, free trade, hard money and no regulation (23 of 54 law categories)</summary>
+<summary><b>Foreign Interests</b>: concessions, free trade, hard money and no regulation (22 of 54 law categories)</summary>
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Category</th>
+			<th>+4</th>
+			<th>+3</th>
 			<th>+2</th>
 			<th>+1</th>
 			<th>0</th>
 			<th>−1</th>
 			<th>−2</th>
+			<th>−3</th>
+			<th>−4</th>
 		</tr>
 		<tr class="example-row">
 			<td>Governance Principles</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>AI Governance</td>
 			<td>Chiefdom, Monarchy, Theocracy, Republic</td>
 			<td>Social Monarchy, Corporate State</td>
 			<td>Council Republic</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Distribution of Power</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Autocracy, Oligarchy, Landed Voting, Wealth Voting</td>
 			<td>Single-Party State, Technocracy, Census Voting, Universal Suffrage</td>
 			<td>Direct Democracy</td>
 			<td>Anarchy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Citizenship</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Cosmopolitanism, Multiculturalism</td>
 			<td>Subjecthood, Racial Segregation, Cultural Exclusion</td>
 			<td>National Supremacy</td>
 			<td>Ethnostate</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Anti-Corruption</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Gifts and Graft</td>
 			<td>Bribery Laws</td>
 			<td>–</td>
 			<td>-</td>
 			<td>Independent Inquiries, Anti-Corruption Agency</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Navy Model</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Merchant Fleet</td>
 			<td>Coastal Defense</td>
 			<td>Diplomatic Fleet</td>
 			<td>Capital Fleet, No Permanent Navy</td>
 			<td>Raiding Fleet</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Trade</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Free Trade, Export Oriented</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Mercantilism, Protectionism, Strategic Controls</td>
 			<td>Autarky, State Controlled Trade</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Direct Investment</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Foreign Concessions</td>
 			<td>FDI Encouraged</td>
 			<td>–</td>
 			<td>Regulated Foreign Investment</td>
 			<td>Foreign Investment Banned, Capital Controls</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Migration</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Contract Labor</td>
 			<td>Encouraged Immigration, No Migration Controls</td>
 			<td>No Borders, Regulated Migration</td>
 			<td>Quota Migration</td>
 			<td>Closed Borders, Deportation</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Taxation Level</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Minimal Taxation</td>
 			<td>Low Taxation</td>
 			<td>Moderate Taxation</td>
 			<td>High Taxation, Extreme Taxation</td>
 			<td>-</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Extraction Economy, Free Market Capitalism</td>
 			<td>Rentier Economy</td>
 			<td>Customary Economy, Agrarian Economy</td>
 			<td>State Guided Capitalism</td>
 			<td>Market Socialism, Command Economy</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Monetary System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Pegged Currency</td>
 			<td>Single Commodity Standard</td>
 			<td>Dual Commodity Standard</td>
 			<td>Mixed Standard</td>
 			<td>No Standard, Fiat Standard</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial System</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Capital Markets</td>
 			<td>Commercial Banking, Free Banking, Independent Central Bank</td>
 			<td>–</td>
 			<td>–</td>
 			<td>No Banking System, Central Bank Interference, Bank Nationalization</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Property Law</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Property Rights, Intellectual Property Protections</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Customary Tenure</td>
 			<td>Arbitrary Enforcement, State Ownership and Leasing, Cooperative Ownership</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Industrial Policy</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Extraction Focus</td>
 			<td>No Focus</td>
 			<td>Agriculture Focus, Light Industry Focus, Heavy Industry Focus, Services Focus</td>
 			<td>–</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Regulatory Structure</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Self-Regulation</td>
 			<td>Performance-Based, Incentive-Based</td>
 			<td>–</td>
 			<td>Management-Based, Responsive and Risk Based</td>
 			<td>Command and Control</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate Affairs</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Industry Titans, Non-Interference</td>
 			<td>–</td>
 			<td>Royal Monopolies</td>
 			<td>Consumer Protection</td>
 			<td>Anti-Trust Regulation, Stakeholder Corporations, State Enterprises Only</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Labor Associations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Combination Acts</td>
 			<td>Anti-Strike Laws</td>
 			<td>Right To Associate</td>
 			<td>Guild System, Corporatized Unions</td>
 			<td>Union Protections, Factory Councils</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Worker Protections</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Worker Protections</td>
 			<td>–</td>
 			<td>Workplace Safety Standards</td>
 			<td>Workers' Compensation</td>
 			<td>Minimum Wage, Employment Security, Offshoring Protections, Automation Protections</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Financial Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Financial Regulations</td>
 			<td>–</td>
 			<td>-</td>
 			<td>Usury Laws, Financial Disclosure, Prudential Regulations</td>
 			<td>Investment Regulations</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Commodity Regulations</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Commodity Regulations</td>
 			<td>–</td>
 			<td>–</td>
 			<td>Quality Standards</td>
 			<td>Price Controls, Production Quotas</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Environmental Protection</td>
+			<td>–</td>
+			<td>–</td>
 			<td>No Environmental Laws</td>
 			<td>–</td>
 			<td>Forest Protection</td>
 			<td>Nature Conservation, Pollution Controls</td>
 			<td>Emission Controls, Net Zero, Industry Bans</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Policing</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Private Police</td>
 			<td>Dedicated Police Force, Paramilitary Police</td>
 			<td>Local Police Force</td>
 			<td>Communal Policing</td>
 			<td>–</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Fiscal Management (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Austerity, Debt Reduction</td>
 			<td>Balanced Budget</td>
 			<td>–</td>
 			<td>Steady Deficit</td>
 			<td>Expansionary</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Economic Development (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>Laissez-Faire</td>
 			<td>Infrastructure First</td>
 			<td>–</td>
 			<td>Industrial Promotion</td>
 			<td>Developmental State</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 		<tr class="example-row">
 			<td>Military Readiness (policy)</td>
+			<td>–</td>
+			<td>–</td>
 			<td>–</td>
 			<td>Demobilised, Peacetime</td>
 			<td>Armed Peace</td>
 			<td>Rearmament</td>
 			<td>Total War</td>
+			<td>–</td>
+			<td>–</td>
 		</tr>
 	</table>
 </div>
 
-**Indifferent to everything in:** Role of the Legislature, Centralization, Religious Acceptance, Political Parties, Election Cycles, Diplomacy, Army Model, Conscription Model, Officer Composition, Personal Taxation, Asset Taxation, Social Mobility, Work Hours, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Pensions, Internal Security, Housing, Research System, Criminal Justice, Judicial Composition, Speech, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Weapon Ownership, Sociopolitical Policy (policy).
+**Indifferent to everything in:** Role of the Legislature, Centralization, Religious Acceptance, Political Parties, Election Cycles, Diplomacy, Army Model, Conscription Model, Officer Composition, Colonization, Personal Taxation, Asset Taxation, Social Mobility, Work Hours, Land Development, Bureaucracy, Education System, Healthcare, Welfare, Pensions, Internal Security, Housing, Research System, Criminal Justice, Judicial Composition, Speech, Women's Rights, Child Growth, Slavery, Insolvency Law, Drug Regulations, Weapon Ownership, Sociopolitical Policy (policy).
 
 </details>
 
@@ -11233,7 +15564,7 @@ These two change every view the group has:
 		<tr class="example-row">
 			<td>Anti-Clerical</td>
 			<td><p><b>Religious Acceptance:</b> +4 Secularism; +3 Separation of Church and State; −4 State Religion<br><b>Education System:</b> +2 Public Schools; +1 Subsidized Tertiary, Universal Education; −3 Religious Schools<br><b>Judicial Composition:</b> +1 Adversarial; −2 Religious Law</p></td>
-			<td>Devout</td>
+			<td>Devout, Revivalist</td>
 			<td>Liberals in Catholic countries</td>
 			<td>Start</td>
 		</tr>
@@ -11253,6 +15584,178 @@ These two change every view the group has:
 		</tr>
 	</table>
 </div>
+
+### Traits: Religion
+
+The Clergy and Moralists of different faiths want different things, so both get the trait of their country's main religion:
+
+- It is set automatically from the first entry in `pops_primary_religion_array`, and changes if that does. A group has only one at a time, on top of its other traits.
+- In most religions both groups get the same trait. They still differ, because it is added to each group's own views.
+- Catholic, Protestant, Sunni, Hindu and Confucian have one version for the Clergy and another for the Moralists, because there the people who ran the religion and the people who campaigned on morals were different groups. Their fit drops from about 94 to between 77 and 87, so they can still share a party.
+- The views describe what each faith's leading institutions stood for around 1857, not what every believer thinks. Religious Reformer and Revivalist below cover change over time and differences inside a faith.
+- All 338 countries in the 1857 setup get one. Druze, Bahai, Iranian and new religions have no trait yet, and neither do secular countries, but none of them is a main religion in 1857.
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th width=140px>Trait</th>
+			<th>Views it adds</th>
+			<th width=140px>Main religions</th>
+			<th width=140px>Countries in 1857</th>
+			<th>Idea behind it</th>
+		</tr>
+		<tr class="example-row">
+			<td>Catholic (Clergy)</td>
+			<td><p><b>Religious Acceptance:</b> +3 State Religion; −3 Separation of Church and State; −4 Secularism<br><b>Education System:</b> +4 Religious Schools; +1 Private Schools; −4 Public Schools<br><b>Property Law:</b> +2 Customary Tenure, Property Rights; −3 State Ownership and Leasing<br><b>Drug Regulations:</b> −3 Alcohol Banned</p></td>
+			<td>Catholic, Cruzoob</td>
+			<td>48</td>
+			<td>The Church as an institution: its schools and land against the state, and wine is no sin</td>
+		</tr>
+		<tr class="example-row">
+			<td>Catholic (Moralists)</td>
+			<td><p><b>Education System:</b> +2 Religious Schools; −1 Public Schools<br><b>Worker Protections:</b> +3 Workplace Safety Standards; +2 Workers' Compensation; −3 No Worker Protections<br><b>Labor Associations:</b> +4 Guild System; +1 Right To Associate; −2 Factory Councils<br><b>Work Hours:</b> +3 Weekly Rest Day<br><b>Slavery:</b> +2 Gradual Emancipation; +1 Slavery Banned; −1 Colonial Slavery; −3 Slave Trade<br><b>Drug Regulations:</b> −2 Alcohol Banned</p></td>
+			<td>Catholic, Cruzoob</td>
+			<td>48</td>
+			<td>Lay Catholic social movements: guilds, safer work and a day of rest. Rome condemned the slave trade in 1839</td>
+		</tr>
+		<tr class="example-row">
+			<td>Orthodox</td>
+			<td><p><b>Governance Principles:</b> +3 Monarchy; −1 Theocracy; −2 Republic<br><b>Distribution of Power:</b> +2 Autocracy<br><b>Religious Acceptance:</b> +4 State Religion; −1 Freedom of Conscience; −3 Separation of Church and State<br><b>Citizenship:</b> +2 National Supremacy; −1 Cosmopolitanism<br><b>Diplomacy:</b> +3 Ideological Interventionism</p></td>
+			<td>Orthodox, Copt</td>
+			<td>10</td>
+			<td>A national church tied to its crown, which protects fellow believers abroad</td>
+		</tr>
+		<tr class="example-row">
+			<td>Protestant (Clergy)</td>
+			<td><p><b>Religious Acceptance:</b> +3 State Religion; −2 Separation of Church and State<br><b>Governance Principles:</b> +2 Monarchy; −2 Theocracy<br><b>Education System:</b> +2 Religious Schools; +1 Public Schools<br><b>Child Growth:</b> +3 Compulsory Primary School<br><b>Work Hours:</b> +2 Weekly Rest Day</p></td>
+			<td>Protestant, Anglican and every other Christian religion</td>
+			<td>55</td>
+			<td>Established churches, tied to the crown. Everyone should read scripture</td>
+		</tr>
+		<tr class="example-row">
+			<td>Protestant (Moralists)</td>
+			<td><p><b>Religious Acceptance:</b> +4 Freedom of Conscience; +1 Separation of Church and State; −3 State Religion<br><b>Drug Regulations:</b> +4 Alcohol Banned<br><b>Slavery:</b> +4 Slavery Banned; +1 Gradual Emancipation; −2 Legacy Slavery; −3 Slave Trade<br><b>Child Growth:</b> +3 Compulsory Primary School; −2 Child Labor Allowed<br><b>Work Hours:</b> +4 Weekly Rest Day</p></td>
+			<td>Protestant, Anglican and every other Christian religion</td>
+			<td>55</td>
+			<td>Evangelicals and dissenters: free conscience, temperance and abolition</td>
+		</tr>
+		<tr class="example-row">
+			<td>Sunni (Clergy)</td>
+			<td><p><b>Judicial Composition:</b> +4 Religious Law; +2 Customary; −2 Adversarial<br><b>Education System:</b> +3 Religious Schools; −2 Public Schools<br><b>Property Law:</b> +3 Customary Tenure; −2 State Ownership and Leasing<br><b>Distribution of Power:</b> +2 Autocracy<br><b>Drug Regulations:</b> +2 Alcohol Banned</p></td>
+			<td>Sunni, Ibadi, Ahmadiyya</td>
+			<td>81</td>
+			<td>Court scholars and Sufi orders: religious courts beside local custom, endowed land, and schools of their own</td>
+		</tr>
+		<tr class="example-row">
+			<td>Sunni (Moralists)</td>
+			<td><p><b>Judicial Composition:</b> +4 Religious Law; −2 Adversarial; −3 Customary<br><b>Financial Regulations:</b> +4 Usury Laws; −2 No Financial Regulations<br><b>Asset Taxation:</b> +3 Yield Tithe; +1 Wealth Tax<br><b>Drug Regulations:</b> +4 Alcohol Banned; +2 Total Prohibition; −3 Drug Legalization<br><b>Foreign Direct Investment:</b> +1 Foreign Investment Banned; −3 Foreign Concessions</p></td>
+			<td>Sunni, Ibadi, Ahmadiyya</td>
+			<td>81</td>
+			<td>Purist reformers: scripture over custom, no interest, no alcohol, and no foreign concessions</td>
+		</tr>
+		<tr class="example-row">
+			<td>Shia</td>
+			<td><p><b>Governance Principles:</b> +2 Theocracy; −1 Monarchy<br><b>Distribution of Power:</b> +2 Oligarchy; −2 Autocracy<br><b>Judicial Composition:</b> +4 Religious Law; −2 Adversarial<br><b>Financial Regulations:</b> +3 Usury Laws; −1 No Financial Regulations<br><b>Drug Regulations:</b> +4 Alcohol Banned; +1 Total Prohibition; −3 Drug Legalization<br><b>Foreign Direct Investment:</b> +2 Foreign Investment Banned; −1 FDI Encouraged; −4 Foreign Concessions</p></td>
+			<td>Shiite</td>
+			<td>2</td>
+			<td>As Sunni, but with senior clergy who are independent of the crown and oppose foreign concessions</td>
+		</tr>
+		<tr class="example-row">
+			<td>Hindu (Clergy)</td>
+			<td><p><b>Religious Acceptance:</b> +2 Freedom of Conscience<br><b>Social Mobility:</b> +4 Caste System; −2 Meritocracy; −3 Affirmative Action<br><b>Judicial Composition:</b> +4 Customary; −1 Adversarial<br><b>Education System:</b> +3 Informal Schooling; −2 Public Schools<br><b>Healthcare:</b> +3 Traditional Remedies</p></td>
+			<td>Hindu, Bhakti, Ayyavazhi, Jain</td>
+			<td>13</td>
+			<td>Brahmin priests: caste, community law and traditional teaching</td>
+		</tr>
+		<tr class="example-row">
+			<td>Hindu (Moralists)</td>
+			<td><p><b>Religious Acceptance:</b> +3 Freedom of Conscience; −1 State Religion<br><b>Social Mobility:</b> +2 Meritocracy; −2 Caste System<br><b>Judicial Composition:</b> +2 Customary<br><b>Education System:</b> +2 Public Schools; +1 Private Schools<br><b>Women's Rights:</b> +2 Propertied Women; +1 Women in the Workplace; −3 Enforced Patriarchy<br><b>Drug Regulations:</b> +2 Alcohol Banned<br><b>Healthcare:</b> +2 Traditional Remedies</p></td>
+			<td>Hindu, Bhakti, Ayyavazhi, Jain</td>
+			<td>13</td>
+			<td>Reform societies such as the Brahmo and Arya Samaj: against caste, for schooling, women and temperance</td>
+		</tr>
+		<tr class="example-row">
+			<td>Buddhist</td>
+			<td><p><b>Governance Principles:</b> +2 Monarchy<br><b>Diplomacy:</b> +4 Pacifism; +1 Armed Neutrality; −2 Jingoism; −3 Ultramilitarism<br><b>Criminal Justice:</b> +4 Criminal Rehabilitation; +2 Penal Correction; −4 Severe Punishments<br><b>Education System:</b> +3 Informal Schooling<br><b>Environmental Protection:</b> +2 Nature Conservation; +1 Forest Protection</p></td>
+			<td>All six Buddhist religions</td>
+			<td>10</td>
+			<td>Temple schools, nonviolence, and a king who protects the monks</td>
+		</tr>
+		<tr class="example-row">
+			<td>Confucian (Clergy)</td>
+			<td><p><b>Religious Acceptance:</b> +3 Freedom of Conscience; −2 Secularism<br><b>Education System:</b> +3 Informal Schooling<br><b>Healthcare:</b> +4 Traditional Remedies<br><b>Property Law:</b> +2 Customary Tenure; −2 State Ownership and Leasing<br><b>Governance Principles:</b> +2 Monarchy; −1 Theocracy</p></td>
+			<td>Confucian, Taoist, Shen</td>
+			<td>7</td>
+			<td>Temple priests and Taoist masters: healing, village teaching, and room for every rite</td>
+		</tr>
+		<tr class="example-row">
+			<td>Confucian (Moralists)</td>
+			<td><p><b>Governance Principles:</b> +3 Monarchy; −4 Theocracy<br><b>Bureaucracy:</b> +4 Examinations; −1 Hereditary; −3 Venal Offices<br><b>Education System:</b> +3 Elite Schools; −3 Religious Schools<br><b>Social Mobility:</b> +3 Meritocracy; −2 Caste System<br><b>Judicial Composition:</b> +2 Inquisitive; −4 Religious Law<br><b>Drug Regulations:</b> +3 Total Prohibition; −3 Drug Legalization</p></td>
+			<td>Confucian, Taoist, Shen</td>
+			<td>7</td>
+			<td>The scholar-gentry: examinations, merit, a moral ruler, and a ban on opium</td>
+		</tr>
+		<tr class="example-row">
+			<td>Shinto</td>
+			<td><p><b>Governance Principles:</b> +4 Monarchy; −2 Theocracy; −4 Republic<br><b>Religious Acceptance:</b> +3 State Religion; −2 Separation of Church and State<br><b>Citizenship:</b> +3 National Supremacy; −2 Multiculturalism<br><b>Judicial Composition:</b> +2 Customary; −3 Religious Law</p></td>
+			<td>Shinto</td>
+			<td>10</td>
+			<td>Rites centred on the emperor and the nation</td>
+		</tr>
+		<tr class="example-row">
+			<td>Ancestral</td>
+			<td><p><b>Governance Principles:</b> +4 Chiefdom; −3 Theocracy<br><b>Judicial Composition:</b> +4 Customary; +2 Restorative; −3 Religious Law<br><b>Education System:</b> +4 Informal Schooling; −3 Religious Schools<br><b>Property Law:</b> +3 Customary Tenure; −2 Property Rights, State Ownership and Leasing<br><b>Healthcare:</b> +4 Traditional Remedies</p></td>
+			<td>Animist, Shamanist, Tengri, Ukonusko and other pagan religions</td>
+			<td>101</td>
+			<td>Custom, elders, healers and shared land</td>
+		</tr>
+		<tr class="example-row">
+			<td>Sikh</td>
+			<td><p><b>Religious Acceptance:</b> +3 Freedom of Conscience; −1 State Religion<br><b>Social Mobility:</b> +2 Meritocracy; −4 Caste System<br><b>Diplomacy:</b> +3 Just War Doctrine; −2 Pacifism<br><b>Weapon Ownership:</b> +4 Mandatory Ownership; +1 Unregulated Firearms; −2 Gun Control; −3 Military and Security Only<br><b>Welfare:</b> +2 Charity Only<br><b>Drug Regulations:</b> +3 Total Prohibition; +1 Alcohol Banned</p></td>
+			<td>Sikh</td>
+			<td>1</td>
+			<td>All are equal before God, so no caste. A just war is a duty, believers go armed, and temples feed everyone</td>
+		</tr>
+		<tr class="example-row">
+			<td>Jewish</td>
+			<td><p><b>Religious Acceptance:</b> +3 Freedom of Conscience; −1 State Religion<br><b>Work Hours:</b> +4 Weekly Rest Day<br><b>Education System:</b> +2 Religious Schools<br><b>Child Growth:</b> +3 Compulsory Primary School<br><b>Welfare:</b> +2 Safety Net</p></td>
+			<td>Jewish</td>
+			<td>0</td>
+			<td>The Sabbath, schooling for all children, and community welfare. For countries that appear later</td>
+		</tr>
+	</table>
+</div>
+
+These two can be gained by the Clergy or Moralists of any faith, through events, techs and leaders:
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th width=140px>Trait</th>
+			<th>Views it adds</th>
+			<th width=140px>Opposite</th>
+			<th>Examples</th>
+			<th>From</th>
+		</tr>
+		<tr class="example-row">
+			<td>Religious Reformer</td>
+			<td><p><b>Social Mobility:</b> +3 Meritocracy; −3 Caste System, Serfdom<br><b>Worker Protections:</b> +3 Workplace Safety Standards; +1 Minimum Wage; −3 No Worker Protections<br><b>Education System:</b> +2 Public Schools<br><b>Welfare:</b> +4 Safety Net; +1 Income Security; −2 Charity Only<br><b>Judicial Composition:</b> −3 Religious Law<br><b>Women's Rights:</b> +3 Women in the Workplace, Women's Suffrage; −2 Legal Guardianship; −4 Enforced Patriarchy</p></td>
+			<td>Revivalist</td>
+			<td>Social Gospel, Catholic social teaching, Islamic modernism, the Brahmo and Arya Samaj</td>
+			<td>Mass Politics (1870)</td>
+		</tr>
+		<tr class="example-row">
+			<td>Revivalist</td>
+			<td><p><b>Religious Acceptance:</b> +4 State Religion; −2 Freedom of Conscience; −3 Secularism<br><b>Education System:</b> +2 Religious Schools; −2 Public Schools<br><b>Judicial Composition:</b> +3 Religious Law; −2 Adversarial<br><b>Speech:</b> +3 Censorship; −3 Protected Speech<br><b>Women's Rights:</b> +4 Enforced Patriarchy; −2 Women's Suffrage; −3 Gender Equality, Gender Equity<br><b>Drug Regulations:</b> +2 Total Prohibition, Alcohol Banned</p></td>
+			<td>Religious Reformer, Anti-Clerical</td>
+			<td>Wahhabism, ultramontane Catholicism, Christian fundamentalism, Hindu nationalism</td>
+			<td>Start</td>
+		</tr>
+	</table>
+</div>
+
+- The Protestant Clergy favours a state church, so it needs Free Church in countries without one, as in the United States.
+- Protestant Moralists oppose slavery, but many Southern churches defended it. The Confederacy's Moralists therefore start with Slaver, which outweighs it.
 
 ### Traits: Government
 
@@ -11564,7 +16067,7 @@ These two change every view the group has:
 
 ### Notes on the list
 
-The nine categories still without a trait are Officer Composition, Foreign Direct Investment, Personal Taxation, Financial System, Regulatory Structure, Research System, Insolvency Law, Financial Regulations and Commodity Regulations.
+The seven categories still without a trait are Officer Composition, Personal Taxation, Financial System, Regulatory Structure, Research System, Insolvency Law and Commodity Regulations.
 
 The old view traits acted on the axes. Nationalist, Internationalist, Federalist, Centralist, Interventionist, Laissez-Faire, Militarist and Pacifist are now normal traits that cover several categories.
 
@@ -11802,7 +16305,7 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		</tr>
 		<tr class="example-row">
 			<td>2026-12-27</td>
-			<td><p>No more political axes. Interest groups have views from −2 to +2 on specific laws, as in Victoria 3, and don't care about every category</p></td>
+			<td><p>No more political axes. Interest groups have views from −2 to +2 (replaced: −4 to +4) on specific laws, as in Victoria 3, and don't care about every category</p></td>
 		</tr>
 		<tr class="example-row">
 			<td>2026-12-27</td>
@@ -11847,6 +16350,94 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		<tr class="example-row">
 			<td>2026-12-28</td>
 			<td><p>Only Underground still bans parties with a fit under 55, not 60, which leaves a small legal opposition</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Groups' own views use the same scale as traits, −4 to +4, instead of −2 to +2. The new columns start empty</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Every group in a party needs a fit of 60 with every other group in it</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Parties are compared by their groups' views averaged by strength, and partners are measured against the whole leading party, not its root group</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Independent groups can join a government with less leverage, set by the Political Parties and Distribution of Power laws</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Marginalized depends on the country's politics and is set by setup or events (replaced: under 5% of the seats). Marginalized groups only form parties with each other and can't join the ruling coalition</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>If a root group has under 15% of its party's strength, the strongest group leads the party from the next election. Never without elections</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Past dealings don't affect who forms a government in the first version</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>A partner needs a fit of 55 with the leading party by default (replaced: 60). Groups in the same party still need 60 with each other</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Groups in a Big Tent party only need 45 with each other</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>The player is offered the three coalitions with the highest base cohesion</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>The Political Parties law decides who can be marginalized and what it costs them, such as treasury growth and strength</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Marginalized parties' seats count in votes, except under Only Underground</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>The leverage numbers of independent groups are accepted as a starting point</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>The table of who can be marginalized under each Political Parties law, and its penalties, is accepted as a starting point</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Base cohesion is (average fit − 45) × 2 (replaced: − 50), so two partners at a fit of 55 start at 20</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>A group leaves its party below a fit of 45. One pair falling below 60 doesn't split a party</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>A root group leads its party again from the next election after it is back at 15%</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>A group that is marked as marginalized leaves a normal party at once. The head of state's own group is never marginalized</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Coalitions with partners they don't need are never offered. The AI takes the one with the highest base cohesion</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>The Clergy and Moralists get a trait from their country's main religion, set automatically</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Catholic, Protestant, Sunni, Hindu and Confucian have separate versions for the Clergy and the Moralists. The other seven religions share one</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Any faith's Clergy or Moralists can gain Religious Reformer or Revivalist, which are opposites</p></td>
 		</tr>
 	</table>
 </div>
