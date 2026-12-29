@@ -1,6 +1,6 @@
 """Designs for insolvency_law. Shared motifs live in scripts/motifs.py."""
 
-from bronze import P, line, mask, oval, place
+from bronze import P
 from motifs import (
     at,
     bars,
@@ -47,17 +47,6 @@ def law_creditor_liquidation():
 def law_bankruptcy_discharge():
     at(doc, 52, 58, 0.92, -4)
     at(shackles, 78, 92, 0.78, 0, True)
-
-
-# Bankruptcy
-def law_bankruptcy():
-    # split coin
-    for s in (-1, 1):
-        with place(64 + 7 * s, 66, 9 * s):
-            m = mask([0, -60, 6, -30, -5, -12, 6, 8, -5, 26, 3, 60, 70 * s, 60, 70 * s, -60])
-            P(mask(oval(0, 0, 47)) & m, 160, 2.2, 1, bulge=10, shadow=1.6)
-            P(mask(oval(0, 0, 38)) & m, 108, 1, 0.4)
-            line("M 16 -14 Q 14 -27 2 -27 Q -10 -27 -10 -13 Q -10 -6 -7 2 Q -3 15 -15 23.5 L 18 23.5 M -17 1 L 9 1", 7.5, 205, b=1.6, edge=0.6, clip=m)
 
 
 # Debt Restructuring
