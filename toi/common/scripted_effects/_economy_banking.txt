@@ -459,8 +459,18 @@ bank_construction_monthly = {
                     NOT = { check_variable = { retooling_pm@var:bc_building = 0 } }
                 }
             }
-            set_variable = { construction_credit_paused@var:bc_building = 0 }
-            set_variable = { retooling_credit_paused@var:bc_building = 0 }
+            # Nothing gets built in an occupied state. Its projects wait, without bills, until the owner has it back (Q155)
+            set_variable = { construction_credit_paused@var:bc_building = occupied }
+            set_variable = { retooling_credit_paused@var:bc_building = occupied }
+        }
+        if = {
+            limit = {
+                check_variable = { occupied = 0 }
+                OR = {
+                    check_variable = { construction@var:bc_building > 0 }
+                    NOT = { check_variable = { retooling_pm@var:bc_building = 0 } }
+                }
+            }
             set_temp_variable = { bank_quote_construction = 1 }
             set_temp_variable = { iuc_industry = bc_building }
             industry_update_construction_retooling = yes
@@ -472,7 +482,7 @@ bank_construction_monthly = {
                     NOT = { check_variable = { bc_financer > 10500 } }
                 }
                 set_temp_variable = { bc_cost = construction_cost@var:bc_building }
-                controller = {
+                owner = {
                     bank_project_quote = yes
                     if = {
                         limit = { check_variable = { bc_shortfall > bank_credit_available } }
@@ -490,7 +500,7 @@ bank_construction_monthly = {
                 }
                 set_temp_variable = { bc_financer = retooling_financier@var:bc_building }
                 set_temp_variable = { bc_cost = retooling_cost@var:bc_building }
-                controller = {
+                owner = {
                     bank_project_quote = yes
                     if = {
                         limit = { check_variable = { bc_shortfall > bank_credit_available } }
@@ -515,41 +525,41 @@ bank_construction_monthly = {
                     value = bc_financer
                     index = bc_idx
                     if = {
-                        limit = { check_variable = { global.company_owner@var:bc_financer = controller } }
+                        limit = { check_variable = { global.company_owner@var:bc_financer = owner } }
                         set_temp_variable = { bc_share = owner_sizes@var:bc_building^bc_idx }
                         divide_temp_variable = { bc_share = size@var:bc_building }
                         subtract_from_temp_variable = { bc_generic_share = bc_share }
                         set_temp_variable = { bc_cost = { value = bc_total multiply = bc_share } }
-                        controller = { bank_project_quote = yes }
+                        owner = { bank_project_quote = yes }
                         add_to_temp_variable = { bc_credit = bc_shortfall }
                         if = { limit = { check_variable = { bc_ok = 0 } } set_temp_variable = { bc_all_ok = 0 } }
                     }
                 }
                 set_temp_variable = { bc_financer = 0 }
                 set_temp_variable = { bc_cost = { value = bc_total multiply = bc_generic_share max = 0 } }
-                controller = { bank_project_quote = yes }
+                owner = { bank_project_quote = yes }
                 add_to_temp_variable = { bc_credit = bc_shortfall }
                 if = {
                     limit = {
                         OR = {
                             check_variable = { bc_ok = 0 }
-                            check_variable = { bc_credit > controller:bank_credit_available }
+                            check_variable = { bc_credit > owner:bank_credit_available }
                         }
                     }
                     set_temp_variable = { bc_all_ok = 0 }
                 }
                 if = {
                     limit = { check_variable = { bc_all_ok = 1 } }
-                    controller = { bank_project_pay = yes }
+                    owner = { bank_project_pay = yes }
                     for_each_loop = {
                         array = owner_companies@var:bc_building
                         value = bc_financer
                         index = bc_idx
                         if = {
-                            limit = { check_variable = { global.company_owner@var:bc_financer = controller } }
+                            limit = { check_variable = { global.company_owner@var:bc_financer = owner } }
                             set_temp_variable = { bc_share = owner_sizes@var:bc_building^bc_idx }
                             set_temp_variable = { bc_cost = { value = bc_share divide = size@var:bc_building multiply = bc_total } }
-                            controller = { bank_project_pay = yes }
+                            owner = { bank_project_pay = yes }
                         }
                     }
                 }
@@ -918,6 +928,7 @@ currency_country_revalue = {
     multiply_variable = { net_budget = currency_factor }
     multiply_variable = { government_primary_balance_due = currency_factor }
     multiply_variable = { development_fund_due = currency_factor }
+    multiply_variable = { housing_build_due = currency_factor }
     for_each_loop = {
         array = programs
         value = pu_id
@@ -991,8 +1002,9 @@ currency_country_revalue = {
 
 currency_state_revalue = {
     if = {
-        limit = { check_variable = { controller:market_leader:currency_erosion > 0 } }
-        multiply_variable = { base_wage = controller:market_leader:currency_erosion }
+        limit = { check_variable = { owner:market_leader:currency_erosion > 0 } }
+        multiply_variable = { base_wage = owner:market_leader:currency_erosion }
+        multiply_variable = { homes_rent = owner:market_leader:currency_erosion }
     }
     if = {
         limit = { check_variable = { owner:market_leader:currency_erosion > 0 } NOT = { check_variable = { owner:market_leader:currency_erosion = 1 } } }

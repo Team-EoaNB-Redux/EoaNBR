@@ -29,7 +29,7 @@
 #   opportunity_roi@ - its ROI, which development programs for growth go by (M18). 0 for infrastructure
 #   opportunity_cost@ - its capital cost: headroom x construction cost for expansions (Strat 2026-11-14), the retooling
 #     cost of the whole plant for upgrades, and the prospecting cost
-#   The controller lists them by tier: investment_states@<tier> and investment_industries@<tier>, parallel arrays.
+#   The owner lists them by tier: investment_states@<tier> and investment_industries@<tier>, parallel arrays.
 #   sector_opportunity_value@<sector>^<tier - 1> adds up each sector's by tier: what it can absorb.
 # Expansions (Q119, Q120): a sector expands while its target utilisation is above global.investment_target_utilisation
 #   (80%). A state-industry may build size x (its utilisation / 80% - 1), within its known deposits (RGOs), the free
@@ -113,9 +113,9 @@
 		# Pool-overhang damping: if the fund is accumulating undeployed capital (can't put money to work),
 		# pops throw in less. overhang = investment_fund / monthly target spend (months of idle capital).
 		set_temp_variable = { pool_damping_temp = {
-			value = controller:investment_fund
-			if = { limit = { value = controller:gdp_amount greater_than = 0 }
-				divide = controller:gdp_amount
+			value = owner:investment_fund
+			if = { limit = { value = owner:gdp_amount greater_than = 0 }
+				divide = owner:gdp_amount
 				multiply = global.investment_pool_tolerance
 				multiply = -1
 				add = 1
@@ -275,7 +275,7 @@
 		# - investment_search: the sectors that look for a new state this month (§13.5). First the sectors that want to grow,
 		#   best margin first, then, while the general pool holds global.investment_new_sector_min_pool, the sectors new to
 		#   the country with the best ROI at the capital's wage. At most global.investment_search_base +
-		#   global.investment_search_per_state per controlled state, and global.investment_search_max
+		#   global.investment_search_per_state per owned state, and global.investment_search_max
 		# - investment_level_*@<sector>: what a level at the sector's newest methods makes and costs (investment_economics),
 		#   for the states to price a new plant with
 		set_temp_variable = { inv_country = THIS }
@@ -301,6 +301,9 @@
 			clear_array = investment_industries@var:inv_t
 		}
 
+		clear_array = homes_tier_value # What homes investors would build, by tier (land_and_homes_monthly)
+		resize_array = { array = homes_tier_value value = 0 size = 5 }
+
 		clear_array = investment_search
 		clear_array = investment_search_key
 
@@ -315,7 +318,7 @@
 		set_temp_variable = { inv_found_n = companies^num } # Each company the country has makes the next harder to found (Q151)
 		set_temp_variable = { inv_found_pace = { value = global.company_found_growth pow = inv_found_n } }
 
-		set_temp_variable = { inv_search_n = num_controlled_states }
+		set_temp_variable = { inv_search_n = num_owned_states }
 		set_temp_variable = {
 			inv_search_n = {
 				value = inv_search_n
@@ -506,7 +509,7 @@
 		# Country scope, at the end of _reset, for players. The opportunities and market room the interface shows until the
 		# first tick, which clears them and finds its own
 		investment_prepare = yes
-		every_controlled_state = {
+		every_owned_state = {
 			for_each_loop = { # Its industries have a month's accounts by now, but industries_monthly hasn't run
 				array = industries
 				value = bu_token
@@ -763,7 +766,7 @@
 	investment_state_opportunities = {
 		# State scope, in the state loop after industries_monthly. Finds this month's opportunity for each of the state's
 		# working state-industries (investment_industry_opportunity), this state's place as a new home for each sector on
-		# the controller's search list, and the railway or port it's short of, while the infrastructure fund has money
+		# the owner's search list, and the railway or port it's short of, while the infrastructure fund has money
 		# Free labour (Q119): the unemployed, peasants, and a share of the employed, working and middle class. Each
 		# opportunity found takes its workers out of it, so a state's opportunities don't count the same people twice
 		investment_labour_calc = yes
@@ -777,12 +780,11 @@
 			limit = { check_variable = { inv_roll_temp < global.investment_upgrade_check_chance } }
 			set_temp_variable = { inv_upgrade_month = 1 }
 		}
-		# A company is founded in a state its country owns (Q135, Q138)
+		# Is this a month the country looks for a new company (Q135, Q138)?
 		set_temp_variable = { inv_found_here = 0 }
 		if = {
 			limit = {
 				check_variable = { inv_found_open = 1 }
-				is_owned_by = var:inv_country
 			}
 			set_temp_variable = { inv_found_here = 1 }
 		}
@@ -793,7 +795,7 @@
 			if = { # A seed for a new company (M10, Q137)
 				limit = {
 					check_variable = { inv_found_here = 1 }
-					check_variable = { controller:sector_monopoly@var:bu_token = 0 }
+					check_variable = { owner:sector_monopoly@var:bu_token = 0 }
 					NOT = { check_variable = { owner_sizes_local@var:bu_token < global.company_found_min_size } }
 					is_sector = yes
 					NOT = { check_variable = { global.building_type@var:bu_token = 2 } }
@@ -806,7 +808,7 @@
 				limit = {
 					check_variable = { size@var:bu_token > 0 }
 					OR = {
-						check_variable = { controller:sector_utilisation@var:bu_token > inv_expand_floor }
+						check_variable = { owner:sector_utilisation@var:bu_token > inv_expand_floor }
 						AND = { # A railway grows with its own state's shortage
 							check_variable = { bu_token = token:railway }
 							check_variable = { infrastructure_efficiency < 1 }
@@ -814,15 +816,15 @@
 						AND = {
 							check_variable = { inv_upgrade_month = 1 }
 							OR = {
-								NOT = { check_variable = { controller:latest_production_method@var:bu_token = production_method@var:bu_token } }
-								NOT = { check_variable = { controller:latest_automation_method@var:bu_token = automation_method@var:bu_token } }
+								NOT = { check_variable = { owner:latest_production_method@var:bu_token = production_method@var:bu_token } }
+								NOT = { check_variable = { owner:latest_automation_method@var:bu_token = automation_method@var:bu_token } }
 							}
 						}
 					}
 					is_sector = yes
 					check_variable = { construction@var:bu_token = 0 }
 					check_variable = { retooling_pm@var:bu_token = 0 }
-					check_variable = { controller:sector_construction_paused@var:bu_token = 0 }
+					check_variable = { owner:sector_construction_paused@var:bu_token = 0 }
 					NOT = { check_variable = { margin@var:bu_token = 0 } } # No accounts yet
 					OR = {
 						NOT = { check_variable = { margin@var:bu_token < global.industry_decay_margin } } # Shrinking (industries_monthly)
@@ -862,7 +864,7 @@
 			if = {
 				limit = {
 					is_coastal = yes
-					check_variable = { controller:price_shipping_capacity > global.base_price_shipping_capacity }
+					check_variable = { owner:price_shipping_capacity > global.base_price_shipping_capacity }
 					check_variable = { construction@token:port = 0 }
 					check_variable = { opportunity_tier@token:port = 0 }
 				}
@@ -924,7 +926,7 @@
 						check_variable = { buildings^num < 16 }
 					}
 				}
-				set_temp_variable = { inv_util = { value = controller:sector_utilisation@var:inv_sector divide = 100 } }
+				set_temp_variable = { inv_util = { value = owner:sector_utilisation@var:inv_sector divide = 100 } }
 				if = {
 					limit = { check_variable = { inv_util = 0 } }
 					set_temp_variable = { inv_util = { value = global.sector_utilisation_start divide = 100 } }
@@ -934,6 +936,7 @@
 				set_temp_variable = { inv_level_payroll = inv_country:investment_level_payroll@var:inv_sector }
 				set_temp_variable = { inv_level_maintenance = inv_country:investment_level_maintenance@var:inv_sector }
 				set_temp_variable = { inv_level_cost = inv_country:investment_level_cost@var:inv_sector }
+				add_to_temp_variable = { inv_level_cost = { value = global.building_arable_land_use@var:inv_sector multiply = land_price } } # A farm's land
 				set_temp_variable = { inv_transport_temp = inv_country:investment_level_transport }
 				if = { # A new railway runs at what the state is short of
 					limit = {
@@ -993,7 +996,7 @@
 			}
 			set_temp_variable = { inv_pm = production_method@var:bu_token }
 			set_temp_variable = { inv_am = automation_method@var:bu_token }
-			set_temp_variable = { inv_new_method = controller:latest_production_method@var:bu_token }
+			set_temp_variable = { inv_new_method = owner:latest_production_method@var:bu_token }
 			if = {
 				limit = {
 					NOT = { check_variable = { inv_new_method = 0 } }
@@ -1002,7 +1005,7 @@
 				set_temp_variable = { inv_type_temp = 2 }
 			}
 			else = {
-				set_temp_variable = { inv_new_method = controller:latest_automation_method@var:bu_token }
+				set_temp_variable = { inv_new_method = owner:latest_automation_method@var:bu_token }
 				if = {
 					limit = {
 						NOT = { check_variable = { inv_new_method = 0 } }
@@ -1019,7 +1022,7 @@
 			limit = {
 				OR = {
 					check_variable = { inv_type_temp > 0 }
-					check_variable = { controller:sector_utilisation@var:bu_token > inv_expand_floor }
+					check_variable = { owner:sector_utilisation@var:bu_token > inv_expand_floor }
 					check_variable = { bu_token = token:railway }
 				}
 			}
@@ -1029,7 +1032,7 @@
 
 		if = {
 			limit = { check_variable = { inv_type_temp > 0 } }
-			controller = { investment_economics = yes }
+			owner = { investment_economics = yes }
 			investment_local_profit = yes
 			set_temp_variable = { inv_old_profit = inv_profit_temp }
 			if = {
@@ -1039,13 +1042,13 @@
 			else = {
 				set_temp_variable = { inv_am = inv_new_method }
 			}
-			controller = { investment_economics = yes }
+			owner = { investment_economics = yes }
 			investment_local_profit = yes
 			subtract_from_temp_variable = { inv_profit_temp = inv_old_profit }
 			# The level's cost is the new method's construction list (get_retooling_cost)
 			set_temp_variable = {
 				inv_level_cost = {
-					value = controller:method_construction_cost@var:inv_new_method
+					value = owner:method_construction_cost@var:inv_new_method
 					multiply = global.building_base_employees@var:bu_token
 					multiply = { value = 1 add = building_retooling_cost_factor }
 				}
@@ -1095,10 +1098,10 @@
 			set_temp_variable = { inv_am = automation_method@var:bu_token }
 			set_temp_variable = {
 				inv_level_cost = {
-					value = controller:method_construction_cost@var:inv_pm
-					add = controller:method_construction_cost@var:inv_am
+					value = owner:method_construction_cost@var:inv_pm
+					add = owner:method_construction_cost@var:inv_am
 					multiply = global.building_base_employees@var:bu_token
-					multiply = { value = 1 add = controller:industry_construction_cost_factor }
+					multiply = { value = 1 add = owner:industry_construction_cost_factor }
 				}
 			}
 			set_temp_variable = { inv_profit_temp = { value = margin@var:bu_token multiply = revenue@var:bu_token divide = size@var:bu_token } }
@@ -1107,7 +1110,10 @@
 				set_temp_variable = { inv_transport_temp = { value = industrial_capacity@var:bu_token divide = size@var:bu_token } }
 				investment_transport_benefit = yes
 			}
+			set_temp_variable = { inv_land_temp = { value = global.building_arable_land_use@var:bu_token multiply = land_price } } # A farm has to earn back its land as well, which is paid for apart (investment_start_construction)
+			add_to_temp_variable = { inv_level_cost = inv_land_temp }
 			investment_roi_calc = yes
+			subtract_from_temp_variable = { inv_level_cost = inv_land_temp }
 
 			if = {
 				limit = {
@@ -1238,9 +1244,9 @@
 	}
 	investment_record = {
 		# State scope. Input: bu_token, inv_tier_temp, inv_type_temp, inv_size_temp, inv_cost_temp, inv_roi_temp
-		# Writes the state-industry's opportunity and lists it on the controller under its tier. The first
+		# Writes the state-industry's opportunity and lists it on the owner under its tier. The first
 		# expansion or new plant of an industry foreign companies asked about is kept for them (open_tier@, open_state@ on the
-		# controller, list 6, M17)
+		# owner, list 6, M17)
 		set_variable = { opportunity_tier@var:bu_token = inv_tier_temp }
 		set_variable = { opportunity_type@var:bu_token = inv_type_temp }
 		set_variable = { opportunity_size@var:bu_token = inv_size_temp }
@@ -1251,7 +1257,6 @@
 				check_variable = { inv_type_temp = 1 }
 				check_variable = { inv_tier_temp < 5 }
 				check_variable = { inv_country:open_tier@var:bu_token = 0 }
-				is_owned_by = var:inv_country
 				is_in_array = { array = inv_country:foreign_reserved value = bu_token }
 			}
 			set_variable = { inv_country:open_tier@var:bu_token = inv_tier_temp }
@@ -1268,10 +1273,10 @@
 		set_temp_variable = { inv_am = automation_method@var:bu_token }
 		set_temp_variable = {
 			inv_cost_temp = {
-				value = controller:method_construction_cost@var:inv_pm
-				add = controller:method_construction_cost@var:inv_am
+				value = owner:method_construction_cost@var:inv_pm
+				add = owner:method_construction_cost@var:inv_am
 				multiply = global.building_base_employees@var:bu_token
-				multiply = { value = 1 add = controller:industry_construction_cost_factor }
+				multiply = { value = 1 add = owner:industry_construction_cost_factor }
 				multiply = inv_size_temp
 			}
 		}
@@ -1300,7 +1305,8 @@
 		#    founding (company_found_fund, Q137), indivisible projects whole, then expansions, pro rata by sector, from their
 		#    sector's capital and the general pool. Then infrastructure. What's funded starts. Then companies buy each other
 		#    (companies_acquire_monthly, M16) and invest abroad (companies_abroad_monthly, M17), and surplus capital is paid out.
-		# Outputs: investment_retained_transfer, investment_fund_income, investment_fund_spending (what the pool paid),
+		#    Homes join each tier too (Q165): their states build them next month (land_and_homes_monthly).
+		# Outputs: homes_funded_share^<tier>, homes_private_spending, investment_retained_transfer, investment_fund_income, investment_fund_spending (what the pool paid),
 		#   investment_funded_retained (what sector capital paid), investment_funded_pool, investment_funded_companies (what
 		#   companies paid, M10), companies_founded, investment_projects_started,
 		#   investment_opportunities_value (the month's opportunities, at capital cost), sector_opportunity_value@<sector>
@@ -1358,6 +1364,7 @@
 
 		# Funding
 		set_variable = { investment_fund_spending = 0 }
+		set_variable = { homes_private_spending = 0 }
 		set_variable = { investment_funded_retained = 0 }
 		set_variable = { investment_funded_pool = 0 }
 		set_variable = { investment_funded_companies = 0 }
@@ -1502,6 +1509,10 @@
 				add_to_temp_variable = { inv_pool_need_temp = sector_tier_value@var:s_token }
 				subtract_from_temp_variable = { inv_pool_need_temp = sector_tier_retained@var:s_token }
 			}
+			# Homes get the same share of what they'd take from the pool as the tier's sectors (Q165), without an investment cost
+			set_temp_variable = { inv_homes_temp = homes_tier_value^inv_t }
+			add_to_temp_variable = { inv_pool_need_temp = { value = inv_homes_temp divide = inv_full_temp } }
+			add_to_variable = { investment_opportunities_value = inv_homes_temp }
 			bank_pool_credit = yes
 			set_temp_variable = { inv_pool_share_temp = 0 }
 			if = {
@@ -1519,6 +1530,12 @@
 					}
 				}
 			}
+			set_variable = { homes_funded_share^inv_t = inv_pool_share_temp }
+			set_temp_variable = { inv_paid_temp = { value = inv_homes_temp multiply = inv_pool_share_temp } }
+			subtract_from_variable = { investment_fund = inv_paid_temp }
+			add_to_variable = { investment_fund_spending = inv_paid_temp }
+			add_to_variable = { investment_funded_pool = inv_paid_temp }
+			add_to_variable = { homes_private_spending = inv_paid_temp }
 			for_each_loop = {
 				array = investment_tier_sectors
 				value = s_token
@@ -1800,7 +1817,7 @@
 	investment_start_construction = {
 		# State scope. Input: industry_token, x_temp (levels), inv_financer_temp (0, or the company paying, M10). Starts its
 		# sector's construction, for the generic owner (financer 0, Q37) or the company: investment_monthly has paid the
-		# investment cost. A new plant takes its controller's newest methods. Lighter than construct_x_industries_no_update,
+		# investment cost. A new plant takes its owner's newest methods. Lighter than construct_x_industries_no_update,
 		# since next month's state loop rebuilds the industry arrays
 		if = {
 			limit = { NOT = { is_in_array = { industries = industry_token } } }
@@ -1815,11 +1832,30 @@
 		}
 		if = {
 			limit = { check_variable = { size@var:industry_token = 0 } }
-			set_variable = { production_method@var:industry_token = controller:latest_production_method@var:industry_token }
-			set_variable = { automation_method@var:industry_token = controller:latest_automation_method@var:industry_token }
+			set_variable = { production_method@var:industry_token = owner:latest_production_method@var:industry_token }
+			set_variable = { automation_method@var:industry_token = owner:latest_automation_method@var:industry_token }
 		}
 		add_to_variable = { construction@var:industry_token = x_temp }
 		set_variable = { construction_financier@var:industry_token = inv_financer_temp }
+
+		if = { # A new farm's investors buy its land (Q171). The money reaches whoever owned it next month (land_and_homes_monthly)
+			limit = { check_variable = { global.building_arable_land_use@var:industry_token > 0 } }
+			set_temp_variable = { farm_land_temp = { value = global.building_arable_land_use@var:industry_token multiply = x_temp multiply = land_price } }
+			set_temp_variable = { farm_paid_temp = 0 } # What they have. The general pool pays the rest, if it can
+			if = {
+				limit = { check_variable = { inv_financer_temp > 0 } }
+				set_temp_variable = { farm_paid_temp = { value = global.company_treasury@var:inv_financer_temp min = farm_land_temp max = 0 } }
+				subtract_from_variable = { global.company_treasury@var:inv_financer_temp = farm_paid_temp }
+			}
+			else = {
+				set_temp_variable = { farm_paid_temp = { value = owner:sector_capital@var:industry_token min = farm_land_temp max = 0 } }
+				subtract_from_variable = { owner:sector_capital@var:industry_token = farm_paid_temp }
+			}
+			set_temp_variable = { farm_rest_temp = { value = farm_land_temp subtract = farm_paid_temp min = owner:investment_fund max = 0 } }
+			subtract_from_variable = { owner:investment_fund = farm_rest_temp }
+			add_to_variable = { farm_land_due = farm_paid_temp }
+			add_to_variable = { farm_land_due = farm_rest_temp }
+		}
 
 		set_temp_variable = { bu_token = industry_token }
 		cache_register_industry = yes
@@ -2100,7 +2136,7 @@
 				value = pg_b
 				set_variable = { program_crop@var:pg_b = 0 }
 			}
-			every_controlled_state = {
+			every_owned_state = {
 				for_each_loop = {
 					array = global.industry_token_array
 					value = pg_b
@@ -2125,7 +2161,7 @@
 					investment_search_level = yes
 				}
 			}
-			every_controlled_state = {
+			every_owned_state = {
 				investment_labour_calc = yes
 				for_each_loop = {
 					array = pg_looks
@@ -2318,7 +2354,7 @@
 						check_variable = { pg_state:construction@var:pg_b = 0 }
 						check_variable = { pg_state:prospecting@var:pg_b = 0 }
 						check_variable = { pg_state:retooling_pm@var:pg_b = 0 }
-						var:pg_state = { is_controlled_by = var:pg_here }
+						var:pg_state = { is_owned_by = var:pg_here }
 					}
 					program_opportunity_calc = yes
 					if = { # Someone else's monopoly: only upgrades (M17)
@@ -2331,10 +2367,6 @@
 					}
 					if = {
 						limit = { NOT = { check_variable = { pg_recipient = 0 } } }
-						if = {
-							limit = { NOT = { var:pg_state = { is_owned_by = var:pg_here } } }
-							set_temp_variable = { pg_ok = 0 }
-						}
 						if = {
 							limit = {
 								check_variable = { pg_cid = 0 }
@@ -2580,7 +2612,7 @@
 					index = pg_oi
 					set_temp_variable = { pg_country_temp = global.company_owner@var:pg_owner }
 					if = {
-						limit = { is_controlled_by = var:pg_country_temp }
+						limit = { is_owned_by = var:pg_country_temp }
 						set_temp_variable = { pg_share_temp = owner_sizes@var:pg_b^pg_oi }
 						divide_temp_variable = { pg_share_temp = size@var:pg_b }
 						subtract_from_temp_variable = { pg_generic_temp = pg_share_temp }

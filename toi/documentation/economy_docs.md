@@ -1387,6 +1387,8 @@ All effects below run in country scope. They enforce law restrictions; none chan
 | `set_reserve_requirement` | `x_temp` | Fraction .01–1; law-restricted, refreshes lending capacity. |
 | `mint_base_money` | `x_temp` | Nominal issuance request; returns `minted_temp`, respecting law/backing limits. |
 
+The Budget tab's buttons set the level variables themselves and call `budget_update`. Content should use `set_budget_adjustment`.
+
 Line ids: 0 income tax, 1 asset tax, 2 corporate tax, 3 sales tax, 4 operations, 5 procurement, 6 maintenance, 7 personnel, 8 patronage, 9 intelligence, 10 bureaucracy, 11 construction, 12 law/order, 13 education, 14 healthcare, 15 welfare, 16 public works, 17 research, 18 infrastructure, 19 sector subsidies, 20 development fund.
 
 The legacy `change_*` budget effects now use the sign of `percent_change_temp` to move one adjustment, with no click PP fee. Legacy general tariff changes move every good one step. For exact settings, use the wrappers above. Endpoint modifier names, units and defaults are documented in the M13 milestone and `budget_clamp`; never infer pounds-per-person from a per-thousand coefficient.
@@ -1405,6 +1407,10 @@ Call these from the country's scope. Companies are ids in the country's `compani
 | `state_building_start` | state scope; `sb_b`: `token:infrastructure`, `token:air_base`, `token:anti_air_building` or `token:radar_station` | Its controller's government starts paying for a level of it, if `state_building_check` finds nothing in the way (`sb_why` 0). |
 | `state_building_stop` | state scope; `sb_b` | Stops it. What was paid is lost. |
 | `state_building_add` | state scope; `sb_b` | A level of it, free and right away. |
+| `state_homes_order` | state scope | Its owner's government starts paying for public homes there: 5% of what the state needs, over 12 months. `state_homes_order_quote` says what they'd cost (`ho_size`, `ho_cost`, `ho_bill`) and why it can't (`ho_why`). |
+| `state_homes_order_stop` | state scope | Stops it. Finished homes stay. |
+| `state_land_sell` | state scope | Sells idle farmland, up to a tenth of the state's, to the country's investors. The price goes to the treasury. `state_land_quote` gives `sl_size`, `sl_price` and `sl_why`. |
+| `state_forest_policy_set` | state scope; `x_temp`: 0 automatic, 1 Clear, 2 Keep, 3 Regrow | What happens to the state's forest. Laws can still forbid clearing. |
 | `company_branches_cut_off` | `co_home`: a country, or 0 for all | Every branch here of that country's companies becomes an independent public company. Their parents get nothing. |
 | `company_grant_monopoly` | `company_temp` | Gives a company the monopoly of its primary industry here. Does nothing if another company has it. |
 | `company_revoke_monopoly` | `company_temp` | Ends its monopoly. |

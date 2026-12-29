@@ -79,8 +79,8 @@
 
         hidden_effect = {
 
-            # Runs the market_setup command again to ensure that all countries are in your market that SHOULD be
-            market_setup = yes
+            # Ensures that all countries are in your market that SHOULD be
+            market_members_update = yes
 
             for_each_loop = { # Reset to 0
                 array = global.resource_token_array
@@ -330,7 +330,7 @@
 				set_variable = { price@var:r_type = market_leader_temp:price@var:r_type }
 				set_variable = { price_compared_to_base@var:r_type = market_leader_temp:price_compared_to_base@var:r_type }
 			}
-			every_controlled_state = {
+			every_owned_state = {
 				for_each_loop = {
 					array = global.resource_token_array
 					value = r_type
@@ -456,7 +456,7 @@
 			resize_array = { array = sector_am_scale@var:g_token value = 0 size = g_n_temp }
 		}
 
-		every_controlled_state = {
+		every_owned_state = {
 			for_each_loop = {
 				array = industries
 				value = g_token
@@ -555,6 +555,18 @@
 					multiply_temp_variable = { g_amount_temp = state_building_goods }
 					add_to_variable = { PREV.states_need@var:r_type = g_amount_temp }
 				}
+			}
+			if = { # Homes (land_and_homes_monthly)
+				limit = { check_variable = { homes_goods > 0 } }
+				for_each_loop = {
+					array = global.homes_goods
+					value = r_type
+					index = g_i
+					set_temp_variable = { g_amount_temp = global.homes_goods_amount^g_i }
+					multiply_temp_variable = { g_amount_temp = homes_goods }
+					add_to_variable = { PREV.states_need@var:r_type = g_amount_temp }
+				}
+				add_to_variable = { PREV.states_need@token:steel = homes_steel }
 			}
 			for_each_loop = { # Retooling
 				array = industries_retooling_array
@@ -796,15 +808,15 @@
 			value = global.infrastructure_cap_per_level
 			multiply = pt_level
 			add = global.base_infrastructure_cap
-			add = controller:modifier@base_infrastructure_cap_modifier
-			multiply = { value = 1 add = controller:modifier@base_infrastructure_cap_factor }
+			add = owner:modifier@base_infrastructure_cap_modifier
+			multiply = { value = 1 add = owner:modifier@base_infrastructure_cap_factor }
 		} }
 		set_temp_variable = { pt_supply = {
 			value = global.infrastructure_per_pop_per_level
 			multiply = pt_level
 			add = global.base_infrastructure_per_pop
-			multiply = pops
-			multiply = { value = 1 add = controller:modifier@base_infrastructure_factor }
+			multiply = { value = pops subtract = pops@token:tribal }
+			multiply = { value = 1 add = owner:modifier@base_infrastructure_factor }
 			min = pt_cap
 			max = 0
 		} }
@@ -822,7 +834,7 @@
 		set_variable = {
 			industrial_capacity = {
 				value = pt_supply
-				add = { value = global.base_industrial_capacity multiply = { value = 1 add = { value = controller:infrastructure_effect multiply = controller:government_effectiveness } } }
+				add = { value = global.base_industrial_capacity multiply = { value = 1 add = { value = owner:infrastructure_effect multiply = owner:government_effectiveness } } }
 				add = modifier@local_industrial_capacity_modifier
 			}
 		}
@@ -919,7 +931,8 @@
 		add_to_variable = { shipping_capacity = shipping_capacity_convoys }
 		for_each_scope_loop = { # Add up each country
 			array = market_countries
-			every_controlled_state = {
+			every_owned_state = {
+				limit = { check_variable = { occupied = 0 } } # An occupied port ships nothing for its owner
 				add_to_variable = { PREV.PREV.shipping_capacity = shipping_capacity@port }
 			}
 		}

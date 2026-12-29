@@ -258,7 +258,7 @@ eco_ui_refresh_sector_detail = {
 			set_variable = { eco_ui_det_lead_am_share = { value = max_am_sz divide = sector_size@var:det_sec multiply = 100 clamp = { min = 0 max = 100 } } }
 		}
 
-		# Direct PM & AM Upgrade availability, projected profitability, and total retooling cost across controlled states
+		# Direct PM & AM Upgrade availability, projected profitability, and total retooling cost across owned states
 		set_variable = { eco_ui_det_pm_upg_states = 0 }
 		set_variable = { eco_ui_det_pm_upg_prof = 0 }
 		set_variable = { eco_ui_det_pm_upg_size = 0 }
@@ -306,7 +306,7 @@ eco_ui_refresh_sector_detail = {
 				set_temp_variable = { lat_am_md = global.pm_workforce_middle@var:lat_am }
 			}
 
-			every_controlled_state = {
+			every_owned_state = {
 				if = {
 					limit = {
 						check_variable = { size@var:det_sec > 0.001 }
@@ -1510,7 +1510,7 @@ eco_ui_refresh_sectors = {
 		remove_from_temp_array = { array = eco_ui_sort_key index = best_idx }
 	}
 
-	# 3. Active construction, retooling, and prospecting across player-controlled states
+	# 3. Active construction, retooling, and prospecting across player-owned states
 	clear_array = eco_ui_build_states
 	clear_array = eco_ui_build_industries
 	clear_array = eco_ui_build_type
@@ -1519,7 +1519,7 @@ eco_ui_refresh_sectors = {
 	clear_array = eco_ui_build_paused
 	clear_array = eco_ui_build_financier
 
-	every_controlled_state = {
+	every_owned_state = {
 		for_each_loop = {
 			array = industries
 			value = b_tok
@@ -1697,7 +1697,7 @@ eco_ui_step_row_target_up = {
 	}
 }
 
-# Government-funded sector-wide PM upgrade: starts retooling all eligible controlled state plants to latest_production_method.
+# Government-funded sector-wide PM upgrade: starts retooling all eligible owned state plants to latest_production_method.
 eco_ui_upgrade_sector_pm = {
 	if = {
 		limit = {
@@ -1708,7 +1708,7 @@ eco_ui_upgrade_sector_pm = {
 		set_temp_variable = { upg_pm = latest_production_method@var:upg_sec }
 		if = {
 			limit = { NOT = { check_variable = { upg_pm = 0 } } }
-			every_controlled_state = {
+			every_owned_state = {
 				if = {
 					limit = {
 						check_variable = { size@var:upg_sec > 0.001 }
@@ -1731,7 +1731,7 @@ eco_ui_upgrade_sector_pm = {
 	}
 }
 
-# Government-funded sector-wide AM upgrade: starts retooling all eligible controlled state plants to latest_automation_method.
+# Government-funded sector-wide AM upgrade: starts retooling all eligible owned state plants to latest_automation_method.
 eco_ui_upgrade_sector_am = {
 	if = {
 		limit = {
@@ -1742,7 +1742,7 @@ eco_ui_upgrade_sector_am = {
 		set_temp_variable = { upg_am = latest_automation_method@var:upg_sec }
 		if = {
 			limit = { NOT = { check_variable = { upg_am = 0 } } }
-			every_controlled_state = {
+			every_owned_state = {
 				if = {
 					limit = {
 						check_variable = { size@var:upg_sec > 0.001 }
@@ -2170,7 +2170,7 @@ eco_ui_refresh_macro_production = {
 		else = { add_to_temp_variable = { ga_6 = ga_value } } # Urban, with the government's buildings
 	}
 	# What peasants farm for themselves isn't a sector, but it's part of GDP and of farming
-	every_controlled_state = {
+	every_owned_state = {
 		add_to_temp_variable = { ga_4 = revenue@token:subsistence_farm }
 		subtract_from_temp_variable = { ga_4 = expenses_input@token:subsistence_farm }
 	}
@@ -2265,12 +2265,14 @@ eco_ui_refresh_macro_production = {
 eco_ui_refresh_macro_people = {
 	# Country scope (player). The Population and Trade box. Classes the country doesn't have are left out.
 	# Outputs: eco_ui_classes (tokens) with eco_ui_classes_share, eco_ui_classes_unemployed (% of the class) and
-	# eco_ui_classes_debt (months of its income); eco_ui_literacy, eco_ui_schooling and eco_ui_education (%, weighted by population); the whole market's foreign trade in eco_ui_trade_*,
+	# eco_ui_classes_debt (months of its income) and eco_ui_classes_ready (K qualified to move up); eco_ui_tribal_settle (K Tribal
+	# pops settling as peasants in a year, less those going back); eco_ui_literacy, eco_ui_schooling and eco_ui_education (%); the whole market's foreign trade in eco_ui_trade_*,
 	# eco_ui_goods_imported and eco_ui_goods_exported (tokens, up to 3 each)
 	clear_array = eco_ui_classes
 	clear_array = eco_ui_classes_share
 	clear_array = eco_ui_classes_unemployed
 	clear_array = eco_ui_classes_debt
+	clear_array = eco_ui_classes_ready
 	set_temp_variable = { people_temp = 0 }
 	for_each_loop = {
 		array = global.pops_array
@@ -2304,31 +2306,20 @@ eco_ui_refresh_macro_people = {
 				set_temp_variable = { cl_temp = { value = pops_debt@var:cl_token divide = pops_earnings@var:cl_token } }
 			}
 			add_to_array = { eco_ui_classes_debt = cl_temp }
+			eco_ui_ready_calc = yes
+			add_to_array = { eco_ui_classes_ready = cl_ready }
 		}
 	}
+	set_variable = { eco_ui_tribal_settle = 0 }
+	every_owned_state = {
+		limit = { check_variable = { occupied = 0 } }
+		tribal_settle_calc = yes
+		add_to_variable = { PREV.eco_ui_tribal_settle = { value = settle_temp subtract = revert_temp multiply = 12 divide = global.pops_workforce_participation } }
+	}
 
-	set_temp_variable = { literacy_temp = 0 }
-	set_temp_variable = { schooling_temp = 0 }
-	set_temp_variable = { education_temp = 0 }
-	set_temp_variable = { people_temp = 0 }
-	every_controlled_state = {
-		add_to_temp_variable = { people_temp = state_population_k }
-		set_temp_variable = { school_temp = { value = pops_literacy_percentage multiply = state_population_k divide = 100 } }
-		add_to_temp_variable = { literacy_temp = school_temp }
-		set_temp_variable = { school_temp = { value = pops_schooling_percentage multiply = state_population_k divide = 100 } }
-		add_to_temp_variable = { schooling_temp = school_temp }
-		set_temp_variable = { school_temp = { value = pops_education_percentage multiply = state_population_k divide = 100 } }
-		add_to_temp_variable = { education_temp = school_temp }
-	}
-	set_variable = { eco_ui_literacy = 0 }
-	set_variable = { eco_ui_schooling = 0 }
-	set_variable = { eco_ui_education = 0 }
-	if = {
-		limit = { check_variable = { people_temp > 0 } }
-		set_variable = { eco_ui_literacy = { value = literacy_temp divide = people_temp multiply = 100 } }
-		set_variable = { eco_ui_schooling = { value = schooling_temp divide = people_temp multiply = 100 } }
-		set_variable = { eco_ui_education = { value = education_temp divide = people_temp multiply = 100 } }
-	}
+	set_variable = { eco_ui_literacy = pops_literacy_percentage }
+	set_variable = { eco_ui_schooling = pops_schooling_percentage }
+	set_variable = { eco_ui_education = pops_education_percentage }
 
 	# Foreign trade belongs to the market leader
 	set_variable = { eco_ui_trade_exports = market_leader:export_value }
@@ -2368,6 +2359,25 @@ eco_ui_refresh_macro_people = {
 	for_each_loop = { array = goods_low value = goods_token add_to_array = { eco_ui_goods_exported = goods_token } }
 }
 
+eco_ui_ready_calc = {
+	# Country or state scope. Input (temp): cl_token (a class). Output (temp): cl_ready, how many of it (K) have the
+	# qualifications to move up. The middle class needs one more each for the upper class, on top of its own (Q158)
+	set_temp_variable = { cl_ready = 0 }
+	if = {
+		limit = {
+			check_variable = { global.pops_educated@var:cl_token = 1 }
+			NOT = { check_variable = { cl_token = token:upper_class } }
+		}
+		set_temp_variable = {
+			cl_ready = {
+				value = qualifications@var:cl_token
+				subtract = { value = pops_workforce@var:cl_token multiply = global.qualifications_need@var:cl_token }
+				max = 0
+				min = pops_workforce@var:cl_token
+			}
+		}
+	}
+}
 eco_ui_push_class_income = {
 	# Helper for eco_ui_refresh_class. Inputs (temp): inc_id (the row's name), inc_value, inc_color (swatch frame). Skips empty rows
 	if = {
@@ -2414,19 +2424,26 @@ eco_ui_refresh_class = {
 		set_variable = { eco_ui_cls_repayment = 0 }
 		set_variable = { eco_ui_cls_target = 0 }
 		set_variable = { eco_ui_cls_spent = 0 }
+		set_variable = { eco_ui_cls_rent = 0 }
 		set_temp_variable = { cls_conf_temp = 0 }
 		for_each_loop = {
 			array = global.pop_needs_resources
 			value = nq_token
 			set_temp_variable = { needs_q@var:nq_token = 0 }
 		}
-		every_controlled_state = {
+		every_owned_state = {
 			limit = { check_variable = { pops_workforce@var:cls > 0 } }
 			add_to_variable = { PREV.eco_ui_cls_income = pops_earnings@var:cls }
 			add_to_variable = { PREV.eco_ui_cls_dividends = pops_dividends@var:cls }
+			if = { # Landlords
+				limit = { check_variable = { cls = token:upper_class } }
+				add_to_variable = { PREV.eco_ui_cls_dividends = homes_rent_income }
+				add_to_variable = { PREV.eco_ui_cls_dividends = land_sales_private }
+			}
 			add_to_variable = { PREV.eco_ui_cls_welfare = pops_welfare@var:cls }
 			add_to_variable = { PREV.eco_ui_cls_patronage = pops_patronage@var:cls }
 			add_to_variable = { PREV.eco_ui_cls_needs = pops_needs_spending@var:cls }
+			add_to_variable = { PREV.eco_ui_cls_rent = homes_rent_paid@var:cls }
 			add_to_variable = { PREV.eco_ui_cls_income_tax = pops_income_tax_spending@var:cls }
 			add_to_variable = { PREV.eco_ui_cls_asset_tax = pops_asset_tax_spending@var:cls }
 			add_to_variable = { PREV.eco_ui_cls_sales_tax = pops_sales_tax_spending@var:cls }
@@ -2448,7 +2465,7 @@ eco_ui_refresh_class = {
 		}
 		set_variable = { eco_ui_cls_tax = { value = eco_ui_cls_income_tax add = eco_ui_cls_asset_tax add = eco_ui_cls_sales_tax } }
 		set_variable = { eco_ui_cls_debt_payments = { value = eco_ui_cls_interest add = eco_ui_cls_repayment } }
-		set_variable = { eco_ui_cls_spending = { value = eco_ui_cls_needs add = eco_ui_cls_tax add = eco_ui_cls_investment add = eco_ui_cls_debt_payments } }
+		set_variable = { eco_ui_cls_spending = { value = eco_ui_cls_needs add = eco_ui_cls_rent add = eco_ui_cls_tax add = eco_ui_cls_investment add = eco_ui_cls_debt_payments } }
 
 		# Income rows. What's left after dividends, state support and every pop's base earnings is pay for work
 		clear_array = eco_ui_cls_income_ids
@@ -2513,6 +2530,10 @@ eco_ui_refresh_class = {
 		set_temp_variable = { inc_color = 1 }
 		set_temp_variable = { inc_value = eco_ui_cls_needs }
 		eco_ui_push_class_spending = yes
+		set_temp_variable = { inc_id = 5 }
+		set_temp_variable = { inc_color = 5 }
+		set_temp_variable = { inc_value = eco_ui_cls_rent }
+		eco_ui_push_class_spending = yes
 		set_temp_variable = { inc_id = 2 }
 		set_temp_variable = { inc_color = 3 }
 		set_temp_variable = { inc_value = eco_ui_cls_tax }
@@ -2529,16 +2550,23 @@ eco_ui_refresh_class = {
 		set_variable = { eco_ui_cls_spending_bar_2 = 0 }
 		set_variable = { eco_ui_cls_spending_bar_3 = 0 }
 		set_variable = { eco_ui_cls_spending_bar_4 = 0 }
+		set_variable = { eco_ui_cls_spending_bar_5 = 0 }
 		if = {
 			limit = { check_variable = { eco_ui_cls_spending > 0 } }
 			set_variable = { eco_ui_cls_spending_bar_1 = { value = eco_ui_cls_needs divide = eco_ui_cls_spending multiply = 100 } }
-			set_variable = { eco_ui_cls_spending_bar_2 = { value = eco_ui_cls_needs add = eco_ui_cls_tax divide = eco_ui_cls_spending multiply = 100 } }
-			set_variable = { eco_ui_cls_spending_bar_3 = { value = eco_ui_cls_spending subtract = eco_ui_cls_debt_payments divide = eco_ui_cls_spending multiply = 100 } }
-			set_variable = { eco_ui_cls_spending_bar_4 = 100 }
+			set_variable = { eco_ui_cls_spending_bar_2 = { value = eco_ui_cls_needs add = eco_ui_cls_rent divide = eco_ui_cls_spending multiply = 100 } }
+			set_variable = { eco_ui_cls_spending_bar_3 = { value = eco_ui_cls_needs add = eco_ui_cls_rent add = eco_ui_cls_tax divide = eco_ui_cls_spending multiply = 100 } }
+			set_variable = { eco_ui_cls_spending_bar_4 = { value = eco_ui_cls_spending subtract = eco_ui_cls_debt_payments divide = eco_ui_cls_spending multiply = 100 } }
+			set_variable = { eco_ui_cls_spending_bar_5 = 100 }
 			round_variable = eco_ui_cls_spending_bar_1
 			round_variable = eco_ui_cls_spending_bar_2
 			round_variable = eco_ui_cls_spending_bar_3
+			round_variable = eco_ui_cls_spending_bar_4
 		}
+
+		set_temp_variable = { cl_token = cls }
+		eco_ui_ready_calc = yes
+		set_variable = { eco_ui_cls_ready = cl_ready }
 
 		# Taxes as a share of income, debt in months of income after direct taxes (as the banks count it), confidence, and
 		# whether wealth is rising (1), falling (-1) or steady (0)
@@ -3626,7 +3654,7 @@ eco_ui_refresh_company = {
 					limit = { check_variable = { size@var:cd_b > 0 } }
 					set_temp_variable = { cd_frac = { value = cd_held divide = size@var:cd_b } }
 					if = {
-						limit = { is_controlled_by = var:cd_owner }
+						limit = { is_owned_by = var:cd_owner }
 						set_temp_variable = { bonus_token = cd_b }
 						company_bonus_calc = yes
 						set_temp_variable = { cd_mix = owner_output_mix@var:cd_b }
@@ -4000,7 +4028,7 @@ eco_ui_refresh_found = {
 						set_temp_variable = { size_temp = 1 }
 						if = {
 							limit = {
-								is_controlled_by = var:fi_country
+								is_owned_by = var:fi_country
 								OR = {
 									check_variable = { owner_sizes_local@var:fi_b > 0.01 }
 									AND = {
@@ -4282,7 +4310,7 @@ eco_ui_state_figures = {
 			if = {
 				limit = { check_variable = { global.building_rgo@var:sf_b = 1 } }
 				set_temp_variable = { sf_free = { value = known_deposits@var:sf_b subtract = size@var:sf_b subtract = construction@var:sf_b } }
-				if = { limit = { check_variable = { sf_free > 0.249 } } add_to_temp_variable = { sf_open = 1 } }
+				if = { limit = { check_variable = { sf_free > 0.249 } NOT = { check_variable = { sf_b = token:wood } } } add_to_temp_variable = { sf_open = 1 } } # A forest is no deposit
 			}
 			if = {
 				limit = { check_variable = { size@var:sf_b > 0.05 } }
@@ -4360,14 +4388,14 @@ eco_ui_state_figures = {
 eco_ui_states_figures = {
 	# Country scope (player). One entry per state that eco_ui_sta_country controls (the player's own country, or one picked on
 	# the map) in eco_ui_sta_ids and the arrays below, which the rows
-	# (eco_ui_sta_rows) point into, so sorting and filtering only reorder the rows. Six flags per state in eco_ui_sta_flags, in
-	# the order of the tiles: unemployment, crowded transport, losing money, free slots, open deposits, building.
+	# (eco_ui_sta_rows) point into, so sorting and filtering only reorder the rows. Seven flags per state in eco_ui_sta_flags,
+	# in the order of eco_ui_sta_tile: unemployment, crowded transport, losing money, free slots, open deposits, building, too few homes.
 	# Also how many states each tile and territory has, and the country's totals (eco_ui_sta_t_*)
 	if = {
 		limit = {
 			OR = {
 				check_variable = { eco_ui_sta_country = 0 }
-				NOT = { var:eco_ui_sta_country = { any_controlled_state = { always = yes } } } # It's gone
+				NOT = { var:eco_ui_sta_country = { any_owned_state = { always = yes } } } # It's gone
 			}
 		}
 		set_variable = { eco_ui_sta_country = THIS }
@@ -4406,6 +4434,7 @@ eco_ui_states_figures = {
 	set_variable = { eco_ui_sta_n_4 = 0 }
 	set_variable = { eco_ui_sta_n_5 = 0 }
 	set_variable = { eco_ui_sta_n_6 = 0 }
+	set_variable = { eco_ui_sta_n_7 = 0 }
 	set_variable = { eco_ui_sta_core_num = 0 }
 	set_variable = { eco_ui_sta_t_pops = 0 }
 	set_variable = { eco_ui_sta_t_gdp = 0 }
@@ -4419,7 +4448,7 @@ eco_ui_states_figures = {
 	set_temp_variable = { sf_filter = eco_ui_sta_cat }
 
 	var:eco_ui_sta_country = {
-		every_controlled_state = {
+		every_owned_state = {
 			state_category_calc = yes
 			eco_ui_state_figures = yes
 			set_temp_variable = { sf_core = 0 }
@@ -4460,6 +4489,7 @@ eco_ui_states_figures = {
 			set_temp_variable = { sf_4 = 0 }
 			set_temp_variable = { sf_5 = 0 }
 			set_temp_variable = { sf_6 = 0 }
+			set_temp_variable = { sf_7 = 0 }
 			if = { limit = { check_variable = { sf_jobless > 4.999 } } set_temp_variable = { sf_1 = 1 } }
 			if = { limit = { check_variable = { sf_trans > 84.999 } } set_temp_variable = { sf_2 = 1 } }
 			if = { limit = { check_variable = { sf_loss > 0 } } set_temp_variable = { sf_3 = 1 } }
@@ -4472,18 +4502,27 @@ eco_ui_states_figures = {
 			}
 			if = { limit = { check_variable = { sf_open > 0 } } set_temp_variable = { sf_5 = 1 } }
 			if = { limit = { check_variable = { sf_builds > 0 } } set_temp_variable = { sf_6 = 1 } }
+			if = {
+				limit = {
+					check_variable = { homes_crowding > global.homes_crowding_ok }
+					check_variable = { homes_need > 1 }
+				}
+				set_temp_variable = { sf_7 = 1 }
+			}
 			add_to_array = { PREV.PREV.eco_ui_sta_flags = sf_1 }
 			add_to_array = { PREV.PREV.eco_ui_sta_flags = sf_2 }
 			add_to_array = { PREV.PREV.eco_ui_sta_flags = sf_3 }
 			add_to_array = { PREV.PREV.eco_ui_sta_flags = sf_4 }
 			add_to_array = { PREV.PREV.eco_ui_sta_flags = sf_5 }
 			add_to_array = { PREV.PREV.eco_ui_sta_flags = sf_6 }
+			add_to_array = { PREV.PREV.eco_ui_sta_flags = sf_7 }
 			add_to_variable = { PREV.PREV.eco_ui_sta_n_1 = sf_1 }
 			add_to_variable = { PREV.PREV.eco_ui_sta_n_2 = sf_2 }
 			add_to_variable = { PREV.PREV.eco_ui_sta_n_3 = sf_3 }
 			add_to_variable = { PREV.PREV.eco_ui_sta_n_4 = sf_4 }
 			add_to_variable = { PREV.PREV.eco_ui_sta_n_5 = sf_5 }
 			add_to_variable = { PREV.PREV.eco_ui_sta_n_6 = sf_6 }
+			add_to_variable = { PREV.PREV.eco_ui_sta_n_7 = sf_7 }
 			add_to_variable = { PREV.PREV.eco_ui_sta_core_num = sf_core }
 
 			add_to_variable = { PREV.PREV.eco_ui_sta_t_pops = pops }
@@ -4517,7 +4556,7 @@ eco_ui_states_figures = {
 
 eco_ui_states_rows = {
 	# Country scope (player). Output: eco_ui_sta_rows, the states to show, as places in the arrays above. By eco_ui_sta_ter
-	# (1 core, 2 colonies), eco_ui_sta_tile (1-6, one tile's states), eco_ui_sta_cat (states with that kind of industry) and
+	# (1 core, 2 colonies), eco_ui_sta_tile (1-7, one tile's states), eco_ui_sta_cat (states with that kind of industry) and
 	# eco_ui_sta_sort (1 state category, 2 population, 3 GDP, 4 growth, 5 wage, 6 unemployed, 7 transport,
 	# 8 industries, 9 building)
 	if = { limit = { check_variable = { eco_ui_sta_sort = 0 } } set_variable = { eco_ui_sta_sort = 3 } }
@@ -4540,7 +4579,7 @@ eco_ui_states_rows = {
 		}
 		if = {
 			limit = { check_variable = { eco_ui_sta_tile > 0 } }
-			set_temp_variable = { sr_flag = { value = sr_k multiply = 6 add = eco_ui_sta_tile subtract = 1 } }
+			set_temp_variable = { sr_flag = { value = sr_k multiply = 7 add = eco_ui_sta_tile subtract = 1 } }
 			if = { limit = { check_variable = { eco_ui_sta_flags^sr_flag = 0 } } set_temp_variable = { sr_ok = 0 } }
 		}
 		if = {
@@ -4596,7 +4635,7 @@ eco_ui_category_frame = {
 }
 
 eco_ui_state_build_check = {
-	# State scope. Inputs (temp): bc_b, an industry, and sd_own (1 if the player owns and controls the state). What one more
+	# State scope. Inputs (temp): bc_b, an industry, and sd_own (1 if the player owns the state and no enemy occupies it). What one more
 	# level of it would cost the government, and whether it can build it
 	# Outputs (temp): bc_why (0 it can; 1 not its own state, 2 its laws forbid it, 3 a monopoly, 4 no technology, 5 the crop
 	#   doesn't grow here, 6 someone else is building it, 7 no free slot, 8 no free farmland, 9 no deposits left to work,
@@ -4644,14 +4683,14 @@ eco_ui_state_build_check = {
 	if = {
 		limit = {
 			check_variable = { construction@var:bc_b > 0 }
-			NOT = { check_variable = { construction_financier@var:bc_b = controller } }
+			NOT = { check_variable = { construction_financier@var:bc_b = owner } }
 		}
 		set_temp_variable = { bc_why = 6 }
 	}
 	if = { limit = { NOT = { is_crop_eligible = yes } } set_temp_variable = { bc_why = 5 } }
 	if = { limit = { NOT = { is_valid_industry = yes } } set_temp_variable = { bc_why = 4 } }
-	if = { limit = { check_variable = { controller:sector_monopoly@var:bc_b > 0 } } set_temp_variable = { bc_why = 3 } }
-	if = { limit = { check_variable = { controller:modifier@eco_government_investment_disabled > 0 } } set_temp_variable = { bc_why = 2 } }
+	if = { limit = { check_variable = { owner:sector_monopoly@var:bc_b > 0 } } set_temp_variable = { bc_why = 3 } }
+	if = { limit = { check_variable = { owner:modifier@eco_government_investment_disabled > 0 } } set_temp_variable = { bc_why = 2 } }
 	if = { limit = { NOT = { check_variable = { sd_own = 1 } } } set_temp_variable = { bc_why = 1 } }
 
 	set_temp_variable = { is_government = 0 }
@@ -4662,8 +4701,8 @@ eco_ui_state_build_check = {
 			check_variable = { size@var:bc_b = 0 }
 			check_variable = { construction@var:bc_b = 0 }
 		}
-		set_temp_variable = { production_method_temp = controller:latest_production_method@var:bc_b }
-		set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:bc_b }
+		set_temp_variable = { production_method_temp = owner:latest_production_method@var:bc_b }
+		set_temp_variable = { automation_method_temp = owner:latest_automation_method@var:bc_b }
 	}
 	set_temp_variable = { bc_cost = 0 }
 	if = {
@@ -4672,14 +4711,14 @@ eco_ui_state_build_check = {
 	}
 	set_temp_variable = { bc_goods = { value = bc_cost divide = { value = 1 add = global.start_construction_cost_multiplier } } }
 	set_temp_variable = { bc_now = { value = bc_goods multiply = global.start_construction_cost_multiplier } }
-	if = { limit = { check_variable = { controller:modifier@government_investment_efficiency_factor > 0 } } set_temp_variable = { bc_now = { value = bc_now divide = controller:modifier@government_investment_efficiency_factor } } }
+	if = { limit = { check_variable = { owner:modifier@government_investment_efficiency_factor > 0 } } set_temp_variable = { bc_now = { value = bc_now divide = owner:modifier@government_investment_efficiency_factor } } }
 	set_temp_variable = { bc_cost = { value = bc_goods add = bc_now } }
-	set_temp_variable = { bc_speed = { value = 1 add = industry_construction_speed_factor multiply = controller:construction_effect max = 0.1 } }
+	set_temp_variable = { bc_speed = { value = 1 add = industry_construction_speed_factor multiply = owner:construction_effect max = 0.1 } }
 	set_temp_variable = { bc_months = { value = global.pm_construction_duration@var:pm_temp add = global.pm_construction_duration@var:am_temp divide = bc_speed } }
 	if = {
 		limit = {
 			check_variable = { bc_why = 0 }
-			check_variable = { controller:treasury < bc_now }
+			check_variable = { owner:treasury < bc_now }
 		}
 		set_temp_variable = { bc_why = 10 }
 	}
@@ -4877,8 +4916,7 @@ eco_ui_refresh_state_overview = {
 		}
 	}
 
-	# Transport and farmland
-	clear_array = eco_ui_sd_crops
+	# Transport
 	var:sd_s = {
 		set_variable = { PREV.eco_ui_sd_inf = { value = infrastructure_efficiency subtract = 1 multiply = 100 } }
 		set_variable = { PREV.eco_ui_sd_use = industrial_capacity_use }
@@ -4896,30 +4934,10 @@ eco_ui_refresh_state_overview = {
 			set_temp_variable = { sd_port = 1 }
 		}
 		set_variable = { PREV.eco_ui_sd_port = sd_port }
-		set_variable = { PREV.eco_ui_sd_land = arable_land }
-		set_variable = { PREV.eco_ui_sd_farms = { value = arable_land subtract = arable_land_available } }
-		set_variable = { PREV.eco_ui_sd_soil = { value = land_quality multiply = 100 } }
-		set_variable = { PREV.eco_ui_sd_feeds = subsistence_capacity }
-		set_variable = { PREV.eco_ui_sd_peasants = pops_workforce@token:peasants }
-		for_each_loop = {
-			array = global.building_token_array
-			value = sd_b
-			index = sd_bi
-			if = {
-				limit = {
-					check_variable = { global.building_arable_land_use@var:sd_b > 0 }
-					check_variable = { crop_eligible@var:sd_b = 1 }
-				}
-				add_to_array = { PREV.eco_ui_sd_crops = sd_b }
-			}
-		}
 	}
 	set_variable = { eco_ui_sd_trans_bar = 0 }
 	if = { limit = { check_variable = { eco_ui_sd_can > 0 } } set_variable = { eco_ui_sd_trans_bar = { value = eco_ui_sd_use multiply = 100 divide = eco_ui_sd_can clamp = { min = 0 max = 100 } } } }
 	round_variable = eco_ui_sd_trans_bar
-	set_variable = { eco_ui_sd_farm_bar = 0 }
-	if = { limit = { check_variable = { eco_ui_sd_land > 0 } } set_variable = { eco_ui_sd_farm_bar = { value = eco_ui_sd_farms multiply = 100 divide = eco_ui_sd_land clamp = { min = 0 max = 100 } } } }
-	round_variable = eco_ui_sd_farm_bar
 
 	# The next category (state_category_upgrade_check, and eco_ui_sd_up_why is its uc_why), and the upgrade if one is running
 	# (eco_ui_sd_up_on: 1 the player's, 2 another government's)
@@ -5071,8 +5089,135 @@ eco_ui_refresh_state_overview = {
 	}
 }
 
+eco_ui_refresh_state_land = {
+	# Country scope (player). Input (temp): sd_s. The Land tab: its homes, farmland and forest. What the state keeps in variables of
+	# its own, the texts read there. Bars are 1-100, stacked: each runs from the left edge over the ones before it
+	# eco_ui_sd_h_*, homes: none (K people without one) and none_pct, rent_pct (of a worker's income), goods_cost, land_cost,
+	#   goods and amounts (what homes for a thousand people take), return, let (% that find tenants), worn, can (% of what investors
+	#   want that they can pay for), the order: on, size, bill, total, months, why (state_homes_order_quote)
+	# eco_ui_sd_l_*, farmland: city, farms, peasants, idle, used, rent_pct, rent (all of it), and the sale: size, price, why (state_land_quote)
+	# eco_ui_sd_f_*, forest: bar (logging against what the forest supports)
+	clear_array = eco_ui_sd_h_goods
+	clear_array = eco_ui_sd_h_amounts
+	clear_array = eco_ui_sd_crops
+	var:sd_s = {
+		# Homes
+		homes_quote = yes
+		set_temp_variable = { sd_all = { value = homes max = homes_need max = 0.001 } }
+		set_temp_variable = { sd_none = { value = homes_need subtract = homes max = 0 } }
+		set_temp_variable = { sd_bar1 = { value = homes subtract = homes_public multiply = 100 divide = sd_all clamp = { min = 0 max = 100 } } }
+		set_temp_variable = { sd_bar2 = { value = homes multiply = 100 divide = sd_all clamp = { min = 0 max = 100 } } }
+		round_temp_variable = sd_bar1
+		round_temp_variable = sd_bar2
+		if = { limit = { check_variable = { homes_public < 0.001 } } set_temp_variable = { sd_bar2 = 0 } }
+		set_variable = { PREV.eco_ui_sd_h_private_bar = sd_bar1 }
+		set_variable = { PREV.eco_ui_sd_h_public_bar = sd_bar2 }
+		set_variable = { PREV.eco_ui_sd_h_none = sd_none }
+		set_variable = { PREV.eco_ui_sd_h_none_pct = { value = homes_crowding multiply = 100 } }
+		set_variable = { PREV.eco_ui_sd_h_rent_pct = { value = homes_rent multiply = 100 divide = { value = hq_income max = 0.001 } clamp = { min = 0 max = 100 } } }
+		set_temp_variable = { sd_land = { value = hq_land multiply = land_price } }
+		set_variable = { PREV.eco_ui_sd_h_land_cost = sd_land }
+		set_variable = { PREV.eco_ui_sd_h_goods_cost = { value = homes_cost subtract = sd_land } }
+		set_temp_variable = { sd_let = 1 }
+		if = { limit = { check_variable = { homes > homes_need } check_variable = { homes > 0 } } set_temp_variable = { sd_let = { value = homes_need divide = homes } } }
+		set_variable = { PREV.eco_ui_sd_h_let = { value = sd_let multiply = 100 } }
+		set_variable = { PREV.eco_ui_sd_h_return = { value = homes_rent multiply = 1200 multiply = sd_let divide = { value = homes_cost max = 0.001 } } }
+		set_variable = { PREV.eco_ui_sd_h_worn = { value = homes multiply = global.homes_decay divide = { value = 1 add = owner:modifier@housing_depreciation_reduction_efficiency_factor max = 0.2 } } }
+		set_temp_variable = { sd_can = 0 }
+		if = {
+			limit = { check_variable = { homes_tier > 0 } }
+			set_temp_variable = { sd_t = homes_tier }
+			set_temp_variable = { sd_can = owner:homes_funded_share^sd_t }
+		}
+		set_variable = { PREV.eco_ui_sd_h_can = { value = sd_can multiply = 100 } }
+		set_temp_variable = { sd_each = { value = homes_quality divide = { value = 1 add = owner:modifier@housing_build_efficiency_factor max = 0.2 } } }
+		for_each_loop = {
+			array = global.homes_goods
+			value = sd_g
+			index = sd_gi
+			set_temp_variable = { sd_amount = global.homes_goods_amount^sd_gi }
+			set_temp_variable = { sd_amount = { value = sd_amount multiply = sd_each } }
+			add_to_array = { PREV.eco_ui_sd_h_goods = sd_g }
+			add_to_array = { PREV.eco_ui_sd_h_amounts = sd_amount }
+		}
+		set_temp_variable = { sd_amount = { value = homes_new_density subtract = 1 multiply = sd_each multiply = global.homes_steel } }
+		add_to_array = { PREV.eco_ui_sd_h_goods = token:steel }
+		add_to_array = { PREV.eco_ui_sd_h_amounts = sd_amount }
+
+		# An order for public homes. The better the government is at construction, the faster it goes, and the more it pays a month
+		state_homes_order_quote = yes
+		set_temp_variable = { sd_speed = { value = 1 add = industry_construction_speed_factor multiply = owner:construction_effect max = 0.1 } }
+		set_temp_variable = { sd_on = 0 }
+		set_temp_variable = { sd_left = ho_size }
+		if = {
+			limit = { check_variable = { homes_order > 0 } }
+			set_temp_variable = { sd_on = 1 }
+			set_temp_variable = { sd_left = homes_order }
+			set_temp_variable = { ho_size = homes_order_size }
+		}
+		set_temp_variable = { sd_step = { value = ho_size divide = global.homes_order_months multiply = sd_speed min = sd_left max = 0.001 } }
+		set_temp_variable = { sd_months = { value = sd_left divide = sd_step add = 0.49 max = 1 } }
+		round_temp_variable = sd_months
+		if = { limit = { check_variable = { sd_own = 0 } } set_temp_variable = { ho_why = 1 } } # A state someone else rules
+		set_variable = { PREV.eco_ui_sd_h_on = sd_on }
+		set_variable = { PREV.eco_ui_sd_h_size = ho_size }
+		set_variable = { PREV.eco_ui_sd_h_total = { value = ho_size multiply = homes_cost } }
+		set_variable = { PREV.eco_ui_sd_h_bill = { value = sd_step multiply = homes_cost } }
+		set_variable = { PREV.eco_ui_sd_h_months = sd_months }
+		set_variable = { PREV.eco_ui_sd_h_why = ho_why }
+
+		# Farmland, by who uses it (subsist_and_arable_update)
+		set_temp_variable = { sd_farms = 0 }
+		for_each_loop = {
+			array = global.building_token_array
+			value = sd_b
+			index = sd_bi
+			if = {
+				limit = { check_variable = { global.building_arable_land_use@var:sd_b > 0 } }
+				add_to_temp_variable = { sd_farms = { value = size@var:sd_b multiply = global.building_arable_land_use@var:sd_b } }
+				if = { limit = { check_variable = { crop_eligible@var:sd_b = 1 } } add_to_array = { PREV.eco_ui_sd_crops = sd_b } }
+			}
+		}
+		set_temp_variable = { sd_city = { value = arable_land_use subtract = sd_farms max = 0 } }
+		set_temp_variable = { sd_peasants = { value = arable_land_available subtract = land_unworked max = 0 } }
+		set_variable = { PREV.eco_ui_sd_l_city = sd_city }
+		set_variable = { PREV.eco_ui_sd_l_farms = sd_farms }
+		set_variable = { PREV.eco_ui_sd_l_peasants = sd_peasants }
+		set_variable = { PREV.eco_ui_sd_l_idle = land_unworked }
+		set_variable = { PREV.eco_ui_sd_l_used = { value = arable_land subtract = land_unworked max = 0 } }
+		set_temp_variable = { sd_all = { value = arable_land max = 0.001 } }
+		set_temp_variable = { sd_bar1 = { value = sd_city multiply = 100 divide = sd_all clamp = { min = 0 max = 100 } } }
+		set_temp_variable = { sd_bar2 = { value = sd_city add = sd_farms multiply = 100 divide = sd_all clamp = { min = 0 max = 100 } } }
+		set_temp_variable = { sd_bar3 = { value = sd_city add = sd_farms add = sd_peasants multiply = 100 divide = sd_all clamp = { min = 0 max = 100 } } }
+		round_temp_variable = sd_bar1
+		round_temp_variable = sd_bar2
+		round_temp_variable = sd_bar3
+		if = { limit = { check_variable = { sd_farms < 0.001 } } set_temp_variable = { sd_bar2 = 0 } }
+		if = { limit = { check_variable = { sd_peasants < 0.001 } } set_temp_variable = { sd_bar3 = 0 } }
+		set_variable = { PREV.eco_ui_sd_l_city_bar = sd_bar1 }
+		set_variable = { PREV.eco_ui_sd_l_farms_bar = sd_bar2 }
+		set_variable = { PREV.eco_ui_sd_l_peasants_bar = sd_bar3 }
+		set_temp_variable = { sd_rent = owner:modifier@peasant_rent_share }
+		if = { limit = { check_variable = { sd_rent = 0 } } set_temp_variable = { sd_rent = global.subsistence_rent_share } }
+		set_variable = { PREV.eco_ui_sd_l_rent_pct = { value = sd_rent clamp = { min = 0 max = 0.9 } multiply = 100 } }
+		set_variable = { PREV.eco_ui_sd_l_rent = { value = dividends@token:subsistence_farm add = land_state_rent } }
+		state_land_quote = yes
+		if = { limit = { check_variable = { sd_own = 0 } } set_temp_variable = { sl_why = 1 } }
+		set_variable = { PREV.eco_ui_sd_l_size = sl_size }
+		set_variable = { PREV.eco_ui_sd_l_price = sl_price }
+		set_variable = { PREV.eco_ui_sd_l_why = sl_why }
+
+		# Forest
+		set_temp_variable = { sd_bar1 = { value = known_deposits@token:wood max = 0.001 } }
+		set_temp_variable = { sd_bar1 = { value = size@token:wood multiply = 100 divide = sd_bar1 clamp = { min = 0 max = 100 } } }
+		round_temp_variable = sd_bar1
+		set_variable = { PREV.eco_ui_sd_f_bar = sd_bar1 }
+	}
+}
+
 eco_ui_refresh_state_deposits = {
 	# Country scope (player). Input (temp): sd_s. One entry per deposit in the state (the Overview tab and a mine's own view).
+	# Overview leaves out forests, which the Land tab shows.
 	# eco_ui_sd_d_search: 0 can search, 1 searching, 2 nothing left to find, 3 the known ones have to be worked first,
 	# 4 someone else is searching, 5 not its own state, 6 its laws forbid it, 7 the treasury can't pay
 	clear_array = eco_ui_sd_d_ids
@@ -5092,38 +5237,46 @@ eco_ui_refresh_state_deposits = {
 			array = rgos
 			value = r_token
 			index = sd_ri
-			update_prospecting = yes
-			set_temp_variable = { sd_all = { value = known_deposits@var:r_token add = potential_deposits@var:r_token max = 0.01 } }
-			set_temp_variable = { sd_bar1 = { value = size@var:r_token multiply = 100 divide = sd_all clamp = { min = 0 max = 100 } } }
-			set_temp_variable = { sd_bar2 = { value = known_deposits@var:r_token multiply = 100 divide = sd_all clamp = { min = 0 max = 100 } } }
-			round_temp_variable = sd_bar1
-			round_temp_variable = sd_bar2
-			set_temp_variable = { sd_can = 0 }
-			if = { limit = { check_variable = { controller:treasury < prospecting_cost@var:r_token } } set_temp_variable = { sd_can = 7 } }
-			set_temp_variable = { sd_idle = { value = known_deposits@var:r_token subtract = size@var:r_token } }
-			if = { limit = { check_variable = { sd_idle > 0.01 } } set_temp_variable = { sd_can = 3 } }
-			if = { limit = { check_variable = { potential_deposits@var:r_token < 0.01 } } set_temp_variable = { sd_can = 2 } }
-			if = { limit = { check_variable = { controller:modifier@eco_government_investment_disabled > 0 } } set_temp_variable = { sd_can = 6 } }
 			if = {
-				limit = { check_variable = { prospecting@var:r_token > 0 } }
-				set_temp_variable = { sd_can = 4 }
-				if = { limit = { check_variable = { prospecting_financier@var:r_token = sd_me } } set_temp_variable = { sd_can = 1 } }
+				limit = {
+					OR = {
+						NOT = { check_variable = { r_token = token:wood } }
+						NOT = { check_variable = { PREV.eco_ui_state_view = 1 } }
+					}
+				}
+				update_prospecting = yes
+				set_temp_variable = { sd_all = { value = known_deposits@var:r_token add = potential_deposits@var:r_token max = 0.01 } }
+				set_temp_variable = { sd_bar1 = { value = size@var:r_token multiply = 100 divide = sd_all clamp = { min = 0 max = 100 } } }
+				set_temp_variable = { sd_bar2 = { value = known_deposits@var:r_token multiply = 100 divide = sd_all clamp = { min = 0 max = 100 } } }
+				round_temp_variable = sd_bar1
+				round_temp_variable = sd_bar2
+				set_temp_variable = { sd_can = 0 }
+				if = { limit = { check_variable = { owner:treasury < prospecting_cost@var:r_token } } set_temp_variable = { sd_can = 7 } }
+				set_temp_variable = { sd_idle = { value = known_deposits@var:r_token subtract = size@var:r_token } }
+				if = { limit = { check_variable = { sd_idle > 0.01 } } set_temp_variable = { sd_can = 3 } }
+				if = { limit = { check_variable = { potential_deposits@var:r_token < 0.01 } } set_temp_variable = { sd_can = 2 } }
+				if = { limit = { check_variable = { owner:modifier@eco_government_investment_disabled > 0 } } set_temp_variable = { sd_can = 6 } }
+				if = {
+					limit = { check_variable = { prospecting@var:r_token > 0 } }
+					set_temp_variable = { sd_can = 4 }
+					if = { limit = { check_variable = { prospecting_financier@var:r_token = sd_me } } set_temp_variable = { sd_can = 1 } }
+				}
+				if = { limit = { NOT = { check_variable = { sd_own = 1 } } } set_temp_variable = { sd_can = 5 } }
+				set_temp_variable = { sd_quality = { value = deposit_quality@var:r_token multiply = 100 } }
+				set_temp_variable = { sd_chance = { value = major_discovery_chance@var:r_token multiply = 100 } }
+				add_to_array = { PREV.eco_ui_sd_d_ids = r_token }
+				add_to_array = { PREV.eco_ui_sd_d_size = size@var:r_token }
+				add_to_array = { PREV.eco_ui_sd_d_known = known_deposits@var:r_token }
+				add_to_array = { PREV.eco_ui_sd_d_left = potential_deposits@var:r_token }
+				add_to_array = { PREV.eco_ui_sd_d_quality = sd_quality }
+				add_to_array = { PREV.eco_ui_sd_d_bar1 = sd_bar1 }
+				add_to_array = { PREV.eco_ui_sd_d_bar2 = sd_bar2 }
+				add_to_array = { PREV.eco_ui_sd_d_cost = prospecting_cost@var:r_token }
+				add_to_array = { PREV.eco_ui_sd_d_low = discovery_low@var:r_token }
+				add_to_array = { PREV.eco_ui_sd_d_high = discovery_high@var:r_token }
+				add_to_array = { PREV.eco_ui_sd_d_chance = sd_chance }
+				add_to_array = { PREV.eco_ui_sd_d_search = sd_can }
 			}
-			if = { limit = { NOT = { check_variable = { sd_own = 1 } } } set_temp_variable = { sd_can = 5 } }
-			set_temp_variable = { sd_quality = { value = deposit_quality@var:r_token multiply = 100 } }
-			set_temp_variable = { sd_chance = { value = major_discovery_chance@var:r_token multiply = 100 } }
-			add_to_array = { PREV.eco_ui_sd_d_ids = r_token }
-			add_to_array = { PREV.eco_ui_sd_d_size = size@var:r_token }
-			add_to_array = { PREV.eco_ui_sd_d_known = known_deposits@var:r_token }
-			add_to_array = { PREV.eco_ui_sd_d_left = potential_deposits@var:r_token }
-			add_to_array = { PREV.eco_ui_sd_d_quality = sd_quality }
-			add_to_array = { PREV.eco_ui_sd_d_bar1 = sd_bar1 }
-			add_to_array = { PREV.eco_ui_sd_d_bar2 = sd_bar2 }
-			add_to_array = { PREV.eco_ui_sd_d_cost = prospecting_cost@var:r_token }
-			add_to_array = { PREV.eco_ui_sd_d_low = discovery_low@var:r_token }
-			add_to_array = { PREV.eco_ui_sd_d_high = discovery_high@var:r_token }
-			add_to_array = { PREV.eco_ui_sd_d_chance = sd_chance }
-			add_to_array = { PREV.eco_ui_sd_d_search = sd_can }
 		}
 	}
 }
@@ -5324,6 +5477,7 @@ eco_ui_refresh_state_people = {
 	clear_array = eco_ui_sd_c_wealth
 	clear_array = eco_ui_sd_c_earn
 	clear_array = eco_ui_sd_c_debt
+	clear_array = eco_ui_sd_c_ready
 	clear_array = eco_ui_sd_c_bar
 	clear_array = eco_ui_sd_job
 	resize_array = { array = eco_ui_sd_job value = 0 size = 7 }
@@ -5336,9 +5490,11 @@ eco_ui_refresh_state_people = {
 	add_to_temp_array = { sd_order = token:middle_class }
 	add_to_temp_array = { sd_order = token:working_class }
 	add_to_temp_array = { sd_order = token:peasants }
+	add_to_temp_array = { sd_order = token:tribal }
 	add_to_temp_array = { sd_order = token:slaves }
 	var:sd_s = {
 		set_temp_variable = { sd_all = { value = pops max = 0.05 } }
+		set_temp_variable = { sd_ready = 0 }
 		for_each_loop = {
 			array = sd_order
 			value = sd_c
@@ -5357,6 +5513,10 @@ eco_ui_refresh_state_people = {
 				add_to_array = { PREV.eco_ui_sd_c_wealth = pops_wealth@var:sd_c }
 				add_to_array = { PREV.eco_ui_sd_c_earn = sd_earn }
 				add_to_array = { PREV.eco_ui_sd_c_debt = pops_debt@var:sd_c }
+				set_temp_variable = { cl_token = sd_c }
+				eco_ui_ready_calc = yes
+				add_to_array = { PREV.eco_ui_sd_c_ready = cl_ready }
+				add_to_temp_variable = { sd_ready = cl_ready }
 				add_to_array = { PREV.eco_ui_sd_c_bar = sd_bar }
 			}
 		}
@@ -5388,7 +5548,14 @@ eco_ui_refresh_state_people = {
 		set_variable = { PREV.eco_ui_sd_literacy = pops_literacy_percentage }
 		set_variable = { PREV.eco_ui_sd_schooling = pops_schooling_percentage }
 		set_variable = { PREV.eco_ui_sd_education = pops_education_percentage }
-		set_variable = { PREV.eco_ui_sd_qualified = qualifications }
+		set_variable = { PREV.eco_ui_sd_qualified = sd_ready }
+
+		# What becomes of its Tribal pops: K a year who settle as peasants, or go back, and how far the government reaches (%)
+		tribal_settle_calc = yes
+		set_variable = { PREV.eco_ui_sd_settle = { value = settle_temp multiply = 12 divide = global.pops_workforce_participation } }
+		set_variable = { PREV.eco_ui_sd_revert = { value = revert_temp multiply = 12 divide = global.pops_workforce_participation } }
+		set_variable = { PREV.eco_ui_sd_reach = { value = reach_temp multiply = 100 } }
+		if = { limit = { check_variable = { occupied = 1 } } set_variable = { PREV.eco_ui_sd_settle = 0 } set_variable = { PREV.eco_ui_sd_revert = 0 } }
 	}
 	set_temp_variable = { sd_sum = 0 }
 	for_loop_effect = {
@@ -5440,7 +5607,7 @@ eco_ui_state_method_entry = {
 			limit = {
 				OR = {
 					NOT = { check_variable = { sd_own = 1 } }
-					check_variable = { controller:modifier@eco_government_investment_disabled > 0 }
+					check_variable = { owner:modifier@eco_government_investment_disabled > 0 }
 					check_variable = { size@var:si_b < 0.001 }
 					AND = {
 						NOT = { check_variable = { retooling_pm@var:si_b = 0 } }
@@ -5462,7 +5629,7 @@ eco_ui_state_method_entry = {
 			set_temp_variable = { sm_am = automation_method@var:si_b }
 			if = { limit = { check_variable = { sm_auto = 1 } } set_temp_variable = { sm_am = sm_m } }
 			else = { set_temp_variable = { sm_pm = sm_m } }
-			controller = {
+			owner = {
 				set_temp_variable = { inv_sector = si_b }
 				set_temp_variable = { inv_pm = sm_pm }
 				set_temp_variable = { inv_am = sm_am }
@@ -5539,7 +5706,7 @@ eco_ui_refresh_state_industry = {
 		set_temp_variable = { inv_sector = si_b }
 		set_temp_variable = { inv_pm = production_method@var:si_b }
 		set_temp_variable = { inv_am = automation_method@var:si_b }
-		controller = {
+		owner = {
 			if = {
 				limit = { NOT = { is_in_array = { sectors = si_b } } }
 				set_temp_variable = { cache_token = si_b }
@@ -5766,7 +5933,7 @@ eco_ui_refresh_state_new = {
 					}
 				}
 				eco_ui_state_build_check = yes
-				controller = {
+				owner = {
 					set_temp_variable = { inv_sector = bc_b }
 					investment_level_calc = yes
 				}
@@ -5781,12 +5948,12 @@ eco_ui_refresh_state_new = {
 						value = global.pm_output_amount@var:inv_pm
 						multiply = global.building_production_multiplier@var:bc_b
 						multiply = inv_common_temp
-						multiply = { value = 1 add = controller:industry_output_factor@var:bc_b }
+						multiply = { value = 1 add = owner:industry_output_factor@var:bc_b }
 						multiply = inv_quality_temp
 						multiply = sn_infra
 					}
 				}
-				set_temp_variable = { sn_use = { value = inv_common_temp multiply = { value = 1 add = controller:industry_input_factor@var:bc_b } multiply = sn_infra } }
+				set_temp_variable = { sn_use = { value = inv_common_temp multiply = { value = 1 add = owner:industry_input_factor@var:bc_b } multiply = sn_infra } }
 				if = {
 					limit = {
 						check_variable = { bc_why > 0 }
@@ -5837,8 +6004,8 @@ eco_ui_refresh_state_new = {
 
 eco_ui_refresh_state = {
 	# Country scope (player). The state panel, for eco_ui_state: its header, then only the view that is open (eco_ui_state_view:
-	# 1 Overview, 2 Industries, 3 People, 4 an industry, 5 New Industry). Works for any country's state, but only a state
-	# the player owns and controls gets controls (eco_ui_sd_own)
+	# 1 Overview, 2 Industries, 3 People, 4 an industry, 5 New Industry, 6 Land). Works for any country's state, but only a state
+	# the player owns, and no enemy occupies, gets controls (eco_ui_sd_own)
 	if = {
 		limit = { NOT = { check_variable = { eco_ui_state = 0 } } } # A state as a scope is a negative number
 		if = { limit = { check_variable = { eco_ui_state_view = 0 } } set_variable = { eco_ui_state_view = 1 } }
@@ -5850,12 +6017,14 @@ eco_ui_refresh_state = {
 			if = {
 				limit = {
 					is_owned_by = PREV
-					is_controlled_by = PREV
+					check_variable = { occupied = 0 }
 				}
 				set_temp_variable = { sd_own = 1 }
 			}
-			controller = { set_temp_variable = { sd_ruler = THIS } }
-			if = { limit = { is_core_of = controller } set_temp_variable = { sd_core = 1 } }
+			owner = { set_temp_variable = { sd_ruler = THIS } }
+			set_variable = { PREV.eco_ui_sd_occupier = 0 }
+			if = { limit = { check_variable = { occupied = 1 } } controller = { set_temp_variable = { sd_taker = THIS } } set_variable = { PREV.eco_ui_sd_occupier = sd_taker } }
+			if = { limit = { is_core_of = owner } set_temp_variable = { sd_core = 1 } }
 			state_category_calc = yes
 			set_variable = { PREV.eco_ui_sd_pops = pops }
 			set_variable = { PREV.eco_ui_sd_gdp = gdp_amount }
@@ -5880,6 +6049,7 @@ eco_ui_refresh_state = {
 		else_if = { limit = { check_variable = { eco_ui_state_view = 2 } } eco_ui_refresh_state_industries = yes }
 		else_if = { limit = { check_variable = { eco_ui_state_view = 3 } } eco_ui_refresh_state_people = yes }
 		else_if = { limit = { check_variable = { eco_ui_state_view = 4 } } eco_ui_refresh_state_industry = yes }
+		else_if = { limit = { check_variable = { eco_ui_state_view = 6 } } eco_ui_refresh_state_land = yes }
 		else = { eco_ui_refresh_state_new = yes }
 	}
 }
@@ -5950,7 +6120,7 @@ eco_ui_set_state_view = {
 		eco_ui_state_back = yes
 	}
 	else = {
-		if = { limit = { check_variable = { view_temp < 4 } } set_variable = { eco_ui_state_tab = view_temp } }
+		if = { limit = { NOT = { check_variable = { view_temp = 4 } } NOT = { check_variable = { view_temp = 5 } } } set_variable = { eco_ui_state_tab = view_temp } }
 		set_variable = { eco_ui_state_view = view_temp }
 	}
 	eco_ui_refresh_state = yes
@@ -5965,7 +6135,7 @@ eco_ui_toggle_state = {
 	}
 	else = {
 		set_variable = { eco_ui_state = ts_state }
-		if = { limit = { check_variable = { eco_ui_state_view > 3 } } eco_ui_state_back = yes }
+		if = { limit = { OR = { check_variable = { eco_ui_state_view = 4 } check_variable = { eco_ui_state_view = 5 } } } eco_ui_state_back = yes }
 		eco_ui_refresh_state = yes
 	}
 }
@@ -5977,6 +6147,7 @@ eco_ui_open_states = {
 	clr_country_flag = economy_macro_view_open
 	clr_country_flag = economy_global_view_open
 	clr_country_flag = sales_tax_goods_menu_open
+	clr_country_flag = budget_sectors_menu_open
 	eco_ui_refresh_states = yes
 }
 
@@ -6013,16 +6184,16 @@ eco_ui_states_home = {
 	if = {
 		limit = {
 			NOT = { check_variable = { eco_ui_state = 0 } }
-			var:eco_ui_state = { NOT = { is_controlled_by = PREV } }
+			var:eco_ui_state = { NOT = { is_owned_by = PREV } }
 		}
 		set_variable = { eco_ui_state = 0 }
 	}
 }
 
 eco_ui_open_country = {
-	# Right click on the map's economy button. Input (temp): st_open_temp, a state. Shows the states of whoever controls it, with
+	# Right click on the map's economy button. Input (temp): st_open_temp, a state. Shows the states of whoever owns it, with
 	# none of them open. Again closes the window
-	var:st_open_temp = { controller = { set_temp_variable = { st_country = THIS } } }
+	var:st_open_temp = { owner = { set_temp_variable = { st_country = THIS } } }
 	if = {
 		limit = {
 			has_country_flag = country_economy_view_open
@@ -6051,7 +6222,7 @@ eco_ui_open_state = {
 		clr_country_flag = country_economy_view_open
 	}
 	else = {
-		var:st_open_temp = { controller = { set_temp_variable = { st_country = THIS } } }
+		var:st_open_temp = { owner = { set_temp_variable = { st_country = THIS } } }
 		eco_ui_set_states_country = yes
 		set_variable = { eco_ui_state = st_open_temp }
 		set_variable = { eco_ui_state_view = 1 }
@@ -6079,8 +6250,8 @@ eco_ui_state_build = {
 		if = { # Debug: it's just there
 			limit = { has_global_flag = autobuild_flag }
 			set_temp_variable = { financer_temp = 0 }
-			set_temp_variable = { production_method_temp = controller:latest_production_method@var:bl_b }
-			set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:bl_b }
+			set_temp_variable = { production_method_temp = owner:latest_production_method@var:bl_b }
+			set_temp_variable = { automation_method_temp = owner:latest_automation_method@var:bl_b }
 			if = {
 				limit = { check_variable = { global.building_rgo@var:bl_b = 1 } }
 				set_temp_variable = { r_token = bl_b }
@@ -6102,7 +6273,7 @@ eco_ui_state_build = {
 			set_temp_variable = { bl_x = { value = bl_x min = bc_room } }
 			if = { # As many as the treasury can start
 				limit = { check_variable = { bc_now > 0 } }
-				set_temp_variable = { bl_afford = { value = controller:treasury divide = bc_now } }
+				set_temp_variable = { bl_afford = { value = owner:treasury divide = bc_now } }
 				if = {
 					limit = { check_variable = { bl_afford < bl_x } }
 					set_temp_variable = { bl_x = { value = bl_afford subtract = 0.5 } }
@@ -6116,8 +6287,8 @@ eco_ui_state_build = {
 					check_variable = { size@var:bl_b = 0 }
 					check_variable = { construction@var:bl_b = 0 }
 				}
-				set_variable = { production_method@var:bl_b = controller:latest_production_method@var:bl_b }
-				set_variable = { automation_method@var:bl_b = controller:latest_automation_method@var:bl_b }
+				set_variable = { production_method@var:bl_b = owner:latest_production_method@var:bl_b }
+				set_variable = { automation_method@var:bl_b = owner:latest_automation_method@var:bl_b }
 			}
 			set_temp_variable = { industry_token = bl_b }
 			set_temp_variable = { x_temp = bl_x }
@@ -6260,6 +6431,39 @@ eco_ui_state_building = {
 	}
 }
 
+eco_ui_state_homes_order = {
+	# Click on Build Homes on the Land tab: orders public homes in the open state, or stops the order. The bills come each month
+	if = {
+		limit = { check_variable = { eco_ui_sd_own = 1 } }
+		var:eco_ui_state = {
+			if = {
+				limit = { check_variable = { homes_order > 0 } }
+				state_homes_order_stop = yes
+			}
+			else = { state_homes_order = yes }
+		}
+		eco_ui_states_changed = yes
+	}
+}
+
+eco_ui_state_land_sell = {
+	# Click on Sell State Land: the country's investors buy a piece of the open state's idle farmland
+	if = {
+		limit = { check_variable = { eco_ui_sd_own = 1 } }
+		var:eco_ui_state = { state_land_sell = yes }
+		eco_ui_states_changed = yes
+	}
+}
+
+eco_ui_state_forest = {
+	# Click on a forest policy. Input (temp): x_temp (state_forest_policy_set)
+	if = {
+		limit = { check_variable = { eco_ui_sd_own = 1 } }
+		var:eco_ui_state = { state_forest_policy_set = yes }
+		eco_ui_states_changed = yes
+	}
+}
+
 eco_ui_state_search = {
 	# Click on a deposit's search button. Input (temp): r_token. The government pays to look for more of it this month, or stops
 	# and gets its money back
@@ -6282,7 +6486,7 @@ eco_ui_state_search = {
 				limit = {
 					check_variable = { prospecting@var:r_token = 0 }
 					check_variable = { potential_deposits@var:r_token > 0 }
-					NOT = { check_variable = { controller:treasury < prospecting_cost@var:r_token } }
+					NOT = { check_variable = { owner:treasury < prospecting_cost@var:r_token } }
 				}
 				set_variable = { prospecting@var:r_token = 1 }
 				set_variable = { prospecting_financier@var:r_token = bl_me }
@@ -6379,6 +6583,7 @@ eco_ui_open_global = {
 	clr_country_flag = economy_state_view_open
 	clr_country_flag = economy_macro_view_open
 	clr_country_flag = sales_tax_goods_menu_open
+	clr_country_flag = budget_sectors_menu_open
 	eco_ui_refresh_global = yes
 }
 
@@ -8159,9 +8364,12 @@ eco_ui_open_good = {
 
 eco_ui_toggle_class = {
 	# Opens the population side panel on a class, or closes it if it's showing that class. Input (temp): v (a class). Slaves
-	# have no income, taxes or needs of their own, so they have no panel
+	# and Tribal pops have no income, taxes or needs of their own, so they have no panel
 	if = {
-		limit = { NOT = { check_variable = { v = token:slaves } } }
+		limit = {
+			NOT = { check_variable = { v = token:slaves } }
+			NOT = { check_variable = { v = token:tribal } }
+		}
 		if = {
 			limit = { check_variable = { eco_ui_class = v } }
 			set_variable = { eco_ui_class = 0 }

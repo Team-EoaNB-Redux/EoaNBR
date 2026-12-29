@@ -186,6 +186,17 @@ budget_clamp = {
     if = { limit = { check_variable = { public_works_level = 3 } } set_temp_variable = { policy_pp = 0.02 } }
     if = { limit = { check_variable = { public_works_level = 4 } } set_temp_variable = { policy_pp = 0.05 } }
     add_to_variable = { budget_pp_cost = { value = policy_pp multiply = 1 } }
+    if = { limit = { NOT = { has_variable = housing_level } } set_variable = { housing_level = 2 } }
+    clamp_variable = { var = housing_level min = 0 max = 4 }
+    round_variable = housing_level
+    set_variable = { housing_adjustment = { value = housing_level divide = 4 } }
+    set_temp_variable = { policy_pp = { value = 0 } }
+    if = { limit = { check_variable = { housing_level = 0 } } set_temp_variable = { policy_pp = -0.02 } }
+    if = { limit = { check_variable = { housing_level = 1 } } set_temp_variable = { policy_pp = -0.01 } }
+    if = { limit = { check_variable = { housing_level = 3 } } set_temp_variable = { policy_pp = 0.02 } }
+    if = { limit = { check_variable = { housing_level = 4 } } set_temp_variable = { policy_pp = 0.05 } }
+    if = { limit = { check_variable = { modifier@public_housing_allowed < 1 } } set_temp_variable = { policy_pp = 0 } } # Nothing to spend on
+    add_to_variable = { budget_pp_cost = { value = policy_pp multiply = 1 } }
     if = { limit = { NOT = { has_variable = research_level } } set_variable = { research_level = 2 } }
     clamp_variable = { var = research_level min = 0 max = 4 }
     round_variable = research_level
@@ -319,6 +330,7 @@ budget_clamp = {
     set_variable = { welfare_effect = { value = 0 add = modifier@eco_welfare_effect_min add = { value = 0 add = modifier@eco_welfare_effect_max subtract = { value = 0 add = modifier@eco_welfare_effect_min } multiply = welfare_adjustment } } }
     set_variable = { public_works_cost_per_k = { value = 0.001 add = modifier@eco_public_works_cost_per_k_min add = { value = 0.005 add = modifier@eco_public_works_cost_per_k_max subtract = { value = 0.001 add = modifier@eco_public_works_cost_per_k_min } multiply = public_works_adjustment } max = 0 } }
     set_variable = { public_works_cost_per_gdp = { value = 0 add = modifier@eco_public_works_cost_per_gdp_min add = { value = 0 add = modifier@eco_public_works_cost_per_gdp_max subtract = { value = 0 add = modifier@eco_public_works_cost_per_gdp_min } multiply = public_works_adjustment } max = 0 } }
+    set_variable = { housing_cost_per_k = { value = housing_adjustment multiply = 0.006 } } # For building public homes. What the line does depends on the Housing law (spending_update)
     set_variable = { public_works_effect = { value = 0 add = modifier@eco_public_works_effect_min add = { value = 0.2 add = modifier@eco_public_works_effect_max subtract = { value = 0 add = modifier@eco_public_works_effect_min } multiply = public_works_adjustment } } }
     set_variable = { research_cost_per_k = { value = 0.001 add = modifier@eco_research_cost_per_k_min add = { value = 0.01 add = modifier@eco_research_cost_per_k_max subtract = { value = 0.001 add = modifier@eco_research_cost_per_k_min } multiply = research_adjustment } max = 0 } }
     set_variable = { research_cost_per_gdp = { value = 0 add = modifier@eco_research_cost_per_gdp_min add = { value = 0 add = modifier@eco_research_cost_per_gdp_max subtract = { value = 0 add = modifier@eco_research_cost_per_gdp_min } multiply = research_adjustment } max = 0 } }
@@ -375,7 +387,7 @@ taxes_update = {
 		for_each_loop = { 
 			array = global.pops_array value = tax_class index = tax_class_index
 			if = { 
-				limit = { NOT = { check_variable = { tax_class = token:slaves } } }
+				limit = { NOT = { check_variable = { tax_class = token:slaves } } NOT = { check_variable = { tax_class = token:tribal } } }
 				set_variable = { income_tax_revenue@var:tax_class = { 
 					value = tax_income_base@var:tax_class 
 					multiply = income_tax_rate@var:tax_class 
@@ -514,6 +526,7 @@ taxes_update = {
         subtract_from_variable = { revenue = tariff_corruption }
 
         set_variable = { other_revenue = modifier_revenue }
+        add_to_variable = { other_revenue = state_property_revenue } # Rent on the state's homes and land, and land sold to builders (Q166, Q172)
         add_to_variable = { other_revenue = monopoly_royalties } # Companies' payments for their monopolies (companies_update, M17)
 		#Trade
 			if = {
@@ -573,23 +586,37 @@ spending_update = {
     }
     set_variable = { military_payroll_spending = { value = active_manpower_k multiply = pops_earnings_avg multiply = personnel_cost_multiplier } }
     set_variable = { manufacturing_contract_spending = { value = manufacturing_contracted multiply = global.manufacturing_contract_cost } }
-    set_variable = { operations_programme_spending = { value = pops multiply = operations_cost_per_k add = { value = gdp_amount multiply = operations_cost_per_gdp } } }
-    set_variable = { procurement_programme_spending = { value = pops multiply = procurement_cost_per_k add = { value = gdp_amount multiply = procurement_cost_per_gdp } } }
-    set_variable = { maintenance_programme_spending = { value = pops multiply = maintenance_cost_per_k add = { value = gdp_amount multiply = maintenance_cost_per_gdp } } }
-    set_variable = { personnel_programme_spending = { value = pops multiply = personnel_cost_per_k add = { value = gdp_amount multiply = personnel_cost_per_gdp } } }
-    set_variable = { patronage_programme_spending = { value = pops multiply = patronage_cost_per_k add = { value = gdp_amount multiply = patronage_cost_per_gdp } } }
-    set_variable = { intelligence_programme_spending = { value = pops multiply = intelligence_cost_per_k add = { value = gdp_amount multiply = intelligence_cost_per_gdp } } }
-    set_variable = { bureaucracy_programme_spending = { value = pops multiply = bureaucracy_cost_per_k add = { value = gdp_amount multiply = bureaucracy_cost_per_gdp } } }
-    set_variable = { construction_programme_spending = { value = pops multiply = construction_cost_per_k add = { value = gdp_amount multiply = construction_cost_per_gdp } } }
-    set_variable = { order_programme_spending = { value = pops multiply = order_cost_per_k add = { value = gdp_amount multiply = order_cost_per_gdp } } }
-    set_variable = { education_programme_spending = { value = pops multiply = education_cost_per_k add = { value = gdp_amount multiply = education_cost_per_gdp } } }
-    set_variable = { healthcare_programme_spending = { value = pops multiply = healthcare_cost_per_k add = { value = gdp_amount multiply = healthcare_cost_per_gdp } } }
-    set_variable = { welfare_programme_spending = { value = pops multiply = welfare_cost_per_k add = { value = gdp_amount multiply = welfare_cost_per_gdp } } }
-    set_variable = { public_works_programme_spending = { value = pops multiply = public_works_cost_per_k add = { value = gdp_amount multiply = public_works_cost_per_gdp } } }
-    set_variable = { research_programme_spending = { value = pops multiply = research_cost_per_k add = { value = gdp_amount multiply = research_cost_per_gdp } } }
-    set_variable = { infrastructure_programme_spending = { value = pops multiply = infrastructure_cost_per_k add = { value = gdp_amount multiply = infrastructure_cost_per_gdp } } }
-    set_variable = { industrial_programme_spending = { value = pops multiply = industrial_cost_per_k add = { value = gdp_amount multiply = industrial_cost_per_gdp } } }
-    set_variable = { development_programme_spending = { value = pops multiply = development_cost_per_k add = { value = gdp_amount multiply = development_cost_per_gdp } } }
+    set_variable = { operations_programme_spending = { value = pops_governed multiply = operations_cost_per_k add = { value = gdp_amount multiply = operations_cost_per_gdp } } }
+    set_variable = { procurement_programme_spending = { value = pops_governed multiply = procurement_cost_per_k add = { value = gdp_amount multiply = procurement_cost_per_gdp } } }
+    set_variable = { maintenance_programme_spending = { value = pops_governed multiply = maintenance_cost_per_k add = { value = gdp_amount multiply = maintenance_cost_per_gdp } } }
+    set_variable = { personnel_programme_spending = { value = pops_governed multiply = personnel_cost_per_k add = { value = gdp_amount multiply = personnel_cost_per_gdp } } }
+    set_variable = { patronage_programme_spending = { value = pops_governed multiply = patronage_cost_per_k add = { value = gdp_amount multiply = patronage_cost_per_gdp } } }
+    set_variable = { intelligence_programme_spending = { value = pops_governed multiply = intelligence_cost_per_k add = { value = gdp_amount multiply = intelligence_cost_per_gdp } } }
+    set_variable = { bureaucracy_programme_spending = { value = pops_governed multiply = bureaucracy_cost_per_k add = { value = gdp_amount multiply = bureaucracy_cost_per_gdp } } }
+    set_variable = { construction_programme_spending = { value = pops_governed multiply = construction_cost_per_k add = { value = gdp_amount multiply = construction_cost_per_gdp } } }
+    set_variable = { order_programme_spending = { value = pops_governed multiply = order_cost_per_k add = { value = gdp_amount multiply = order_cost_per_gdp } } }
+    set_variable = { education_programme_spending = { value = pops_governed multiply = education_cost_per_k add = { value = gdp_amount multiply = education_cost_per_gdp } } }
+    set_variable = { healthcare_programme_spending = { value = pops_governed multiply = healthcare_cost_per_k add = { value = gdp_amount multiply = healthcare_cost_per_gdp } } }
+    set_variable = { welfare_programme_spending = { value = pops_governed multiply = welfare_cost_per_k add = { value = gdp_amount multiply = welfare_cost_per_gdp } } }
+    set_variable = { public_works_programme_spending = { value = pops_governed multiply = public_works_cost_per_k add = { value = gdp_amount multiply = public_works_cost_per_gdp } } }
+    # Housing (Q173): the Housing law splits it between building public homes (housing_build_share), where homes are short, and
+    # paying part of workers' rent, by the level up to four fifths of it (housing_adjustment, 0-1)
+    set_variable = { housing_programme_spending = 0 }
+    set_variable = { housing_build_spending = 0 }
+    set_variable = { housing_aid_spending = 0 }
+    set_variable = { housing_aid_share = 0 }
+    if = {
+        limit = { check_variable = { modifier@public_housing_allowed > 0 } }
+        set_temp_variable = { build_share_temp = { value = modifier@housing_build_share clamp = { min = 0 max = 1 } } }
+        set_variable = { housing_build_spending = { value = pops_governed multiply = housing_cost_per_k multiply = build_share_temp } }
+        set_variable = { housing_aid_share = { value = 1 subtract = build_share_temp multiply = housing_adjustment multiply = 0.8 clamp = { min = 0 max = 0.8 } } }
+        set_variable = { housing_aid_spending = { value = housing_aid_share multiply = homes_working_rent } }
+        set_variable = { housing_programme_spending = { value = housing_build_spending add = housing_aid_spending } }
+    }
+    set_variable = { research_programme_spending = { value = pops_governed multiply = research_cost_per_k add = { value = gdp_amount multiply = research_cost_per_gdp } } }
+    set_variable = { infrastructure_programme_spending = { value = pops_governed multiply = infrastructure_cost_per_k add = { value = gdp_amount multiply = infrastructure_cost_per_gdp } } }
+    set_variable = { industrial_programme_spending = { value = pops_governed multiply = industrial_cost_per_k add = { value = gdp_amount multiply = industrial_cost_per_gdp } } }
+    set_variable = { development_programme_spending = { value = pops_governed multiply = development_cost_per_k add = { value = gdp_amount multiply = development_cost_per_gdp } } }
     # No agency means no intelligence payroll. Count upgrades monthly, not on button clicks.
     multiply_variable = { intelligence_programme_spending = agency_budget_multiplier }
     if = { limit = { check_variable = { modifier@eco_sector_subsidies_disabled > 0 } } set_variable = { industrial_programme_spending = 0 } }
@@ -609,7 +636,7 @@ spending_update = {
     set_variable = { infrastructure_investment_spending = 0 }
     government_grants_update = yes
     set_variable = { patronage_per_head = 0 }
-    if = { limit = { check_variable = { pops@token:upper_class > 0 } } set_variable = { patronage_per_head = { value = patronage_programme_spending divide = pops@token:upper_class } } }
+    if = { limit = { check_variable = { patronage_eligible_heads > 0 } } set_variable = { patronage_per_head = { value = patronage_programme_spending divide = patronage_eligible_heads } } }
     set_variable = { welfare_per_head = { value = 0 } }
     if = { limit = { check_variable = { welfare_eligible_heads > 0 } }
     set_variable = { welfare_per_head = { value = welfare_programme_spending divide = welfare_eligible_heads } }
@@ -623,7 +650,7 @@ spending_update = {
     set_variable = { order_and_intel_spending = { value = order_programme_spending add = intelligence_programme_spending } }
     set_variable = { education_spending = { value = education_programme_spending } }
     set_variable = { healthcare_spending = { value = healthcare_programme_spending } }
-    set_variable = { social_spending = { value = education_spending add = healthcare_spending add = welfare_programme_spending add = public_works_programme_spending } }
+    set_variable = { social_spending = { value = education_spending add = healthcare_spending add = welfare_programme_spending add = public_works_programme_spending add = housing_programme_spending } }
     set_variable = { research_spending = { value = research_programme_spending } }
     set_variable = { subsidies_spending = { value = development_fund_spending add = infrastructure_programme_spending add = industrial_programme_spending add = company_grants_spending } }
     set_variable = { other_spending = { value = patronage_programme_spending add = modifier@treasury_cost_monthly add = { value = pops multiply = modifier@treasury_cost_monthly_per_c } add = { value = gdp_amount multiply = modifier@treasury_cost_monthly_per_gdp } } }
@@ -658,7 +685,9 @@ spending_effects_apply = {
 
     set_variable = { military_spending_naval_morale_factor_actual = { value = personnel_effect subtract = 1 multiply = 0.2 add = modifier@eco_personnel_navy_morale_min add = { value = modifier@eco_personnel_navy_morale_max subtract = modifier@eco_personnel_navy_morale_min multiply = personnel_adjustment } multiply = government_effectiveness } }
 
-    set_variable = { research_spending_research_speed_factor_actual = { value = research_effect add = modifier@eco_research_speed_min add = { value = modifier@eco_research_speed_max subtract = modifier@eco_research_speed_min multiply = research_adjustment } multiply = government_effectiveness } }
+    # Schooling helps research a little (Q159)
+    set_variable = { education_research_bonus = { value = pops_literacy_percentage multiply = global.education_research_literacy add = { value = pops_education_percentage multiply = global.education_research_higher } divide = 100 } }
+    set_variable = { research_spending_research_speed_factor_actual = { value = research_effect add = modifier@eco_research_speed_min add = { value = modifier@eco_research_speed_max subtract = modifier@eco_research_speed_min multiply = research_adjustment } multiply = government_effectiveness add = education_research_bonus } }
     set_variable = { tax_stability_factor_actual = { value = order_effect add = modifier@eco_order_stability_min add = { value = modifier@eco_order_stability_max subtract = modifier@eco_order_stability_min multiply = order_adjustment } multiply = government_effectiveness } }
     set_variable = { budget_reliability = { value = maintenance_effect add = modifier@eco_maintenance_reliability_min add = { value = modifier@eco_maintenance_reliability_max subtract = modifier@eco_maintenance_reliability_min multiply = maintenance_adjustment } multiply = government_effectiveness } }
     # HOI4 has no country-wide reliability modifier, so better-kept equipment suffers less attrition and fewer air accidents instead
@@ -674,10 +703,29 @@ spending_effects_apply = {
     set_variable = { budget_intelligence = { value = intelligence_effect multiply = government_effectiveness multiply = { value = agency_budget_multiplier min = 1 } } }
 
     set_variable = { budget_industry_construction = { value = public_works_effect add = modifier@eco_public_works_industry_speed_min add = { value = modifier@eco_public_works_industry_speed_max subtract = modifier@eco_public_works_industry_speed_min multiply = public_works_adjustment } multiply = government_effectiveness } }
-    set_variable = { budget_literacy_gain = { value = education_effect multiply = 0.1 add = modifier@eco_education_literacy_min add = { value = modifier@eco_education_literacy_max subtract = modifier@eco_education_literacy_min multiply = education_adjustment } multiply = government_effectiveness } }
-    set_variable = { budget_schooling_gain = { value = education_effect multiply = 0.08 add = modifier@eco_education_schooling_min add = { value = modifier@eco_education_schooling_max subtract = modifier@eco_education_schooling_min multiply = education_adjustment } multiply = government_effectiveness } }
-    set_variable = { budget_education_gain = { value = education_effect multiply = 0.04 add = modifier@eco_education_education_min add = { value = modifier@eco_education_education_max subtract = modifier@eco_education_education_min multiply = education_adjustment } multiply = government_effectiveness } }
+    education_access_update = yes
     set_variable = { budget_qualification_gain = { value = education_effect add = modifier@eco_education_qualifications_min add = { value = modifier@eco_education_qualifications_max subtract = modifier@eco_education_qualifications_min multiply = education_adjustment } multiply = government_effectiveness } }
+}
+
+
+education_access_update = {
+    # Country scope. What each class can learn (Q157, pops_education_targets), in %: access_literacy, access_schooling and
+    # access_education for everyone, plus access_<the same>_wealth per level of the class's wealth. Laws and technologies set them
+    # (the modifiers literacy_access, wealth_literacy_access and so on). The Education budget line scales them: what everyone
+    # gets from half to one and a half, and what wealth buys half as much. Run with the budget's effects, and at startup
+    set_temp_variable = { ed_fund = { value = education_adjustment add = 0.5 multiply = government_effectiveness } }
+    set_temp_variable = { ed_fund_wealth = { value = ed_fund add = 1 multiply = 50 } }
+    multiply_temp_variable = { ed_fund = 100 }
+    set_variable = { access_literacy = { value = modifier@literacy_access multiply = ed_fund } }
+    set_variable = { access_schooling = { value = modifier@schooling_access multiply = ed_fund } }
+    set_variable = { access_education = { value = modifier@higher_education_access multiply = ed_fund } }
+    # A law that shuts people out (a negative access) does so whatever is spent
+    if = { limit = { check_variable = { access_literacy < 0 } } set_variable = { access_literacy = { value = modifier@literacy_access multiply = 100 } } }
+    if = { limit = { check_variable = { access_schooling < 0 } } set_variable = { access_schooling = { value = modifier@schooling_access multiply = 100 } } }
+    if = { limit = { check_variable = { access_education < 0 } } set_variable = { access_education = { value = modifier@higher_education_access multiply = 100 } } }
+    set_variable = { access_literacy_wealth = { value = modifier@wealth_literacy_access multiply = ed_fund_wealth } }
+    set_variable = { access_schooling_wealth = { value = modifier@wealth_schooling_access multiply = ed_fund_wealth } }
+    set_variable = { access_education_wealth = { value = modifier@wealth_higher_education_access multiply = ed_fund_wealth } }
 }
 
 #
@@ -1080,7 +1128,7 @@ sales_tax_goods_menu_update = {
 
 # M13 controls. Country scope. Level inputs are 0..4; selected good/sector must be a definition token.
 budget_selection_update = {
-    # Country scope. Snapshot selected keyed values for localisation after a control or picker changes.
+    # Country scope. The budget's figures that localisation can't add up itself, after a control changes.
     # The legacy national tariff sliders display the unweighted mean across goods.
     set_variable = { import_tariff_percentage_actual = 0 }
     set_variable = { export_tariff_percentage_actual = 0 }
@@ -1103,13 +1151,10 @@ budget_selection_update = {
     set_variable = { export_tariff_min_pos = { value = export_tariff_min divide = 2 add = 50 } }
     set_variable = { export_tariff_max_pos = { value = export_tariff_max divide = 2 add = 50 } }
 
-    set_variable = { budget_selected_import_rate = import_tariff_percentage_actual@var:budget_good }
-    set_variable = { budget_selected_export_rate = export_tariff_percentage_actual@var:budget_good }
-    set_variable = { budget_selected_sales_exempt = sales_tax_exempt@var:budget_good }
-    set_variable = { budget_selected_subsidized = sector_subsidized@var:budget_sector }
-    set_variable = { budget_selected_target = sector_utilisation@var:budget_sector }
-    if = { limit = { has_variable = sector_target@var:budget_sector }
-        set_variable = { budget_selected_target = sector_target@var:budget_sector }
+    # How many sectors share the industrial subsidies, for the budget's Industrial line
+    set_variable = { budget_subsidized_sectors = 0 }
+    for_each_loop = { array = sectors value = display_sector index = display_sector_index
+        if = { limit = { check_variable = { sector_subsidized@var:display_sector = 1 } } add_to_variable = { budget_subsidized_sectors = 1 } }
     }
 }
 set_budget_adjustment = {
@@ -1133,6 +1178,7 @@ set_budget_adjustment = {
     if = { limit = { check_variable = { line_temp = 16 } } set_variable = { public_works_level = { value = level_temp clamp = { min = 0 max = 4 } } } }
     if = { limit = { check_variable = { line_temp = 17 } } set_variable = { research_level = { value = level_temp clamp = { min = 0 max = 4 } } } }
     if = { limit = { check_variable = { line_temp = 18 } } set_variable = { infrastructure_budget_level = { value = level_temp clamp = { min = 0 max = 4 } } } }
+    if = { limit = { check_variable = { line_temp = 20 } } set_variable = { housing_level = { value = level_temp clamp = { min = 0 max = 4 } } } }
     if = { limit = { check_variable = { line_temp = 19 } } set_variable = { industrial_level = { value = level_temp clamp = { min = 0 max = 4 } } } }
     budget_update = yes
 }
@@ -1231,7 +1277,7 @@ government_grants_update = {
         }
         for_each_loop = { array = global.company_holding_industry@var:grant_company value = grant_sector index = grant_holding_index
             set_temp_variable = { grant_state = global.company_holding_state@var:grant_company^grant_holding_index }
-            if = { limit = { check_variable = { grant_state:controller = THIS } }
+            if = { limit = { check_variable = { grant_state:owner = THIS } }
                 set_temp_variable = { grant_size = global.company_holding_size@var:grant_company^grant_holding_index }
                 set_temp_variable = { company_grant = { value = sector_grant_per_size@var:grant_sector multiply = grant_size } }
                 add_to_variable = { industrial_programme_spending = company_grant }
@@ -1309,6 +1355,7 @@ government_budget_commit = {
     set_variable = { government_primary_balance_due = { value = net_budget add = national_debt_interest subtract = income_tax_revenue subtract = asset_tax_revenue subtract = sales_tax_revenue subtract = corporate_tax_revenue add = { value = sectors_profit_tax add = companies_profit_tax multiply = { value = 1 subtract = modifier@corruption_factor clamp = { min = 0 max = 1 } } } add = { value = household_income_tax_due add = household_asset_tax_due add = household_sales_tax_due multiply = { value = 1 subtract = modifier@corruption_factor clamp = { min = 0 max = 1 } } } add = welfare_programme_spending subtract = household_welfare_due add = patronage_programme_spending subtract = household_patronage_due } }
     currency_minting_commit = yes
     set_variable = { development_fund_due = development_general_spending }
+    set_variable = { housing_build_due = housing_build_spending } # land_and_homes_monthly builds with it
     programs_commit = yes
     for_each_loop = { array = sectors value = grant_sector index = grant_index
         set_variable = { sector_government_grant_due@var:grant_sector = sector_government_grant@var:grant_sector }
@@ -1328,7 +1375,7 @@ government_construction_update = {
 
         set_variable = { administration_spending = 0 }
         set_variable = { military_payroll_spending = 0 }
-        every_controlled_state = {
+        every_owned_state = {
             for_each_loop = {
                 array = industries
                 index = sp_i
@@ -1364,6 +1411,13 @@ government_construction_update = {
                     check_variable = { state_building_payer = PREV }
                 }
                 add_to_variable = { PREV.construction_spending = state_building_cost }
+            }
+            if = { # Public homes it ordered (state_homes_order)
+                limit = {
+                    check_variable = { homes_order_cost > 0 }
+                    check_variable = { homes_order_payer = PREV }
+                }
+                add_to_variable = { PREV.construction_spending = homes_order_cost }
             }
         }
 

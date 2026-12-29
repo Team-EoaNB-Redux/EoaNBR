@@ -114,11 +114,11 @@ _reset = {
 _init_country = {
     government_agency_update = yes
     budget_clamp = yes
+    education_access_update = yes
     # Country
 
     # For certain eco things
     set_variable = { exchange_rate = 1 }
-    set_variable = { controller = THIS }
     set_variable = { owner = THIS }
 
     # get_pm_values also runs in country scope, where there's no state infrastructure to read
@@ -132,6 +132,8 @@ _init_country = {
     add_dynamic_modifier = { modifier = resource_trade }
     add_dynamic_modifier = { modifier = budgetary_spending }
     add_dynamic_modifier = { modifier = currency_inflation }
+    add_dynamic_modifier = { modifier = overcrowded_housing }
+    homes_country_init = yes
 
     # Updates country-wide eco modifiers
     r_update_modifiers_country_effects = yes
@@ -189,8 +191,13 @@ _init_state = {
 	industries_update = yes
 	pops_update = yes
 
-    # Starting wealth
+    # Homes, and the rent on them, from the first incomes
+    homes_init = yes
+    pops_update = yes
+
+    # Starting wealth, and the schooling that goes with it
     calculate_starting_wealth = yes
+    pops_education_init = yes
 
     # Update Industries & Pops
 	employment_update = yes
@@ -254,6 +261,7 @@ _state_fin = {
 
     # Update Pops. They start with no savings, which they don't hold (Q15), and no debt
 	employment_update = yes
+    homes_update = yes
     pops_update = yes
 
     # Graphs & Displays
@@ -389,7 +397,7 @@ _country_reset = {
     _init_country = yes
 
     # Initialize States
-    every_controlled_state = {
+    every_owned_state = {
         _init_state = yes
     }
 
@@ -397,7 +405,7 @@ _country_reset = {
 
     # Neither effect exists. A load error anywhere in a file makes every math expression after it read 0 in-game
     # Update states
-    # every_controlled_state = {
+    # every_owned_state = {
     #     _update_state = yes
     # }
 
@@ -410,7 +418,7 @@ _country_reset = {
     sectors_update = yes
 
     # State Finalization
-    every_controlled_state = {
+    every_owned_state = {
         _state_fin = yes
     }
 
@@ -577,8 +585,11 @@ initialize_country = {
     }
     pops_global_var_setup = {
         #Defined Vars Default Values
-            # The five classes (M02, Q8). Slaves and peasants earn no wage: slaves get nothing, and peasants live off subsistence
+            # The six classes (M02, Q8; Tribal since Q154). Slaves and peasants earn no wage: slaves get nothing, and peasants live
+            # off subsistence. Tribal pops take no part in the economy: they grow with the population, and settle as peasants
+            # (pops_tribal_monthly)
             clear_array = global.pops_array
+            add_to_array = { global.pops_array = token:tribal }
             add_to_array = { global.pops_array = token:slaves }
             add_to_array = { global.pops_array = token:peasants }
             add_to_array = { global.pops_array = token:working_class }
@@ -604,11 +615,36 @@ initialize_country = {
             set_variable = { global.pops_schooling_percentage = 10 }
             set_variable = { global.pops_education_percentage = 0.5 }
 
-            # Qualifications (Q57, pops_qualifications_monthly): one stock per state, in K qualified people
+            # The classes that go to school, each with its own literacy, schooling and higher education (Q156)
+            clear_array = global.educated_classes
+            add_to_array = { global.educated_classes = token:peasants }
+            add_to_array = { global.educated_classes = token:working_class }
+            add_to_array = { global.educated_classes = token:middle_class }
+            add_to_array = { global.educated_classes = token:upper_class }
+            set_variable = { global.pops_educated@token:peasants = 1 }
+            set_variable = { global.pops_educated@token:working_class = 1 }
+            set_variable = { global.pops_educated@token:middle_class = 1 }
+            set_variable = { global.pops_educated@token:upper_class = 1 }
+            set_variable = { global.education_step = 0.1 } # Points a class moves toward what it has access to each month (Q157) ...
+            set_variable = { global.education_speed = 0.02 } # ... plus this share of the gap
+            set_variable = { global.education_research_literacy = 0.05 } # Research speed at 100% literacy nationally (Q159)
+            set_variable = { global.education_research_higher = 0.5 } # Research speed at 100% higher education, which is far off
+            set_variable = { global.literacy_output = 0.02 } # What industries make with a fully literate working class (Q159) ...
+            set_variable = { global.literacy_output_advanced = 0.4 } # ... plus this x the middle class's share of their jobs
+
+            # Tribal pops (Q154, Q155, tribal_settle_calc)
+            set_variable = { global.tribal_settle_rate = 0.0006 } # Settling a month, with enough free farmland and nothing else for it: 0.7% a year
+            set_variable = { global.tribal_settle_reach = 3 } # x (1 + this x the government's reach)
+            set_variable = { global.tribal_reach_infrastructure = 10 } # Infrastructure level at which it reaches everyone
+            set_variable = { global.tribal_reach_railways = 3 } # Railway level, likewise
+            set_variable = { global.tribal_revert_reach = 0.1 } # Below this, peasants past what the land holds go Tribal ...
+            set_variable = { global.tribal_revert_rate = 0.001 } # ... at up to this share of them a month
+
+            # Qualifications (Q57, Q158, pops_qualifications_monthly): each class's in each state, in K qualified people
             set_variable = { global.qualifications_need@token:middle_class = 1 } # Per head
             set_variable = { global.qualifications_need@token:upper_class = 2 }
             set_variable = { global.qualifications_gain_scale = 0.001 } # Turns the notepad's gains per K into K qualified per K pops a month
-            set_variable = { global.qualifications_loss_rate = 0.005 } # Share of the stock lost each month, to deaths and decay
+            set_variable = { global.qualifications_loss_rate = 0.005 } # Share of what a class has to spare lost each month, to deaths and decay
             set_variable = { global.qualifications_marginalized_factor = -0.5 } # Gains for marginalised cultures before any law (limited equality, Q76)
             set_variable = { global.qualifications_non_accepted_factor = -0.1 } # Gains for cultures that aren't primary or promoted
 
@@ -628,7 +664,7 @@ initialize_country = {
 
 			set_variable = { global.peasant_market_interaction = 0.2 } # How much output from subsistence farms is sold in the market. Also determines peasant consumption effect on market demand
 			set_variable = { global.subsistence_marginal_yield = 0.5 } # Peasants past the land's carrying capacity make this share of the yield (Q25)
-			set_variable = { global.subsistence_rent_share = 0.2 } # The upper class's rent, as a share of subsistence output. Commercial farms pay none (Q27)
+			set_variable = { global.subsistence_rent_share = 0.2 } # Landowners' usual rent, as a share of subsistence output (Q27), which land prices go by. The Property Law sets what they get (peasant_rent_share, Q172). Commercial farms pay none
 			set_variable = { global.base_pop_earnings = 0.1 } # Base earnings per pop(k) per month
 
 			# Spending and debt (M03). Pops hold no savings (Q15): they spend toward a target of their income after investment x
@@ -639,6 +675,61 @@ initialize_country = {
 			set_variable = { global.pops_borrows@token:upper_class = 1 }
 			set_variable = { global.pops_debt_repayment_rate = 0.00333 } # Principal repaid each month, as part of spending: 4% a year; M11 charges interest separately
 			set_variable = { global.pops_debt_surplus_repayment = 0.5 } # Share of a surplus that repays debt. The rest disappears (Q15)
+
+            # Land, homes and forests (Q163-Q176, _economy_industries.txt)
+            set_variable = { global.industry_land_use = 0.03 } # Farmland a level of any factory, mine, railway or port stands on
+            set_variable = { global.land_price_years = 20 } # Years of the usual rent that land costs
+            set_variable = { global.land_price_city = 15 } # How much dearer land gets as homes take up farmland: twice the price where they cover 1/15 of it
+            set_variable = { global.land_price_min = 10 }
+            set_variable = { global.land_sale_share = 0.1 } # Share of a state's farmland that one sale of state land takes, if that much lies idle
+            set_variable = { global.homes_per_land = 300 } # Thousands of people whose homes a unit of farmland holds at the lowest density
+            set_variable = { global.homes_density_response = 2 } # How much denser homes are built where land is dear: 1 + this x the land's cost over the building's
+            set_variable = { global.homes_density_max = 8 }
+            set_variable = { global.homes_density_cost = 0.4 } # What each step of density adds to the building's cost
+            set_variable = { global.homes_steel = 0.5 } # Steel for a thousand people's homes per step of density
+            clear_array = global.homes_goods # What a thousand people's homes of ordinary quality take
+            clear_array = global.homes_goods_amount
+            add_to_array = { global.homes_goods = token:services }
+            add_to_array = { global.homes_goods_amount = 1 }
+            add_to_array = { global.homes_goods = token:wood }
+            add_to_array = { global.homes_goods_amount = 3 }
+            add_to_array = { global.homes_goods = token:iron }
+            add_to_array = { global.homes_goods_amount = 0.5 }
+            add_to_array = { global.homes_goods = token:tools }
+            add_to_array = { global.homes_goods_amount = 0.2 }
+            clear_array = global.homes_classes # The classes that need a home
+            add_to_array = { global.homes_classes = token:working_class }
+            add_to_array = { global.homes_classes = token:middle_class }
+            add_to_array = { global.homes_classes = token:upper_class }
+            set_variable = { global.homes_return = 0.07 } # The usual yearly return on homes
+            set_variable = { global.homes_min_roi = 0.04 } # Nobody builds homes for less
+            set_variable = { global.homes_income_share = 0.13 } # Share of a worker's income that new homes are built to be worth in rent
+            set_variable = { global.homes_quality_min = 0.1 } # How much of the usual goods the poorest homes take ...
+            set_variable = { global.homes_quality_max = 5 } # ... and the richest
+            set_variable = { global.homes_rent_max = 0.3 } # Most of a worker's income that rent takes
+            set_variable = { global.homes_rent_speed = 0.1 } # Share of the way rent moves to its target each month
+            set_variable = { global.homes_scarcity = 3 } # Rent rises by this many % for each 1% that homes are short, and falls as much for each 1% that stand empty
+            set_variable = { global.homes_vacancy = 1.03 } # Homes investors build per person who needs one
+            set_variable = { global.homes_build_rate = 0.01 } # Most homes investors build a month, as a share of the people who need one
+            set_variable = { global.homes_decay = 0.001 } # Share of homes that wear out each month
+            set_variable = { global.homes_own_wealth = 15 } # The middle class owns no homes at this wealth ...
+            set_variable = { global.homes_own_per_wealth = 0.02 } # ... and this share more per level above it ...
+            set_variable = { global.homes_own_max = 0.8 } # ... up to this
+            set_variable = { global.homes_middle_size = 2 } # Rent on a middle-class home, against a worker's
+            set_variable = { global.homes_crowding_ok = 0.05 } # Share of city people without room that does no harm
+            set_variable = { global.homes_crowding_slows = 4 } # Beyond that, how much each 1% slows peasants moving to the cities, in %
+            set_variable = { global.homes_crowding_stability = 0.25 } # ... and how much stability each 1% costs, in %, up to 5%
+            set_variable = { global.homes_disease_rate = 0.003 } # ... and the share of city people it kills a month where everyone is without room
+            set_variable = { global.homes_order_share = 0.05 } # Homes the government orders at a time, as a share of the people who need one
+            set_variable = { global.homes_order_months = 12 }
+            set_variable = { global.forest_per_logging = 6 } # Forest a level of logging needs, in units of farmland: about 3,000 square kilometers
+            set_variable = { global.forest_min_logging = 0.5 } # Less forest than this many levels need isn't logged
+            set_variable = { global.forest_clear_yield = 1.5 } # Logging a forest supports while it's being cleared ...
+            set_variable = { global.forest_regrow_yield = 0.75 } # ... and while it's regrown
+            set_variable = { global.forest_clear_rate = 0.0025 } # Share of the forest cleared each month ...
+            set_variable = { global.forest_clear_farmland = 0.002 } # ... as long as that adds at most this share to the farmland
+            set_variable = { global.forest_regrow_rate = 0.005 } # Share of the idle farmland that turns into forest each month
+            set_variable = { global.forest_logging_exit = 0.03 } # Share of its logging a state loses each month that it has more than its forest supports
 
             set_variable = { global.pops_unemployment_bleed = 0.2 } #What % of unemployed pops become working class each month
             set_variable = { global.pops_underpaid_start = 0.5 } #What % of a pop's wealth basket's cost will they start to be less inclined to be employed
@@ -1184,6 +1275,9 @@ initialize_country = {
         set_variable = { global.sector_utilisation_rise_margin = 0.1 } # It rises while the national margin is above this, and falls while it's negative
         set_variable = { global.sector_utilisation_gain = 50 } # Points a month per unit of margin beyond those, plus 1
         set_variable = { global.sector_utilisation_step_max = 5 } # Most points it moves a month
+        # Occupied states (Q155): what they make compared with their usual, and the share of their usual jobs that gives it
+        set_variable = { global.occupied_output = 0.5 }
+        set_variable = { global.occupied_employment = 0.42 } # Fewer workers each make a little more (production_percentage@)
         set_variable = { global.local_utilisation_gain = 50 } # Points a state-industry shifts per unit by which its trailing margin beats the national margin (industry_utilisation_calc)
         set_variable = { global.local_utilisation_shift = 5 } # Most points it shifts either way
         set_variable = { global.industry_margin_weight = 0.2 } # How far each month moves a state-industry's trailing margin toward the month's (industries_monthly)
@@ -1214,7 +1308,7 @@ initialize_country = {
         set_variable = { global.sector_capital_mobility_base = 0.2 } # Share of retained earnings that goes to the general pool, before the sector_capital_mobility modifier (§13.2)
         set_variable = { global.sector_debt_limit = 0.5 } # Most debt a sector runs up for construction, as a share of its plants' value, built and being built (Q118)
         set_variable = { global.investment_search_base = 2 } # Sectors a country looks for new states for each month (§13.5) ...
-        set_variable = { global.investment_search_per_state = 0.05 } # ... plus this per controlled state ...
+        set_variable = { global.investment_search_per_state = 0.05 } # ... plus this per owned state ...
         set_variable = { global.investment_search_max = 6 } # ... up to this
         set_variable = { global.investment_transport_benefit = 1 } # Share of what a state's industries would gain from a railway that investors count as its return (investment_transport_benefit)
         set_variable = { global.investment_new_sector_min_pool = 2000 } # The general pool a country needs before it looks at sectors new to it
@@ -2000,6 +2094,11 @@ initialize_country = {
         # Updates arable land.
         set_variable = { arable_land_use = 0 }
         set_variable = { arable_land_available = arable_land }
+
+        # Forest, from history (forest_land), and the logging it supports, in place of wood deposits (Q169)
+        set_variable = { potential_deposits@token:wood = 0 }
+        set_variable = { forest_policy_now = 2 }
+        forest_deposits_update = yes
     }
     state_eco_building_init = {
         # Sets initial building sizes & pms
@@ -2071,18 +2170,18 @@ initialize_country = {
                     limit = { NOT = { has_variable = starting_pm@var:industry_token } }
                     if = {
                         limit = {
-                            NOT = { is_core_of = var:controller }
-                            has_variable = controller:non_core_starting_pm@var:industry_token
+                            NOT = { is_core_of = var:owner }
+                            has_variable = owner:non_core_starting_pm@var:industry_token
                         }
-                        set_variable = { production_method@var:industry_token = controller:non_core_starting_pm@var:industry_token }
+                        set_variable = { production_method@var:industry_token = owner:non_core_starting_pm@var:industry_token }
                     }
                     else_if = {
                         limit = {
-                            has_variable = controller:starting_pm@var:industry_token
+                            has_variable = owner:starting_pm@var:industry_token
                         }
-                        set_variable = { production_method@var:industry_token = controller:starting_pm@var:industry_token }
+                        set_variable = { production_method@var:industry_token = owner:starting_pm@var:industry_token }
                     }
-                    else = { set_variable = { production_method@var:industry_token = controller:latest_production_method@var:industry_token } }
+                    else = { set_variable = { production_method@var:industry_token = owner:latest_production_method@var:industry_token } }
                 }
                 
                 if = {
@@ -2090,18 +2189,18 @@ initialize_country = {
 
                     if = {
                         limit = {
-                            NOT = { is_core_of = var:controller }
-                            has_variable = controller:non_core_starting_am@var:industry_token
+                            NOT = { is_core_of = var:owner }
+                            has_variable = owner:non_core_starting_am@var:industry_token
                         }
-                        set_variable = { automation_method@var:industry_token = controller:non_core_starting_am@var:industry_token }
+                        set_variable = { automation_method@var:industry_token = owner:non_core_starting_am@var:industry_token }
                     }
                     else_if = {
                         limit = {
-                            has_variable = controller:starting_am@var:industry_token
+                            has_variable = owner:starting_am@var:industry_token
                         }
-                        set_variable = { automation_method@var:industry_token = controller:starting_am@var:industry_token }
+                        set_variable = { automation_method@var:industry_token = owner:starting_am@var:industry_token }
                     }
-                    else = { set_variable = { automation_method@var:industry_token = controller:latest_automation_method@var:industry_token } }
+                    else = { set_variable = { automation_method@var:industry_token = owner:latest_automation_method@var:industry_token } }
                 }
             }
         }
@@ -2116,36 +2215,36 @@ initialize_country = {
                 limit = { NOT = { has_variable = starting_pm@token:railway } }
                 if = {
                     limit = {
-                        NOT = { is_core_of = var:controller }
-                        has_variable = controller:non_core_starting_pm@token:railway
+                        NOT = { is_core_of = var:owner }
+                        has_variable = owner:non_core_starting_pm@token:railway
                     }
-                    set_variable = { production_method@token:railway = controller:non_core_starting_pm@token:railway }
+                    set_variable = { production_method@token:railway = owner:non_core_starting_pm@token:railway }
                 }
                 else_if = {
                     limit = {
-                        has_variable = controller:starting_pm@token:railway
+                        has_variable = owner:starting_pm@token:railway
                     }
-                    set_variable = { production_method@token:railway = controller:starting_pm@token:railway }
+                    set_variable = { production_method@token:railway = owner:starting_pm@token:railway }
                 }
-                else = { set_variable = { production_method@token:railway = controller:latest_production_method@token:railway } }
+                else = { set_variable = { production_method@token:railway = owner:latest_production_method@token:railway } }
             }
             
             if = {
                 limit = { NOT = { has_variable = starting_am@token:railway } }
                 if = {
                     limit = {
-                        NOT = { is_core_of = var:controller }
-                        has_variable = controller:non_core_starting_am@token:railway
+                        NOT = { is_core_of = var:owner }
+                        has_variable = owner:non_core_starting_am@token:railway
                     }
-                    set_variable = { automation_method@token:railway = controller:non_core_starting_am@token:railway }
+                    set_variable = { automation_method@token:railway = owner:non_core_starting_am@token:railway }
                 }
                 else_if = {
                     limit = {
-                        has_variable = controller:starting_am@token:railway
+                        has_variable = owner:starting_am@token:railway
                     }
-                    set_variable = { automation_method@token:railway = controller:starting_am@token:railway }
+                    set_variable = { automation_method@token:railway = owner:starting_am@token:railway }
                 }
-                else = { set_variable = { automation_method@token:railway = controller:latest_automation_method@token:railway } }
+                else = { set_variable = { automation_method@token:railway = owner:latest_automation_method@token:railway } }
             }
             
             # Port
@@ -2153,36 +2252,36 @@ initialize_country = {
                 limit = { NOT = { has_variable = starting_pm@token:port } }
                 if = {
                     limit = {
-                        NOT = { is_core_of = var:controller }
-                        has_variable = controller:non_core_starting_pm@token:port
+                        NOT = { is_core_of = var:owner }
+                        has_variable = owner:non_core_starting_pm@token:port
                     }
-                    set_variable = { production_method@token:port = controller:non_core_starting_pm@token:port }
+                    set_variable = { production_method@token:port = owner:non_core_starting_pm@token:port }
                 }
                 else_if = {
                     limit = {
-                        has_variable = controller:starting_pm@token:port
+                        has_variable = owner:starting_pm@token:port
                     }
-                    set_variable = { production_method@token:port = controller:starting_pm@token:port }
+                    set_variable = { production_method@token:port = owner:starting_pm@token:port }
                 }
-                else = { set_variable = { production_method@token:port = controller:latest_production_method@token:port } }
+                else = { set_variable = { production_method@token:port = owner:latest_production_method@token:port } }
             }
             
             if = {
                 limit = { NOT = { has_variable = starting_am@token:port } }
                 if = {
                     limit = {
-                        NOT = { is_core_of = var:controller }
-                        has_variable = controller:non_core_starting_am@token:port
+                        NOT = { is_core_of = var:owner }
+                        has_variable = owner:non_core_starting_am@token:port
                     }
-                    set_variable = { automation_method@token:port = controller:non_core_starting_am@token:port }
+                    set_variable = { automation_method@token:port = owner:non_core_starting_am@token:port }
                 }
                 else_if = {
                     limit = {
-                        has_variable = controller:starting_am@token:port
+                        has_variable = owner:starting_am@token:port
                     }
-                    set_variable = { automation_method@token:port = controller:starting_am@token:port }
+                    set_variable = { automation_method@token:port = owner:starting_am@token:port }
                 }
-                else = { set_variable = { automation_method@token:port = controller:latest_automation_method@token:port } }
+                else = { set_variable = { automation_method@token:port = owner:latest_automation_method@token:port } }
             }
         #
 
@@ -2198,13 +2297,20 @@ initialize_country = {
         # Everyone starts as a peasant. History's slaves and the state's share of active manpower come out first
         set_variable = { pops_workforce@token:peasants = pops_workforce }
 
+        if = { # History sets tribal_share, a share of the workforce (Q154)
+            limit = { has_variable = tribal_share }
+            set_variable = { pops_workforce@token:tribal = { value = tribal_share clamp = { min = 0 max = 1 } multiply = pops_workforce } }
+            subtract_from_variable = { pops_workforce@token:peasants = pops_workforce@token:tribal }
+            set_variable = { pops@token:tribal = { value = pops_workforce@token:tribal divide = global.pops_workforce_participation } }
+        }
+
         if = { # History sets slave_share, a share of the workforce, within the cap pops_slaves_monthly keeps (Q73)
             limit = {
                 has_variable = slave_share
-                NOT = { check_variable = { controller:modifier@slavery_banned > 0 } }
+                NOT = { check_variable = { owner:modifier@slavery_banned > 0 } }
             }
             pops_culture_shares_calc = yes
-            set_variable = { pops_workforce@token:slaves = { value = slave_share min = marginalized_share_temp multiply = pops_workforce } }
+            set_variable = { pops_workforce@token:slaves = { value = slave_share min = marginalized_share_temp multiply = pops_workforce min = pops_workforce@token:peasants } }
             subtract_from_variable = { pops_workforce@token:peasants = pops_workforce@token:slaves }
         }
 
@@ -2250,16 +2356,12 @@ initialize_country = {
         # Updates Pop Finances
         pops_update = yes
 
-        # Qualifications start at what the middle and upper classes hold, so moving up needs new ones from the start (Q57)
-        set_variable = {
-            qualifications = {
-                value = pops_workforce@token:middle_class
-                multiply = global.qualifications_need@token:middle_class
-                add = {
-                    value = pops_workforce@token:upper_class
-                    multiply = global.qualifications_need@token:upper_class
-                }
-            }
+        # The middle and upper classes start with the qualifications their people need, so moving up needs new ones from the
+        # start (Q57, Q158)
+        for_each_loop = {
+            array = global.educated_classes
+            value = pop_token
+            set_variable = { qualifications@var:pop_token = { value = pops_workforce@var:pop_token multiply = global.qualifications_need@var:pop_token } }
         }
 
         # TODO - Adjust starting employment based on profitability
@@ -2270,12 +2372,13 @@ initialize_country = {
         # }
     }
     calculate_starting_wealth = {
-        # Each class starts 15% below the first wealth level whose basket, at base prices, costs more than it earns per head
+        # Each class starts 15% below the first wealth level whose basket, at base prices, costs more than it earns per head after rent
         for_each_loop = {
             array = global.pops_array
             value = pop_token
 
             set_temp_variable = { earnings_temp = pops_earnings@var:pop_token }
+            subtract_from_temp_variable = { earnings_temp = homes_rent_paid@var:pop_token }
             divide_temp_variable = { earnings_temp = pops@var:pop_token }
 			# log = "Pop: [?pop_token.GetTokenKey]"
 			# log = "Earnings Temp: [?earnings_temp]"
@@ -2311,7 +2414,6 @@ initialize_country = {
     country_eco_setup = {
         # For certain eco things
         if = { limit = { NOT = { has_variable = exchange_rate } } set_variable = { exchange_rate = 1 } }
-        set_variable = { controller = THIS }
         set_variable = { owner = THIS }
 
         # Initializes PMs based on tech
@@ -2321,6 +2423,8 @@ initialize_country = {
         add_dynamic_modifier = { modifier = resource_trade }
         add_dynamic_modifier = { modifier = budgetary_spending }
         add_dynamic_modifier = { modifier = currency_inflation }
+        add_dynamic_modifier = { modifier = overcrowded_housing }
+        homes_country_init = yes
 
         # Budget
         if = { limit = { NOT = { has_variable = sales_tax_percentage } } set_variable = { sales_tax_percentage = 50 } }
@@ -2332,7 +2436,7 @@ initialize_country = {
 
         # Calculates GDP
         set_variable = { gdp_amount = 0 }
-        every_controlled_state = {
+        every_owned_state = {
             gdp_update = yes
 
             add_to_variable = { PREV.gdp_amount = gdp_amount }
@@ -2410,5 +2514,49 @@ initialize_country = {
             
             set_variable = { selected_market = country_temp }
         }
+	}
+	market_members_update = {
+        # Market leader scope. Goes through its own members again: drops those that left or no longer exist, and adds its
+        # members' new subjects. Countries that choose a market themselves join its list in join_market or market_leader_check,
+        # so only market_setup has to look through every country in the world
+        if = {
+            limit = {
+                is_subject = no
+                check_variable = { market_leader = THIS }
+            }
+            set_temp_variable = { country_temp = THIS }
+            clear_temp_array = members_temp
+            for_each_loop = {
+                array = market_countries
+                value = member_temp
+                add_to_temp_array = { members_temp = member_temp }
+            }
+            clear_array = market_countries
+            for_each_loop = {
+                array = members_temp
+                value = member_temp
+                var:member_temp = {
+                    if = {
+                        limit = {
+                            exists = yes
+                            is_subject = no
+                            check_variable = { market_leader = country_temp }
+                        }
+                        market_member_add = yes
+                        every_subject_country = {
+                            every_subject_country = { market_member_add = yes }
+                            market_member_add = yes
+                        }
+                    }
+                }
+            }
+        }
+	}
+	market_member_add = {
+        # Country scope. Input: country_temp, its market leader
+        set_variable = { market_capital = country_temp:capital }
+        set_variable = { selected_market = country_temp }
+        add_to_array = { country_temp:market_countries = THIS }
+        set_variable = { market_leader = country_temp }
 	}
 #

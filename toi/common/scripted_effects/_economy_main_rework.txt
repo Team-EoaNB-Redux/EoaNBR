@@ -21,8 +21,8 @@
 
 				pops_process_workforce_status = yes
 
-				if = { # Slaves have no income and no needs (Q12)
-					limit = { check_variable = { current_pop_token = token:slaves } }
+				if = { # Slaves have no income and no needs (Q12), and Tribal pops take no part in the economy (Q154)
+					limit = { OR = { check_variable = { current_pop_token = token:slaves } check_variable = { current_pop_token = token:tribal } } }
 					pops_commit_slaves = yes
 				}
 				else = {
@@ -31,12 +31,12 @@
 					pops_calculate_taxation = yes
                     set_variable = { pops_welfare@var:current_pop_token = 0 }
                     set_variable = { pops_patronage@var:current_pop_token = 0 }
-                    if = { limit = { OR = { check_variable = { current_pop_token = token:peasants } check_variable = { current_pop_token = token:working_class } } }
-                        set_variable = { pops_welfare@var:current_pop_token = { value = p_pops multiply = controller:welfare_per_head } }
+                    if = { limit = { check_variable = { occupied = 0 } OR = { check_variable = { current_pop_token = token:peasants } check_variable = { current_pop_token = token:working_class } } }
+                        set_variable = { pops_welfare@var:current_pop_token = { value = p_pops multiply = owner:welfare_per_head } }
                         add_to_temp_variable = { p_pops_earnings = pops_welfare@var:current_pop_token }
                     }
-                    if = { limit = { check_variable = { current_pop_token = token:upper_class } }
-                        set_variable = { pops_patronage@var:current_pop_token = { value = p_pops multiply = controller:patronage_per_head } }
+                    if = { limit = { check_variable = { occupied = 0 } check_variable = { current_pop_token = token:upper_class } }
+                        set_variable = { pops_patronage@var:current_pop_token = { value = p_pops multiply = owner:patronage_per_head } }
                         add_to_temp_variable = { p_pops_earnings = pops_patronage@var:current_pop_token }
                     }
 					pops_calculate_investment = yes
@@ -88,6 +88,7 @@
 		set_variable = { pops_spending_target@var:current_pop_token = p_pops_spending_target }
 	}
 	pops_commit_slaves = {
+		# Slaves and Tribal pops: only their numbers. Tribal pops have no wealth, so they're left out of the average
     set_variable = { pops_income_tax_spending@var:current_pop_token = { value = 0 } }
     set_variable = { pops_sales_tax_spending@var:current_pop_token = { value = 0 } }
 
@@ -95,22 +96,17 @@
     set_variable = { pops_patronage@var:current_pop_token = { value = 0 } }
     set_variable = { pops_asset_tax_spending@var:current_pop_token = { value = 0 } }
 
-    set_variable = { tax_income_base@var:current_pop_token = { value = 0 } }
-    set_variable = { tax_heads_base@var:current_pop_token = { value = 0 } }
-    set_variable = { tax_low_base@var:current_pop_token = { value = 0 } }
-    set_variable = { tax_middle_base@var:current_pop_token = { value = 0 } }
-    set_variable = { tax_high_base@var:current_pop_token = { value = 0 } }
-    set_variable = { tax_land_base@var:current_pop_token = { value = 0 } }
-    set_variable = { tax_property_base@var:current_pop_token = { value = 0 } }
-    set_variable = { tax_yield_base@var:current_pop_token = { value = 0 } }
-    set_variable = { tax_capital_base@var:current_pop_token = { value = 0 } }
+    pops_clear_tax_bases = yes
 		set_variable = { pops@var:current_pop_token = p_pops }
 		set_variable = { pops_percentage@var:current_pop_token = p_pops_percentage }
 		set_variable = { pops_unemployed@var:current_pop_token = p_pops_unemployed }
 
-		set_temp_variable = { wealth_sum_temp = pops_wealth@var:current_pop_token }
-		multiply_temp_variable = { wealth_sum_temp = p_pops_workforce }
-		add_to_variable = { pops_wealth = wealth_sum_temp }
+		if = {
+			limit = { NOT = { check_variable = { current_pop_token = token:tribal } } }
+			set_temp_variable = { wealth_sum_temp = pops_wealth@var:current_pop_token }
+			multiply_temp_variable = { wealth_sum_temp = p_pops_workforce }
+			add_to_variable = { pops_wealth = wealth_sum_temp }
+		}
 	}
 
 	log_pop_vals = {
@@ -161,11 +157,11 @@
 	}
 	pops_prepare_contextual_multipliers = {
 		# Consumer Confidence Factor
-		set_temp_variable = { cons_conf_temp = controller:modifier@consumer_confidence_modifier }
+		set_temp_variable = { cons_conf_temp = owner:modifier@consumer_confidence_modifier }
 		divide_temp_variable = { cons_conf_temp = 100 }
 		clamp_temp_variable = { var = cons_conf_temp min = 0.2 max = 2 }
 		# Banking Confidence Factor
-		set_temp_variable = { bank_conf_temp = controller:modifier@banking_confidence_modifier }
+		set_temp_variable = { bank_conf_temp = owner:modifier@banking_confidence_modifier }
 		divide_temp_variable = { bank_conf_temp = 100 }
 		clamp_temp_variable = { var = bank_conf_temp min = 0.0 max = 1 }
 
@@ -173,25 +169,25 @@
 		set_temp_variable = { debt_service_limit_temp = { value = bank_conf_temp multiply = 0.05 add = 0.1 add = { value = cons_conf_temp multiply = 0.025 } } }
 
 		# Investment appetite, from incentives (Q39). The same for every class that invests
-		set_temp_variable = { incentives_temp = controller:modifier@incentives_modifier }
+		set_temp_variable = { incentives_temp = owner:modifier@incentives_modifier }
 		calculate_investment_appetite = yes
 
 		# Earnings Limit
-		set_temp_variable = { upper_earnings_limit = controller:pops_earnings_avg }
+		set_temp_variable = { upper_earnings_limit = owner:pops_earnings_avg }
 		multiply_temp_variable = { upper_earnings_limit = 3 }
-		set_temp_variable = { lower_earnings_limit = controller:pops_earnings_avg }
+		set_temp_variable = { lower_earnings_limit = owner:pops_earnings_avg }
 
 		# Tax Brackets
-		set_temp_variable = { upper_income_multiplier = controller:income_tax_upper_strata_percentage_actual }
+		set_temp_variable = { upper_income_multiplier = owner:income_tax_upper_strata_percentage_actual }
 		divide_temp_variable = { upper_income_multiplier = 100 }
 
-		set_temp_variable = { middle_income_multiplier = controller:income_tax_middle_strata_percentage_actual }
+		set_temp_variable = { middle_income_multiplier = owner:income_tax_middle_strata_percentage_actual }
 		divide_temp_variable = { middle_income_multiplier = 100 }
 
-		set_temp_variable = { lower_income_multiplier = controller:income_tax_lower_strata_percentage_actual }
+		set_temp_variable = { lower_income_multiplier = owner:income_tax_lower_strata_percentage_actual }
 		divide_temp_variable = { lower_income_multiplier = 100 }
 
-		set_temp_variable = { sales_tax_multiplier = controller:sales_tax_percentage_actual }
+		set_temp_variable = { sales_tax_multiplier = owner:sales_tax_percentage_actual }
 		divide_temp_variable = { sales_tax_multiplier = 100 }
 	}
 	pops_compute_summary_metrics = {
@@ -202,6 +198,7 @@
 		subtract_from_variable = { pops_unemployed = pops_employed }
 		subtract_from_variable = { pops_unemployed = pops_workforce@token:peasants }
 		subtract_from_variable = { pops_unemployed = active_manpower }
+		subtract_from_variable = { pops_unemployed = pops_workforce@token:tribal }
 		clamp_variable = { var = pops_unemployed min = 0 max = pops_workforce }
 
 		set_variable = { pops_unemployed_percentage = pops_unemployed }
@@ -212,10 +209,13 @@
 		add_to_variable = { pops_spending = pops_sales_tax_spending }
 		add_to_variable = { pops_spending = pops_debt_repayment_spending }
 		add_to_variable = { pops_spending = pops_interest_spending }
+		add_to_variable = { pops_spending = homes_rent_paid@token:working_class }
+		add_to_variable = { pops_spending = homes_rent_paid@token:middle_class }
 
 		# Average wealth of the civilian classes. Soldiers are outside them
 		set_temp_variable = { civilian_workforce_temp = pops_workforce }
 		subtract_from_temp_variable = { civilian_workforce_temp = active_manpower }
+		subtract_from_temp_variable = { civilian_workforce_temp = pops_workforce@token:tribal }
 		divide_variable = { pops_wealth = civilian_workforce_temp }
 	}
 
@@ -256,6 +256,8 @@
 			multiply_temp_variable = { p_pops_wage_earnings = base_wage }
 			add_to_temp_variable = { p_pops_earnings = p_pops_wage_earnings }
 			add_to_temp_variable = { p_pops_earnings = p_pops_dividends }
+			add_to_temp_variable = { p_pops_earnings = homes_rent_income } # Rent on homes (Q166), and what homes paid for its land (Q171)
+			add_to_temp_variable = { p_pops_earnings = land_sales_private }
 		}
 		else = {
 			set_temp_variable = { p_pops_wage_earnings = p_pops_employed }
@@ -283,33 +285,64 @@
 		set_temp_variable = { p_pops_spending = needs_spending_temp }
 
 		# Cost of Living
+		set_temp_variable = { p_pops_rent = homes_rent_paid@var:current_pop_token } # homes_update
+		add_to_temp_variable = { p_pops_spending = p_pops_rent }
 		set_temp_variable = { p_pops_col = needs_spending_temp }
+		add_to_temp_variable = { p_pops_col = p_pops_rent }
 		divide_temp_variable = { p_pops_col = p_pops_workforce }
 	}
 
+pops_clear_tax_bases = {
+    # State scope, current_pop_token. What the class is taxed on, when it pays nothing
+    set_variable = { tax_income_base@var:current_pop_token = { value = 0 } }
+    set_variable = { tax_heads_base@var:current_pop_token = { value = 0 } }
+    set_variable = { tax_low_base@var:current_pop_token = { value = 0 } }
+    set_variable = { tax_middle_base@var:current_pop_token = { value = 0 } }
+    set_variable = { tax_high_base@var:current_pop_token = { value = 0 } }
+    set_variable = { tax_land_base@var:current_pop_token = { value = 0 } }
+    set_variable = { tax_property_base@var:current_pop_token = { value = 0 } }
+    set_variable = { tax_yield_base@var:current_pop_token = { value = 0 } }
+    set_variable = { tax_capital_base@var:current_pop_token = { value = 0 } }
+}
 pops_calculate_taxation = {
     # State/class context. Keep bases for the national monthly cache and use the same formula on both sides.
     set_variable = { tax_income_base@var:current_pop_token = { value = p_pops_earnings } }
     set_variable = { tax_heads_base@var:current_pop_token = { value = p_pops } }
-    set_temp_variable = { tax_band_head = { value = controller:tax_average_income max = 0 } }
+    set_temp_variable = { tax_band_head = { value = owner:tax_average_income max = 0 } }
     set_variable = { tax_low_base@var:current_pop_token = { value = p_pops multiply = tax_band_head min = p_pops_earnings } }
-    set_variable = { tax_middle_base@var:current_pop_token = { value = p_pops_earnings subtract = tax_low_base@var:current_pop_token max = 0 min = { value = controller:income_band_multiple subtract = 1 multiply = tax_band_head multiply = p_pops } } }
+    set_variable = { tax_middle_base@var:current_pop_token = { value = p_pops_earnings subtract = tax_low_base@var:current_pop_token max = 0 min = { value = owner:income_band_multiple subtract = 1 multiply = tax_band_head multiply = p_pops } } }
     set_variable = { tax_high_base@var:current_pop_token = { value = p_pops_earnings subtract = tax_low_base@var:current_pop_token subtract = tax_middle_base@var:current_pop_token max = 0 } }
-    set_variable = { tax_property_base@var:current_pop_token = { value = pops_wealth@var:current_pop_token multiply = p_pops multiply = 0.1 } }
+    # Property is homes: the middle class's own, and the upper class's, which are everyone else's but the state's. Peasants' cottages
+    # and livestock have no accounts, so they go by wealth
+    set_variable = { tax_property_base@var:current_pop_token = 0 }
     set_variable = { tax_capital_base@var:current_pop_token = 0 }
-    if = { limit = { check_variable = { current_pop_token = token:upper_class } } set_variable = { tax_capital_base@var:current_pop_token = { value = p_pops multiply = controller:owned_capital_per_upper_pop } } }
+    if = { limit = { check_variable = { current_pop_token = token:upper_class } } set_variable = { tax_capital_base@var:current_pop_token = { value = p_pops multiply = owner:owned_capital_per_upper_pop } } }
     set_variable = { tax_land_base@var:current_pop_token = { value = 0 } }
     set_variable = { tax_yield_base@var:current_pop_token = { value = 0 } }
     if = { limit = { check_variable = { current_pop_token = token:peasants } }
-    set_variable = { tax_land_base@var:current_pop_token = { value = size@token:subsistence_farm multiply = land_quality multiply = 0.5 } }
+    # Land is worth its price (Q171). Peasants are taxed for half of what they farm, and the upper class for the rest of the state's
+    set_variable = { tax_land_base@var:current_pop_token = { value = size@token:subsistence_farm multiply = land_price multiply = 0.5 } }
+    set_variable = { tax_property_base@var:current_pop_token = { value = pops_wealth@var:current_pop_token multiply = p_pops multiply = 0.1 } }
     set_variable = { tax_yield_base@var:current_pop_token = { value = expenses_payroll@token:subsistence_farm } }
     }
     else_if = { limit = { check_variable = { current_pop_token = token:upper_class } }
-    set_variable = { tax_land_base@var:current_pop_token = { value = arable_land subtract = arable_land_available add = { value = size@token:subsistence_farm multiply = 0.5 } max = 0 multiply = land_quality } }
+    set_variable = { tax_land_base@var:current_pop_token = { value = arable_land subtract = arable_land_available add = { value = size@token:subsistence_farm multiply = 0.5 } max = 0 multiply = land_price } }
+    set_variable = { tax_property_base@var:current_pop_token = { value = homes subtract = homes_public subtract = homes_middle_owned max = 0 multiply = homes_cost } }
     }
-    set_temp_variable = { p_pops_income_tax_spending = { value = p_pops_earnings multiply = controller:income_tax_rate@var:current_pop_token add = { value = p_pops multiply = controller:income_tax_per_head } add = { value = tax_low_base@var:current_pop_token multiply = controller:income_tax_low_rate } add = { value = tax_middle_base@var:current_pop_token multiply = controller:income_tax_middle_rate } add = { value = tax_high_base@var:current_pop_token multiply = controller:income_tax_high_rate } } }
-    set_temp_variable = { p_pops_asset_tax_spending = { value = tax_land_base@var:current_pop_token multiply = controller:asset_tax_land_rate add = { value = tax_property_base@var:current_pop_token multiply = controller:asset_tax_property_rate } add = { value = tax_yield_base@var:current_pop_token multiply = controller:asset_tax_yield_rate } add = { value = tax_capital_base@var:current_pop_token multiply = controller:asset_tax_capital_rate } } }
+    else_if = { limit = { check_variable = { current_pop_token = token:middle_class } }
+    set_variable = { tax_property_base@var:current_pop_token = { value = homes_middle_owned multiply = homes_cost } }
+    }
+    set_temp_variable = { p_pops_income_tax_spending = { value = p_pops_earnings multiply = owner:income_tax_rate@var:current_pop_token add = { value = p_pops multiply = owner:income_tax_per_head } add = { value = tax_low_base@var:current_pop_token multiply = owner:income_tax_low_rate } add = { value = tax_middle_base@var:current_pop_token multiply = owner:income_tax_middle_rate } add = { value = tax_high_base@var:current_pop_token multiply = owner:income_tax_high_rate } } }
+    set_temp_variable = { p_pops_asset_tax_spending = { value = tax_land_base@var:current_pop_token multiply = owner:asset_tax_land_rate add = { value = tax_property_base@var:current_pop_token multiply = owner:asset_tax_property_rate } add = { value = tax_yield_base@var:current_pop_token multiply = owner:asset_tax_yield_rate } add = { value = tax_capital_base@var:current_pop_token multiply = owner:asset_tax_capital_rate } } }
     set_variable = { pops_asset_tax_spending@var:current_pop_token = { value = p_pops_asset_tax_spending } }
+    if = { # An occupied state pays its owner no taxes (Q155)
+        limit = { check_variable = { occupied = 1 } }
+        pops_clear_tax_bases = yes
+        set_temp_variable = { p_pops_income_tax_spending = 0 }
+        set_temp_variable = { p_pops_asset_tax_spending = 0 }
+        set_temp_variable = { needs_tax_temp = 0 }
+        set_variable = { pops_asset_tax_spending@var:current_pop_token = 0 }
+    }
     add_to_temp_variable = { p_pops_spending = p_pops_income_tax_spending }
     add_to_temp_variable = { p_pops_spending = p_pops_asset_tax_spending }
     set_temp_variable = { p_pops_sales_tax_spending = { value = needs_tax_temp } }
@@ -325,11 +358,11 @@ pops_calculate_taxation = {
 		set_temp_variable = { p_pops_investment = 0 }
 		if = {
 			limit = { check_variable = { current_pop_token = token:upper_class } }
-			set_temp_variable = { p_pops_investment = controller:modifier@upper_class_investment_contribution_factor }
+			set_temp_variable = { p_pops_investment = owner:modifier@upper_class_investment_contribution_factor }
 		}
 		else_if = {
 			limit = { check_variable = { current_pop_token = token:middle_class } }
-			set_temp_variable = { p_pops_investment = controller:modifier@middle_class_investment_contribution_factor }
+			set_temp_variable = { p_pops_investment = owner:modifier@middle_class_investment_contribution_factor }
 		}
 
 		if = {
@@ -354,7 +387,7 @@ pops_calculate_taxation = {
 		# The classes that borrow repay global.pops_debt_repayment_rate of their debt a month, as part of their spending (Q59).
 		# M11 adds the owner's bank rate. Servicing is capped at cash income; rationing cuts the goods basket first.
 		set_temp_variable = { p_service_cash = { value = p_pops_earnings subtract = p_pops_income_tax_spending
-                    subtract = p_pops_asset_tax_spending subtract = p_pops_investment max = 0 } }
+                    subtract = p_pops_asset_tax_spending subtract = p_pops_investment subtract = p_pops_rent max = 0 } }
 		set_temp_variable = { p_pops_interest_spending = { value = pops_debt@var:current_pop_token multiply = owner:bank_interest_rate divide = 1200 min = p_service_cash } }
 		set_temp_variable = { p_pops_debt_repayment_spending = { value = pops_debt@var:current_pop_token multiply = global.pops_debt_repayment_rate min = { value = p_service_cash subtract = p_pops_interest_spending max = 0 } } }
 		add_to_temp_variable = { p_pops_spending = p_pops_debt_repayment_spending }
@@ -446,23 +479,7 @@ pops_calculate_taxation = {
     set_variable = { pops_patronage@var:current_pop_token = { value = 0 } }
     set_variable = { pops_asset_tax_spending@var:current_pop_token = { value = 0 } }
 
-    set_variable = { tax_income_base@var:current_pop_token = { value = 0 } }
-
-    set_variable = { tax_heads_base@var:current_pop_token = { value = 0 } }
-
-    set_variable = { tax_low_base@var:current_pop_token = { value = 0 } }
-
-    set_variable = { tax_middle_base@var:current_pop_token = { value = 0 } }
-
-    set_variable = { tax_high_base@var:current_pop_token = { value = 0 } }
-
-    set_variable = { tax_land_base@var:current_pop_token = { value = 0 } }
-
-    set_variable = { tax_property_base@var:current_pop_token = { value = 0 } }
-
-    set_variable = { tax_yield_base@var:current_pop_token = { value = 0 } }
-
-    set_variable = { tax_capital_base@var:current_pop_token = { value = 0 } }
+    pops_clear_tax_bases = yes
 
 		# current_pop_token
 		# An empty class keeps its wealth. Principal is written off once; release unused credit.
@@ -545,7 +562,10 @@ pops_calculate_taxation = {
 			value = pop_token
 
 			if = {
-				limit = { NOT = { check_variable = { pop_token = token:peasants } } }
+				limit = {
+					NOT = { check_variable = { pop_token = token:peasants } }
+					NOT = { check_variable = { pop_token = token:tribal } }
+				}
 
 				set_temp_variable = { e_pops_jobs_available = pops_jobs_available@var:pop_token }
 
@@ -568,8 +588,11 @@ pops_calculate_taxation = {
 		# Peasants all work, on subsistence land or marginal land
 		set_variable = { pops_employed@token:peasants = pops_workforce@token:peasants }
 		set_variable = { pops_unemployed@token:peasants = 0 }
+		# Tribal pops live their own lives: they neither work nor look for work (Q154)
+		set_variable = { pops_employed@token:tribal = pops_workforce@token:tribal }
+		set_variable = { pops_unemployed@token:tribal = 0 }
 
-		set_variable = { available_workforce = { value = pops_workforce subtract = active_manpower subtract = pops_jobs_available } }
+		set_variable = { available_workforce = { value = pops_workforce subtract = active_manpower subtract = pops_workforce@token:tribal subtract = pops_jobs_available } }
 
 		# Working-class jobs as a whole, slaves and free workers together, for industry employment
 		set_temp_variable = { e_working_employed = { value = pops_employed@token:slaves add = pops_employed@token:working_class } }
@@ -665,7 +688,7 @@ pops_calculate_taxation = {
 	get_pop_needs = {
 		# State scope. Adds one class's demand for goods to the state's pops_need@<good>, and works out what its basket costs.
 		# Each wealth level's basket is global.pops_need_at_wealth@<good>^<level>, in goods per K pops at base-price value.
-		# A good whose technology the controller lacks is bought as its replacement (global.pops_spending_replacement@), at the
+		# A good whose technology the owner lacks is bought as its replacement (global.pops_spending_replacement@), at the
 		# same base-price value, and so is the share of an electrified good that the state's electrification doesn't cover.
 		# pops_food_consumption_factor changes how much food they eat.
 		#Input:
@@ -693,7 +716,7 @@ pops_calculate_taxation = {
 
 					set_temp_variable = { replaced_share_temp = 0 }
 					if = {
-						limit = { check_variable = { controller:pops_spending_tech@var:pop_r_token = 0 } }
+						limit = { check_variable = { owner:pops_spending_tech@var:pop_r_token = 0 } }
 						set_temp_variable = { replaced_share_temp = 1 }
 					}
 					else_if = {
@@ -714,10 +737,10 @@ pops_calculate_taxation = {
 						set_temp_variable = { replaced_temp = { value = replaced_temp multiply = global.base_price@var:pop_r_token divide = global.base_price@var:replace_token } }
 						set_temp_variable = { market_need_temp = { value = replaced_temp multiply = market_share_temp } }
 						add_to_temp_variable = { needs_q@var:replace_token = market_need_temp }
-        if = { limit = { NOT = { check_variable = { controller:sales_tax_exempt@var:replace_token = 1 } } } add_to_temp_variable = { needs_tax_temp = { value = market_need_temp multiply = controller:price@var:replace_token multiply = controller:sales_tax_percentage_actual divide = 100 } } }
+        if = { limit = { NOT = { check_variable = { owner:sales_tax_exempt@var:replace_token = 1 } } } add_to_temp_variable = { needs_tax_temp = { value = market_need_temp multiply = owner:price@var:replace_token multiply = owner:sales_tax_percentage_actual divide = 100 } } }
 						set_temp_variable = {
 							replaced_temp = {
-								value = controller:price@var:replace_token
+								value = owner:price@var:replace_token
 								subtract = global.base_price@var:replace_token
 								multiply = market_share_temp
 								add = global.base_price@var:replace_token
@@ -730,10 +753,10 @@ pops_calculate_taxation = {
 
 				set_temp_variable = { market_need_temp = { value = need_temp multiply = market_share_temp } }
 				add_to_temp_variable = { needs_q@var:pop_r_token = market_need_temp }
-        if = { limit = { NOT = { check_variable = { controller:sales_tax_exempt@var:pop_r_token = 1 } } } add_to_temp_variable = { needs_tax_temp = { value = market_need_temp multiply = controller:price@var:pop_r_token multiply = controller:sales_tax_percentage_actual divide = 100 } } }
+        if = { limit = { NOT = { check_variable = { owner:sales_tax_exempt@var:pop_r_token = 1 } } } add_to_temp_variable = { needs_tax_temp = { value = market_need_temp multiply = owner:price@var:pop_r_token multiply = owner:sales_tax_percentage_actual divide = 100 } } }
 				set_temp_variable = {
 					need_temp = {
-						value = controller:price@var:pop_r_token
+						value = owner:price@var:pop_r_token
 						subtract = global.base_price@var:pop_r_token
 						multiply = market_share_temp
 						add = global.base_price@var:pop_r_token
@@ -746,13 +769,13 @@ pops_calculate_taxation = {
 
 		# Food. The modifier is a share of the basket's food: technologies lower it
 		set_temp_variable = { need_temp = global.pops_need_at_wealth@token:food^wealth_temp }
-		set_temp_variable = { need_temp = { value = need_temp multiply = pop_temp multiply = controller:modifier@pops_food_consumption_factor } }
+		set_temp_variable = { need_temp = { value = need_temp multiply = pop_temp multiply = owner:modifier@pops_food_consumption_factor } }
 		set_temp_variable = { market_need_temp = { value = need_temp multiply = market_share_temp } }
 		add_to_temp_variable = { needs_q@token:food = market_need_temp }
-        if = { limit = { NOT = { check_variable = { controller:sales_tax_exempt@token:food = 1 } } } add_to_temp_variable = { needs_tax_temp = { value = market_need_temp multiply = controller:price@token:food multiply = controller:sales_tax_percentage_actual divide = 100 } } }
+        if = { limit = { NOT = { check_variable = { owner:sales_tax_exempt@token:food = 1 } } } add_to_temp_variable = { needs_tax_temp = { value = market_need_temp multiply = owner:price@token:food multiply = owner:sales_tax_percentage_actual divide = 100 } } }
 		set_temp_variable = {
 			need_temp = {
-				value = controller:price@token:food
+				value = owner:price@token:food
 				subtract = global.base_price@token:food
 				multiply = market_share_temp
 				add = global.base_price@token:food
@@ -765,67 +788,142 @@ pops_calculate_taxation = {
 	pops_balance = {
 		# Moves pops between the working, middle and upper classes toward the jobs each offers (Q10). Total population never
 		# changes here. Slaves never move, and peasants join or leave the working class in pops_peasant_job_migration.
-		# Classes short of workers take them from classes with too many, in proportion. Moving up into the middle and upper
-		# classes needs free qualifications (Q57), and the whole move is scaled down to fit them. Moving down loses none (Q74).
+		# A class with more jobs than people takes them from the classes with too many. Only a class's qualified people can move
+		# up (Q158): the middle class needs global.qualifications_need@ of 1 a head and the upper class 2, which come out of
+		# qualifications@<the class they leave>, and people already in the middle class bring their own. Moving down needs
+		# none, and nobody loses theirs by it (Q74)
+		set_temp_variable = { short_working = { value = pops_workforce_balance@token:working_class multiply = -1 } }
+		set_temp_variable = { short_middle = { value = pops_workforce_balance@token:middle_class multiply = -1 } }
+		set_temp_variable = { short_upper = { value = pops_workforce_balance@token:upper_class multiply = -1 } }
 
-		set_temp_variable = { change_working = { value = pops_workforce_balance@token:working_class multiply = -1 } }
-		set_temp_variable = { change_middle = { value = pops_workforce_balance@token:middle_class multiply = -1 } }
-		set_temp_variable = { change_upper = { value = pops_workforce_balance@token:upper_class multiply = -1 } }
-
-		# Positive changes are shortfalls, negative ones surpluses. The number who move is the smaller total of the two
-		set_temp_variable = { shortfall_temp = { value = change_working max = 0 add = { value = change_middle max = 0 } add = { value = change_upper max = 0 } } }
-		set_temp_variable = { surplus_temp = { value = change_working min = 0 add = { value = change_middle min = 0 } add = { value = change_upper min = 0 } multiply = -1 } }
-
-		if = {
-			limit = {
-				check_variable = { shortfall_temp > 0 }
-				check_variable = { surplus_temp > 0 }
-			}
-			set_temp_variable = { shortfall_scale_temp = { value = shortfall_temp min = surplus_temp divide = shortfall_temp } }
-			set_temp_variable = { surplus_scale_temp = { value = shortfall_temp min = surplus_temp divide = surplus_temp } }
-
-			if = { limit = { check_variable = { change_working > 0 } } multiply_temp_variable = { change_working = shortfall_scale_temp } }
-			else = { multiply_temp_variable = { change_working = surplus_scale_temp } }
-			if = { limit = { check_variable = { change_middle > 0 } } multiply_temp_variable = { change_middle = shortfall_scale_temp } }
-			else = { multiply_temp_variable = { change_middle = surplus_scale_temp } }
-			if = { limit = { check_variable = { change_upper > 0 } } multiply_temp_variable = { change_upper = shortfall_scale_temp } }
-			else = { multiply_temp_variable = { change_upper = surplus_scale_temp } }
-
-			# Qualifications the move needs, against those the middle and upper classes don't already hold
-			set_temp_variable = {
-				qualifications_change_temp = {
-					value = change_middle
-					multiply = global.qualifications_need@token:middle_class
-					add = {
-						value = change_upper
-						multiply = global.qualifications_need@token:upper_class
-					}
-				}
-			}
+		if = { # Into the upper class: the middle class's spare people first, then the working class's
+			limit = { check_variable = { short_upper > 0 } }
 			if = {
-				limit = { check_variable = { qualifications_change_temp > 0 } }
+				limit = { check_variable = { short_middle < 0 } }
 				set_temp_variable = {
-					qualifications_free_temp = {
-						value = qualifications
+					mv_n = {
+						value = qualifications@token:middle_class
 						subtract = { value = pops_workforce@token:middle_class multiply = global.qualifications_need@token:middle_class }
-						subtract = { value = pops_workforce@token:upper_class multiply = global.qualifications_need@token:upper_class }
+						divide = { value = global.qualifications_need@token:upper_class subtract = global.qualifications_need@token:middle_class max = 0.1 }
+						min = short_upper
+						min = { value = short_middle multiply = -1 }
 						max = 0
 					}
 				}
-				if = {
-					limit = { check_variable = { qualifications_change_temp > qualifications_free_temp } }
-					set_temp_variable = { qualifications_scale_temp = { value = qualifications_free_temp divide = qualifications_change_temp } }
-					multiply_temp_variable = { change_middle = qualifications_scale_temp }
-					multiply_temp_variable = { change_upper = qualifications_scale_temp }
-				}
+				set_temp_variable = { mv_from = token:middle_class }
+				set_temp_variable = { mv_to = token:upper_class }
+				set_temp_variable = { mv_need = global.qualifications_need@token:upper_class }
+				pops_move_class = yes
+				subtract_from_temp_variable = { short_upper = mv_n }
+				add_to_temp_variable = { short_middle = mv_n }
 			}
-
-			# The working class takes the other side of every move, so the total is exact
-			set_temp_variable = { change_working = { value = change_middle add = change_upper multiply = -1 } }
-
-			add_to_variable = { pops_workforce@token:working_class = change_working }
-			add_to_variable = { pops_workforce@token:middle_class = change_middle }
-			add_to_variable = { pops_workforce@token:upper_class = change_upper }
+			if = {
+				limit = {
+					check_variable = { short_upper > 0 }
+					check_variable = { short_working < 0 }
+				}
+				set_temp_variable = {
+					mv_n = {
+						value = qualifications@token:working_class
+						divide = global.qualifications_need@token:upper_class
+						min = short_upper
+						min = { value = short_working multiply = -1 }
+						max = 0
+					}
+				}
+				set_temp_variable = { mv_from = token:working_class }
+				set_temp_variable = { mv_to = token:upper_class }
+				set_temp_variable = { mv_need = global.qualifications_need@token:upper_class }
+				pops_move_class = yes
+				subtract_from_temp_variable = { short_upper = mv_n }
+				add_to_temp_variable = { short_working = mv_n }
+			}
+		}
+		if = { # Into the middle class: spare upper class first, then the working class's qualified people
+			limit = { check_variable = { short_middle > 0 } }
+			if = {
+				limit = { check_variable = { short_upper < 0 } }
+				set_temp_variable = { mv_n = { value = short_upper multiply = -1 min = short_middle } }
+				set_temp_variable = { mv_from = token:upper_class }
+				set_temp_variable = { mv_to = token:middle_class }
+				set_temp_variable = { mv_need = -1 }
+				pops_move_class = yes
+				subtract_from_temp_variable = { short_middle = mv_n }
+				add_to_temp_variable = { short_upper = mv_n }
+			}
+			if = {
+				limit = {
+					check_variable = { short_middle > 0 }
+					check_variable = { short_working < 0 }
+				}
+				set_temp_variable = {
+					mv_n = {
+						value = qualifications@token:working_class
+						divide = global.qualifications_need@token:middle_class
+						min = short_middle
+						min = { value = short_working multiply = -1 }
+						max = 0
+					}
+				}
+				set_temp_variable = { mv_from = token:working_class }
+				set_temp_variable = { mv_to = token:middle_class }
+				set_temp_variable = { mv_need = global.qualifications_need@token:middle_class }
+				pops_move_class = yes
+				subtract_from_temp_variable = { short_middle = mv_n }
+				add_to_temp_variable = { short_working = mv_n }
+			}
+		}
+		if = { # Down into the working class
+			limit = { check_variable = { short_working > 0 } }
+			set_temp_variable = { mv_to = token:working_class }
+			set_temp_variable = { mv_need = -1 }
+			if = {
+				limit = { check_variable = { short_middle < 0 } }
+				set_temp_variable = { mv_n = { value = short_middle multiply = -1 min = short_working } }
+				set_temp_variable = { mv_from = token:middle_class }
+				pops_move_class = yes
+				subtract_from_temp_variable = { short_working = mv_n }
+			}
+			if = {
+				limit = {
+					check_variable = { short_working > 0 }
+					check_variable = { short_upper < 0 }
+				}
+				set_temp_variable = { mv_n = { value = short_upper multiply = -1 min = short_working } }
+				set_temp_variable = { mv_from = token:upper_class }
+				pops_move_class = yes
+			}
+		}
+	}
+	pops_move_class = {
+		# State scope. Moves people from one class to another, with their schooling and qualifications (Q158): the class they join
+		# becomes the average of both.
+		# Input (temp): mv_from, mv_to (classes), mv_n (K of workforce), mv_need (qualifications each brings; -1 for the average
+		# of the class they leave)
+		if = {
+			limit = {
+				check_variable = { mv_n > 0 }
+				check_variable = { pops_workforce@var:mv_from > 0 }
+			}
+			if = {
+				limit = { check_variable = { mv_need < 0 } }
+				set_temp_variable = { mv_q = { value = mv_n divide = pops_workforce@var:mv_from min = 1 multiply = qualifications@var:mv_from } }
+			}
+			else = {
+				set_temp_variable = { mv_q = { value = mv_n multiply = mv_need min = qualifications@var:mv_from } }
+			}
+			subtract_from_variable = { qualifications@var:mv_from = mv_q }
+			if = { # Only the classes that go to school keep figures (global.educated_classes)
+				limit = { check_variable = { global.pops_educated@var:mv_to = 1 } }
+				add_to_variable = { qualifications@var:mv_to = mv_q }
+				set_temp_variable = { mv_share = { value = pops_workforce@var:mv_to max = 0 add = mv_n } }
+				set_temp_variable = { mv_share = { value = mv_n divide = mv_share } } # Newcomers' share of the class
+				add_to_variable = { pops_literacy@var:mv_to = { value = pops_literacy@var:mv_from subtract = pops_literacy@var:mv_to multiply = mv_share } }
+				add_to_variable = { pops_schooling@var:mv_to = { value = pops_schooling@var:mv_from subtract = pops_schooling@var:mv_to multiply = mv_share } }
+				add_to_variable = { pops_education@var:mv_to = { value = pops_education@var:mv_from subtract = pops_education@var:mv_to multiply = mv_share } }
+			}
+			subtract_from_variable = { pops_workforce@var:mv_from = mv_n }
+			add_to_variable = { pops_workforce@var:mv_to = mv_n }
 		}
 	}
 	fix_negative_workforce = {
@@ -846,15 +944,25 @@ pops_calculate_taxation = {
 	}
 
 	bureaucracy_and_manpower_update = {
-		# Country scope, before its states update. Sets each controlled state's bureaucratic jobs, and the active manpower
+		# Country scope, before its states update. Sets each owned state's bureaucratic jobs, and the active manpower
 		# per head of population that pops_active_manpower_monthly draws from the states.
 		# Bureaucratic jobs (Q13, Q58): population x global.bureaucrats_per_pop x (1 + bureaucratic_strain_factor), with
 		# non-core states at global.bureaucrats_non_core_weight. The capital adds senior jobs for the upper class.
 		set_temp_variable = { bureaucrats_per_pop_temp = { value = 1 add = modifier@bureaucratic_strain_factor add = government_programme_strain multiply = global.bureaucrats_per_pop multiply = { value = bureaucracy_effect max = 0.1 } } }
+		# Occupied states have no bureaucrats, and nobody is drafted there: those already serving stay (Q155)
 		set_temp_variable = { population_temp = 0 }
+		set_temp_variable = { occupied_soldiers_temp = 0 }
 		set_variable = { bureaucratic_jobs_required = 0 }
-		every_controlled_state = {
-			set_variable = { bureaucratic_jobs = state_population_k }
+		set_temp_variable = { occ_owner = THIS }
+		every_owned_state = {
+			state_occupied_update = yes
+			set_temp_variable = { bm_pops = { value = state_population_k subtract = pops@token:tribal max = 0 } } # No offices for Tribal pops, and no draft
+			if = {
+				limit = { check_variable = { occupied = 1 } }
+				set_temp_variable = { bm_pops = 0 }
+				add_to_temp_variable = { occupied_soldiers_temp = active_manpower }
+			}
+			set_variable = { bureaucratic_jobs = bm_pops }
 			multiply_variable = { bureaucratic_jobs = bureaucrats_per_pop_temp }
 			if = {
 				limit = { NOT = { is_core_of = PREV } }
@@ -863,12 +971,15 @@ pops_calculate_taxation = {
 			clear_variable = bureaucratic_jobs_upper
 
 			add_to_variable = { PREV.bureaucratic_jobs_required = bureaucratic_jobs }
-			add_to_temp_variable = { population_temp = state_population_k }
+			add_to_temp_variable = { population_temp = bm_pops }
 		}
 		set_temp_variable = { bureaucrats_upper_temp = { value = bureaucratic_jobs_required multiply = global.bureaucrats_upper_share } }
 		capital_scope = {
 			if = {
-				limit = { is_controlled_by = PREV }
+				limit = {
+					is_owned_by = PREV
+					check_variable = { occupied = 0 }
+				}
 				set_variable = { bureaucratic_jobs_upper = bureaucrats_upper_temp }
 				add_to_variable = { PREV.bureaucratic_jobs_required = bureaucrats_upper_temp }
 			}
@@ -885,11 +996,28 @@ pops_calculate_taxation = {
 		divide_temp_variable = { training_temp = 1000 }
 		add_to_variable = { active_manpower_k = training_temp }
 
-		set_variable = { active_manpower_per_pop = active_manpower_k }
-		divide_variable = { active_manpower_per_pop = population_temp }
+		set_variable = { active_manpower_per_pop = 0 }
+		if = {
+			limit = { check_variable = { population_temp > 0 } }
+			set_variable = { active_manpower_per_pop = { value = active_manpower_k subtract = occupied_soldiers_temp max = 0 divide = population_temp } }
+		}
+	}
+	state_occupied_update = {
+		# State scope. Input (temp): occ_owner, its owner. Output: occupied, 1 while a country its owner is at war with controls it.
+		# The economy follows ownership: an occupied state stays in its owner's, cut off (Q155). It works at half output
+		# (global.occupied_output, global.occupied_employment), pays its owner no taxes and gets no welfare, has no bureaucrats
+		# or draft, and nothing is built there. A state someone else controls in peacetime isn't occupied
+		set_variable = { occupied = 0 }
+		if = {
+			limit = { NOT = { is_controlled_by = var:occ_owner } }
+			if = {
+				limit = { controller = { has_war_with = var:occ_owner } }
+				set_variable = { occupied = 1 }
+			}
+		}
 	}
 	pops_culture_shares_calc = {
-		# State scope. Shares of the state's people in the controller's marginalised cultures, and in cultures that are
+		# State scope. Shares of the state's people in the owner's marginalised cultures, and in cultures that are
 		# neither primary nor promoted (non-accepted). The demographics code's own state tallies aren't used (decisions.md, M02).
 		# Output: marginalized_share_temp, non_accepted_share_temp
 		set_temp_variable = { marginalized_share_temp = 0 }
@@ -899,20 +1027,20 @@ pops_calculate_taxation = {
 			value = cc
 
 			if = {
-				limit = { is_in_array = { array = controller:pops_marginalized_culture_array value = cc } }
+				limit = { is_in_array = { array = owner:pops_marginalized_culture_array value = cc } }
 				add_to_temp_variable = { marginalized_share_temp = percentage@var:cc }
 			}
 			else_if = {
 				limit = {
-					NOT = { is_in_array = { array = controller:pops_primary_culture_array value = cc } }
-					NOT = { is_in_array = { array = controller:pops_promoted_culture_array value = cc } }
+					NOT = { is_in_array = { array = owner:pops_primary_culture_array value = cc } }
+					NOT = { is_in_array = { array = owner:pops_promoted_culture_array value = cc } }
 				}
 				add_to_temp_variable = { non_accepted_share_temp = percentage@var:cc }
 			}
 		}
 	}
 	pops_slaves_monthly = {
-		# State scope. Frees slaves above the cap: the state's share in marginalised cultures, or none where the controller
+		# State scope. Frees slaves above the cap: the state's share in marginalised cultures, or none where the owner
 		# bans slavery (slavery_banned, Q61). Freed slaves join the working class. Nobody is newly enslaved (Q73).
 		# Input: marginalized_share_temp (pops_culture_shares_calc)
 		if = {
@@ -920,28 +1048,32 @@ pops_calculate_taxation = {
 
 			set_temp_variable = { slaves_cap_temp = { value = pops_workforce multiply = marginalized_share_temp } }
 			if = {
-				limit = { check_variable = { controller:modifier@slavery_banned > 0 } }
+				limit = { check_variable = { owner:modifier@slavery_banned > 0 } }
 				set_temp_variable = { slaves_cap_temp = 0 }
 			}
 			if = {
 				limit = { check_variable = { pops_workforce@token:slaves > slaves_cap_temp } }
 				set_temp_variable = { freed_temp = { value = pops_workforce@token:slaves subtract = slaves_cap_temp } }
-				subtract_from_variable = { pops_workforce@token:slaves = freed_temp }
-				add_to_variable = { pops_workforce@token:working_class = freed_temp }
+				set_temp_variable = { mv_from = token:slaves }
+				set_temp_variable = { mv_to = token:working_class }
+				set_temp_variable = { mv_n = freed_temp }
+				set_temp_variable = { mv_need = -1 }
+				pops_move_class = yes
 				add_to_variable = { pops_workforce_balance@token:working_class = freed_temp }
 			}
 		}
 	}
 	pops_active_manpower_monthly = {
-		# State scope. Moves pops between the civilian classes and active manpower (Q14): the state's share of its controller's
+		# State scope. Moves pops between the civilian classes and active manpower (Q14): the state's share of its owner's
 		# active manpower, by population, drawn from peasants and the working class in proportion to their numbers.
 		# Demobilised soldiers go back the same way. Soldiers' pay and upkeep stay on the military budget lines.
 		set_temp_variable = { draft_pool_temp = { value = pops_workforce@token:peasants add = pops_workforce@token:working_class } }
 
-		set_temp_variable = { draft_temp = state_population_k }
-		multiply_temp_variable = { draft_temp = controller:active_manpower_per_pop }
+		set_temp_variable = { draft_temp = { value = state_population_k subtract = pops@token:tribal max = 0 } }
+		multiply_temp_variable = { draft_temp = owner:active_manpower_per_pop }
 		subtract_from_temp_variable = { draft_temp = active_manpower }
 		if = { limit = { check_variable = { draft_temp > draft_pool_temp } } set_temp_variable = { draft_temp = draft_pool_temp } }
+		if = { limit = { check_variable = { occupied = 1 } } set_temp_variable = { draft_temp = 0 } } # Cut off: nobody joins or comes home
 
 		if = {
 			limit = { NOT = { check_variable = { draft_temp = 0 } } }
@@ -960,89 +1092,266 @@ pops_calculate_taxation = {
 			add_to_variable = { active_manpower = draft_temp }
 		}
 	}
-	pops_qualifications_monthly = {
-    # Education moves literacy, schooling and education slowly, once per monthly tick.
-    set_variable = { pops_literacy_percentage = { value = pops_literacy_percentage add = { value = controller:budget_literacy_gain max = 0 } clamp = { min = 0 max = 100 } } }
-    set_variable = { pops_schooling_percentage = { value = pops_schooling_percentage add = { value = controller:budget_schooling_gain max = 0 } clamp = { min = 0 max = 100 } } }
-    set_variable = { pops_education_percentage = { value = pops_education_percentage add = { value = controller:budget_education_gain max = 0 } clamp = { min = 0 max = 100 } } }
-
-		# State scope. Advances the state's qualifications stock, in K qualified people (Q57). The middle and upper classes
-		# need global.qualifications_need@<class> per head, and pops_balance moves people up only into what's free.
-		# Gains a month per K pops, from Strat's notepad: (literacy - 10%) x 0.3, (schooling - 5%) x 0.5, education x 0.3,
-		# (wealth - 10) x 0.005, and the middle and upper classes' share of the workforce x 0.2, all x global.qualifications_gain_scale.
-		# They're cut for marginalised and non-accepted cultures (Q76), and for peasants by serfdom laws. Slaves gain nothing.
-		# Losses: global.qualifications_loss_rate of the stock a month, for deaths and decay.
-		# Input: marginalized_share_temp, non_accepted_share_temp (pops_culture_shares_calc)
+	pops_education_monthly = {
+		# State scope. Literacy, schooling and higher education by class (Q156, Q157): pops_literacy@, pops_schooling@ and
+		# pops_education@<class>, in %, for the classes of global.educated_classes. Slaves and Tribal pops get none.
+		# Each class has access to as much as the owner's laws and funding give, plus so much per level of its wealth
+		# (education_access_update). It moves toward that by global.education_step points a month plus
+		# global.education_speed of the gap, up or down. Nothing changes in an occupied state
 		if = {
-			limit = { check_variable = { pops_workforce > 0 } }
+			limit = { check_variable = { occupied = 0 } }
+			set_temp_variable = { ed_floor = { value = global.education_step multiply = -1 } }
+			set_temp_variable = { ed_rest = { value = 1 subtract = global.education_speed } }
+			for_each_loop = {
+				array = global.educated_classes
+				value = pop_token
+				if = {
+					limit = { check_variable = { pops_workforce@var:pop_token > 0 } }
+					pops_education_targets = yes
 
-			# Schooling and the workforce mix are the same for every class
-			set_temp_variable = {
-				qualifications_base_temp = {
-					value = pops_literacy_percentage
-					subtract = 10
-					max = 0
-					multiply = 0.003
-					add = { value = pops_schooling_percentage subtract = 5 max = 0 multiply = 0.005 }
-					add = { value = pops_education_percentage multiply = 0.003 }
-					add = { value = pops_workforce@token:middle_class add = pops_workforce@token:upper_class divide = pops_workforce multiply = 0.2 }
+					subtract_from_temp_variable = { ed_literacy = pops_literacy@var:pop_token }
+					add_to_variable = { pops_literacy@var:pop_token = { value = ed_literacy multiply = ed_rest min = global.education_step max = ed_floor add = { value = ed_literacy multiply = global.education_speed } } }
+					subtract_from_temp_variable = { ed_schooling = pops_schooling@var:pop_token }
+					add_to_variable = { pops_schooling@var:pop_token = { value = ed_schooling multiply = ed_rest min = global.education_step max = ed_floor add = { value = ed_schooling multiply = global.education_speed } } }
+					subtract_from_temp_variable = { ed_higher = pops_education@var:pop_token }
+					add_to_variable = { pops_education@var:pop_token = { value = ed_higher multiply = ed_rest min = global.education_step max = ed_floor add = { value = ed_higher multiply = global.education_speed } } }
 				}
 			}
-
-			multiply_temp_variable = { qualifications_base_temp = { value = 1 add = { value = controller:budget_qualification_gain } } }
-            set_temp_variable = { qualifications_gain_temp = 0 }
+		}
+	}
+	pops_education_targets = {
+		# State scope. Input (temp): pop_token. Outputs (temp): ed_literacy, ed_schooling and ed_higher, what the class has access
+		# to (%). Nobody is schooled who can't read, or goes on without schooling
+		set_temp_variable = { ed_wealth = pops_wealth@var:pop_token }
+		set_temp_variable = { ed_literacy = { value = ed_wealth multiply = owner:access_literacy_wealth add = owner:access_literacy min = 100 max = 0 } }
+		set_temp_variable = { ed_schooling = { value = ed_wealth multiply = owner:access_schooling_wealth add = owner:access_schooling min = ed_literacy max = 0 } }
+		set_temp_variable = { ed_higher = { value = ed_wealth multiply = owner:access_education_wealth add = owner:access_education min = ed_schooling max = 0 } }
+	}
+	pops_education_update = {
+		# State scope, after the month's moves. The state's averages over everyone in its classes, slaves and Tribal pops
+		# included (at 0): pops_literacy_percentage, pops_schooling_percentage and pops_education_percentage.
+		# Also qualifications (K), what all its classes hold
+		set_temp_variable = { ed_lit = 0 }
+		set_temp_variable = { ed_sch = 0 }
+		set_temp_variable = { ed_hig = 0 }
+		set_variable = { qualifications = 0 }
+		for_each_loop = {
+			array = global.educated_classes
+			value = pop_token
+			set_temp_variable = { ed_n = pops_workforce@var:pop_token }
+			add_to_temp_variable = { ed_lit = { value = pops_literacy@var:pop_token multiply = ed_n } }
+			add_to_temp_variable = { ed_sch = { value = pops_schooling@var:pop_token multiply = ed_n } }
+			add_to_temp_variable = { ed_hig = { value = pops_education@var:pop_token multiply = ed_n } }
+			add_to_variable = { qualifications = qualifications@var:pop_token }
+		}
+		set_temp_variable = { ed_n = { value = pops_workforce subtract = active_manpower } }
+		if = {
+			limit = { check_variable = { ed_n > 0 } }
+			set_variable = { pops_literacy_percentage = { value = ed_lit divide = ed_n min = 100 } }
+			set_variable = { pops_schooling_percentage = { value = ed_sch divide = ed_n min = 100 } }
+			set_variable = { pops_education_percentage = { value = ed_hig divide = ed_n min = 100 } }
+		}
+	}
+	pops_education_init = {
+		# State scope, at startup, once wealth is set. History gives the state's averages (pops_literacy_percentage and so on, for
+		# everyone who isn't Tribal). The classes share them out in proportion to what each has access to
+		# (pops_education_targets), up to 98%, so the state's average is history's
+		set_temp_variable = { ed_all = { value = pops_workforce subtract = active_manpower } }
+		if = {
+			limit = { check_variable = { ed_all > 0 } }
+			set_temp_variable = { ed_settled = { value = ed_all subtract = pops_workforce@token:tribal max = 0 } }
 			for_each_loop = {
-				array = global.pops_array
+				array = global.educated_classes
 				value = pop_token
-
-				if = {
-					limit = {
-						check_variable = { pops_workforce@var:pop_token > 0 }
-						NOT = { check_variable = { pop_token = token:slaves } }
+				pops_education_targets = yes
+				set_variable = { pops_literacy@var:pop_token = { value = ed_literacy max = 0.5 } }
+				set_variable = { pops_schooling@var:pop_token = { value = ed_schooling max = 0.2 } }
+				set_variable = { pops_education@var:pop_token = { value = ed_higher max = 0.02 } }
+			}
+			for_loop_effect = { # Classes at the limit leave more for the others each time
+				start = 0
+				end = 4
+				value = ed_i
+				set_temp_variable = { ed_lit = 0 }
+				set_temp_variable = { ed_sch = 0 }
+				set_temp_variable = { ed_hig = 0 }
+				for_each_loop = {
+					array = global.educated_classes
+					value = pop_token
+					set_temp_variable = { ed_n = pops_workforce@var:pop_token }
+					add_to_temp_variable = { ed_lit = { value = pops_literacy@var:pop_token multiply = ed_n } }
+					add_to_temp_variable = { ed_sch = { value = pops_schooling@var:pop_token multiply = ed_n } }
+					add_to_temp_variable = { ed_hig = { value = pops_education@var:pop_token multiply = ed_n } }
+				}
+				set_temp_variable = { ed_lit = { value = pops_literacy_percentage multiply = ed_settled divide = { value = ed_lit max = 0.001 } } }
+				set_temp_variable = { ed_sch = { value = pops_schooling_percentage multiply = ed_settled divide = { value = ed_sch max = 0.001 } } }
+				set_temp_variable = { ed_hig = { value = pops_education_percentage multiply = ed_settled divide = { value = ed_hig max = 0.001 } } }
+				for_each_loop = {
+					array = global.educated_classes
+					value = pop_token
+					set_variable = { pops_literacy@var:pop_token = { value = pops_literacy@var:pop_token multiply = ed_lit min = 98 } }
+					set_variable = { pops_schooling@var:pop_token = { value = pops_schooling@var:pop_token multiply = ed_sch min = 98 } }
+					set_variable = { pops_education@var:pop_token = { value = pops_education@var:pop_token multiply = ed_hig min = 98 } }
+				}
+			}
+		}
+		pops_education_update = yes
+	}
+	pops_qualifications_monthly = {
+		# State scope. Each class's qualifications, qualifications@<class>, in K qualified people (Q57, Q158). A head in the middle
+		# class needs global.qualifications_need@ of 1 and in the upper class 2, and pops_balance moves people up only with what
+		# their class has to spare.
+		# Gains a month per K pops, from Strat's notepad and the class's own schooling: (literacy - 10%) x 0.3,
+		# (schooling - 5%) x 0.5, higher education x 0.3, (wealth - 10) x 0.005, and the middle and upper classes' share of the
+		# workforce x 0.2, all x global.qualifications_gain_scale. They're cut for marginalised and non-accepted cultures (Q76),
+		# and for peasants by serfdom laws. Slaves and Tribal pops gain nothing.
+		# Losses: global.qualifications_loss_rate a month of what a class has to spare. Those its people need for their jobs stay
+		# Input: marginalized_share_temp, non_accepted_share_temp (pops_culture_shares_calc)
+		if = {
+			limit = {
+				check_variable = { pops_workforce > 0 }
+				check_variable = { occupied = 0 }
+			}
+			set_temp_variable = { q_mix_temp = { value = pops_workforce@token:middle_class add = pops_workforce@token:upper_class divide = pops_workforce multiply = 0.2 } }
+			set_temp_variable = {
+				q_scale_temp = {
+					value = 1
+					add = {
+						value = global.qualifications_marginalized_factor
+						add = owner:modifier@marginalized_culture_qualifications_factor
+						clamp = { min = -1 max = 0 }
+						multiply = marginalized_share_temp
 					}
+					add = {
+						value = global.qualifications_non_accepted_factor
+						add = owner:modifier@non_accepted_culture_qualifications_factor
+						clamp = { min = -1 max = 0 }
+						multiply = non_accepted_share_temp
+					}
+				}
+			}
+			set_temp_variable = { q_schools_temp = { value = 1 add = owner:budget_qualification_gain } }
+
+			for_each_loop = {
+				array = global.educated_classes
+				value = pop_token
+				if = {
+					limit = { check_variable = { pops_workforce@var:pop_token > 0 } }
 					set_temp_variable = {
 						class_gain_temp = {
-							value = pops_wealth@var:pop_token
+							value = pops_literacy@var:pop_token
 							subtract = 10
 							max = 0
-							multiply = 0.005
-							add = qualifications_base_temp
+							multiply = 0.003
+							add = { value = pops_schooling@var:pop_token subtract = 5 max = 0 multiply = 0.005 }
+							add = { value = pops_education@var:pop_token multiply = 0.003 }
+							add = q_mix_temp
+							multiply = q_schools_temp
+							add = { value = pops_wealth@var:pop_token subtract = 10 max = 0 multiply = 0.005 }
 							multiply = pops_workforce@var:pop_token
+							multiply = q_scale_temp
+							multiply = global.qualifications_gain_scale
 						}
 					}
 					if = {
 						limit = { check_variable = { pop_token = token:peasants } }
-						set_temp_variable = { serfdom_temp = { value = 1 add = controller:modifier@peasant_qualifications_factor max = 0 } }
+						set_temp_variable = { serfdom_temp = { value = 1 add = owner:modifier@peasant_qualifications_factor max = 0 } }
 						multiply_temp_variable = { class_gain_temp = serfdom_temp }
 					}
-					add_to_temp_variable = { qualifications_gain_temp = class_gain_temp }
+					set_temp_variable = { q_spare_temp = { value = qualifications@var:pop_token subtract = { value = pops_workforce@var:pop_token multiply = global.qualifications_need@var:pop_token } max = 0 } }
+					add_to_variable = { qualifications@var:pop_token = { value = q_spare_temp multiply = global.qualifications_loss_rate multiply = -1 add = class_gain_temp } }
 				}
 			}
-
-			set_variable = {
-				qualifications = {
-					value = qualifications
-					multiply = { value = 1 subtract = global.qualifications_loss_rate }
-					add = {
-						value = qualifications_gain_temp
-						multiply = global.qualifications_gain_scale
-						multiply = {
-							value = 1
-							add = {
-								value = global.qualifications_marginalized_factor
-								add = controller:modifier@marginalized_culture_qualifications_factor
-								clamp = { min = -1 max = 0 }
-								multiply = marginalized_share_temp
-							}
-							add = {
-								value = global.qualifications_non_accepted_factor
-								add = controller:modifier@non_accepted_culture_qualifications_factor
-								clamp = { min = -1 max = 0 }
-								multiply = non_accepted_share_temp
-							}
-						}
-					}
+		}
+	}
+	tribal_reach_calc = {
+		# State scope. Output (temp): reach_temp, how far the government reaches here, from 0 to 1: its administrative capacity, x
+		# the state's infrastructure (all of it at global.tribal_reach_infrastructure) and railways (global.tribal_reach_railways)
+		set_temp_variable = {
+			reach_temp = {
+				value = building_level@infrastructure
+				divide = global.tribal_reach_infrastructure
+				min = 1
+				multiply = 0.6
+				add = { value = size@token:railway divide = global.tribal_reach_railways min = 1 multiply = 0.35 }
+				add = 0.05
+				multiply = owner:administrative_capacity
+			}
+		}
+	}
+	tribal_settle_calc = {
+		# State scope. What becomes of its Tribal pops this month (Q154, Q155). They only become peasants, and only peasants
+		# become Tribal.
+		# Outputs (temp): settle_rate_temp, the share that settles on farmland: global.tribal_settle_rate, x free farmland (none
+		#   settle without it), x (1 + global.tribal_settle_reach x the government's reach), x (1 + tribal_settlement_factor, from
+		#   technology), x (1 + the literacy of the state's peasants), x (1 + the sold share of the idle land); settle_temp, how many (K of workforce, no more than the
+		#   free farmland holds); revert_temp, the peasants past what the land holds who go Tribal where the government barely
+		#   reaches; reach_temp (tribal_reach_calc)
+		set_temp_variable = { settle_temp = 0 }
+		set_temp_variable = { settle_rate_temp = 0 }
+		set_temp_variable = { revert_temp = 0 }
+		tribal_reach_calc = yes
+		set_temp_variable = { tr_free = { value = subsistence_capacity subtract = pops_workforce@token:peasants max = 0 } }
+		set_temp_variable = { tr_sold = 1 } # 1 to 2: the share of the idle farmland that has private owners (state_land_sell)
+		if = {
+			limit = {
+				check_variable = { land_sold > 0 }
+				check_variable = { land_unworked > 0 }
+			}
+			set_temp_variable = { tr_sold = { value = land_sold divide = land_unworked min = 1 add = 1 } }
+		}
+		if = {
+			limit = {
+				check_variable = { pops_workforce@token:tribal > 0 }
+				check_variable = { tr_free > 0 }
+			}
+			set_temp_variable = {
+				settle_rate_temp = {
+					value = tr_free
+					divide = pops_workforce@token:tribal
+					min = 1
+					multiply = global.tribal_settle_rate
+					multiply = { value = reach_temp multiply = global.tribal_settle_reach add = 1 }
+					multiply = { value = 1 add = owner:modifier@tribal_settlement_factor max = 0 }
+					multiply = { value = pops_literacy@token:peasants multiply = 0.01 add = 1 }
+					multiply = tr_sold
 				}
+			}
+			set_temp_variable = { settle_temp = { value = pops_workforce@token:tribal multiply = settle_rate_temp min = tr_free } }
+		}
+		else_if = {
+			limit = {
+				check_variable = { peasants_marginal_land > 0 }
+				check_variable = { reach_temp < global.tribal_revert_reach }
+			}
+			set_temp_variable = { revert_temp = { value = global.tribal_revert_reach subtract = reach_temp divide = global.tribal_revert_reach multiply = global.tribal_revert_rate multiply = peasants_marginal_land } }
+		}
+	}
+	pops_tribal_monthly = {
+		# State scope. Tribal pops settle as peasants, or crowded peasants beyond the government's reach go Tribal (tribal_settle_calc)
+		if = {
+			limit = {
+				check_variable = { occupied = 0 }
+				OR = {
+					check_variable = { pops_workforce@token:tribal > 0 }
+					check_variable = { peasants_marginal_land > 0 }
+				}
+			}
+			tribal_settle_calc = yes
+			set_temp_variable = { mv_need = -1 }
+			if = {
+				limit = { check_variable = { settle_temp > 0 } }
+				set_temp_variable = { mv_from = token:tribal }
+				set_temp_variable = { mv_to = token:peasants }
+				set_temp_variable = { mv_n = settle_temp }
+				pops_move_class = yes
+			}
+			else_if = {
+				limit = { check_variable = { revert_temp > 0 } }
+				set_temp_variable = { mv_from = token:peasants }
+				set_temp_variable = { mv_to = token:tribal }
+				set_temp_variable = { mv_n = revert_temp }
+				pops_move_class = yes
 			}
 		}
 	}
@@ -1088,15 +1397,62 @@ pops_calculate_taxation = {
 			set_variable = { size@var:industry_token = 0 }
 		}
 
+		set_variable = { homes = 0 }
+		set_variable = { homes_public = 0 }
+		set_variable = { homes_need = 0 }
+		set_variable = { homes_built = 0 }
+		set_variable = { homes_working_rent = 0 }
+		set_variable = { homes_rent_income = 0 }
+		set_variable = { homes_public_rent = 0 }
+		set_variable = { land_state_rent = 0 }
+		set_variable = { land_sales_state = 0 }
+		set_variable = { forest_land = 0 }
+		set_temp_variable = { homes_crowded_temp = 0 }
 		set_variable = { bureaucrats_employed = 0 }
 		set_variable = { bureaucrats_payroll = 0 }
 		set_variable = { active_manpower = 0 }
+		set_temp_variable = { occupied_poor_temp = 0 }
+		set_temp_variable = { occupied_upper_temp = 0 }
+		set_temp_variable = { occupied_pops_temp = 0 }
+		set_variable = { qualifications = 0 }
+		for_each_loop = {
+			array = global.educated_classes
+			value = pop_token
+			set_variable = { pops_literacy@var:pop_token = 0 }
+			set_variable = { pops_schooling@var:pop_token = 0 }
+			set_variable = { pops_education@var:pop_token = 0 }
+			set_variable = { qualifications@var:pop_token = 0 }
+		}
 
-		every_controlled_state = {
+		every_owned_state = {
 			add_to_variable = { PREV.bureaucrats_employed = bureaucrats_employed }
 			add_to_variable = { PREV.bureaucrats_employed = bureaucrats_employed_upper }
 			add_to_variable = { PREV.bureaucrats_payroll = bureaucrats_payroll }
 			add_to_variable = { PREV.active_manpower = active_manpower }
+			if = { # Homes and land. Rent and land sales reach only a government that holds the state
+				limit = { check_variable = { homes_need > 0 } }
+				add_to_variable = { PREV.homes = homes }
+				add_to_variable = { PREV.homes_public = homes_public }
+				add_to_variable = { PREV.homes_need = homes_need }
+				add_to_variable = { PREV.homes_built = homes_built }
+				add_to_variable = { PREV.homes_rent_income = homes_rent_income }
+				add_to_temp_variable = { homes_crowded_temp = { value = homes_need multiply = homes_crowding } }
+				if = {
+					limit = { check_variable = { occupied = 0 } }
+					add_to_variable = { PREV.homes_working_rent = homes_working_rent }
+					add_to_variable = { PREV.homes_public_rent = homes_public_rent }
+					add_to_variable = { PREV.land_sales_state = land_sales_state }
+				}
+			}
+			add_to_variable = { PREV.land_state_rent = land_state_rent }
+			add_to_variable = { PREV.forest_land = forest_land }
+			if = { # No welfare or patronage reaches an occupied state
+				limit = { check_variable = { occupied = 1 } }
+				add_to_temp_variable = { occupied_pops_temp = { value = pops subtract = pops@token:tribal } }
+				add_to_temp_variable = { occupied_poor_temp = pops@token:peasants }
+				add_to_temp_variable = { occupied_poor_temp = pops@token:working_class }
+				add_to_temp_variable = { occupied_upper_temp = pops@token:upper_class }
+			}
 
 			#Pops
 			for_each_loop = {
@@ -1133,6 +1489,22 @@ pops_calculate_taxation = {
 				set_temp_variable = { stat_temp = pops_wealth@var:pop_token }
 				multiply_temp_variable = { stat_temp = pops_workforce@var:pop_token }
 				add_to_variable = { PREV.pops_wealth@var:pop_token = stat_temp }
+			}
+
+			# Schooling, weighted by workforce. Averaged below
+			for_each_loop = {
+				array = global.educated_classes
+				value = pop_token
+				if = {
+					limit = { check_variable = { pops_workforce@var:pop_token > 0 } }
+					set_temp_variable = { stat_temp = { value = pops_literacy@var:pop_token multiply = pops_workforce@var:pop_token } }
+					add_to_variable = { PREV.pops_literacy@var:pop_token = stat_temp }
+					set_temp_variable = { stat_temp = { value = pops_schooling@var:pop_token multiply = pops_workforce@var:pop_token } }
+					add_to_variable = { PREV.pops_schooling@var:pop_token = stat_temp }
+					set_temp_variable = { stat_temp = { value = pops_education@var:pop_token multiply = pops_workforce@var:pop_token } }
+					add_to_variable = { PREV.pops_education@var:pop_token = stat_temp }
+					add_to_variable = { PREV.qualifications@var:pop_token = qualifications@var:pop_token }
+				}
 			}
 
 			# Industries
@@ -1176,8 +1548,34 @@ pops_calculate_taxation = {
 			divide_variable = { pops_col@var:pop_token = pops_workforce@var:pop_token }
 		}
 
-		# Average wealth of the civilian classes
-		divide_variable = { pops_wealth = pops_workforce }
+		# Average wealth of the civilian classes. Tribal pops have none (Q154)
+		set_temp_variable = { stat_temp = { value = pops_workforce subtract = pops_workforce@token:tribal } }
+		divide_variable = { pops_wealth = stat_temp }
+
+		# Schooling: each class's average, and the country's, over everyone in its classes (Q156)
+		set_variable = { pops_literacy_percentage = 0 }
+		set_variable = { pops_schooling_percentage = 0 }
+		set_variable = { pops_education_percentage = 0 }
+		for_each_loop = {
+			array = global.educated_classes
+			value = pop_token
+			if = {
+				limit = { check_variable = { pops_workforce@var:pop_token > 0 } }
+				add_to_variable = { pops_literacy_percentage = pops_literacy@var:pop_token }
+				add_to_variable = { pops_schooling_percentage = pops_schooling@var:pop_token }
+				add_to_variable = { pops_education_percentage = pops_education@var:pop_token }
+				divide_variable = { pops_literacy@var:pop_token = pops_workforce@var:pop_token }
+				divide_variable = { pops_schooling@var:pop_token = pops_workforce@var:pop_token }
+				divide_variable = { pops_education@var:pop_token = pops_workforce@var:pop_token }
+				add_to_variable = { qualifications = qualifications@var:pop_token }
+			}
+		}
+		if = {
+			limit = { check_variable = { pops_workforce > 0 } }
+			divide_variable = { pops_literacy_percentage = pops_workforce }
+			divide_variable = { pops_schooling_percentage = pops_workforce }
+			divide_variable = { pops_education_percentage = pops_workforce }
+		}
 
 		# Active manpower is outside the classes, but still part of the population
 		add_to_variable = { pops_workforce = active_manpower }
@@ -1185,14 +1583,26 @@ pops_calculate_taxation = {
 		divide_temp_variable = { pops_temp = global.pops_workforce_participation }
 		add_to_variable = { pops = pops_temp }
 
+		# Averages over the people in the economy, which Tribal pops aren't (Q154)
+		set_temp_variable = { stat_temp = { value = pops_workforce subtract = pops_workforce@token:tribal } }
 		set_variable = { pops_col = pops_needs_spending }
-		divide_variable = { pops_col = pops_workforce }
-
-		set_variable = { pops_earnings_avg = pops_earnings }
-		divide_variable = { pops_earnings_avg = pops }
+		divide_variable = { pops_col = stat_temp }
 
 		set_variable = { workforce_earnings_avg = pops_earnings }
-		divide_variable = { workforce_earnings_avg = pops_workforce }
+		divide_variable = { workforce_earnings_avg = stat_temp }
+
+		set_temp_variable = { stat_temp = { value = pops subtract = pops@token:tribal } }
+		set_variable = { pops_earnings_avg = pops_earnings }
+		divide_variable = { pops_earnings_avg = stat_temp }
+
+		# Who the government's programmes are for, and cost by the head: not Tribal pops, nor people in occupied states
+		set_variable = { pops_governed = { value = stat_temp subtract = occupied_pops_temp max = 0 } }
+
+		# Homes: how overcrowded its cities are, what that costs in stability (Q167), and what the state's property brings in
+		set_variable = { homes_crowding = 0 }
+		if = { limit = { check_variable = { homes_need > 0 } } set_variable = { homes_crowding = { value = homes_crowded_temp divide = homes_need } } }
+		set_variable = { housing_stability_penalty = { value = homes_crowding subtract = global.homes_crowding_ok multiply = global.homes_crowding_stability clamp = { min = 0 max = 0.05 } multiply = -1 } }
+		set_variable = { state_property_revenue = { value = homes_public_rent add = land_state_rent add = land_sales_state } }
 
 		# Administrative capacity: filled / required bureaucratic jobs (Q13). A short bureaucracy collects less tax (taxes_update)
 		set_variable = { administrative_capacity = 1 }
@@ -1202,7 +1612,8 @@ pops_calculate_taxation = {
 			divide_variable = { administrative_capacity = bureaucratic_jobs_required }
 			clamp_variable = { var = administrative_capacity min = 0 max = 1 }
 		}
-	    set_variable = { welfare_eligible_heads = { value = pops@token:peasants add = pops@token:working_class } }
+	    set_variable = { welfare_eligible_heads = { value = pops@token:peasants add = pops@token:working_class subtract = occupied_poor_temp max = 0 } }
+	    set_variable = { patronage_eligible_heads = { value = pops@token:upper_class subtract = occupied_upper_temp max = 0 } }
     # What the upper class owns: the sectors' assets and cash, net of their debts, and investors' shares in companies (M15),
     # spread across the country's upper-class households. The government's and the banks' shares aren't theirs.
     set_temp_variable = { private_capital = 0 }
@@ -1488,9 +1899,7 @@ pops_calculate_taxation = {
 				array = debt_to_bank_country
 				value = country_temp
 				if = {
-					limit = {
-						tag = country_temp
-					}
+					limit = { check_variable = { country_temp = THIS } }
 					set_variable = { debt_to_national_bank_k = debt_to_bank_k@var:country_temp }
 				}
 				else = {
@@ -2723,6 +3132,9 @@ pops_calculate_taxation = {
 				subtract_from_variable = { gdp_amount = expenses_input@var:gdp_token }
 			}
 		}
+		# Rent on homes, before any help with it (Q166)
+		add_to_variable = { gdp_amount = homes_rent_income }
+		add_to_variable = { gdp_amount = homes_public_rent }
 
 
 		# GDP per Capita
@@ -2802,9 +3214,9 @@ pops_calculate_taxation = {
 			set_temp_variable = { growth_rate_temp = 1.00 }
 			if = {
 				limit = {
-					has_variable = controller:initial_gdp_growth_rate
+					has_variable = owner:initial_gdp_growth_rate
 				}
-				set_temp_variable = { growth_rate_temp = controller:initial_gdp_growth_rate }
+				set_temp_variable = { growth_rate_temp = owner:initial_gdp_growth_rate }
 			}
 			divide_temp_variable = { growth_rate_temp = 12 }
 			add_to_temp_variable = { growth_rate_temp = 100 }
@@ -2844,7 +3256,7 @@ pops_calculate_taxation = {
 			set_temp_variable = { growth_rate_temp = 1.00 }
 			if = {
 				limit = {
-					has_variable = controller:initial_gdp_growth_rate
+					has_variable = owner:initial_gdp_growth_rate
 				}
 				set_temp_variable = { growth_rate_temp = initial_gdp_growth_rate }
 			}
@@ -3230,7 +3642,7 @@ pops_calculate_taxation = {
 		clear_array = under_construction_list_type
 		clear_array = under_construction_list_time
 
-		every_controlled_state = { # Iterate through each state, only going to states with constructions in it
+		every_owned_state = { # Iterate through each state, only going to states with constructions in it
 			limit = {
 				any_of = {
 					array = buildings
@@ -3319,10 +3731,10 @@ pops_calculate_taxation = {
 	r_update_modifiers_state_effects = {
 		set_variable = { wage_factor = global.base_wage_factor }
 
-		set_variable = { industry_construction_speed_factor = controller:modifier@industry_construction_speed_factor }
-		set_variable = { industry_construction_cost_factor = controller:modifier@industry_construction_cost_factor }
-		set_variable = { industry_upgrade_speed_factor = controller:modifier@industry_upgrade_speed_factor }
-		set_variable = { industry_upgrade_cost_factor = controller:modifier@industry_upgrade_cost_factor }
+		set_variable = { industry_construction_speed_factor = owner:modifier@industry_construction_speed_factor }
+		set_variable = { industry_construction_cost_factor = owner:modifier@industry_construction_cost_factor }
+		set_variable = { industry_upgrade_speed_factor = owner:modifier@industry_upgrade_speed_factor }
+		set_variable = { industry_upgrade_cost_factor = owner:modifier@industry_upgrade_cost_factor }
 	}
 	r_update_modifiers_country_effects = {
 		set_variable = { wage_factor = global.base_wage_factor }
@@ -3945,7 +4357,7 @@ pops_calculate_taxation = {
 			set_temp_variable = { wu_out = 0 }
 			set_temp_variable = { wu_farmers = 0 }
 			set_temp_variable = { wu_farms = 0 }
-			every_controlled_state = {
+			every_owned_state = {
 				add_to_temp_variable = { wu_out = expenses_payroll@token:subsistence_farm }
 				add_to_temp_variable = { wu_farmers = pops_employed@token:peasants }
 				add_to_temp_variable = { wu_farms = size@token:subsistence_farm }

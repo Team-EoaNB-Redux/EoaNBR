@@ -160,6 +160,13 @@ Reuse what `economy_window.gui` already uses:
 **Done when:** every tab and subtab opens and closes without another showing; each tab comes back on the subtab it was left on; the side panel opens and closes; the footer shows live values; `error.log` has nothing new from the GUI files.
 
 ## 4. Budget tab (U1)
+**Spending works since 2026-12-28** (simulator-tested and previewed, in-game check pending). Every spending line has five level buttons, its real cost, and a tooltip with what it does now. A level's tooltip gives its political power a day, on taxes too. The groups add up to the total: Maintenance and Operations are separate lines, Law & Order no longer includes Intelligence, and Other Spending no longer includes Patronage.
+- **Industrial** has a second row: how many sectors share it, and Select Sectors, which opens a list to tick (`budget_sectors_menu_container`), the same setting as Macro → Sectors. Its cost includes grants to single companies. Laws can forbid it.
+- **Credit Rating** shows AAA to SD from `credit_rating_interest`, what lenders abroad add for debt.
+- **The M13 test panel is gone.** Tariffs wait for the trade tab. Bankrupt and Budget Policy stay gray until those exist.
+- Tested by `redux-eco-sim/tools/test_budget_tab.py`, which runs the buttons and the sums.
+
+The plan below is the original one.
 
 ```
 ┌──────────────── REVENUE ─── 386 ─────┬────────────── EXPENDITURE ─── 386 ───┐
@@ -320,8 +327,8 @@ U1 changes a mechanic as well as the window: the levels replace the sliders (UQ1
 |---|---|
 | **Top** | the economic cycle with its seven steps (off while `global.eco_cycle_enabled = 0`); eight warning icons (gray, amber, red); the 10-year graph; GDP with its world rank, GDP per head, unemployment, yearly inflation and the Gini, each with its change on a year ago. Clicking a figure puts it on the graph |
 | **Production** | where GDP comes from by category (click opens Sectors filtered); the five scarcest and five most oversupplied goods (click opens the biggest producer); investment income → the Investment Fund → what's being built; economic incentives and investor confidence; the Manufacturing Base and its split (click opens the contracts popup); administrative capacity; know-how, grayed (UQ24) |
-| **Population and Trade** | one row per class the country has, upper class first: share, people, wealth, unemployment above 5%, and a debt icon above six months of income; literacy, schooling and education; consumer spending and confidence; the market's foreign trade with its top three imports and exports |
-| **Population side panel** | `economy_class_container`, opened by clicking a class (not slaves): population, unemployment and wealth; income and spending by source; taxes; the five goods it spends the most on; debt; its consumer confidence |
+| **Population and Trade** | one row per class the country has, upper class first and Tribal last: share, population, wealth, unemployment above 5%, and a debt icon above six months of income; literacy, schooling and education; consumer spending and confidence; the market's foreign trade with its top three imports and exports |
+| **Population side panel** | `economy_class_container`, opened by clicking a class (not slaves or Tribal pops): population, unemployment and wealth; income and spending by source, rent included; taxes; the five goods it spends the most on; debt; its consumer confidence; its literacy, schooling and higher education against what it has access to, and how many are qualified to move up |
 
 - **Data:** `eco_ui_refresh_general` (`_economy_ui.txt`) works everything out when the tab opens and once a month while it's open, through `eco_ui_refresh_open_tab`. The histories are kept for every country: `inflation_yearly_monthly` monthly, and `macro_history_quarterly` quarterly (`gdp_per_capita_quarterly`, `unemployment_quarterly`, `inflation_quarterly`, `gini_quarterly`).
 - **Warnings** (watch / serious): GDP down on a year ago / by 5%; a deficit above 5% / 10% of GDP; debt level above 25 / 40; household debt above 6 / 12 months of GDP; unemployment above 10% / 20%; yearly inflation above 4% / 10%, or below -2% / -5%; a Gini above 0.45 / 0.55. Bubble risk is grayed until M15.
@@ -462,19 +469,20 @@ Built 2026-12-23 from Strat's approved mockup, simulator-tested (`redux-eco-sim/
 **One state at a time.** The windows are `player_context`. The open state is `eco_ui_state` on the player's country, and only it is worked out in detail, only while the tab is open (`eco_ui_refresh_states`, monthly and after each control). `eco_ui_state` holds a state's scope, which is a negative number: test it against 0, never with `>`.
 
 ### 6.1 The list (`states_container`)
-- **Top box:** the country's flag and name, how many states it has, a back arrow for another country's list, which to show (All, Core, Colonies), and six tiles that filter the list. Problems: unemployment (over 5%), crowded transport (over 85% used), industries losing over half their revenue. Opportunities: free slots, open deposits, construction.
+- **Top box:** the country's flag and name, how many states it has, a back arrow for another country's list, which to show (All, Core, Colonies), and seven tiles that filter the list. Problems: unemployment (over 5%), crowded transport (over 85% used), industries losing over half their revenue, too few homes (over 5% of city people have no room). Opportunities: free slots, open deposits, construction.
 - **Categories:** All shows each state's three biggest industries. A category shows the states that have it, and which kinds.
 - **Columns**, each sortable: state (by category), population, GDP, yearly growth, wage, unemployed, transport used, industries, construction. The country's totals stay on top. GDP per head was dropped, because the list was too crowded (Strat, 2026-12-25).
 
 ### 6.2 The side panel (`economy_state_container`)
-Five views, each a window of its own (`eco_ui_state_view`):
+Six views, each a window of its own (`eco_ui_state_view`):
 
 | View | What it shows | Controls |
 |---|---|---|
-| Overview | GDP over three years and by category, transport with its railway, port and infrastructure, farmland and crops, the state category, air bases, anti-air and radar, deposits with their quality | build and cancel railways, ports, infrastructure, air bases, anti-air and radar, upgrade the category, search for deposits |
+| Overview | GDP over three years and by category, transport with its railway, port and infrastructure, the state category, air bases, anti-air and radar, deposits with their quality | build and cancel railways, ports, infrastructure, air bases, anti-air and radar, upgrade the category, search for deposits |
 | Industries | slots, and each industry's size, profit, margin, methods and construction | build one or five (Shift), New Industry |
-| Population | classes, jobs, wage, wealth, debt, literacy, schooling, education, cultures and religions | |
+| Population | classes (with each one's education and who's qualified to move up, and how fast Tribal pops settle, in tooltips), jobs, wage, wealth, debt, literacy, schooling, education, cultures and religions | |
 | An industry | where its revenue goes, workers, methods, owners, construction, its deposit | build, cancel, switch methods, Buy Out, Downsize |
+| Land (view 6, `economy_state_land_window`) | homes with the shortage, rent, cost, what's being built and who owns them; farmland with its use, crops, price and rent; forest with logging and the policy in force | Build Homes, Sell State Land, forest policy (Auto, Clear, Keep, Regrow) |
 | New Industry | what the state could have: cost and yearly return, the best first, with the reason when it can't | build one |
 
 - **Buy Out** takes half of what local owners have. It goes to a state company in that industry, founded if there's none (`company_state_buy_out`).
@@ -494,6 +502,7 @@ States keep no figures per good, so `eco_ui_state_industry_facts` works the scal
 
 ### 6.4 Still to do
 - The AI doesn't use Buy Out, Downsize or category upgrades.
+- **Land tab, Too Few Homes tile and the Budget's Housing row (Q163–Q176): built 2026-12-29** from the approved mockup, not yet checked in-game. `eco_ui_refresh_state_land` works out the open state's figures. Wood left the deposits list, because forest sets it. The Housing row is grayed out under No Public Housing.
 
 **The window** has a close button (also Escape) and four narrower tabs since 2026-12-25. Global works since 2026-12-26 (§7.0).
 

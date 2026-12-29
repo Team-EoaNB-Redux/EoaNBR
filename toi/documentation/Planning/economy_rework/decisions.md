@@ -1589,3 +1589,204 @@ Defaults taken:
 
 1. **The second mockup is approved** and built (`ui_planning.md` §7.0).
 2. **Trade stays as it is.** Exports above production are fine. Exports and imports that don't match are strange, and Strat will revisit trade separately.
+
+## Ownership, Tribal pops, education and the Budget tab (Strat, 2026-12-28)
+
+**Q152. Recessions.** A crash while the country is already in a Recession becomes a **Depression**.
+
+**Q153. The economy follows ownership.** Whoever owns a state runs its economy: its pops, industries, taxes, jobs, statistics and lists. Who controls it matters only for what an occupation cuts off (Q155), and for HOI4's own military figures.
+
+**Q154. Tribal pops.** A sixth class, first in `global.pops_array`: people "in stasis". They earn nothing, buy nothing, pay nothing, aren't hired, drafted, enslaved, administered or schooled, and only become peasants. Peasants are the only class that can become Tribal. They grow with the population.
+- **The start:** `tribal_share` in the state history, from 1857 estimates by Claude, one per state, for Strat to review (`redux-eco-sim/tools/tribal_share_1857.csv`; `tools/make_tribal_history.py` writes them into the files). Raised on 2026-12-29 after Strat's review, from 68M to 108M people in 835 states: too many Tribal pops, and too much settling, is better than too few.
+- **The icon** is the Bedouin variant everywhere (Strat, 2026-12-29). The Berber, Mongolian and Tibetan ones are in the game as `GFX_eco_class_tribal_<variant>`, unused.
+- **Tribal countries** will join the economy later. AFR and UCT never will: AFR is an optional tag that merges countries to save time, and UCT can't be played.
+
+**Q155. Occupied states, and settling.**
+- **An occupied state stays in its owner's economy, cut off:** it works at about half its output, pays no taxes, sends no soldiers, has no bureaucrats and builds nothing. Its projects wait, without bills. The occupier gets nothing for now.
+- **Tribal to Peasant** takes decades. It needs free farmland, and goes faster with the government's reach (administrative capacity, infrastructure, railways), technology (`tribal_settlement_factor`) and literate peasants. Colonization laws have no part in it.
+- **Peasant to Tribal** happens only where the land is overcrowded and the government barely reaches. Slow and rare.
+
+**Q156. Education by class.** Peasants and the working, middle and upper classes each have their own literacy, schooling and higher education. Slaves and Tribal pops have none. A state's or country's figure is the average over everyone.
+
+**Q157. Access.** Laws and technologies give everyone some access, plus some for each wealth level. A class moves toward what it has access to by 0.1 points a month plus 2% of the gap, up or down. The Education budget line scales access.
+
+**Q158. Qualifications** are kept by class and move with people. Only a class's qualified people can move up.
+
+**Q159. What education does,** besides qualifications: a little research speed, a little output (most in industries with many middle-class jobs), and faster settling of Tribal pops.
+
+**Q160. Industrial Subsidies** in the budget get a list of sectors to tick, like the Sales Tax's goods. It's the same setting as the ticks on Macro → Sectors, which stay.
+
+**Q161. The M13 test panel is deleted.** The Budget tab has its controls now.
+
+**Q162. Tariffs** can't be set for now. They move to the trade tab, so their code stays.
+
+**Britain's schools (Strat, 2026-12-29).** Britain keeps Religious Schools, since state schools came in 1870, but the state had paid grants since 1833, so it starts at Very High education spending. Religious Schools gave too little for that to hold its 60% literacy, so its access went from 8% to 25% for literacy and from 0 to 15% for schooling.
+
+**Defaults of mine, to tune:** settling 0.06% a month before bonuses, up to 4 times that with full reach (`global.tribal_*`); the education laws' access values; `global.education_research_*` (5% research speed at full literacy, 0.5% for each point of higher education); `global.literacy_output` (2%, plus 40% of the middle class's share of an industry's jobs, at full literacy); four technologies' settling bonuses (Steel Plow, Barbed Wire, Dry Farming, Tropical Medicine). The literacy bonuses of technologies are Strat's own.
+
+## Housing, land and forests (Strat, 2026-12-29)
+
+These replace the plan sketched in commit `340d67af7`, which never ran and was removed in M05.
+
+**Q163. What housing does.** Homes limit how fast cities grow and set the cost of living there, and they're something to invest in. The working, middle and upper classes need homes. Peasants house themselves, slave owners house slaves, and Tribal pops need nothing.
+
+**Q164. One stock of homes per state,** with density. As land gets dear, new homes are built denser, which costs more and uses more steel. Technology makes density cheaper.
+
+**Q165. The investment fund builds homes** when rent returns enough, from the same savings as factories and railways. The government adds its own under the Housing laws. No mortgages and no real estate companies for now.
+
+**Q166. Rent.** The working class rents. The middle class owns part of its homes, more as it gets richer. The upper class owns its own and collects private rent. The state collects rent on public homes. Rent counts in GDP.
+
+**Q167. Too few homes** raise rent, slow the growth of cities without ever stopping it, spread disease (healthcare and technologies such as Sewage System reduce it), and lower stability a little. They don't lower output.
+
+**Q168. City land.** Homes, factories and mines all take a little of the state's arable land.
+
+**Q169. Forests are back.** They take land, limit logging in place of wood deposits, and become farmland when cleared. Starting forest is drafted from the map's forest and jungle terrain. Wood needs rebalancing.
+
+**Q170. Forest policy** (cut down, keep, regrow) is automatic: dear wood and scarce farmland lead people to clear, and Environmental Protection laws limit it. The player can set it for any state. The AI uses the default.
+
+**Q171. Land has a price in each state,** from how crowded and how rich it is. Homes and new farms pay it to the land's owner, and the land tax uses it.
+
+**Q172. Who owns farmland is set by law,** for the whole country: Property Law sets the share of peasant output paid as rent, in place of the flat 20%.
+
+**Q173. A new Housing line** in the budget, with the usual five levels. The Housing law decides what the money does. Grayed out under No Public Housing.
+
+**Q174. Orders in one state:** Build Homes and Sell State Land. No slum clearance or land reform orders.
+
+**Q175. State land is the farmland nobody works.** The government sells it a piece at a time for income, and sold land settles faster.
+
+**Q176. Britain keeps Free Market Capitalism** at the start, which forbids subsidies, development programs and government investment.
+
+**Defaults of mine, to tune** (in `pops_global_var_setup`, `_economy_setup.txt`: `global.homes_*`, `global.land_*`, `global.forest_*`):
+
+- Homes: 13% of a worker's income in rent at the start, a 7% usual return, 1% of a state's homes a month at most, 0.1% wear out a month, 300 thousand people per unit of farmland (500 km²) at the lowest density and up to 8 times that. A 1% shortage raises rent by 3%.
+- Middle class: owns nothing at wealth 15 and 2% more for each level above it, up to 80%.
+- Overcrowding: harmless up to 5%. Past it, each 1% slows peasants moving in by 4% and costs 0.25% stability (up to 5%), and 0.3% of the people without room die each month before laws, technologies and healthcare.
+- Peasants' rent by law: Arbitrary Enforcement 30%, Customary Tenure 15%, State Ownership and Leasing 20% (three quarters of it to the state), Cooperative Ownership 5%, Property Rights and Intellectual Property 20%.
+- Housing budget: 0.006 a month for each thousand people governed at the highest level (`housing_cost_per_k`), about £0.07 a person a year. Housing Assistance pays 20% more of workers' rent at each level, up to 80%.
+- Forest: 6 units (3,000 km²) per level of logging, 0.25% cleared a month, regrowing on 0.5% of idle land a month. The starting forest is 44M km² in 1,131 states (`redux-eco-sim/tools/forest_land_1857.csv`), drafted from the map's terrain.
+- Law and technology values: Housing, Land Development and Environmental Protection laws, and ten city technologies.
+
+**Found while testing, for M14:** the land tax is now charged on land's value and the property tax on homes' value, which raises asset taxes a lot in farming countries (Russia, India, China), so their rates need balancing.
+
+**Screens (approved 2026-12-29).** The States panel gets a Land tab with homes, farmland and forest, and Overview loses its farmland. The list gets a fourth problem, homes. The budget gets a Housing line, grayed out under No Public Housing. Mockup: `Documents/EoaNBR icon drafts/housing_mockup.png`.
+
+## Population change, migration and assimilation (Strat, 2026-12-29)
+
+Not in the mod yet. Strat reviewed the first architecture; the second version is below.
+
+**Q177. Population change gets its own system,** with birth rates and deaths of children, by disease and by famine. HOI4's population modifiers don't work for single states. It's built together with migration.
+
+**Q178. HOI4's own changes still count.** Events and focuses change a state's population with HOI4's effects, so whatever HOI4 adds or takes keeps flowing into the classes (`pops_population_growth`).
+
+**Q179. People move between a country's own states and between countries.** It has to be cheap: each operation costs far more in HOI4 than in other games, and nothing guarantees that data is cached.
+
+**Q180. What moves them:** wages, jobs, free farmland and homes pull, and war, unrest and discrimination push.
+
+**Q181. Who moves is mostly who can afford to.** The middle class moves the most and the working class some. Peasants rarely move unless they're desperate, as in Ireland. China and India must not flood the world as in Victoria 2.
+
+**Q182. Cultures and religions move with people,** and minorities matter. They assimilate where they arrive, but only Tolerated cultures do: Marginalized and Promoted ones don't (agreed with Van).
+
+**Q183. Leavers could go into one global pool** that is then shared out. Strat wants to discuss the architecture before it's built.
+
+**Q184. Aim for the historical scale:** Ireland loses about 200,000 people a year, and the USA gains about as many.
+
+**Q185. Migration laws** set how many may enter or leave and which cultures. Contract Labor brings workers to plantations and mines.
+
+**Q186. One paid order,** Encourage Settlement in a state. The rest is laws.
+
+**Q187. Unrest from migration** waits for the politics rework. Until then, only figures show it.
+
+**Q188. Refugees** leave occupied states, a few each month.
+
+**The slave trade** comes later, in a pass of its own over slavery (Q192).
+
+### Architecture, second version (2026-12-29)
+
+Strat reviewed the first version and replaced its random shortlists with push, pull and two sweeps. Nothing of it is in the mod yet. The costs come from a working prototype in a copy of the mod in the simulator (`redux-eco-sim/runs/migration_prototype/`): 1,131 populated states, 166 countries, 5,902 state cultures.
+
+**The rule: cost follows the number of states, never states × states or states × cultures.**
+
+**Push and pull.** Each state has both.
+
+- **Pull** is room (open jobs, free farmland, homes) × how good its wages are × modifiers. It decides what share of arriving people a state gets.
+- **Push** is 1 in ordinary life. Crowded land, unemployment, hardship, famine and occupation raise it, × modifiers. It decides how many leave, together with what each class can pay.
+- Four new modifiers, usable by laws, ideas, technologies and events: `migration_pull_factor` and `migration_push_factor` for a country, `local_migration_pull_factor` and `local_migration_push_factor` for a state.
+
+**A country's turn,** once every three months, a third of the countries each month:
+
+1. **First sweep over its states.** Each works out its push and pull, and its leavers go into the country's pool, by culture, in exact proportion. Nothing is random.
+2. **Abroad.** Part of the pool goes to the world's pool, more of it the better the rest of the world looks. The country then takes its share of the world's pool by its own pull, up to its law's limit.
+3. **Second sweep over its states.** Everyone in the pool is shared out by pull, so a state with twice the pull gets twice the people. A state first takes cultures it already has, homelands more than others, then whichever culture is next in the pool. That keeps each state to a few cultures a turn.
+
+Anyone nobody has room for waits in the pool until the next turn. Births and deaths run every month, and assimilation once a year for each state.
+
+**Results:**
+
+| | First version | Two sweeps |
+|---|---|---|
+| Share of the monthly tick | 0.8% | 1.9% (1.3% with turns of six months, 3.9% every month) |
+| The same with ten times the migration | 2.2% | 4.1% |
+| The USA's three biggest gainers take | 98% of arrivals | 22% |
+| States that gain people in the USA | 7 of 55 | 39 of 55 |
+
+- Over 24 months, every person is accounted for to within 200 of 1.257 billion, with no negative classes and every state's culture shares adding up to 1. State culture entries fell from 5,902 to about 5,700.
+- Britain loses the most (Irish hardship) and the USA gains the most, before any tuning.
+- **It's paid for.** `market_setup` no longer searches the whole world on every market update (`market_members_update`), which took 2.7% off the tick with identical results over 60 months.
+- **Still to do when it's built:** the world's pool has to carry people's schooling. A country's pull abroad has to compare its wages with the world's, because size alone makes Qing China and the Raj attractive.
+
+**Population change**
+
+- `POPULATION_YEARLY_GROWTH_BASE` goes from 0.010 to 0, which turns off HOI4's own growth and nothing else. Events and focuses that change population still work, through `pops_population_growth`, as now.
+- The mod's 339 uses of `monthly_population` (laws, technologies, ideas, focuses) keep working: the script reads the country's total and adds it to the birth rate.
+- Birth rate falls with literacy and wealth. Child deaths fall with healthcare, technology and wealth. Disease rises with overcrowding and falls with healthcare, and takes over what `homes_disease` does now. Famine takes peasants and workers first, not everyone alike.
+- Each state keeps last month's births and its deaths by cause, for the screens.
+
+**Who moves**
+
+- Middle class most, working class some, upper class and slaves never. Each class's rate depends on whether its wealth can pay for the trip.
+- Peasants leave only when push is high, and only as far as they can pay. In the simulator their wealth is 11 in Ireland, 8 in Guangdong and 7 in Bengal, so few leave Qing China or the Raj.
+- Crowded land alone can't pick out Ireland: two thirds of the world live where over 20% of peasants are more than the land can feed. So a state has a `hardship` value, high in Ireland from the start, raised by famine and events, and fading over the years.
+- The second brake is the host: its law's limit, and never more than it has room for.
+- Occupied states have a high push and no pull.
+
+**Homelands and assimilation**
+
+- A state is a homeland of every culture that has at least 30% of its people in the 1857 data, and each culture's biggest state is one even below that. That gives about 1,900 homelands with no data to write by hand, and history or events can add or remove any (`homeland@<culture>`).
+- In its homeland a culture never assimilates, leaves less, and draws its own people back more.
+- Elsewhere a Tolerated culture joins the largest Primary or Promoted culture of the state, as fast as it meets it: rate × that culture's share. The rate is 2% a year, 3.5% within the same family and 6% within the same group (`global.family@`, `global.group@`, which the mod already has).
+- Resilient cultures (the Jewish group) assimilate at a tenth of that and are only trimmed under 100 people.
+- **Trimming,** once a year: a culture under 100 people, or under 1% of a state, joins the state's largest accepted one. Homelands and resilient cultures are safe. So is a group that got newcomers this year. Otherwise no immigrant group could ever grow past 1%, because a country's arrivals are split over many states and cultures.
+- **Religion follows culture.** Each culture has a main religion, worked out from the 1857 data (Irish Catholic, English Anglican, Ashkenazi Jewish), and takes it along. 126 of 666 are unclear and need a look by hand. Religions don't convert.
+
+**Laws** (people in per year, as a share of the country's own):
+
+| Law | In | Out | Who |
+|---|---|---|---|
+| No Borders | 3% | free | anyone |
+| Encouraged Immigration | 2.5%, and poorer people can afford the trip | free | anyone but Marginalized |
+| No Migration Controls (default) | 1.5% | free | anyone |
+| Regulated Migration | 0.75% | free | anyone but Marginalized |
+| Quota Migration | 0.3% | free | Primary and Promoted, few Tolerated |
+| Contract Labor | 0.75%, plus workers for plantations and mines short of hands, from poor states, with the trip paid | free | anyone |
+| Closed Borders | none | none | |
+| Deportation | none | free | Marginalized are sent out, up to 2% a year |
+
+**Order of work:** 1. in-game timing and `add_manpower` test, 2. population change, 3. homelands and assimilation, 4. the two sweeps within a country, and refugees, 5. abroad, laws, Contract Labor and Encourage Settlement, 6. screens, after a mockup. The numbers can only be tuned in M14: the map is stripped to subsistence, so there are few jobs to move for.
+
+**Timing test (temporary):** `eco_timing_test` in `_economy_debug.txt`, called by a line in `on_actions/_eoanbr_eco.txt`. In the console: `effect set_global_flag = eco_timing_test`, then let a new month start. The game freezes for a while. The times are at the start of the `EOTIME` lines in `game.log`. The sweeps would add about (seconds between lines 2 and 3) ÷ 60 to a month, and births and deaths (seconds between lines 3 and 4) ÷ 100. Remove both afterwards.
+
+**Answers (Strat, 2026-12-29)**
+
+- **Q189.** A group's culture and religion: fine as proposed, but replaced by push, pull and two sweeps, which need no random draw.
+- **Q190.** Assimilation by contact: yes, with homelands as in Victoria 3 (no assimilation there, people prefer to move in and not to move out), faster between similar cultures, resilient minorities such as Jews never wiped out, and tiny groups (under 1% or 100 people) trimmed at least once a year.
+- **Q191.** Hardship and famine from history and events, and famine also by itself: yes.
+- **Q192.** The slave trade gets built, but later, in a pass of its own over slavery.
+- **Q193.** The laws' numbers are a good start.
+- **Q194.** The timing test may go into `_economy_debug.txt`.
+- **Q195.** `market_setup` fixed.
+
+**Questions left**
+
+- **Q196.** Is the homeland rule right (30% in 1857, or a culture's biggest state)? Settler majorities count too, such as English Canadians in Ontario.
+- **Q197.** Which other cultures are resilient, besides the Jewish ones? Proposed: Romani and Domari.
+- **Q198.** Is it right that a group that got newcomers this year isn't trimmed?

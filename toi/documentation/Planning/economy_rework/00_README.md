@@ -129,6 +129,14 @@ M12 in-game check (2026-11-17): fresh startup save and autosave dated June 17, w
 M12 June follow-up (2026-11-17): the fresh first-tick save confirms ENG GDP/loans within 0.27% of the simulator and exact P/exchange parity. Currency settlement is verified in-game: `redux-eco-sim/tools/analyze_m12_ingame.py` passes 688 checks of bank categories, currency formulas and capital erosion/interest. The second-tick US investment discrepancy exposed a fixed-point minimum-admission edge: 0.99999 funded levels could wait against a 1.0 minimum. `investment_try_expansion` now tolerates 0.0001 levels in admission, while charging/building only actual funding; its regression passes. Post-fix 60-month references are `m12_rounding_final`, `m12_rounding_mint`, `m12_rounding_deficit`. The supplied saves predate this small investment fix. Remaining US GDP differences follow observed food-price/trade and engine military-resource inputs, not a demonstrated M12 currency formula failure; details and limits are in the M12 milestone.
 
 
+## Ownership, Tribal pops, education and the Budget tab (2026-12-28)
+
+Between M18 and M14, at Strat's request (decisions.md Q152–Q162). The economy follows ownership, occupied states work cut off at half output, Tribal pops are a sixth class from `tribal_share` in the state history, education and qualifications are kept by class, and the Budget tab's spending lines work. Simulator-tested with `tools/test_occupation.py`, `tools/test_pops.py` and `tools/test_budget_tab.py`; not checked in-game. Next: housing and land (below), then migration, then M14.
+
+## Housing, land and forests (2026-12-29)
+
+Decisions.md Q163–Q176. Homes per state with rent, density and public housing, a price for land, peasants' rent by Property Law, state land to sell, and forests in place of wood deposits. Simulator-tested with `tools/test_homes.py`; its screens were built on 2026-12-29 (`ui_planning.md` §6). Not checked in-game. Next: population change, migration and assimilation, designed but not built (end of decisions.md): it waits for an in-game timing test. Starting forest: `tools/make_forest_history.py` from `forest_land_1857.csv`.
+
 ## M13 implementation (2026-11-18)
 
 The budget and Q51 controls are implemented, including Strat's tax/spending clarification, five adjustments, per-good taxation/tariffs, law endpoint coefficients, PP upkeep and committed transfer accounting. See the milestone for the plan, exact formulas and validation results. The new Budget button opens the functional controls. The unchanged parser failures elsewhere in the mod are separated from economy diagnostics. In-game loading, layout and startup/two-tick saves remain to verify; do not mark M13 fully done from simulator results alone.
