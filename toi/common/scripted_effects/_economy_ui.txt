@@ -358,6 +358,12 @@ eco_ui_refresh_sector_detail = {
 						set_temp_variable = { am_wk_save = { value = global.pm_workforce_working@var:cur_pm add = global.pm_workforce_working@var:cur_am multiply = cur_am_left subtract = { value = global.pm_workforce_working@var:cur_pm add = lat_am_wk multiply = lat_am_left } multiply = global.wage_multiplier@token:working_class } }
 						set_temp_variable = { am_md_save = { value = global.pm_workforce_middle@var:cur_pm add = global.pm_workforce_middle@var:cur_am multiply = cur_am_left subtract = { value = global.pm_workforce_middle@var:cur_pm add = lat_am_md multiply = lat_am_left } multiply = global.wage_multiplier@token:middle_class } }
 						set_temp_variable = { am_wage_save = { value = am_wk_save add = am_md_save multiply = base_wage } }
+						if = { # Slaves only save their upkeep
+							limit = { check_variable = { pops_workforce@token:slaves > 0 } }
+							set_temp_variable = { sl_b = det_sec }
+							industry_slaves_calc = yes
+							set_temp_variable = { am_wage_save = { value = slaves_upkeep divide = global.wage_multiplier@token:working_class subtract = base_wage min = 0 multiply = sl_new multiply = am_wk_save add = am_wage_save } }
+						}
 						set_temp_variable = { am_net_delta = { value = am_wage_save add = cur_am_in subtract = lat_am_in } }
 						if = {
 							limit = {
@@ -4553,11 +4559,15 @@ eco_ui_states_figures = {
 	set_variable = { eco_ui_sta_col_num = { value = eco_ui_sta_ids^num subtract = eco_ui_sta_core_num } }
 	set_variable = { eco_ui_sta_t_growth = 0 }
 	var:eco_ui_sta_country = { # Between it and the rest of the world
-		set_temp_variable = { st_in = immigrants }
-		set_temp_variable = { st_out = emigrants }
+		set_temp_variable = { st_in = { value = immigrants add = slaves_imported } }
+		set_temp_variable = { st_out = { value = emigrants add = slaves_exported } }
+		set_temp_variable = { st_sl_in = slaves_imported }
+		set_temp_variable = { st_sl_out = slaves_exported }
 	}
 	set_variable = { eco_ui_sta_t_pc_in = st_in }
 	set_variable = { eco_ui_sta_t_pc_out = st_out }
+	set_variable = { eco_ui_sta_t_sl_in = st_sl_in }
+	set_variable = { eco_ui_sta_t_sl_out = st_sl_out }
 	set_variable = { eco_ui_sta_t_pc_growth = 0 }
 	if = { limit = { check_variable = { eco_ui_sta_t_pops > 0 } } set_variable = { eco_ui_sta_t_pc_growth = { value = eco_ui_sta_t_pc_births subtract = eco_ui_sta_t_pc_child subtract = eco_ui_sta_t_pc_disease subtract = eco_ui_sta_t_pc_old subtract = eco_ui_sta_t_pc_famine subtract = eco_ui_sta_t_pc_crowd multiply = 1200 divide = eco_ui_sta_t_pops } } }
 	set_variable = { eco_ui_sta_t_wage = 0 }
@@ -5220,7 +5230,7 @@ eco_ui_refresh_state_land = {
 		set_temp_variable = { sd_rent = owner:modifier@peasant_rent_share }
 		if = { limit = { check_variable = { sd_rent = 0 } } set_temp_variable = { sd_rent = global.subsistence_rent_share } }
 		set_variable = { PREV.eco_ui_sd_l_rent_pct = { value = sd_rent clamp = { min = 0 max = 0.9 } multiply = 100 } }
-		set_variable = { PREV.eco_ui_sd_l_rent = { value = dividends@token:subsistence_farm add = land_state_rent } }
+		set_variable = { PREV.eco_ui_sd_l_rent = { value = dividends@token:subsistence_farm add = land_state_rent subtract = slaves_land_profit } }
 		state_land_quote = yes
 		if = { limit = { check_variable = { sd_own = 0 } } set_temp_variable = { sl_why = 1 } }
 		set_variable = { PREV.eco_ui_sd_l_size = sl_size }
@@ -5541,7 +5551,7 @@ eco_ui_refresh_state_people = {
 			}
 		}
 
-		# Jobs: 1 industry, 2 their own land, 3 the government, 4 the army, 5 owners, 6 none
+		# Jobs: 1 industry, 2 idle farmland (peasants, and slaves without a job), 3 the government, 4 the army, 5 owners, 6 none
 		set_temp_variable = { sd_ind = 0 }
 		for_each_loop = {
 			array = industries
@@ -5556,7 +5566,7 @@ eco_ui_refresh_state_people = {
 		set_temp_variable = { sd_office = { value = bureaucrats_employed add = bureaucrats_employed_upper } }
 		set_temp_variable = { sd_owners = { value = pops_employed@token:upper_class subtract = bureaucrats_employed_upper max = 0 } }
 		set_variable = { PREV.eco_ui_sd_job^1 = sd_ind }
-		set_variable = { PREV.eco_ui_sd_job^2 = pops_workforce@token:peasants }
+		set_variable = { PREV.eco_ui_sd_job^2 = { value = pops_workforce@token:peasants add = slaves_on_land } }
 		set_variable = { PREV.eco_ui_sd_job^3 = sd_office }
 		set_variable = { PREV.eco_ui_sd_job^4 = active_manpower }
 		set_variable = { PREV.eco_ui_sd_job^5 = sd_owners }
@@ -5585,8 +5595,8 @@ eco_ui_refresh_state_people = {
 		set_variable = { PREV.eco_ui_sd_mv_deaths = sd_deaths }
 		set_variable = { PREV.eco_ui_sd_mv_births_k = { value = pop_births multiply = sd_year multiply = 10 } }
 		set_variable = { PREV.eco_ui_sd_mv_deaths_k = { value = sd_deaths multiply = sd_year multiply = 10 } }
-		set_variable = { PREV.eco_ui_sd_mv_moves = { value = pop_arrivals subtract = pop_leavers multiply = sd_year } }
-		set_variable = { PREV.eco_ui_sd_mv_total = { value = pop_births subtract = sd_deaths add = pop_arrivals subtract = pop_leavers multiply = sd_year } }
+		set_variable = { PREV.eco_ui_sd_mv_moves = { value = pop_arrivals subtract = pop_leavers add = pop_slaves_in subtract = pop_slaves_sold subtract = pop_enslaved multiply = sd_year } }
+		set_variable = { PREV.eco_ui_sd_mv_total = { value = pop_births subtract = sd_deaths add = pop_arrivals subtract = pop_leavers add = pop_slaves_in subtract = pop_slaves_sold subtract = pop_enslaved multiply = sd_year } }
 		set_temp_variable = { sd_draws = 0 }
 		if = {
 			limit = { owner = { check_variable = { migration_pull_all > 0 } } }
@@ -6077,8 +6087,12 @@ eco_ui_refresh_state = {
 			state_category_calc = yes
 			set_variable = { PREV.eco_ui_sd_pops = pops }
 			set_variable = { PREV.eco_ui_sd_pc_births = pop_births }
-			set_variable = { PREV.eco_ui_sd_pc_in = pop_arrivals }
-			set_variable = { PREV.eco_ui_sd_pc_out = pop_leavers }
+			set_variable = { PREV.eco_ui_sd_pc_in = { value = pop_arrivals add = pop_slaves_in } }
+			set_variable = { PREV.eco_ui_sd_pc_out = { value = pop_leavers add = pop_slaves_sold add = pop_enslaved } }
+			set_variable = { PREV.eco_ui_sd_sl_in = pop_slaves_in } # The slave trade's part of those (slave_trade_monthly)
+			set_variable = { PREV.eco_ui_sd_sl_sold = pop_slaves_sold }
+			set_variable = { PREV.eco_ui_sd_sl_new = pop_enslaved }
+			set_variable = { PREV.eco_ui_sd_sl_price = owner:slave_price }
 			set_variable = { PREV.eco_ui_sd_pc_child = pop_deaths_child }
 			set_variable = { PREV.eco_ui_sd_pc_disease = pop_deaths_disease }
 			set_variable = { PREV.eco_ui_sd_pc_old = pop_deaths_old }

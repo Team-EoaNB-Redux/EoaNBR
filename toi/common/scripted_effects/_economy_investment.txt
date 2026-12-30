@@ -546,6 +546,7 @@
 		set_variable = { investment_level_revenue@var:inv_sector = inv_level_revenue }
 		set_variable = { investment_level_input@var:inv_sector = inv_level_input }
 		set_variable = { investment_level_payroll@var:inv_sector = inv_level_payroll }
+		set_variable = { investment_level_hands@var:inv_sector = inv_level_hands }
 		set_variable = { investment_level_jobs@var:inv_sector = inv_level_jobs }
 		set_variable = { investment_level_maintenance@var:inv_sector = inv_level_maintenance }
 		set_variable = { investment_level_cost@var:inv_sector = inv_level_cost }
@@ -612,7 +613,8 @@
 		# modifiers, as industry_production_update works it out, before the state's Infrastructure Efficiency, wage, land or
 		# deposit quality and economy of scale. Railways and ports are also paid for transport, at its base rate, and for
 		# shipping, at the market's price (industry_update)
-		# Outputs: inv_level_revenue, inv_level_input, inv_level_payroll (wage-weighted workers: times the base wage),
+		# Outputs: inv_level_revenue, inv_level_input, inv_level_payroll (wage-weighted workers: times the base wage), inv_level_hands
+		#   (K of them working class: slaves can take those jobs),
 		#   inv_level_jobs (K workers), inv_level_maintenance, inv_level_cost (the construction cost), and for railways and
 		#   ports inv_level_transport (the state transport supply it adds)
 		set_temp_variable = { inv_employees_temp = global.building_base_employees@var:inv_sector }
@@ -698,6 +700,7 @@
 				multiply = inv_employees_temp
 			}
 		}
+		set_temp_variable = { inv_level_hands = { value = inv_working_temp multiply = inv_employees_temp } }
 		set_temp_variable = {
 			inv_level_maintenance = {
 				value = global.pm_construction_value@var:inv_pm
@@ -881,6 +884,7 @@
 				max = 0
 				add = { value = pops_workforce_balance@token:middle_class max = 0 }
 				add = pops_workforce@token:peasants
+				add = slaves_on_land # Slaves without a job
 				add = {
 					value = pops_employed@token:working_class
 					add = pops_employed@token:middle_class
@@ -934,6 +938,7 @@
 				set_temp_variable = { inv_level_revenue = inv_country:investment_level_revenue@var:inv_sector }
 				set_temp_variable = { inv_level_input = inv_country:investment_level_input@var:inv_sector }
 				set_temp_variable = { inv_level_payroll = inv_country:investment_level_payroll@var:inv_sector }
+				set_temp_variable = { inv_level_hands = inv_country:investment_level_hands@var:inv_sector }
 				set_temp_variable = { inv_level_maintenance = inv_country:investment_level_maintenance@var:inv_sector }
 				set_temp_variable = { inv_level_cost = inv_country:investment_level_cost@var:inv_sector }
 				add_to_temp_variable = { inv_level_cost = { value = global.building_arable_land_use@var:inv_sector multiply = land_price } } # A farm's land
@@ -1166,7 +1171,15 @@
 	investment_local_profit = {
 		# State scope. Input: inv_sector, inv_util (0-1) and the per-level figures inv_level_* (investment_economics)
 		# Output: inv_profit_temp, a level's operating profit a month here: at this state's Infrastructure Efficiency, wage and
-		#   land or deposit quality, working at inv_util of its jobs
+		#   land or deposit quality, working at inv_util of its jobs. Labour costs what it does here: where slaves would do the
+		#   work, their upkeep, so machines that save it are worth little
+		set_temp_variable = { inv_slaves_temp = 0 }
+		if = {
+			limit = { check_variable = { pops_workforce@token:slaves > 0 } }
+			set_temp_variable = { sl_b = inv_sector }
+			industry_slaves_calc = yes
+			set_temp_variable = { inv_slaves_temp = { value = base_wage multiply = global.wage_multiplier@token:working_class subtract = slaves_upkeep max = 0 multiply = sl_new multiply = inv_level_hands multiply = inv_util } } # What they save
+		}
 		investment_util_output = yes
 		set_temp_variable = { inv_quality_temp = 1 }
 		if = {
@@ -1193,6 +1206,7 @@
 				}
 				multiply = inv_util_output
 				subtract = { value = inv_level_payroll multiply = base_wage multiply = inv_util }
+				add = inv_slaves_temp
 				subtract = inv_level_maintenance
 			}
 		}

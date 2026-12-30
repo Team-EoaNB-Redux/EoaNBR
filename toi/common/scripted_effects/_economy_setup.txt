@@ -601,7 +601,7 @@ initialize_country = {
     }
     pops_global_var_setup = {
         #Defined Vars Default Values
-            # The six classes (M02, Q8; Tribal since Q154). Slaves and peasants earn no wage: slaves get nothing, and peasants live
+            # The six classes (M02, Q8; Tribal since Q154). Slaves and peasants earn no wage: slaves get food and clothes, and peasants live
             # off subsistence. Tribal pops take no part in the economy: they grow with the population, and settle as peasants
             # (pops_tribal_monthly)
             clear_array = global.pops_array
@@ -625,6 +625,58 @@ initialize_country = {
             set_variable = { global.wage_change_cap = 0.02 } # Clamp monthly wage change to +/-2%
 
             set_variable = { global.pops_workforce_participation = 0.35 }
+
+            # Slavery (Q199-Q208)
+            set_variable = { global.slaves_participation = 0.5 } # Share of slaves who work: women, children and the old as well
+            set_variable = { global.slaves_fewer = { value = 1 divide = global.pops_workforce_participation subtract = { value = 1 divide = global.slaves_participation } } } # So many fewer people to each worker than among free people
+            set_variable = { global.slaves_wealth = 5 } # The wealth level whose food and clothes they get. Peasants live at about 12
+            set_variable = { global.births_slaves = 55 } # Births a year for each thousand
+            set_variable = { global.deaths_hard_labor = 1.5 } # How many more of them, and their children, die where all of them do hard labor
+            set_variable = { global.hard_labor@token:luxuries_plantation = 1 }
+            set_variable = { global.hard_labor@token:rubber_plantation = 1 }
+            set_variable = { global.hard_labor@token:iron = 1 }
+            set_variable = { global.hard_labor@token:coal = 1 }
+            set_variable = { global.hard_labor@token:copper = 1 }
+            set_variable = { global.hard_labor@token:valuables = 1 }
+            set_variable = { global.hard_labor@token:rubber = 1 }
+            set_variable = { global.emancipation_base = 0.02 } # Gradual emancipation frees this share of the original number a year, on top of the law's share of those left
+            # The slave trade (slave_trade_monthly). Rates are a year's, prices in base currency for one person
+            set_variable = { global.slave_price = 40 } # What a slave costs a buyer overseas. It moves with demand (slave_world_update) ...
+            set_variable = { global.slave_price_speed = 0.05 } # ... by up to this share a month,
+            set_variable = { global.slave_price_min = 5 } # ... and stays within these
+            set_variable = { global.slave_price_max = 300 }
+            set_variable = { global.slave_coast_share = 0.3 } # The part of that price sellers overseas get. Traders keep the rest
+            set_variable = { global.slave_deaths_voyage = 0.12 } # The share who die on the way
+            set_variable = { global.slave_months = 48 } # A buyer pays up to this many months of what a slave gains them,
+            set_variable = { global.slave_price_home = 0.75 } # ... and between a country's own states, this share of what the average buyer would
+            set_variable = { global.slave_job_value = 0.5 } # What a slave in a job is worth to a state that needs no more of them, against one it's short of
+            set_variable = { global.slave_buy_rate = 0.1 } # A state buys this share of the slaves it has use for,
+            set_variable = { global.slave_buy_max = 0.02 } # ... no more than this share of its people,
+            set_variable = { global.slave_buy_fund = 0.25 } # ... and the country pays no more than this share of its investment pool on a turn
+            set_variable = { global.slave_sell_rate = 0.05 } # A state sells up to this share of its slaves
+            set_variable = { global.slave_duty = 0.1 } # The government's part of what sellers and traders make
+            set_variable = { global.slave_catch_tribal = 0.005 } # The share of Tribal pops enslaved where someone newly enslaved fetches the price below,
+            set_variable = { global.slave_catch_free = 0.001 } # ... of free people of Marginalized cultures,
+            set_variable = { global.slave_catch_outside = 0.002 } # ... and of everyone in countries the economy leaves out
+            set_variable = { global.slave_rounds = 8 } # ... an eighth of their states at a time
+            set_variable = { global.slave_round = 0 }
+            set_variable = { global.slave_catch_price = 12 } # That price. The share follows it ...
+            set_variable = { global.slave_catch_price_max = 2 } # ... up to this many times
+            set_variable = { global.slave_catch_peonage = 1 } # How many more free people are enslaved under Peonage,
+            set_variable = { global.slave_catch_war = 0.5 } # ... and how many more of everyone in a war
+            set_variable = { global.slave_catch_hardship = 20 } # Hardship from enslaving a state's whole people. At 1 in 1,000 it's 0.02
+            set_variable = { global.slave_culture_rate = 0.03 } # The share of those brought from elsewhere who take on the culture of slaves born there
+            clear_array = global.slave_born_groups # Culture groups of slaves' descendants in the New World
+            add_to_array = { global.slave_born_groups = token:culture_group_niger_congo_colonial }
+            add_to_array = { global.slave_born_groups = token:culture_group_bantu_colonial }
+            clear_array = global.slave_list
+            set_variable = { global.slave_n = 0 } # How many are waiting for a buyer overseas, in thousands
+            set_variable = { global.slave_wanted = 0 }
+            set_variable = { global.slave_share = 0 }
+            set_variable = { global.slave_outside = -1 } # Counted when it's first needed
+            set_variable = { global.slave_voyage_deaths = 0 }
+            set_variable = { global.bargaining_band = 0.1 } # How far bargaining power moves the band in which wages hold steady (base_wage_update)
+            set_variable = { global.bargaining_slaves = 1 } # Bargaining power lost where every worker is enslaved
 
             # Defaults for states whose owner's history sets none: rough 1857 world levels (Q75). They feed qualification gains
             set_variable = { global.pops_literacy_percentage = 20 }
@@ -2418,14 +2470,18 @@ initialize_country = {
             set_variable = { pops@token:tribal = { value = pops_workforce@token:tribal divide = global.pops_workforce_participation } }
         }
 
-        if = { # History sets slave_share, a share of the workforce, within the cap pops_slaves_monthly keeps (Q73)
+        # History sets slave_share, a share of the state's people. At the start, no more of them than its marginalised cultures (Q73, Q204)
+        slavery_allowed_calc = yes
+        if = {
             limit = {
                 has_variable = slave_share
-                NOT = { check_variable = { owner:modifier@slavery_banned > 0 } }
+                check_variable = { sl_ok = 1 }
             }
             pops_culture_shares_calc = yes
-            set_variable = { pops_workforce@token:slaves = { value = slave_share min = marginalized_share_temp multiply = pops_workforce min = pops_workforce@token:peasants } }
-            subtract_from_variable = { pops_workforce@token:peasants = pops_workforce@token:slaves }
+            set_temp_variable = { slave_free_temp = { value = slave_share min = marginalized_share_temp multiply = pops multiply = global.pops_workforce_participation min = pops_workforce@token:peasants max = 0 } } # Workers they'd be if they were free
+            set_variable = { pops_workforce@token:slaves = { value = slave_free_temp multiply = global.slaves_participation divide = global.pops_workforce_participation } }
+            subtract_from_variable = { pops_workforce@token:peasants = slave_free_temp }
+            add_to_variable = { pops_workforce = { value = pops_workforce@token:slaves subtract = slave_free_temp } }
         }
 
         set_variable = { active_manpower = 0 }
@@ -2449,9 +2505,11 @@ initialize_country = {
             limit = { check_variable = { pops_workforce@token:peasants > 0 } }
             set_temp_variable = {
                 landowners_temp = {
-                    value = owner_jobs@token:subsistence_farm
-                    multiply = pops_workforce@token:peasants
-                    divide = { value = pops_workforce@token:peasants add = owner_jobs@token:subsistence_farm }
+                    value = pops_workforce@token:peasants
+                    add = slaves_on_land
+                    multiply = owner_jobs@token:subsistence_farm
+                    divide = { value = pops_workforce@token:peasants add = slaves_on_land add = owner_jobs@token:subsistence_farm }
+                    min = pops_workforce@token:peasants
                 }
             }
             add_to_variable = { pops_workforce@token:upper_class = landowners_temp }

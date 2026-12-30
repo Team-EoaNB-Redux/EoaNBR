@@ -58,6 +58,7 @@
 			limit = { is_capital = yes }
 			add_to_variable = { pops_dividends@token:upper_class = owner:bank_dividends }
 		}
+		add_to_variable = { pops_dividends@token:upper_class = slave_income } # From selling and shipping slaves (slave_trade_monthly)
 		special_buildings_update = yes
 
 		for_each_loop = {
@@ -1081,6 +1082,8 @@
 	industry_update_employment = {
 		# Employment
 		industry_utilisation_calc = yes
+		set_temp_variable = { sl_b = bu_token }
+		industry_slaves_calc = yes
 
 		set_variable = {
 			working_employed@var:bu_token = {
@@ -1089,7 +1092,7 @@
 					add = working_jobs@var:bu_token
 					multiply = i_employment_target
 					divide = 100
-					multiply = working_job_fulfillment # Slaves and free workers together
+					multiply = sl_filled # Slaves and free workers together
 					divide = 100
 				}
 			}
@@ -1289,6 +1292,28 @@
 			}
 		}
 	}
+	industry_slaves_calc = {
+		# State scope. Input (temp): sl_b, an industry. Outputs (temp): sl_share, the enslaved share of its working-class labour, and
+		#   sl_filled, how many of its working-class jobs are filled, in % (Q203). sl_new, the enslaved share of the workers it
+		#   would hire, or do without: all of them while slaves have no job here, or farms and mines can take them from other industries
+		set_temp_variable = { sl_share = slave_share_other }
+		set_temp_variable = { sl_filled = working_job_fulfillment }
+		if = {
+			limit = {
+				check_variable = { pops_workforce@token:slaves > 0 }
+				OR = {
+					check_variable = { global.building_type@var:sl_b = 4 }
+					check_variable = { global.building_rgo@var:sl_b > 0 }
+				}
+			}
+			set_temp_variable = { sl_share = slave_share_land }
+			set_temp_variable = { sl_filled = land_job_fulfillment }
+			set_temp_variable = { sl_new = sl_share }
+			if = { limit = { check_variable = { slave_share_other > 0 } } set_temp_variable = { sl_new = 1 } }
+		}
+		else = { set_temp_variable = { sl_new = sl_share } }
+		if = { limit = { check_variable = { slaves_on_land > 0 } } set_temp_variable = { sl_new = 1 } }
+	}
 	industry_update = {
 		set_temp_variable = { i_size = size@var:bu_token }
 
@@ -1327,11 +1352,13 @@
 			}
 		}
 
-		# Expenses. Wages for the free share of the working class and for the middle class: slaves cost nothing (Q12, Q62)
+		# Expenses. Wages for the free share of the working class and for the middle class, and food and clothes for slaves (Q200)
+		set_temp_variable = { sl_b = bu_token }
+		industry_slaves_calc = yes
 		set_variable = {
 			expenses_payroll@var:bu_token = {
 				value = 1
-				subtract = slave_labor_share
+				subtract = sl_share
 				multiply = working_employed@var:bu_token
 				multiply = global.wage_multiplier@token:working_class
 				add = {
@@ -1339,6 +1366,7 @@
 					multiply = global.wage_multiplier@token:middle_class
 				}
 				multiply = base_wage
+				add = { value = sl_share multiply = working_employed@var:bu_token multiply = slaves_upkeep }
 			}
 		}
 	}
@@ -1689,7 +1717,9 @@
 	subsist_and_arable_update = {
 		# State Scope
 		# Arable land use and subsistence farming (M05). Commercial farms take their land first, and subsistence uses the rest.
-		# Its carrying capacity, subsistence_capacity (K peasants) = the land left x land quality x subsistence yield technology
+		# Slaves without a job work their owner's part of that land first (slaves_on_land, Q201). They keep what they eat
+		# (slaves_land_upkeep), and the rest is the upper class's (slaves_land_profit, in the farms' dividends).
+		# Its carrying capacity, subsistence_capacity (K peasants, after those slaves) = the land left x land quality x subsistence yield technology
 		# (the PM's throughput factor) x the peasants a unit of land holds. Peasants up to it make the full yield, and those past
 		# it farm marginal land at global.subsistence_marginal_yield (Q25). Ideas and laws scale the yield
 		# (subsistence_farm_output_factor, Q94), and Infrastructure Efficiency doesn't touch it. The Property Law says what share
@@ -1738,11 +1768,19 @@
 				multiply = global.pm_workforce_peasants@token:pm_subsistence_farming
 			}
 		}
+		set_temp_variable = { land_slaves_temp = 0 }
+		set_temp_variable = { land_slaves_yield = 0 } # Slaves on marginal land count for less, as peasants do
+		if = {
+			limit = { check_variable = { slaves_on_land > 0 } }
+			set_temp_variable = { land_slaves_temp = slaves_on_land }
+			set_temp_variable = { land_slaves_yield = { value = slaves_on_land subtract = subsistence_capacity max = 0 multiply = { value = global.subsistence_marginal_yield subtract = 1 } add = slaves_on_land } }
+			set_variable = { subsistence_capacity = { value = subsistence_capacity subtract = slaves_on_land max = 0 } }
+		}
 		set_variable = { peasants_marginal_land = { value = pops_workforce@token:peasants subtract = subsistence_capacity max = 0 } }
 
 		# Landowners: 2% of the peasants, including those on marginal land (Q84), not of the land's capacity, which made sparse
 		# states with plenty of land all upper class
-		set_variable = { owner_jobs@token:subsistence_farm = { value = pops_workforce@token:peasants multiply = 0.02 } }
+		set_variable = { owner_jobs@token:subsistence_farm = { value = pops_workforce@token:peasants add = land_slaves_temp multiply = 0.02 } }
 
 		# Output, in bundles of the farm's base production. Only global.peasant_market_interaction of it reaches the market: that
 		# share is output@, as for other industries. The rest feeds the peasants
@@ -1763,6 +1801,7 @@
 				multiply = global.subsistence_marginal_yield
 				subtract = peasants_marginal_land
 				add = pops_workforce@token:peasants
+				add = land_slaves_yield
 				multiply = subs_yield_temp
 			}
 		}
@@ -1791,11 +1830,19 @@
 			add_to_temp_variable = { subs_value_temp = money_temp }
 		}
 
-		# Revenue, rent, and the peasants' share
+		# Revenue, what slaves make for their owners, rent, and the peasants' share
 		set_variable = { revenue@token:subsistence_farm = { value = subs_value_temp multiply = subs_output_temp } }
+		set_temp_variable = { land_slaves_made = 0 }
+		set_variable = { slaves_land_profit = 0 }
+		if = {
+			limit = { check_variable = { land_slaves_temp > 0 } }
+			set_temp_variable = { land_slaves_made = { value = land_slaves_yield multiply = subs_yield_temp multiply = subs_value_temp } }
+			set_variable = { slaves_land_profit = { value = land_slaves_temp multiply = slaves_land_upkeep multiply = -1 add = land_slaves_made max = 0 } }
+		}
+		set_temp_variable = { land_peasants_made = { value = revenue@token:subsistence_farm subtract = land_slaves_made max = 0 } }
 		set_temp_variable = { land_rent_temp = owner:modifier@peasant_rent_share }
 		if = { limit = { check_variable = { land_rent_temp = 0 } } set_temp_variable = { land_rent_temp = global.subsistence_rent_share } }
-		set_temp_variable = { land_rent_temp = { value = land_rent_temp clamp = { min = 0 max = 0.9 } multiply = revenue@token:subsistence_farm } }
+		set_temp_variable = { land_rent_temp = { value = land_rent_temp clamp = { min = 0 max = 0.9 } multiply = land_peasants_made } }
 		set_variable = { land_state_rent = 0 }
 		if = {
 			limit = {
@@ -1804,13 +1851,13 @@
 			}
 			set_variable = { land_state_rent = { value = owner:modifier@state_land_rent_share min = 1 multiply = land_rent_temp } }
 		}
-		set_variable = { dividends@token:subsistence_farm = { value = land_rent_temp subtract = land_state_rent } }
-		set_variable = { expenses_payroll@token:subsistence_farm = { value = revenue@token:subsistence_farm subtract = land_rent_temp } }
+		set_variable = { dividends@token:subsistence_farm = { value = land_rent_temp subtract = land_state_rent add = slaves_land_profit } }
+		set_variable = { expenses_payroll@token:subsistence_farm = { value = land_peasants_made subtract = land_rent_temp } }
 
 		# Productivity: what a peasant makes before rent, on average. With no peasants, what one would make on the land
 		if = {
 			limit = { check_variable = { pops_workforce@token:peasants > 0 } }
-			set_variable = { productivity@token:subsistence_farm = { value = revenue@token:subsistence_farm divide = pops_workforce@token:peasants } }
+			set_variable = { productivity@token:subsistence_farm = { value = land_peasants_made divide = pops_workforce@token:peasants } }
 		}
 		else = {
 			set_variable = { productivity@token:subsistence_farm = { value = subs_value_temp multiply = subs_yield_temp } }
@@ -1839,7 +1886,14 @@
 				check_variable = { subsistence_capacity > 0 }
 				check_variable = { pops_workforce@token:peasants < subsistence_capacity }
 			}
-			set_variable = { land_unworked = { value = pops_workforce@token:peasants divide = subsistence_capacity multiply = -1 add = 1 multiply = arable_land_available } }
+			set_variable = {
+				land_unworked = {
+					value = subsistence_capacity
+					subtract = pops_workforce@token:peasants
+					divide = { value = subsistence_capacity add = land_slaves_temp }
+					multiply = arable_land_available
+				}
+			}
 		}
 		set_variable = { state_land = { value = land_unworked subtract = land_sold max = 0 } }
 	}
@@ -1926,10 +1980,17 @@
 	base_wage_update = {
 		# State scope. Monthly floating wage: base_wage *= (1 + labor_pressure), clamped to +/-wage_change_cap.
 		# labor_pressure is piecewise on labor_utilization (jobs/workforce): rises >high, sticky-falls <low, flat between.
+		# Bargaining power (Q207) moves that band by up to global.bargaining_band: strong workers win raises while some are out
+		# of work, and weak ones get none even when hands are short. Weak workers' wages also fall faster, up to twice as fast, but
+		# only below the usual low mark: weakness doesn't start a fall by itself.
 		# Uses LAST tick's labor_utilization (employment_update runs later in the monthly flow) - deliberate one-tick lag.
 		# currency_monthly has already revalued base_wage; only labour adjustment belongs here.
 		if = {
 			limit = { check_variable = { industrial_workforce > 0 } }
+			set_temp_variable = { bw_shift = { value = bargaining_power multiply = global.bargaining_band } }
+			set_temp_variable = { bw_high = { value = global.wage_labor_util_high subtract = bw_shift } }
+			set_temp_variable = { bw_weak = { value = bargaining_power min = 0 multiply = -1 add = 1 } }
+			set_temp_variable = { bw_low = { value = global.wage_labor_util_low subtract = { value = bw_shift max = 0 } } }
 
 			# The multiply arg builds the change from 0 (the two util branches are mutually exclusive since
 			# high > low), clamps it, then +1 -> the growth factor applied to base_wage.
@@ -1938,16 +1999,17 @@
 				multiply = {
 					value = 0
 					if = {
-						limit = { value = labor_utilization  greater_than = global.wage_labor_util_high }
+						limit = { value = labor_utilization  greater_than = bw_high }
 						add = labor_utilization
-						subtract = global.wage_labor_util_high
+						subtract = bw_high
 						multiply = global.wage_labor_gain_up
 					}
 					if = {
-						limit = { value = labor_utilization  less_than = global.wage_labor_util_low }
+						limit = { value = labor_utilization  less_than = bw_low }
 						add = labor_utilization
-						subtract = global.wage_labor_util_low
+						subtract = bw_low
 						multiply = global.wage_labor_gain_down
+						multiply = bw_weak
 					}
 					clamp = { min = { value = global.wage_change_cap  multiply = -1 }  max = global.wage_change_cap }
 					add = 1
@@ -2743,7 +2805,7 @@
 				value = dt_class
 				pops_class_dies = yes
 			}
-			set_variable = { pops = { value = pops_workforce divide = global.pops_workforce_participation } }
+			pops_people_calc = yes
 		}
 	}
 

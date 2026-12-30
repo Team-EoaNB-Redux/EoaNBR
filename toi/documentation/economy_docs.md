@@ -49,6 +49,22 @@ A list of effects that can be used in events, focus tree completion rewards, dec
         <td> State </td>
     </tr>
     <tr>
+        <td> slavery_abolish </td>
+        <td>  </td>
+        <td> <code> slavery_abolish = yes </code> </td>
+        <td> Bans slavery: replaces the country's slavery law with Slavery Banned. </td>
+        <td> Everyone is free at the next monthly update. The old <code> usa_slavery_law </code> idea does nothing in the economy, so call this wherever content ends slavery. </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> state_slavery_end <br> state_slavery_allow </td>
+        <td>  </td>
+        <td> <code> 383 = { state_slavery_end = yes } </code> </td>
+        <td> Makes a state a Free State: its slaves are freed, and nobody can be enslaved there whatever its country's law says. <code> state_slavery_allow </code> undoes it, without enslaving anyone. </td>
+        <td> In history files, set <code> free_state = 1 </code> instead. </td>
+        <td> State </td>
+    </tr>
+    <tr>
         <td> add_state_homeland <br> remove_state_homeland </td>
         <td> <code> type_temp = token:culture_x </code> </td>
         <td> <code> 113 = { set_temp_variable = { type_temp = token:culture_irish } add_state_homeland = yes } </code> </td>
@@ -946,6 +962,38 @@ A list of modifiers that can be used in ideas and dynamic modifiers. Each of the
         <td> </td>
         <td> Yes/no. Frees every slave. Set by the law that bans slavery; without it, slavery is allowed. </td>
         <td> </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> slave_trade_allowed </td>
+        <td> </td>
+        <td> </td>
+        <td> Yes/no. People can be enslaved, and bought from and sold to other countries. Set by Slave Trade and Colonial Slavery. Without it, slaves are only sold between the country's own states. </td>
+        <td> </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> slavery_colonies_only </td>
+        <td>  </td>
+        <td>  </td>
+        <td> Yes/no. Nobody can be a slave in the country's core states. Set by Colonial Slavery. </td>
+        <td>  </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> slavery_emancipation </td>
+        <td>  </td>
+        <td>  </td>
+        <td> Share of the remaining slaves freed a year, on top of 2% of their number when it began. Their children are born free. Gradual Emancipation has 6%. </td>
+        <td>  </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> labor_bargaining_power </td>
+        <td>  </td>
+        <td>  </td>
+        <td> Adds to workers' bargaining power in every state, which runs from -1 to 1 and falls with the share of workers who are slaves. High: wages rise even while some are out of work. Low: they don't rise even when hands are short. </td>
+        <td> Meant for unions, laws and events. Nothing uses it yet. </td>
         <td> Country </td>
     </tr>
     <tr>

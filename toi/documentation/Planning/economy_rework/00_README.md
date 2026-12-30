@@ -33,6 +33,8 @@ Each one is a self-contained piece of work for a fresh session. Do them in order
 
 Q52 to Q54 apply across milestones.
 
+**Before M14:** the slavery pass (Q199–Q208, `decisions.md`, 2026-12-30). Slavery inside a country, enslavement and the slave trade are built and simulator-tested. Patrols and social effects follow.
+
 **The reasoning behind the order:**
 - The test bed comes first, so tests aren't spoiled by unrelated bankruptcies.
 - Gradual prices are small and on their own, and they steady every later test.
@@ -52,7 +54,7 @@ Q52 to Q54 apply across milestones.
   - The game loads, with a smoke test in-game.
 - **After a milestone:** update its status here, then `economy_overview.md` and the "Current status" section of `AGENTS.md`.
 - **Delete what a milestone replaces** (Q4). Old code clutters the mod and confuses coding agents, and git keeps the history.
-- **Leave the stripped map alone.** Test industries go only inside `# >>> rework test industries` blocks, and test slaves inside `# >>> rework test slaves` blocks (Virginia, South Carolina and Mississippi).
+- **Leave the stripped map alone.** Test industries go only inside `# >>> rework test industries` blocks, and starting slaves inside `# >>> rework test slaves` blocks. `slave_share` is a share of the state's people. `free_state = 1` marks the US states without slavery.
 
 ## Current state of the code
 - **Committed** in `26bd1bfab`: the map is stripped to subsistence plus 303 engine factories, with the old values commented out in place in about 1,095 state files. The 1857 PM retune is in ([pm_1857_tuning.md](pm_1857_tuning.md)), and the ENG and RAJ targets are comments in the history files.

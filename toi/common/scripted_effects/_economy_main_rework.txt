@@ -21,9 +21,11 @@
 
 				pops_process_workforce_status = yes
 
-				if = { # Slaves have no income and no needs (Q12), and Tribal pops take no part in the economy (Q154)
+				if = { # Slaves have no income, and their owners feed them (Q200). Tribal pops take no part in the economy (Q154)
 					limit = { OR = { check_variable = { current_pop_token = token:slaves } check_variable = { current_pop_token = token:tribal } } }
+					if = { limit = { check_variable = { current_pop_token = token:slaves } } set_variable = { pops_wealth@token:slaves = global.slaves_wealth } }
 					pops_commit_slaves = yes
+					if = { limit = { check_variable = { current_pop_token = token:slaves } } pops_slaves_upkeep = yes }
 				}
 				else = {
 					pops_calculate_earnings = yes
@@ -109,6 +111,41 @@
 		}
 	}
 
+	pops_slaves_upkeep = {
+		# State scope, in pops_update, after pops_commit_slaves. What slaves eat and wear (Q200): the basket of
+		# global.slaves_wealth, sales tax included. Those with a job get all of it from the market, and their employer pays
+		# (industry_update). Those on their owner's land grow most of it, as peasants do (Q201).
+		# Outputs: slaves_upkeep and slaves_land_upkeep, what a thousand workers and their families cost a month, on the job and
+		#   on the land
+		set_variable = { pops_unemployed@token:slaves = 0 } # Those without a job work their owner's land
+		set_temp_variable = { wealth_temp = global.slaves_wealth }
+		set_temp_variable = { market_share_temp = 1 }
+		set_temp_variable = { pop_temp = { value = slaves_on_land multiply = global.peasant_market_interaction add = pops_employed@token:slaves divide = global.slaves_participation max = 0.001 } }
+		get_pop_needs = yes
+		if = { limit = { check_variable = { occupied = 1 } } set_temp_variable = { needs_tax_temp = 0 } }
+		set_variable = { pops_sales_tax_spending@token:slaves = needs_tax_temp }
+		set_variable = { slaves_upkeep = { value = needs_spending_temp add = needs_tax_temp divide = pop_temp divide = global.slaves_participation } }
+		set_temp_variable = { su_basket = global.pops_spending_at_wealth^wealth_temp }
+		set_variable = {
+			slaves_land_upkeep = {
+				value = 1
+				subtract = global.peasant_market_interaction
+				multiply = su_basket
+				divide = global.slaves_participation
+				add = { value = slaves_upkeep multiply = global.peasant_market_interaction }
+			}
+		}
+		for_each_loop = {
+			array = global.pop_needs_resources
+			value = nq_token
+			if = {
+				limit = { NOT = { check_variable = { needs_q@var:nq_token = 0 } } }
+				add_to_variable = { pops_need@var:nq_token = needs_q@var:nq_token }
+				set_temp_variable = { needs_q@var:nq_token = 0 }
+			}
+		}
+	}
+
 	log_pop_vals = {
 		set_temp_variable = { current_pop_token = token:working_class }
 		log = "Pop Values for [?current_pop_token.GetTokenKey]:"
@@ -131,8 +168,7 @@
 	pops_reset_core_variable = {
 		set_variable = { pops_workforce_percentage = global.pops_workforce_participation }
 
-		set_variable = { pops = pops_workforce }
-		divide_variable = { pops = global.pops_workforce_participation }
+		pops_people_calc = yes
 
 		for_each_loop = {
 			array = global.pop_needs_resources
@@ -154,6 +190,17 @@
 		set_variable = { pops_sales_tax_spending = 0 }
 		set_variable = { pops_debt_repayment_spending = 0 }
 		set_variable = { pops_interest_spending = 0 }
+	}
+	pops_people_calc = {
+		# State scope. pops (K people) from pops_workforce. More slaves work than free people do, so there are fewer people to each
+		# of them (global.slaves_fewer)
+		set_variable = {
+			pops = {
+				value = pops_workforce
+				divide = global.pops_workforce_participation
+				subtract = { value = pops_workforce@token:slaves multiply = global.slaves_fewer }
+			}
+		}
 	}
 	pops_prepare_contextual_multipliers = {
 		# Consumer Confidence Factor
@@ -199,6 +246,7 @@
 		subtract_from_variable = { pops_unemployed = pops_workforce@token:peasants }
 		subtract_from_variable = { pops_unemployed = active_manpower }
 		subtract_from_variable = { pops_unemployed = pops_workforce@token:tribal }
+		subtract_from_variable = { pops_unemployed = slaves_on_land }
 		clamp_variable = { var = pops_unemployed min = 0 max = pops_workforce }
 
 		set_variable = { pops_unemployed_percentage = pops_unemployed }
@@ -224,7 +272,11 @@
 
 		# Total Amount
 		set_temp_variable = { p_pops = p_pops_workforce }
-		divide_temp_variable = { p_pops = pops_workforce_percentage }
+		if = {
+			limit = { check_variable = { current_pop_token = token:slaves } }
+			divide_temp_variable = { p_pops = global.slaves_participation }
+		}
+		else = { divide_temp_variable = { p_pops = pops_workforce_percentage } }
 
 		# Percentage
 		set_temp_variable = { p_pops_percentage = p_pops }
@@ -513,9 +565,11 @@ pops_calculate_taxation = {
 		# Jobs per class: each industry's Wrk and Mid shares go to the working and middle classes, and its owner places
 		# (about 2% of its jobs, owner_jobs@) to the upper class (Q11). Bureaucratic jobs (bureaucracy_and_manpower_update)
 		# are middle class, plus senior ones in the capital for the upper class (Q13, Q58). Slaves fill working-class jobs
-		# before free workers (Q12).
+		# before free workers (Q12): on farms and in mines first, then in any other industry (Q203). Slaves left over work their
+		# owner's land (slaves_on_land, Q201)
 
 		## JOBS
+		set_temp_variable = { e_land_jobs_available = 0 } # Working-class jobs on farms and in mines
 		set_temp_variable = { e_working_jobs = 0 }
 		set_temp_variable = { e_working_jobs_available = 0 }
 
@@ -535,6 +589,10 @@ pops_calculate_taxation = {
 
 				add_to_temp_variable = { e_working_jobs = i_working_jobs }
 				add_to_temp_variable = { e_working_jobs_available = i_working_jobs_available }
+				if = {
+					limit = { OR = { check_variable = { global.building_type@var:bu_token = 4 } check_variable = { global.building_rgo@var:bu_token > 0 } } }
+					add_to_temp_variable = { e_land_jobs_available = i_working_jobs_available }
+				}
 
 				add_to_temp_variable = { e_middle_jobs = i_middle_jobs }
 				add_to_temp_variable = { e_middle_jobs_available = i_middle_jobs_available }
@@ -552,6 +610,8 @@ pops_calculate_taxation = {
 		set_variable = { pops_jobs_available@token:middle_class = e_middle_jobs_available }
 		set_variable = { pops_jobs@token:upper_class = e_upper_jobs }
 		set_variable = { pops_jobs_available@token:upper_class = e_upper_jobs }
+
+		set_variable = { land_jobs = e_land_jobs_available } # For what a slave is worth here (slave_state_look)
 
 		## JOB FULFILLMENT
 		set_variable = { pops_jobs_available = 0 }
@@ -594,23 +654,33 @@ pops_calculate_taxation = {
 
 		set_variable = { available_workforce = { value = pops_workforce subtract = active_manpower subtract = pops_workforce@token:tribal subtract = pops_jobs_available } }
 
-		# Working-class jobs as a whole, slaves and free workers together, for industry employment
-		set_temp_variable = { e_working_employed = { value = pops_employed@token:slaves add = pops_employed@token:working_class } }
+		# How many of the working-class jobs are filled, in %: on farms and in mines (land_job_fulfillment), and in the other
+		# industries (working_job_fulfillment). Slaves fill the first before the second, and free workers spread evenly over
+		# what's left. Also the enslaved share of that labour (slave_share_land, slave_share_other): employers pay upkeep for it
+		# instead of a wage (industry_update)
+		set_variable = { slaves_on_land = 0 }
+		set_variable = { slave_share_land = 0 }
+		set_variable = { slave_share_other = 0 }
+		set_variable = { working_job_fulfillment = job_fulfillment@token:working_class }
+		set_variable = { land_job_fulfillment = working_job_fulfillment }
 		if = {
-			limit = { check_variable = { e_working_jobs_available > 0 } }
-			set_variable = { working_job_fulfillment = { value = e_working_employed multiply = 100 divide = e_working_jobs_available } }
-		}
-		else = {
-			set_variable = { working_job_fulfillment = 0 }
-		}
-
-		# The enslaved share of working-class labour. Employers pay no wage for it (industry_update)
-		if = {
-			limit = { check_variable = { pops_employed@token:slaves > 0 } }
-			set_variable = { slave_labor_share = { value = pops_employed@token:slaves divide = e_working_employed } }
-		}
-		else = {
-			set_variable = { slave_labor_share = 0 }
+			limit = { check_variable = { pops_workforce@token:slaves > 0 } }
+			set_variable = { slaves_on_land = { value = pops_workforce@token:slaves subtract = pops_employed@token:slaves max = 0 } }
+			set_temp_variable = { e_slaves_land = { value = pops_employed@token:slaves min = e_land_jobs_available } }
+			set_temp_variable = { e_slaves_other = { value = pops_employed@token:slaves subtract = e_slaves_land } }
+			set_temp_variable = { e_other_jobs_available = { value = e_working_jobs_available subtract = e_land_jobs_available max = 0 } }
+			set_temp_variable = { e_filled = { value = e_land_jobs_available subtract = e_slaves_land multiply = working_job_fulfillment divide = 100 add = e_slaves_land } }
+			if = {
+				limit = { check_variable = { e_filled > 0.001 } }
+				set_variable = { slave_share_land = { value = e_slaves_land divide = e_filled min = 1 } }
+				set_variable = { land_job_fulfillment = { value = e_filled multiply = 100 divide = e_land_jobs_available min = 100 } }
+			}
+			set_temp_variable = { e_filled = { value = e_other_jobs_available subtract = e_slaves_other multiply = working_job_fulfillment divide = 100 add = e_slaves_other } }
+			if = {
+				limit = { check_variable = { e_filled > 0.001 } }
+				set_variable = { slave_share_other = { value = e_slaves_other divide = e_filled min = 1 } }
+				set_variable = { working_job_fulfillment = { value = e_filled multiply = 100 divide = e_other_jobs_available min = 100 } }
+			}
 		}
 
 		# Bureaucrats. The government pays them at the state's wage, through administration spending (budget_update)
@@ -629,12 +699,13 @@ pops_calculate_taxation = {
 		}
 
 		## LABOR UTILIZATION (drives floating wages in base_wage_update)
-		# Slaves, the working class and the middle class, against private jobs. Slaves count in the supply (Q62), so plentiful
-		# slaves hold free wages down. Bureaucrats are left out on both sides: the government pays the going wage and doesn't
-		# bid it up, and states with only bureaucrats keep a steady wage, as they did before M02.
+		# The working class, the middle class and the slaves with a job, against private jobs. Slaves on their owner's land don't
+		# look for one, as peasants don't: what they do to wages is in bargaining_power. Bureaucrats are left out on both sides:
+		# the government pays the going wage and doesn't bid it up, and states with only bureaucrats keep a steady wage, as they
+		# did before M02.
 		set_variable = {
 			industrial_workforce = {
-				value = pops_workforce@token:slaves
+				value = pops_employed@token:slaves
 				add = pops_workforce@token:working_class
 				add = pops_workforce@token:middle_class
 				subtract = bureaucrats_employed
@@ -659,6 +730,19 @@ pops_calculate_taxation = {
 		}
 		else = {
 			set_variable = { labor_utilization = 0.97 }
+		}
+
+		# Bargaining power (Q207), from -1 to 1: how much say workers have in their wages (base_wage_update). Laws and unions can
+		# change it (labor_bargaining_power), and the more of the workers are enslaved, the lower it is
+		set_variable = {
+			bargaining_power = {
+				value = pops_workforce@token:slaves
+				divide = { value = pops_workforce@token:slaves add = pops_workforce@token:working_class add = pops_workforce@token:middle_class max = 0.01 }
+				multiply = global.bargaining_slaves
+				multiply = -1
+				add = owner:modifier@labor_bargaining_power
+				clamp = { min = -1 max = 1 }
+			}
 		}
 
 		## INDUSTRY EMPLOYMENT
@@ -1039,28 +1123,91 @@ pops_calculate_taxation = {
 			}
 		}
 	}
+	slavery_allowed_calc = {
+		# State scope. Output (temp): sl_ok, 1 if people can be enslaved here. Not where the owner bans slavery (slavery_banned),
+		# not in its core states if it only allows slavery in colonies (slavery_colonies_only), and not in a Free State (Q199)
+		set_temp_variable = { sl_ok = 1 }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { free_state = 1 }
+					check_variable = { owner:modifier@slavery_banned > 0 }
+					AND = {
+						check_variable = { owner:modifier@slavery_colonies_only > 0 }
+						is_core_of = owner
+					}
+				}
+			}
+			set_temp_variable = { sl_ok = 0 }
+		}
+	}
 	pops_slaves_monthly = {
-		# State scope. Frees slaves above the cap: the state's share in marginalised cultures, or none where the owner
-		# bans slavery (slavery_banned, Q61). Freed slaves join the working class. Nobody is newly enslaved (Q73).
-		# Input: marginalized_share_temp (pops_culture_shares_calc)
+		# State scope. Frees everyone where slavery isn't allowed (slavery_allowed_calc), and some each month under gradual
+		# emancipation: a year's slavery_emancipation of those who are left, plus global.emancipation_base of those there were
+		# when it began (slaves_at_start), so it ends. slave_trade_monthly enslaves and sells people
 		if = {
 			limit = { check_variable = { pops_workforce@token:slaves > 0 } }
 
-			set_temp_variable = { slaves_cap_temp = { value = pops_workforce multiply = marginalized_share_temp } }
+			slavery_allowed_calc = yes
+			set_temp_variable = { freed_temp = 0 }
 			if = {
-				limit = { check_variable = { owner:modifier@slavery_banned > 0 } }
-				set_temp_variable = { slaves_cap_temp = 0 }
+				limit = { check_variable = { sl_ok = 0 } }
+				set_temp_variable = { freed_temp = pops_workforce@token:slaves }
 			}
-			if = {
-				limit = { check_variable = { pops_workforce@token:slaves > slaves_cap_temp } }
-				set_temp_variable = { freed_temp = { value = pops_workforce@token:slaves subtract = slaves_cap_temp } }
-				set_temp_variable = { mv_from = token:slaves }
-				set_temp_variable = { mv_to = token:working_class }
-				set_temp_variable = { mv_n = freed_temp }
-				set_temp_variable = { mv_need = -1 }
-				pops_move_class = yes
-				add_to_variable = { pops_workforce_balance@token:working_class = freed_temp }
+			else_if = {
+				limit = { check_variable = { owner:modifier@slavery_emancipation > 0 } }
+				if = {
+					limit = { NOT = { check_variable = { slaves_at_start > 0 } } }
+					set_variable = { slaves_at_start = pops_workforce@token:slaves }
+				}
+				set_temp_variable = {
+					freed_temp = {
+						value = pops_workforce@token:slaves
+						multiply = owner:modifier@slavery_emancipation
+						add = { value = slaves_at_start multiply = global.emancipation_base }
+						divide = 12
+					}
+				}
 			}
+			else_if = {
+				limit = { check_variable = { slaves_at_start > 0 } }
+				set_variable = { slaves_at_start = 0 }
+			}
+			slaves_free = yes
+		}
+		else_if = {
+			limit = { check_variable = { slaves_at_start > 0 } }
+			set_variable = { slaves_at_start = 0 }
+		}
+	}
+	slaves_free = {
+		# State scope. Input (temp): freed_temp, how many slaves to free (K of workforce). They become peasants while there's
+		# farmland for them, and working class after that (Q208). Fewer of them work once they're free: children, the old and
+		# many women stop (global.slaves_participation against global.pops_workforce_participation)
+		set_temp_variable = { freed_temp = { value = freed_temp min = pops_workforce@token:slaves max = 0 } }
+		if = {
+			limit = { check_variable = { freed_temp > 0 } }
+			set_temp_variable = { fr_land = { value = slaves_on_land min = freed_temp max = 0 } } # The land they worked for their owners
+			subtract_from_variable = { slaves_on_land = fr_land }
+			add_to_variable = { subsistence_capacity = fr_land }
+
+			set_temp_variable = { fr_work = { value = freed_temp multiply = global.pops_workforce_participation divide = global.slaves_participation } }
+			set_temp_variable = { fr_farm = { value = subsistence_capacity subtract = pops_workforce@token:peasants max = 0 min = fr_work } }
+			set_temp_variable = { fr_town = { value = fr_work subtract = fr_farm } }
+			set_temp_variable = { mv_from = token:slaves }
+			set_temp_variable = { mv_need = -1 }
+			set_temp_variable = { mv_to = token:peasants }
+			set_temp_variable = { mv_n = fr_farm }
+			pops_move_class = yes
+			set_temp_variable = { mv_to = token:working_class }
+			set_temp_variable = { mv_n = fr_town }
+			pops_move_class = yes
+			add_to_variable = { pops_workforce_balance@token:working_class = fr_town }
+
+			set_temp_variable = { fr_rest = { value = freed_temp subtract = fr_work } }
+			subtract_from_variable = { pops_workforce@token:slaves = fr_rest }
+			subtract_from_variable = { pops_workforce = fr_rest }
+			subtract_from_variable = { pops_workforce_balance@token:slaves = freed_temp }
 		}
 	}
 	pops_active_manpower_monthly = {

@@ -1857,3 +1857,62 @@ Anyone nobody has room for waits in the pool until the next turn. Births and dea
 - **Q198.** Yes, a group that got newcomers this year isn't trimmed.
 
 **Data fixed (2026-12-29),** in 1857 and 1870: Lebanon (553) is 47% Sunni and 45% Catholic (its Maronites) instead of 92% Sunni, and Hakkari's (1436) 7% Druze are Yazidi.
+
+## Slavery and the slave trade (Strat, 2026-12-30)
+
+Strat's idea: a slave trade of its own, driven by demand (few hands, much land, the New World) and not by migration's pull. States lose people to an enslavement rate, helped by Peonage. Money goes from buyers to sellers. Others can interfere, as Britain did with its West Africa Squadron and Brazil. Slavery holds wages down, gathers wealth, cuts demand and the use of machines, and brings poor health, no education and resistance.
+
+**Laws**
+
+| Law | New slaves | Imports and exports | Sales within the country |
+|---|---|---|---|
+| Slave Trade | yes | yes | yes |
+| Colonial Slavery | in non-core states | in non-core states | in non-core states |
+| Legacy Slavery | born only | no | yes (Q199) |
+| Gradual Emancipation | no, children are born free | no | no |
+| Slavery Banned | everyone is freed at once | no | no |
+
+**Answers**
+
+- **Q199.** Legacy Slavery means no trading between countries; sales within the country are fine. There also have to be **Free States**, where nobody can be a slave, or the American North would fill up with slaves.
+- **Q200.** Yes, employers pay for the food and clothes of slaves who work. This replaces Q12's "no cost". Strat: paying only for working slaves solves the issue.
+- **Q201.** Yes, slaves without a job farm spare land, and the surplus is the upper class's.
+- **Q202.** Yes, Tribal pops can be enslaved. Otherwise enslaving your own people is a terrible idea; now it trades future potential for money today.
+- **Q203.** Slaves can take any working-class job, with no limit on the share. But only after the jobs on farms and in mines are filled, and those other jobs don't add to the demand for slaves.
+- **Q204.** Keep the culture of imported slaves, and convert them into the matching marginalized culture, generically if possible. The share of marginalized cultures caps slaves at the start of the game only.
+- **Q205.** Yes, African countries outside the economy lose people now, and the money is ignored until they join.
+- **Q206.** Yes, patrols and one simple demand to end the trade for now.
+- **Q207.** Yes. Bargaining power is a good system, and unions, companies and laws can change it too.
+- **Q208.** Yes, freed slaves become peasants first, and workers when there's no land.
+
+**Order of work:** 1. slavery inside a country: costs, jobs, land, births and deaths, laws, Free States, bargaining power (built 2026-12-30). 2. Enslavement and the trade, within and between countries. 3. Patrols and the demand. 4. Resistance, education, migration and politics.
+
+**As built (2026-12-30), step 1.** The rules are Strat's, the numbers defaults for M14 (`_economy_setup.txt`, `pops_global_var_setup`).
+
+- **Half of all slaves work,** against 35% of free people. The number of people in history didn't change, so there are 43% more slaves at work.
+- **Jobs:** farms and mines (every RGO, logging included) get slaves first, then other industries. Free workers spread evenly over the jobs left.
+- **Upkeep** is the basket of wealth level 5, about a tenth of a worker's wage in the USA at the start, and a quarter after five years, when wages have fallen. It's real demand, with sales tax. On idle land they grow four fifths of it themselves.
+- **Idle slaves** take farmland before peasants do. What they make beyond their keep goes into the upper class's dividends.
+- **Investors** price labour at what it costs in that state. Halving a farm's workers saves about a tenth as much where slaves do the work. Slaves without a job also count as free hands, so farms get built where they are.
+- **Births and deaths** are their own: 55 births a year for each thousand. Deaths are up to 2.5 times as high for hard labour, on luxury plantations and in mines except for logging and farm goods. That gives about +12 a year for each thousand on cotton and grain farms and -26 where all of them do hard labour. The USA's slaves grow, and sugar islands' would shrink once they have plantations again.
+- **Gradual Emancipation** frees 6% of those left and 2% of the original number a year: 8% in the first year, 39% left after ten. The law keeps no date, so changing it and back starts the count again.
+- **Free States** (`free_state = 1` in the state's history): the 27 US states where slavery was illegal in 1857, California, Oregon and Washington included. Kansas, Nebraska, the Dakotas, New Mexico, Arizona, Nevada, Montana and Utah are left open. Kansas becomes one through its own event.
+- **Freed slaves** stop working in part (half to 35%), the same as everyone else.
+- **Bargaining power** runs from -1 to 1 and moves the band in which wages hold by up to 10 points. It's the modifier `labor_bargaining_power` minus the enslaved share of the workers. Low power also makes wages fall up to twice as fast when people are out of work, but never starts a fall by itself.
+- **Content that ended `usa_slavery_law`** now also bans slavery in the economy (`slavery_abolish`), in 12 places. The old idea never reached the economy.
+- **The CSA and the other breakaway countries** had only the old idea. Strat (2026-12-30): they get Legacy Slavery. All 16 countries with `usa_slavery_law` and no new law have it now, the Atlantic States included.
+- **Fixed 2026-12-30:** Minnesota, Oregon and Washington weren't Free States at the start, because the flag sat in a dated block of their history files.
+
+**As built (2026-12-30), step 2: enslavement and the trade** (`slave_trade_monthly` and `slave_world_update` in `_economy_main.txt`). The rules are Strat's, the numbers defaults for M14.
+
+- **When:** every three months, on a country's migration turn.
+- **What a slave is worth** to a state: what one saves on a hired worker's wage, less upkeep, for 48 months. So a state that pays high wages outbids others.
+- **Which states want them:** those with farms and mines short of hands, plantations (cotton, luxuries, rubber) with hired workers, idle farmland, and deposits nobody mines yet. Idle land and deposits only count as far as the state is empty, because elsewhere there are people to hire. Plantations with hired workers are my addition: without it, a crowded island like Cuba would never buy anyone. Other industries add nothing (Q203).
+- **How many:** a state buys at most a tenth of what it has use for in a year, and 2% of its population. It sells at most 5% of its slaves in a year, more the less they're worth there. A country spends at most a quarter of its investment pool on a turn.
+- **Enslavement** follows the price. Where someone fetches 12, 0.5% of Tribal pops, 0.1% of free people of Marginalized cultures and 0.2% of everyone in countries outside the economy are enslaved a year. Twice the price is twice as many, and that's the most. Peonage doubles it for free people, and war adds half. Debt has no effect of its own: peasants don't borrow. Raids add hardship, so others leave.
+- **Overseas** there's one world price. It rises when buyers want more than sellers can send, and nobody is sent without a buyer. 12% die on the way. Sellers get 30% of the price, and the traders, who are the buying country's upper class, keep the rest.
+- **The money** comes out of the investment pool and goes into the upper class's dividends where the slaves came from. The government takes a tenth.
+- **Countries outside the economy** (117 of them, 78 million people) lose people now. An eighth of their states sell each time, so buyers get people of a few cultures and not of a hundred.
+- **Culture:** they keep theirs, and it becomes Marginalized in the country that bought them. Each year 3% take on the culture of the slaves born there, if the country has one (Afro-American, Guianan, Afro-Brazilian, Afro-Caribbean or Pardo). In Arabia nobody converts.
+- **When nobody buys any more,** those still waiting are freed and join the world's migrants.
+- **In the simulator:** in the USA about 22,000 to 27,000 people a year are sold from Virginia, Maryland, Kentucky and Tennessee to Texas, Arkansas and the Deep South, which is about what happened. Trade between countries is nearly nothing on the stripped map: Cuba has no plantations and no spare farmland, so it needs M14.
