@@ -220,6 +220,7 @@ This page is the design of the internal politics system: how interest groups, pa
 	- [Unlocking groups](#unlocking-groups)
 	- [Values of a group](#values-of-a-group)
 	- [How the values are calculated](#how-the-values-are-calculated)
+	- [Numbers behind the formulas](#numbers-behind-the-formulas)
 	- [Views on laws](#views-on-laws)
 	- [Traits](#traits)
 - [3. Parties](#3-parties)
@@ -251,6 +252,7 @@ This page is the design of the internal politics system: how interest groups, pa
 	- [Afterwards](#afterwards)
 - [7. Build plan](#7-build-plan)
 	- [Build order](#build-order)
+	- [Plan for build step 1](#plan-for-build-step-1)
 	- [Open questions](#open-questions)
 	- [Left for later](#left-for-later)
 - [8. Script reference](#8-script-reference)
@@ -397,30 +399,17 @@ High rigidity is not simply good. It also makes laws slower and harder to pass.
 
 They have two to four interest groups and no elections. Their laws go through the same three stages as everyone else's, with the head of state deciding each one, much as in an autocracy.
 
-These are the countries with the Chiefdom law (82 at the start), without the Divine Right tech, or with fewer than 100,000 people. Their groups are the strongest of Tribalists or Monarchists, Clergy, Army and Ruralists.
+These are the countries with the Chiefdom law (81 at the start), without the Divine Right tech, or with fewer than 100,000 people. Their groups are the strongest of Tribalists or Monarchists, Clergy, Army and Ruralists.
 
 ## 2. Interest groups
 
-Interest groups are what the population and the institutions want. Everyone belongs to **one pool**: each person follows an institutional group or an ideological one, never both.
+Interest groups represent groups of the population in a country and what laws and policies they are willing to support. In general, there are two types of interest groups, Institutional and Ideological interest groups.
 
-<div>
-	<table >
-		<tr class="example-header">
-			<th width=140px>Type</th>
-			<th>Where it comes from</th>
-		</tr>
-		<tr class="example-row">
-			<td>Institutional</td>
-			<td><p>Institutions that already exist, many of them in the economy: land, companies, offices, the army, the church</p></td>
-		</tr>
-		<tr class="example-row">
-			<td>Ideological</td>
-			<td><p>Literacy, philosophy techs, and political or social upheaval, at home and in the global climate</p></td>
-		</tr>
-	</table>
-</div>
+- **Institutional**: Pops in society with established or potential organizational power. The pops view their livelihoods and societal standing based on the power and security of their institution and are incentivized to vote/support laws and policies that protect their institution. 
 
-Many institutional groups have an ideological counterpart. Socialists, for example, are Laborists who have turned against the establishment or want a revolution. Low Political Rigidity moves people from the first to the second, and high rigidity draws them back.
+- **Ideological**: Pops in society that are more opinionated on how the world and society should function based on philosophical or political belief. Not attached to a particular defense of established organizations, they are more likely to pursue changes that are untested, if it matches their beliefs.
+
+Many institutional groups have an ideological counterpart and vice-versa. Socialists, for example, are Laborists who have turned against the establishment or want a revolution. Low Political Rigidity moves people from the first to the second, and high rigidity draws them back.
 
 ### The groups
 
@@ -860,9 +849,9 @@ Contextual groups need their tech and their context:
 	</table>
 </div>
 
-**The one exception is Tribalists.** They come from the Chiefdom law or a tribal population, because tribes know none of these techs.
+**The one exception is Tribalists.** They are derived from your tribal pops. If your population is 20% tribal, 20% of your pops will remain as tribalists.
 
-**Countries without Divine Right.** 88 of the 331 countries start without it. They know no Socio-Economics or Humanities tech at all, so they would have no politics. They use the short list for [tribes and very small countries](#tribes-and-very-small-countries) until they research it. Groups they already have from that list then stay, even if their own tech comes later.
+**Countries without Divine Right.** 63 of the 331 countries start without it, all of them Chiefdoms with tribal pops. They know no Socio-Economics or Humanities tech at all, so they would have no politics. They use the short list for [tribes and very small countries](#tribes-and-very-small-countries) until they research it. Groups they already have from that list then stay, even if their own tech comes later.
 
 <div>
 	<table >
@@ -892,7 +881,7 @@ Contextual groups need their tech and their context:
 			<td>10</td>
 		</tr>
 		<tr class="example-row">
-			<td>Up to 1750, such as Prussia and Russia</td>
+			<td>Up to 1750, such as Russia</td>
 			<td>37</td>
 			<td>14</td>
 		</tr>
@@ -907,7 +896,7 @@ Contextual groups need their tech and their context:
 			<td>18</td>
 		</tr>
 		<tr class="example-row">
-			<td>Up to 1850, such as Britain, France and the United States</td>
+			<td>Up to 1850, such as Britain, France, Prussia and the United States</td>
 			<td>21</td>
 			<td>19</td>
 		</tr>
@@ -916,7 +905,7 @@ Contextual groups need their tech and their context:
 
 Counts leave out Tribalists and the contextual groups.
 
-- **How it works in code:** a tech gives the existing `ig_<group>_unlocked` modifier. Events and national spirits can give it too. No effect reads it yet.
+- **How it works in code:** the tech of each group is in `global.ig_tech_unlock@token:<group>`. The modifier `ig_<group>_unlocked` exists as a second way in, but nothing gives it yet, and no effect reads either of them. See the [plan for build step 1](#plan-for-build-step-1).
 - **A group unlocked during the game** starts with no followers and grows at the normal monthly step. If a class has no unlocked group in one half of the pool, all its people follow the other half.
 - **Hand-made parties:** a group that isn't unlocked is left out of its party until it is. Only Russia's parties are affected, and those are placeholders.
 
@@ -1064,6 +1053,8 @@ strength = institutional weight × share of institutional position
          + (1 − institutional weight) × share of voice
 ```
 
+Afterwards the [modifiers of two laws](#strength-modifiers-from-laws) are applied, and strength is scaled back to 100% in total.
+
 - *Institutional position* comes from the table of [institutional groups](#institutional-groups), plus Foreign Interests. Ideological groups have none.
 - *Voice* is popularity weighted by who can vote. People with the vote count in full, and people without it count a quarter (the street).
 - Distribution of Power sets the weight, and who has the right to vote:
@@ -1161,7 +1152,7 @@ strength = institutional weight × share of institutional position
 	</table>
 </div>
 
-Strength adds up to 100% over all groups. In the example country behind these formulas:
+Strength adds up to 100% over all groups. In the example country behind these formulas, before the law modifiers:
 
 <div>
 	<table >
@@ -1206,7 +1197,7 @@ target = 40 + 30 × average view of the current laws + living conditions (−20 
 
 The average can run from −4 to +4, and a little further with traits. Only categories the group cares about count. So it only has to be updated when a law changes. A group that is indifferent to the laws sits at 40, or 50 in the government.
 
-The real 1857 laws give these targets, for a group outside the government with normal living conditions and no traits:
+The real 1857 laws give these targets, for a group outside the government with normal living conditions and no traits except the [religion traits](#traits-religion):
 
 <div>
 	<table >
@@ -1220,94 +1211,104 @@ The real 1857 laws give these targets, for a group outside the government with n
 		</tr>
 		<tr class="example-row">
 			<td>Monarchists</td>
-			<td>32</td>
-			<td>51</td>
+			<td>28</td>
+			<td>48</td>
 			<td>60</td>
-			<td>54</td>
-			<td>79</td>
+			<td>63</td>
+			<td>85</td>
 		</tr>
 		<tr class="example-row">
 			<td>Landowners</td>
-			<td>55</td>
+			<td>54</td>
 			<td>59</td>
-			<td>51</td>
-			<td>66</td>
-			<td>73</td>
+			<td>50</td>
+			<td>55</td>
+			<td>70</td>
 		</tr>
 		<tr class="example-row">
 			<td>Reactionaries</td>
-			<td>31</td>
-			<td>45</td>
-			<td>59</td>
-			<td>57</td>
-			<td>81</td>
+			<td>25</td>
+			<td>40</td>
+			<td>54</td>
+			<td>54</td>
+			<td>86</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conservatives</td>
 			<td>60</td>
-			<td>71</td>
+			<td>70</td>
 			<td>65</td>
-			<td>67</td>
-			<td>60</td>
+			<td>68</td>
+			<td>57</td>
 		</tr>
 		<tr class="example-row">
 			<td>Clergy</td>
-			<td>44</td>
-			<td>58</td>
-			<td>61</td>
-			<td>62</td>
-			<td>58</td>
+			<td>47</td>
+			<td>70</td>
+			<td>42</td>
+			<td>74</td>
+			<td>77</td>
+		</tr>
+		<tr class="example-row">
+			<td>Moralists</td>
+			<td>46</td>
+			<td>73</td>
+			<td>60</td>
+			<td>81</td>
+			<td>67</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucrats</td>
-			<td>33</td>
-			<td>37</td>
+			<td>36</td>
+			<td>39</td>
+			<td>57</td>
 			<td>61</td>
-			<td>32</td>
-			<td>44</td>
+			<td>42</td>
 		</tr>
 		<tr class="example-row">
 			<td>Capitalists</td>
-			<td>64</td>
-			<td>66</td>
-			<td>46</td>
-			<td>59</td>
-			<td>44</td>
+			<td>71</td>
+			<td>71</td>
+			<td>55</td>
+			<td>57</td>
+			<td>51</td>
 		</tr>
 		<tr class="example-row">
 			<td>Liberals</td>
+			<td>71</td>
 			<td>68</td>
-			<td>66</td>
-			<td>42</td>
-			<td>36</td>
-			<td>15</td>
-		</tr>
-		<tr class="example-row">
-			<td>Intelligentsia</td>
-			<td>55</td>
-			<td>48</td>
 			<td>41</td>
-			<td>35</td>
+			<td>49</td>
 			<td>17</td>
 		</tr>
 		<tr class="example-row">
+			<td>Intelligentsia</td>
+			<td>56</td>
+			<td>52</td>
+			<td>46</td>
+			<td>50</td>
+			<td>22</td>
+		</tr>
+		<tr class="example-row">
 			<td>Laborists</td>
+			<td>32</td>
+			<td>28</td>
 			<td>33</td>
-			<td>31</td>
-			<td>30</td>
-			<td>25</td>
-			<td>10</td>
+			<td>27</td>
+			<td>13</td>
 		</tr>
 	</table>
 </div>
 
-The first version compared averages on the axes, which put most groups between 55 and 90. Liberals had a fit of 55 with Russia's laws, and now their approval is 15.
+The first version compared averages on the axes, which put most groups between 55 and 90. Liberals had a fit of 55 with Russia's laws, and now their approval is 17.
 
-Tested together with legitimacy, militancy and movements on seven large countries, using an example population:
+Tested together with legitimacy, militancy and movements on seven large countries, with the [numbers behind the formulas](#numbers-behind-the-formulas) on a finished 1857 map:
 
-- **Calm times:** six have no movement large enough to form. Austria has a small one, of liberals, workers and intellectuals.
+- **Calm times:** none has a movement large enough to form. Austria comes closest, with workers, liberals and intellectuals.
 - **After a lost war with falling wealth:** all seven have one.
-- **Legitimacy** settles between 63 and 80 in calm times.
+- **Legitimacy** settles between 63 and 87 in calm times.
+
+Across the 331 countries tested, the approval of the institutional and ideological groups runs from 0 to 86, and half of the results are below 34. Only 1.5% sit at a limit, so approval has room to move even with views of ±3 and ±4. The French Clergy is low because the state runs the schools and is separate from the Church, which a Catholic Clergy strongly dislikes.
 
 #### Amenability
 
@@ -1349,6 +1350,660 @@ target = 60 − approval + (50 − legitimacy) ÷ 2 + 20 if outside the governme
 		</tr>
 	</table>
 </div>
+
+### Numbers behind the formulas
+
+These are starting values for [build step 1](#plan-for-build-step-1), to tune in playtests.
+
+#### Class appeal
+
+How strongly a group attracts each class. A blank means it has no followers there. Only the comparison between groups in the same half matters: with these numbers, a peasant is four times as likely to follow the Clergy as the Army.
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Group</th>
+			<th>Peasants</th>
+			<th>Working class</th>
+			<th>Middle class</th>
+			<th>Upper class</th>
+		</tr>
+		<tr class="example-row">
+			<td>Monarchists</td>
+			<td>3</td>
+			<td>1</td>
+			<td>1</td>
+			<td>3</td>
+		</tr>
+		<tr class="example-row">
+			<td>Landowners</td>
+			<td>2</td>
+			<td></td>
+			<td></td>
+			<td>5</td>
+		</tr>
+		<tr class="example-row">
+			<td>Clergy</td>
+			<td>4</td>
+			<td>2</td>
+			<td>1</td>
+			<td>1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Army</td>
+			<td>1</td>
+			<td>1</td>
+			<td>1</td>
+			<td>1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Navy</td>
+			<td></td>
+			<td>½</td>
+			<td>½</td>
+			<td>½</td>
+		</tr>
+		<tr class="example-row">
+			<td>Bureaucrats</td>
+			<td></td>
+			<td></td>
+			<td>3</td>
+			<td>1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Capitalists</td>
+			<td></td>
+			<td></td>
+			<td>1</td>
+			<td>3</td>
+		</tr>
+		<tr class="example-row">
+			<td>Laborists</td>
+			<td></td>
+			<td>5</td>
+			<td></td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Intelligentsia</td>
+			<td></td>
+			<td></td>
+			<td>3</td>
+			<td>1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Securocrats</td>
+			<td></td>
+			<td></td>
+			<td>1</td>
+			<td>1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Entrepreneurs</td>
+			<td></td>
+			<td></td>
+			<td>3</td>
+			<td>1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Urbanists</td>
+			<td></td>
+			<td>2</td>
+			<td>2</td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Ruralists</td>
+			<td>4</td>
+			<td></td>
+			<td></td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Foreign Interests</td>
+			<td></td>
+			<td></td>
+			<td>1</td>
+			<td>1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Moralists</td>
+			<td>3</td>
+			<td>2</td>
+			<td>1</td>
+			<td>1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Conservatives</td>
+			<td>2</td>
+			<td>1</td>
+			<td>2</td>
+			<td>4</td>
+		</tr>
+		<tr class="example-row">
+			<td>Reactionaries</td>
+			<td>1</td>
+			<td></td>
+			<td>1</td>
+			<td>3</td>
+		</tr>
+		<tr class="example-row">
+			<td>Liberals</td>
+			<td>½</td>
+			<td>1</td>
+			<td>4</td>
+			<td>2</td>
+		</tr>
+		<tr class="example-row">
+			<td>Patriots</td>
+			<td>2</td>
+			<td>2</td>
+			<td>2</td>
+			<td>1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Agrarians</td>
+			<td>4</td>
+			<td></td>
+			<td></td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Anarchists</td>
+			<td>1</td>
+			<td>2</td>
+			<td>½</td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Collectivist Socialists</td>
+			<td>½</td>
+			<td>4</td>
+			<td>1</td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Vanguard Socialists</td>
+			<td>1</td>
+			<td>3</td>
+			<td>1</td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Communists</td>
+			<td>1</td>
+			<td>4</td>
+			<td>1</td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Egalitarians</td>
+			<td>1</td>
+			<td>2</td>
+			<td>3</td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Solidarists</td>
+			<td>2</td>
+			<td>2</td>
+			<td>1</td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Chauvinists</td>
+			<td>1</td>
+			<td>2</td>
+			<td>2</td>
+			<td>2</td>
+		</tr>
+		<tr class="example-row">
+			<td>Fascists</td>
+			<td>1</td>
+			<td>1</td>
+			<td>3</td>
+			<td>1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Environmentalists</td>
+			<td></td>
+			<td>1</td>
+			<td>3</td>
+			<td>1</td>
+		</tr>
+	</table>
+</div>
+
+- **Tribalists** have no class appeal. Every tribal pop follows them, and nobody else does.
+- **Cultural and Religious Minorities** appeal to every class equally, by 20 × their share of the population. Slaves and tribal pops are taken out of that share first.
+- **Separatists** work the same way, with the share of people living in states where a marginalized culture is the majority.
+- **Supernationalists and Independence Supporters** have an appeal of 3 in every class.
+
+#### Situation
+
+Attraction is multiplied by each of these that applies:
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Groups</th>
+			<th>When</th>
+			<th>Multiplied by</th>
+		</tr>
+		<tr class="example-row">
+			<td>Monarchists</td>
+			<td>The country is not a Monarchy or Social Monarchy</td>
+			<td>0.2</td>
+		</tr>
+		<tr class="example-row">
+			<td>Clergy</td>
+			<td>State Religion</td>
+			<td>1.2</td>
+		</tr>
+		<tr class="example-row">
+			<td>Clergy</td>
+			<td>Secularism, State Atheism</td>
+			<td>0.8, 0.5</td>
+		</tr>
+		<tr class="example-row">
+			<td>Laborists, Anarchists, Communists and both Socialist groups</td>
+			<td>Unemployment in that class</td>
+			<td>1 + 3 × unemployment, at most 2</td>
+		</tr>
+		<tr class="example-row">
+			<td>Anarchists, Communists, Chauvinists, Fascists and both Socialist groups</td>
+			<td>The class's wealth fell over the last year</td>
+			<td>1.25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Army, Patriots, Chauvinists</td>
+			<td>At war</td>
+			<td>1.5</td>
+		</tr>
+		<tr class="example-row">
+			<td>Reactionaries, Communists, Chauvinists, Fascists</td>
+			<td>Lost a war in the last five years</td>
+			<td>1.5</td>
+		</tr>
+		<tr class="example-row">
+			<td>Monarchists</td>
+			<td>Lost a war in the last five years</td>
+			<td>0.7</td>
+		</tr>
+	</table>
+</div>
+
+*Global climate* starts at 1 for every group. Events move it between 0.5 and 2, and it closes 2% of the gap back to 1 each month.
+
+#### Institutional position
+
+Each institutional group gets points, at most 35. Its share of all points is its share of institutional position. "Share" means the share of the whole population, from 0 to 1.
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Group</th>
+			<th>Points</th>
+		</tr>
+		<tr class="example-row">
+			<td>Landowners</td>
+			<td>10 + 25 × share of peasants and slaves. × 1.15 under Estate Society, × 1.3 under Serfdom or a Caste System</td>
+		</tr>
+		<tr class="example-row">
+			<td>Capitalists</td>
+			<td>35 × share of the working and middle class, + company lobbying</td>
+		</tr>
+		<tr class="example-row">
+			<td>Laborists</td>
+			<td>25 × share of the working class × Labor Associations: Combination Acts 0.2, Guild System 0.4, Anti-Strike Laws 0.5, Corporatized Unions 0.8, Right to Associate 1, Union Protections and Factory Councils 1.5</td>
+		</tr>
+		<tr class="example-row">
+			<td>Bureaucrats</td>
+			<td>50 × percentage of people in government jobs × administrative capacity</td>
+		</tr>
+		<tr class="example-row">
+			<td>Army</td>
+			<td>10 × percentage of people who are soldiers + 10 × the army's share of government spending</td>
+		</tr>
+		<tr class="example-row">
+			<td>Navy</td>
+			<td>15 × the navy's share of government spending</td>
+		</tr>
+		<tr class="example-row">
+			<td>Monarchists</td>
+			<td>15 × legitimacy ÷ 60</td>
+		</tr>
+		<tr class="example-row">
+			<td>Clergy</td>
+			<td>State Religion 20, Freedom of Conscience 12, Separation of Church and State 6, Secularism 3, State Atheism 0. +5 with Religious Schools, +5 with Religious Law</td>
+		</tr>
+		<tr class="example-row">
+			<td>Intelligentsia</td>
+			<td>0.1 × literacy percentage</td>
+		</tr>
+		<tr class="example-row">
+			<td>Entrepreneurs</td>
+			<td>40 × share of the middle class</td>
+		</tr>
+		<tr class="example-row">
+			<td>Urbanists</td>
+			<td>10 × share of the working and middle class</td>
+		</tr>
+		<tr class="example-row">
+			<td>Ruralists</td>
+			<td>8 × share of peasants</td>
+		</tr>
+		<tr class="example-row">
+			<td>Securocrats</td>
+			<td>Police State 10, Secret Police 7, Domestic Intelligence 5, anything else 2</td>
+		</tr>
+		<tr class="example-row">
+			<td>Tribalists</td>
+			<td>30 × share of tribal pops</td>
+		</tr>
+		<tr class="example-row">
+			<td>Foreign Interests</td>
+			<td>60 × share of industry owned by foreigners, +10 with Foreign Concessions</td>
+		</tr>
+	</table>
+</div>
+
+They use class sizes instead of profits and rents, because those are close to zero until the 1857 map has its industry.
+
+#### Strength modifiers from laws
+
+Two laws raise or lower the strength of certain groups directly, in percent. They use the `ig_<group>_strength_factor` modifiers, which already exist.
+
+- The percentages of the two laws are added together. A group with +25 and +50 has its strength × 1.75.
+- The result can't go below × 0.1.
+- Afterwards all groups are scaled so that strength adds up to 100% again. A bonus for one group takes a little from everyone else.
+- Distribution of Power's weight and voting rights still apply first, so these modifiers only cover what those miss.
+
+**Governance Principles:**
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th width=140px>Law</th>
+			<th>Raises</th>
+			<th>Lowers</th>
+		</tr>
+		<tr class="example-row">
+			<td>Chiefdom</td>
+			<td>Tribalists +100</td>
+			<td>Bureaucrats −50, Capitalists −50, Intelligentsia −50, Monarchists −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Monarchy</td>
+			<td>Monarchists +50, Landowners +25, Army +25, Reactionaries +25</td>
+			<td>Egalitarians −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Theocracy</td>
+			<td>Clergy +100, Moralists +50</td>
+			<td>Intelligentsia −50, Liberals −50, Religious Minorities −50, Monarchists −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Republic</td>
+			<td>Liberals +50, Conservatives +50, Patriots +25, Egalitarians +25, Capitalists +25</td>
+			<td>Monarchists −75, Clergy −25, Army −25, Reactionaries −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Council Republic</td>
+			<td>Communists +75, Vanguard Socialists +75, Collectivist Socialists +50, Laborists +50, Bureaucrats +25</td>
+			<td>Foreign Interests −75, Capitalists −75, Landowners −75, Monarchists −75, Clergy −50, Entrepreneurs −50</td>
+		</tr>
+		<tr class="example-row">
+			<td>Corporate State</td>
+			<td>Fascists +75, Solidarists +50, Bureaucrats +25, Capitalists +25, Army +25</td>
+			<td>Communists −75, Liberals −50, Egalitarians −50, Collectivist Socialists −50, Laborists −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Social Monarchy</td>
+			<td>Monarchists +50, Bureaucrats +25, Solidarists +25, Laborists +25</td>
+			<td>Communists −25, Anarchists −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>AI Governance</td>
+			<td>Bureaucrats +50, Intelligentsia +25</td>
+			<td>Monarchists −75, Army −25, Clergy −25, Landowners −25</td>
+		</tr>
+	</table>
+</div>
+
+**Distribution of Power:**
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th width=140px>Law</th>
+			<th>Raises</th>
+			<th>Lowers</th>
+		</tr>
+		<tr class="example-row">
+			<td>Single-Party State</td>
+			<td>Bureaucrats +50, Securocrats +50, Army +25</td>
+			<td>Clergy −50, Landowners −50, Monarchists −50, Capitalists −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Autocracy</td>
+			<td>Bureaucrats +50, Securocrats +50, Monarchists +25, Army +25</td>
+			<td>Ruralists −50, Laborists −50, Clergy −25, Intelligentsia −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Oligarchy</td>
+			<td>Landowners +50, Capitalists +25, Conservatives +25</td>
+			<td>Ruralists −50, Laborists −50</td>
+		</tr>
+		<tr class="example-row">
+			<td>Technocracy</td>
+			<td>Bureaucrats +50, Intelligentsia +50, Entrepreneurs +25</td>
+			<td>Clergy −25, Landowners −25, Monarchists −25, Ruralists −25, Laborists −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Landed Voting</td>
+			<td>Landowners +100, Conservatives +50, Capitalists +25</td>
+			<td>Laborists −50, Monarchists −25, Clergy −25, Ruralists −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Wealth Voting</td>
+			<td>Capitalists +50, Landowners +25, Entrepreneurs +25, Conservatives +25, Liberals +25</td>
+			<td>Laborists −50, Monarchists −25, Clergy −25, Ruralists −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Census Voting</td>
+			<td>Capitalists +25, Entrepreneurs +25, Intelligentsia +25, Liberals +25</td>
+			<td>Monarchists −25, Laborists −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Universal Suffrage</td>
+			<td>Ruralists +25, Laborists +25, Urbanists +25, Egalitarians +25</td>
+			<td>Monarchists −25, Army −25, Clergy −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Direct Democracy</td>
+			<td>Ruralists +50, Urbanists +50, Egalitarians +50, Laborists +25</td>
+			<td>Bureaucrats −50, Securocrats −50, Monarchists −50, Army −25, Capitalists −25, Landowners −25</td>
+		</tr>
+		<tr class="example-row">
+			<td>Anarchy</td>
+			<td>Anarchists +100, Tribalists +50, Ruralists +25, Laborists +25</td>
+			<td>Bureaucrats −75, Securocrats −75, Monarchists −75, Army −50, Capitalists −50, Landowners −50, Clergy −25</td>
+		</tr>
+	</table>
+</div>
+
+#### Consciousness target
+
+```
+target = base + 0.3 × literacy + 0.1 × schooling + speech law + 1 for each unlocked ideological group + inequality
+```
+
+- *Base:* peasants 5, working class 20, middle and upper class 35.
+- *Literacy and schooling* are the percentages of that class.
+- *Speech law:* Outlawed Dissent −15, Censorship −8, Socially Regulated −5, Right of Assembly +5, Protected Speech +10.
+- *Inequality:* only for peasants and workers, and only below rigidity 60: 25 × (Gini − 0.4), from 0 to 10.
+
+It moves 0.25 a month.
+
+#### Rigidity target
+
+```
+target = 20 + 0.3 × legitimacy + 10 × administrative capacity + form of government + distribution of power + quiet years
+```
+
+- *Form of government:* Chiefdom and Theocracy +10. Monarchy, Council Republic, Corporate State and AI Governance +5. Republic and Social Monarchy 0.
+- *Distribution of power:* Single-Party State and Autocracy +10. Oligarchy, Technocracy and Landed Voting +5. Wealth and Census Voting 0. Universal Suffrage −5, Direct Democracy −10, Anarchy −20.
+- *Quiet years:* +1 for each year since the last shock, at most 10. In 1857 every country starts with 8, counted from 1849.
+
+It moves 0.25 a month. A shock lowers it at once and sets the quiet years back to 0: revolution or coup −20, lost war −15, default −10, banking crisis −5, a revolution in a Great Power or a neighbor −3. A law that fails lowers it by 2, but isn't a shock.
+
+#### Living conditions
+
+Worked out for each class, then averaged over a group's followers. The total stays between −20 and +20:
+
+- *Wealth over the last year:* +1 for every 2% it rose, −1 for every 2% it fell, at most 10 either way.
+- *Unemployment:* −1 for every 2% above 5%, at most −10.
+- *Famine* up to −10, and *crowded homes* up to −5.
+
+#### What it gives in 1857
+
+Percentage of people / percentage of power:
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Group</th>
+			<th>USA</th>
+			<th>Britain</th>
+			<th>France</th>
+			<th>Prussia</th>
+			<th>Russia</th>
+		</tr>
+		<tr class="example-row">
+			<td>Monarchists</td>
+			<td>2 / 1</td>
+			<td>9 / 12</td>
+			<td>15 / 18</td>
+			<td>15 / 16</td>
+			<td>18 / 22</td>
+		</tr>
+		<tr class="example-row">
+			<td>Landowners</td>
+			<td>7 / 12</td>
+			<td>3 / 18</td>
+			<td>8 / 15</td>
+			<td>9 / 23</td>
+			<td>11 / 32</td>
+		</tr>
+		<tr class="example-row">
+			<td>Clergy</td>
+			<td>17 / 7</td>
+			<td>14 / 9</td>
+			<td>21 / 12</td>
+			<td>22 / 10</td>
+			<td>29 / 13</td>
+		</tr>
+		<tr class="example-row">
+			<td>Army</td>
+			<td>5 / 3</td>
+			<td>6 / 7</td>
+			<td>7 / 6</td>
+			<td>7 / 10</td>
+			<td>7 / 15</td>
+		</tr>
+		<tr class="example-row">
+			<td>Navy</td>
+			<td>1 / 1</td>
+			<td>2 / 5</td>
+			<td>1 / 2</td>
+			<td>1 / 1</td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Bureaucrats</td>
+			<td>1 / 4</td>
+			<td>2 / 4</td>
+			<td>1 / 3</td>
+			<td>1 / 6</td>
+			<td>1 / 7</td>
+		</tr>
+		<tr class="example-row">
+			<td>Capitalists</td>
+			<td>1 / 5</td>
+			<td>1 / 15</td>
+			<td>1 / 4</td>
+			<td>1 / 9</td>
+			<td>0 / 3</td>
+		</tr>
+		<tr class="example-row">
+			<td>Laborists</td>
+			<td>9 / 11</td>
+			<td>20 / 5</td>
+			<td>10 / 9</td>
+			<td>11 / 3</td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Intelligentsia</td>
+			<td>1 / 3</td>
+			<td>2 / 5</td>
+			<td>1 / 2</td>
+			<td>1 / 3</td>
+			<td>1 / 1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Entrepreneurs</td>
+			<td>1 / 2</td>
+			<td>2 / 3</td>
+			<td>1 / 2</td>
+			<td>1 / 4</td>
+			<td>1 / 1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Ruralists</td>
+			<td>13 / 14</td>
+			<td>5 / 2</td>
+			<td>16 / 16</td>
+			<td>17 / 6</td>
+			<td>21 / 3</td>
+		</tr>
+		<tr class="example-row">
+			<td>Tribalists</td>
+			<td>1 / 0</td>
+			<td>1 / 0</td>
+			<td>3 / 1</td>
+			<td></td>
+			<td>6 / 2</td>
+		</tr>
+		<tr class="example-row">
+			<td>All ideological groups</td>
+			<td>41 / 37</td>
+			<td>35 / 14</td>
+			<td>15 / 11</td>
+			<td>14 / 9</td>
+			<td>6 / 1</td>
+		</tr>
+		<tr class="example-row">
+			<td>Rigidity</td>
+			<td>51</td>
+			<td>65</td>
+			<td>56</td>
+			<td>61</td>
+			<td>71</td>
+		</tr>
+		<tr class="example-row">
+			<td>Consciousness, from peasants to upper class</td>
+			<td>54, 79, 87, 87</td>
+			<td>40, 73, 88, 88</td>
+			<td>13, 40, 66, 58</td>
+			<td>13, 40, 66, 58</td>
+			<td>9, 36, 63, 53</td>
+		</tr>
+	</table>
+</div>
+
+These use the real laws, techs, literacy, armies and budgets, with estimated classes for a finished map (Britain 62% working class, France 26%, Prussia 27%, Russia 7%, and the United States 30% of its free population). The map in the game today has almost no industry yet, so Britain is 93% peasants there and has almost no Laborists. Its landowners are far too strong until M14 is done, with about 40% of the power.
 
 ### Views on laws
 
@@ -1435,13 +2090,13 @@ Traits make groups differ between countries, and change them over time. A trait 
 		<tr class="example-row">
 			<td>Laborists, Free Trade</td>
 			<td>Protectionism to Free Trade</td>
-			<td>−60 (rejects)</td>
+			<td>−90 (rejects)</td>
 			<td>+100 (supports)</td>
 		</tr>
 		<tr class="example-row">
 			<td>Capitalists, Protectionist</td>
 			<td>Protectionism to Free Trade</td>
-			<td>+90 (supports)</td>
+			<td>+30 (supports)</td>
 			<td>−100 (rejects)</td>
 		</tr>
 		<tr class="example-row">
@@ -1459,8 +2114,8 @@ Traits make groups differ between countries, and change them over time. A trait 
 		<tr class="example-row">
 			<td>Laborists, Devout</td>
 			<td>Public Schools to Religious Schools</td>
-			<td>−90 (rejects)</td>
-			<td>0 (abstains)</td>
+			<td>−30 (rejects)</td>
+			<td>+60 (supports)</td>
 		</tr>
 	</table>
 </div>
@@ -1468,7 +2123,7 @@ Traits make groups differ between countries, and change them over time. A trait 
 - **3 or 4 points:** what the trait is mainly about.
 - **1 or 2 points:** a side subject, or a law it only mildly cares about.
 
-The range is twice as wide as a group's own views, so a trait has the last word on its main subject. Checked for every trait and all 35 groups, before the religion traits were added: when the two disagree about the best and the worst law there, the trait wins 647 times out of 650 and never loses. On side subjects a strong view of the group can still cancel it out. That is the last row of the table.
+The range is twice as wide as a group's own views, so a trait has the last word on its main subject. Checked for every trait and all 35 groups: when the two disagree about the best and the worst law there, the trait wins 843 times out of 851 and never loses. The religion traits win all 49 times for the Clergy and Moralists. On side subjects a strong view of the group can still cancel it out.
 
 Positions stop at ±100, so any gap of more than 3 points already counts in full. The finer steps matter most between similar laws, and when a group's own view pulls the other way.
 
@@ -1476,79 +2131,237 @@ The full list is in [Appendix B](#appendix-b-trait-list). It includes two traits
 
 #### Example starting traits
 
-Every Clergy and Moralists group also starts with its [religion trait](#traits-religion).
+The countries tested first, plus a few others. Every Clergy and Moralists group also starts with its [religion trait](#traits-religion).
 
 <div>
 	<table >
 		<tr class="example-header">
 			<th width=140px>Country</th>
-			<th>Group</th>
+			<th width=200px>Group</th>
 			<th>Traits</th>
+			<th>Why</th>
 		</tr>
 		<tr class="example-row">
 			<td>United States</td>
 			<td>Landowners</td>
 			<td>Slaver, Free Trade, Federalist, Republican</td>
+			<td>Southern planters</td>
 		</tr>
 		<tr class="example-row">
 			<td>United States</td>
-			<td>Liberals</td>
-			<td>Abolitionist</td>
+			<td>Reactionaries</td>
+			<td>Slaver, Segregationist, Republican</td>
+			<td>The fire-eaters, who would rather leave the Union</td>
 		</tr>
 		<tr class="example-row">
 			<td>United States</td>
-			<td>Capitalists</td>
-			<td>Protectionist</td>
+			<td>Conservatives</td>
+			<td>Republican, Constitutionalist</td>
+			<td>The old Whigs</td>
 		</tr>
 		<tr class="example-row">
 			<td>United States</td>
 			<td>Clergy</td>
-			<td>Free Church</td>
+			<td>Free Church, Republican</td>
+			<td>No state church</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Moralists</td>
+			<td>Public Schooling</td>
+			<td>Horace Mann's common schools. Their religion trait already covers temperance and abolition</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Liberals</td>
+			<td>Abolitionist, Republican</td>
+			<td>The new Republican Party</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Intelligentsia</td>
+			<td>Abolitionist, Public Schooling</td>
+			<td>Emerson and the writers of New England</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Ruralists</td>
+			<td>Abolitionist, Land Reformer, Citizen Militia</td>
+			<td>Free Soil farmers, who want homesteads and keep their rifles</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Agrarians</td>
+			<td>Land Reformer</td>
+			<td>Free land in the West</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Urbanists</td>
+			<td>Abolitionist</td>
+			<td>Appear in the 1860s, with their tech</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Laborists</td>
+			<td>Nativist</td>
+			<td>Craft unions against cheap immigrant labor</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Patriots</td>
+			<td>Nativist, Republican</td>
+			<td>The Know Nothings</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Capitalists</td>
+			<td>Protectionist, Open Door</td>
+			<td>Northern industry wants tariffs and workers</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Entrepreneurs</td>
+			<td>Light Industry Lobby, Open Door</td>
+			<td>The mills of New England</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Bureaucrats</td>
+			<td>Machine Politics</td>
+			<td>The spoils system</td>
+		</tr>
+		<tr class="example-row">
+			<td>United States</td>
+			<td>Army</td>
+			<td>Land Power</td>
+			<td>A small regular army and coastal forts</td>
 		</tr>
 		<tr class="example-row">
 			<td>Confederacy</td>
 			<td>Moralists</td>
 			<td>Slaver</td>
-		</tr>
-		<tr class="example-row">
-			<td>Britain</td>
-			<td>Laborists</td>
-			<td>Free Trade</td>
-		</tr>
-		<tr class="example-row">
-			<td>Britain</td>
-			<td>Capitalists</td>
-			<td>Hard Money</td>
+			<td></td>
 		</tr>
 		<tr class="example-row">
 			<td>Britain</td>
 			<td>Landowners, Conservatives, Monarchists</td>
 			<td>Constitutionalist</td>
+			<td>Parliament has ruled since 1689</td>
+		</tr>
+		<tr class="example-row">
+			<td>Britain</td>
+			<td>Capitalists</td>
+			<td>Free Trade, Hard Money</td>
+			<td>The Manchester School and the gold standard</td>
+		</tr>
+		<tr class="example-row">
+			<td>Britain</td>
+			<td>Liberals</td>
+			<td>Free Trade, Laissez-Faire</td>
+			<td>Gladstone's budgets</td>
+		</tr>
+		<tr class="example-row">
+			<td>Britain</td>
+			<td>Laborists</td>
+			<td>Free Trade, Factory Reformer</td>
+			<td>Cheap bread and the Ten Hours movement</td>
+		</tr>
+		<tr class="example-row">
+			<td>Britain</td>
+			<td>Moralists</td>
+			<td>Factory Reformer</td>
+			<td>Lord Shaftesbury's Factory Acts</td>
+		</tr>
+		<tr class="example-row">
+			<td>Britain</td>
+			<td>Navy</td>
+			<td>Blue Water, Colonialist</td>
+			<td></td>
 		</tr>
 		<tr class="example-row">
 			<td>France</td>
 			<td>Liberals</td>
 			<td>Republican, Anti-Clerical</td>
+			<td></td>
 		</tr>
 		<tr class="example-row">
 			<td>Prussia</td>
-			<td>Liberals</td>
-			<td>Nationalist</td>
+			<td>Landowners</td>
+			<td>Royalist, Free Trade</td>
+			<td>Junkers, who export grain</td>
+		</tr>
+		<tr class="example-row">
+			<td>Prussia</td>
+			<td>Monarchists</td>
+			<td>Militarist</td>
+			<td>The army reform of 1859</td>
+		</tr>
+		<tr class="example-row">
+			<td>Prussia</td>
+			<td>Reactionaries</td>
+			<td>Absolutist</td>
+			<td>They never accepted the constitution of 1850</td>
 		</tr>
 		<tr class="example-row">
 			<td>Prussia</td>
 			<td>Army</td>
-			<td>Land Power</td>
+			<td>Royalist, Land Power</td>
+			<td>Sworn to the king, not the constitution</td>
+		</tr>
+		<tr class="example-row">
+			<td>Prussia</td>
+			<td>Bureaucrats</td>
+			<td>Public Schooling</td>
+			<td>State schools since the 18th century</td>
+		</tr>
+		<tr class="example-row">
+			<td>Prussia</td>
+			<td>Capitalists</td>
+			<td>Heavy Industry Lobby</td>
+			<td>The Ruhr and Silesia</td>
+		</tr>
+		<tr class="example-row">
+			<td>Prussia</td>
+			<td>Liberals</td>
+			<td>Nationalist, Constitutionalist</td>
+			<td>The heirs of 1848</td>
 		</tr>
 		<tr class="example-row">
 			<td>Russia</td>
-			<td>Liberals</td>
+			<td>Monarchists, Reactionaries</td>
+			<td>Absolutist</td>
+			<td>The Tsar shares power with nobody</td>
+		</tr>
+		<tr class="example-row">
+			<td>Russia</td>
+			<td>Landowners</td>
+			<td>Royalist, Free Trade</td>
+			<td>Grain exporters</td>
+		</tr>
+		<tr class="example-row">
+			<td>Russia</td>
+			<td>Army</td>
+			<td>Land Power, Colonialist</td>
+			<td>The Caucasus and Central Asia</td>
+		</tr>
+		<tr class="example-row">
+			<td>Russia</td>
+			<td>Bureaucrats</td>
 			<td>Land Reformer</td>
+			<td>They drafted the end of serfdom in 1861</td>
+		</tr>
+		<tr class="example-row">
+			<td>Russia</td>
+			<td>Liberals, Intelligentsia</td>
+			<td>Land Reformer</td>
+			<td></td>
 		</tr>
 		<tr class="example-row">
 			<td>Brazil</td>
 			<td>Landowners</td>
 			<td>Slaver</td>
+			<td></td>
 		</tr>
 	</table>
 </div>
@@ -1884,7 +2697,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Vanguard Socialists</th>
-			<td class="fit-self"></td><td class="fit-0">57</td><td class="fit-0">54</td><td class="fit-0">58</td><td class="fit-a2">73</td><td class="fit-a2">76</td><td class="fit-a1">63</td><td class="fit-a2">71</td><td class="fit-0">55</td><td class="fit-d1 fit-gap">32</td><td class="fit-d2">25</td><td class="fit-d1">41</td><td class="fit-0">48</td><td class="fit-0">46</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">40</td><td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">54</td><td class="fit-0">59</td><td class="fit-0">57</td><td class="fit-a1">67</td><td class="fit-a2">70</td><td class="fit-a1">62</td><td class="fit-a3">84</td><td class="fit-0">50</td><td class="fit-0">58</td><td class="fit-d1">42</td><td class="fit-d1">39</td><td class="fit-a1">60</td><td class="fit-d1">40</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">42</td><td class="fit-d1">32</td><td class="fit-d2">29</td>
+			<td class="fit-self"></td><td class="fit-0">57</td><td class="fit-0">54</td><td class="fit-0">58</td><td class="fit-a2">73</td><td class="fit-a2">76</td><td class="fit-a1">63</td><td class="fit-a2">71</td><td class="fit-0">55</td><td class="fit-d1 fit-gap">32</td><td class="fit-d2">25</td><td class="fit-d1">42</td><td class="fit-0">48</td><td class="fit-0">46</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">40</td><td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">54</td><td class="fit-0">59</td><td class="fit-0">57</td><td class="fit-a1">67</td><td class="fit-a2">70</td><td class="fit-a1">62</td><td class="fit-a3">84</td><td class="fit-0">50</td><td class="fit-0">58</td><td class="fit-d1">42</td><td class="fit-d1">39</td><td class="fit-a1">60</td><td class="fit-d1">40</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">42</td><td class="fit-d1">32</td><td class="fit-d2">29</td>
 		</tr>
 		<tr>
 			<th>Patriots</th>
@@ -1928,7 +2741,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Reactionaries</th>
-			<td class="fit-d1">41</td><td class="fit-a2">76</td><td class="fit-a3">80</td><td class="fit-a2">73</td><td class="fit-a1">68</td><td class="fit-a2">77</td><td class="fit-d1">37</td><td class="fit-a2">79</td><td class="fit-a1">63</td><td class="fit-a2 fit-gap">76</td><td class="fit-a3">90</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a2">78</td><td class="fit-a2">77</td><td class="fit-a2 fit-gap">72</td><td class="fit-0">56</td><td class="fit-d2">25</td><td class="fit-d1">39</td><td class="fit-d3">14</td><td class="fit-d3">17</td><td class="fit-d3">15</td><td class="fit-d3">13</td><td class="fit-d3">13</td><td class="fit-d3">19</td><td class="fit-d2">27</td><td class="fit-d2">23</td><td class="fit-d2">23</td><td class="fit-d2">25</td><td class="fit-d3">13</td><td class="fit-d2">24</td><td class="fit-d1 fit-gap">31</td><td class="fit-d1">43</td><td class="fit-a1">68</td><td class="fit-a1">63</td>
+			<td class="fit-d1">42</td><td class="fit-a2">76</td><td class="fit-a3">80</td><td class="fit-a2">73</td><td class="fit-a1">68</td><td class="fit-a2">77</td><td class="fit-d1">37</td><td class="fit-a2">79</td><td class="fit-a1">63</td><td class="fit-a2 fit-gap">76</td><td class="fit-a3">90</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a2">78</td><td class="fit-a2">77</td><td class="fit-a2 fit-gap">72</td><td class="fit-0">56</td><td class="fit-d2">25</td><td class="fit-d1">40</td><td class="fit-d3">14</td><td class="fit-d3">18</td><td class="fit-d3">15</td><td class="fit-d3">13</td><td class="fit-d3">13</td><td class="fit-d3">19</td><td class="fit-d2">27</td><td class="fit-d2">24</td><td class="fit-d2">23</td><td class="fit-d2">25</td><td class="fit-d3">13</td><td class="fit-d2">24</td><td class="fit-d1 fit-gap">31</td><td class="fit-d1">43</td><td class="fit-a1">68</td><td class="fit-a1">63</td>
 		</tr>
 		<tr>
 			<th>Monarchists</th>
@@ -1956,7 +2769,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Solidarists</th>
-			<td class="fit-0">54</td><td class="fit-a1">62</td><td class="fit-0">51</td><td class="fit-d1">40</td><td class="fit-d1">40</td><td class="fit-d1">41</td><td class="fit-a2">78</td><td class="fit-a1">61</td><td class="fit-0">55</td><td class="fit-a1 fit-gap">62</td><td class="fit-0">49</td><td class="fit-d1">39</td><td class="fit-0">51</td><td class="fit-a2">77</td><td class="fit-a2">75</td><td class="fit-0 fit-gap">53</td><td class="fit-a2">73</td><td class="fit-a3">81</td><td class="fit-self"></td><td class="fit-a3">83</td><td class="fit-a3">81</td><td class="fit-a2">77</td><td class="fit-a2">74</td><td class="fit-a2">75</td><td class="fit-a1">62</td><td class="fit-a2">72</td><td class="fit-a1">62</td><td class="fit-0">59</td><td class="fit-a1">61</td><td class="fit-a2">75</td><td class="fit-a1">60</td><td class="fit-a2 fit-gap">70</td><td class="fit-a1">62</td><td class="fit-d1">44</td><td class="fit-d1">41</td>
+			<td class="fit-0">54</td><td class="fit-a1">62</td><td class="fit-0">51</td><td class="fit-d1">40</td><td class="fit-d1">40</td><td class="fit-d1">41</td><td class="fit-a2">78</td><td class="fit-a1">61</td><td class="fit-0">55</td><td class="fit-a1 fit-gap">62</td><td class="fit-0">49</td><td class="fit-d1">40</td><td class="fit-0">51</td><td class="fit-a2">77</td><td class="fit-a2">75</td><td class="fit-0 fit-gap">53</td><td class="fit-a2">73</td><td class="fit-a3">81</td><td class="fit-self"></td><td class="fit-a3">83</td><td class="fit-a3">81</td><td class="fit-a2">77</td><td class="fit-a2">74</td><td class="fit-a2">75</td><td class="fit-a1">62</td><td class="fit-a2">72</td><td class="fit-a1">62</td><td class="fit-0">59</td><td class="fit-a1">61</td><td class="fit-a2">75</td><td class="fit-a1">60</td><td class="fit-a2 fit-gap">70</td><td class="fit-a1">62</td><td class="fit-d1">44</td><td class="fit-d1">41</td>
 		</tr>
 		<tr>
 			<th>Urbanists</th>
@@ -1964,7 +2777,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Intelligentsia</th>
-			<td class="fit-0">57</td><td class="fit-d1">40</td><td class="fit-d1">31</td><td class="fit-d1">39</td><td class="fit-d2">29</td><td class="fit-d1">32</td><td class="fit-a2">77</td><td class="fit-d1">41</td><td class="fit-0">50</td><td class="fit-0 fit-gap">52</td><td class="fit-d1">32</td><td class="fit-d3">17</td><td class="fit-d2">29</td><td class="fit-0">48</td><td class="fit-d1">44</td><td class="fit-d1 fit-gap">38</td><td class="fit-0">52</td><td class="fit-a3">83</td><td class="fit-a3">81</td><td class="fit-a3">93</td><td class="fit-self"></td><td class="fit-a3">85</td><td class="fit-a3">87</td><td class="fit-a3">89</td><td class="fit-a2">76</td><td class="fit-a3">85</td><td class="fit-a2">73</td><td class="fit-a1">69</td><td class="fit-a2">75</td><td class="fit-a3">86</td><td class="fit-a3">82</td><td class="fit-a3 fit-gap">90</td><td class="fit-a3">83</td><td class="fit-0">50</td><td class="fit-0">53</td>
+			<td class="fit-0">57</td><td class="fit-d1">40</td><td class="fit-d1">31</td><td class="fit-d1">39</td><td class="fit-d2">29</td><td class="fit-d1">32</td><td class="fit-a2">77</td><td class="fit-d1">41</td><td class="fit-0">50</td><td class="fit-0 fit-gap">52</td><td class="fit-d1">32</td><td class="fit-d3">18</td><td class="fit-d2">29</td><td class="fit-0">48</td><td class="fit-d1">44</td><td class="fit-d1 fit-gap">38</td><td class="fit-0">52</td><td class="fit-a3">83</td><td class="fit-a3">81</td><td class="fit-a3">93</td><td class="fit-self"></td><td class="fit-a3">85</td><td class="fit-a3">87</td><td class="fit-a3">89</td><td class="fit-a2">76</td><td class="fit-a3">85</td><td class="fit-a2">73</td><td class="fit-a1">69</td><td class="fit-a2">75</td><td class="fit-a3">86</td><td class="fit-a3">82</td><td class="fit-a3 fit-gap">90</td><td class="fit-a3">83</td><td class="fit-0">50</td><td class="fit-0">53</td>
 		</tr>
 		<tr>
 			<th>Laborists</th>
@@ -1988,7 +2801,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Anarchists</th>
-			<td class="fit-0">58</td><td class="fit-d2">23</td><td class="fit-d2">20</td><td class="fit-d3">18</td><td class="fit-d2">27</td><td class="fit-d3">12</td><td class="fit-d1">41</td><td class="fit-d3">19</td><td class="fit-d2">21</td><td class="fit-d1 fit-gap">33</td><td class="fit-d1">33</td><td class="fit-d2">23</td><td class="fit-d2">22</td><td class="fit-d1">35</td><td class="fit-d1">40</td><td class="fit-a2 fit-gap">70</td><td class="fit-a1">68</td><td class="fit-a2">79</td><td class="fit-a1">62</td><td class="fit-a1">69</td><td class="fit-a2">73</td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a2">78</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">88</td><td class="fit-a3">91</td><td class="fit-a3">81</td><td class="fit-a2 fit-gap">72</td><td class="fit-a1">65</td><td class="fit-d1">41</td><td class="fit-0">45</td>
+			<td class="fit-0">58</td><td class="fit-d2">23</td><td class="fit-d2">20</td><td class="fit-d3">18</td><td class="fit-d2">27</td><td class="fit-d3">12</td><td class="fit-d1">41</td><td class="fit-d3">19</td><td class="fit-d2">21</td><td class="fit-d1 fit-gap">33</td><td class="fit-d1">33</td><td class="fit-d2">24</td><td class="fit-d2">22</td><td class="fit-d1">35</td><td class="fit-d1">40</td><td class="fit-a2 fit-gap">70</td><td class="fit-a1">68</td><td class="fit-a2">79</td><td class="fit-a1">62</td><td class="fit-a1">69</td><td class="fit-a2">73</td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a2">78</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">88</td><td class="fit-a3">91</td><td class="fit-a3">81</td><td class="fit-a2 fit-gap">72</td><td class="fit-a1">65</td><td class="fit-d1">41</td><td class="fit-0">45</td>
 		</tr>
 		<tr>
 			<th>Separatists</th>
@@ -2549,11 +3362,11 @@ One step of difference is worth 30, which is enough to take a side. Amenability 
 		</tr>
 		<tr class="example-row">
 			<td>Monarchists</td>
-			<td>+1</td>
 			<td>+2</td>
-			<td>+30</td>
-			<td>Supports</td>
-			<td>Supports (+55)</td>
+			<td>+2</td>
+			<td>0</td>
+			<td>Abstains</td>
+			<td>Supports (+25)</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucrats</td>
@@ -2574,15 +3387,15 @@ One step of difference is worth 30, which is enough to take a side. Amenability 
 		<tr class="example-row">
 			<td>Laborists</td>
 			<td>−2</td>
-			<td>−2</td>
-			<td>0</td>
-			<td>Abstains</td>
-			<td>Supports (+25)</td>
+			<td>−1</td>
+			<td>+30</td>
+			<td>Supports</td>
+			<td>Supports (+55)</td>
 		</tr>
 	</table>
 </div>
 
-**Changing the form of government.** On a new Governance Principles law, every group's position drops by 1.2 × Political Legitimacy. Nobody questions a government that is widely accepted. Without this rule, 9 of the 29 institutional and ideological groups would want to turn Britain into a republic on the first day. Across the world, 205 of the 331 countries start as monarchies.
+**Changing the form of government.** On a new Governance Principles law, every group's position drops by 1.2 × Political Legitimacy. Nobody questions a government that is widely accepted. Without this rule, 9 of the 29 institutional and ideological groups would want to turn Britain into a republic on the first day. Across the world, 206 of the 331 countries start as monarchies.
 
 <div>
 	<table >
@@ -2594,17 +3407,17 @@ One step of difference is worth 30, which is enough to take a side. Amenability 
 		<tr class="example-row">
 			<td>0</td>
 			<td>9</td>
-			<td>9</td>
+			<td>5</td>
 		</tr>
 		<tr class="example-row">
 			<td>30</td>
 			<td>3</td>
-			<td>3</td>
+			<td>1</td>
 		</tr>
 		<tr class="example-row">
 			<td>50</td>
 			<td>1</td>
-			<td>2</td>
+			<td>1</td>
 		</tr>
 		<tr class="example-row">
 			<td>70</td>
@@ -2906,7 +3719,7 @@ The ruling coalition can sponsor a law without the player, in its own slot. This
 - **The warning reserves the category.** Otherwise the player could block the law by quickly sponsoring one in the same category. If the player already has a law running there, the government picks its next most popular law from another category.
 - **It isn't dropped automatically.** Both conditions are only checked when the law is announced. If support falls during the warning, the law still starts, and its stages decide what happens.
 
-**How often it would happen.** Tested on seven countries in 1857, with example populations, legitimacy 70 and the example traits:
+**How often it would happen.** Tested on seven countries in 1857, with the [numbers behind the formulas](#numbers-behind-the-formulas), legitimacy 70 and the example traits:
 
 <div>
 	<table >
@@ -2918,33 +3731,33 @@ The ruling coalition can sponsor a law without the player, in its own slot. This
 		</tr>
 		<tr class="example-row">
 			<td>USA</td>
-			<td>2</td>
-			<td>1</td>
-			<td>Public Schools to Religious Schools (80% of seats)</td>
+			<td>0</td>
+			<td>0</td>
+			<td>None. Closest: Freedom of Conscience (55% of seats)</td>
 		</tr>
 		<tr class="example-row">
 			<td>Britain</td>
-			<td>1</td>
-			<td>1</td>
-			<td>Intellectual Property Protections to Property Rights (70%)</td>
+			<td>0</td>
+			<td>0</td>
+			<td>None. Closest: Meritocracy (50%)</td>
 		</tr>
 		<tr class="example-row">
 			<td>France</td>
-			<td>4</td>
 			<td>2</td>
-			<td>Public Schools to Elite Schools (81%)</td>
-		</tr>
-		<tr class="example-row">
-			<td>Austria</td>
-			<td>3</td>
 			<td>1</td>
-			<td>No Colonial Affairs to Frontier Colonization (83%)</td>
+			<td>Separation of Church and State to State Religion (67%)</td>
 		</tr>
 		<tr class="example-row">
 			<td>Prussia</td>
 			<td>0</td>
 			<td>0</td>
 			<td>None</td>
+		</tr>
+		<tr class="example-row">
+			<td>Austria</td>
+			<td>0</td>
+			<td>0</td>
+			<td>None. Closest: Estate Society (49%)</td>
 		</tr>
 		<tr class="example-row">
 			<td>Russia</td>
@@ -2961,7 +3774,7 @@ The ruling coalition can sponsor a law without the player, in its own slot. This
 	</table>
 </div>
 
-With the old axes, up to 33 laws qualified and Britain's government would have given up Parliamentary Government. Now most groups abstain on most laws, so 67% is a high bar. New laws come up when elections, traits or techs change what the government wants.
+Most groups abstain on most laws, so 67% is a high bar, and most governments start nothing in 1857. New laws come up when elections, traits or techs change what the government wants.
 
 ### Executive orders
 
@@ -3220,9 +4033,49 @@ Design is finished first. Then:
 
 Each step is tried on the USA, Britain, Prussia and Russia before the rest.
 
+### Plan for build step 1
+
+The game works out every interest group each month and shows the result. Nothing else in the game reads it, so it can't change a playthrough.
+
+**What the player sees at the end:** the groups of the country, with popularity, strength, approval, amenability, militancy and traits, and a tooltip that says where each number comes from.
+
+#### 1. Fill in the missing numbers (done)
+
+Drafted in [Numbers behind the formulas](#numbers-behind-the-formulas) and tested on seven countries. The four test countries start with the traits in the [example list](#example-starting-traits).
+
+#### 2. Put the design into the game's files (done)
+
+- [A script](#turning-this-document-into-game-data) reads the views, traits, unlocking techs and number tables from this document and writes them as game data. This document stays the only place to edit them.
+- A group counts as unlocked when the country has its tech, the way laws already work. The `ig_<group>_unlocked` modifiers stay as a second way in, for events and national spirits. No tech gives them yet.
+- The six contextual groups appear and disappear with the conditions in [Contextual groups](#contextual-groups).
+
+#### 3. Calculate the groups
+
+1. **At the start of a game:** every value begins at its target, so nothing drifts in the first months.
+2. **Each month:** rigidity, consciousness, popularity, strength, amenability and militancy, in that order.
+3. **When a law or trait changes:** the average view, and approval's target with it. Approval then moves toward it monthly.
+
+It uses the class figures the economy already works out each month, so it runs after them.
+
+#### 4. Show them
+
+The Overview screen exists, with bars for legitimacy, rigidity and cohesion, but the lists on it are empty. The group list goes there. A mockup comes first.
+
+#### 5. Check it
+
+- The game's numbers must match the test outside the game for the USA, Britain, Prussia and Russia. Then it is switched on for every country.
+- The four countries should look like themselves. For example, landowners and the monarchy are strong in Russia, and capitalists in Britain.
+- The extra time per month is measured with all countries on.
+
+#### Left out until later steps
+
+- **No parties or government yet**, so every group counts as outside the government: no +10 approval. The +20 militancy for being outside is left out as well, or every group would look angry.
+- **Legitimacy stays as it is now.** It already changes stability, corruption and tax efficiency, and moves toward 60 for almost everyone. The new target is only shown next to it until step 4.
+- **The old party code is not touched**, and neither are focuses, events and decisions.
+
 ### Open questions
 
-None. Everything needed for build step 1 is agreed, and the design is ready for a final review.
+- None for build step 1.
 
 ### Left for later
 
@@ -3238,6 +4091,47 @@ This chapter will list the scripted effects, triggers and modifiers of the syste
 Attempting to use a scripted effect in the wrong scope may result in weird and unintended effects that can break the system. Please don't do that.
 
 Presume by default that tooltips are done for you. Also, all temp variables used by these scripted effects will be reset to 0 after firing the effect.
+
+### Turning this document into game data
+
+After changing one of the tables below, run this from the repo's root folder and start a new game:
+
+```
+python toi/documentation/scripts/generate_interest_groups.py
+```
+
+With `--check` it changes nothing and only says which files are out of date.
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>What it reads here</th>
+			<th>Where it goes</th>
+		</tr>
+		<tr class="example-row">
+			<td><a href="#appendix-a-views-of-each-group">Appendix A</a>, <a href="#appendix-b-trait-list">Appendix B</a>, <a href="#unlocking-groups">Unlocking groups</a>, <a href="#class-appeal">Class appeal</a>, and the weights and voting rights under <a href="#strength">Strength</a></td>
+			<td><i>common/scripted_effects/_internal_politics_ig_data.txt</i>. The top of that file lists every variable</td>
+		</tr>
+		<tr class="example-row">
+			<td><a href="#strength-modifiers-from-laws">Strength modifiers from laws</a></td>
+			<td>The laws in <i>common/ideas/_internal_politics_tokens.txt</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><a href="#example-starting-traits">Example starting traits</a></td>
+			<td>The end of <i>eoanbr_history_1857</i></td>
+		</tr>
+		<tr class="example-row">
+			<td>Names of traits</td>
+			<td><i>eoanbr_tokens.txt</i> and <i>internal_politics_l_english.yml</i></td>
+		</tr>
+	</table>
+</div>
+
+- In the last three rows it only changes the lines between `BEGIN GENERATED INTEREST GROUPS` and `END GENERATED INTEREST GROUPS`. Don't edit those by hand.
+- If something doesn't add up, such as a misspelled law, a law listed twice or two opposite traits on one group, it lists every problem and writes nothing.
+- Laws, groups and techs are matched by the names the game shows, so rename them in both places.
+- It skips the four [policies](#policies), because the game doesn't have them yet.
+- The other formulas, such as institutional position and situation, are not read from here. They become part of the code that calculates the groups.
 
 ### Scripted Effects
 
@@ -13324,7 +14218,7 @@ This is the first full version, good enough to build with, and it will get anoth
 </details>
 
 <details>
-<summary><b>Reactionaries</b>: throne, altar and the old ranks (27 of 54 law categories)</summary>
+<summary><b>Reactionaries</b>: throne, altar and the old ranks (26 of 54 law categories)</summary>
 
 <div>
 	<table >
@@ -13641,18 +14535,6 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 		</tr>
 		<tr class="example-row">
-			<td>Slavery</td>
-			<td>–</td>
-			<td>–</td>
-			<td>Slave Trade</td>
-			<td>Colonial Slavery</td>
-			<td>Legacy Slavery</td>
-			<td>Gradual Emancipation</td>
-			<td>Slavery Banned</td>
-			<td>–</td>
-			<td>–</td>
-		</tr>
-		<tr class="example-row">
 			<td>Drug Regulations</td>
 			<td>–</td>
 			<td>–</td>
@@ -13691,7 +14573,7 @@ This is the first full version, good enough to build with, and it will get anoth
 	</table>
 </div>
 
-**Indifferent to everything in:** Centralization, Anti-Corruption, Conscription Model, Navy Model, Trade, Foreign Direct Investment, Migration, Colonization, Taxation Level, Monetary System, Financial System, Industrial Policy, Regulatory Structure, Corporate Affairs, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Healthcare, Pensions, Policing, Housing, Research System, Insolvency Law, Weapon Ownership, Fiscal Management (policy), Economic Development (policy).
+**Indifferent to everything in:** Centralization, Anti-Corruption, Conscription Model, Navy Model, Trade, Foreign Direct Investment, Migration, Colonization, Taxation Level, Monetary System, Financial System, Industrial Policy, Regulatory Structure, Corporate Affairs, Work Hours, Worker Protections, Financial Regulations, Commodity Regulations, Environmental Protection, Land Development, Healthcare, Pensions, Policing, Housing, Research System, Slavery, Insolvency Law, Weapon Ownership, Fiscal Management (policy), Economic Development (policy).
 
 </details>
 
@@ -15441,9 +16323,9 @@ This is the first full version, good enough to build with, and it will get anoth
 
 Every possible change from one law to another in the same category was checked against the 29 institutional and ideological groups, without traits or amenability.
 
-- On an average change, 22% of groups support, 22% reject and 55% abstain. Only 4% of positions reach the limit of 100.
-- Of 1,786 possible changes, 54 have no supporter. Most are steps to an extreme, such as Emission Controls to Industry Bans or Secret Police to Police State. Traits can fill 15 of them.
-- Three laws are liked by nobody: AI Governance, Arbitrary Enforcement and Child Soldiers Allowed. A group only supports one of them if it dislikes the current law even more.
+- On an average change, 22% of groups support, 22% reject and 56% abstain. Only 4% of positions reach the limit of 100.
+- Of 1,786 possible changes, 41 have no supporter. Most are steps to an extreme or back to a worse deal, such as Net Zero to Industry Bans or Bankruptcy Discharge to Creditor Liquidation. Traits can fill 15 of them.
+- Eight laws are liked by none of these groups: Coastal Defense, No Permanent Navy, Foreign Concessions, No Public Housing, Creditor Liquidation, Slave Trade, Colonial Slavery and Legacy Slavery. A group only supports one of them if it dislikes the current law even more, or has a trait for it.
 - Nobody wants slavery back without the Slaver trait.
 
 ## Appendix B: Trait list
@@ -16438,6 +17320,50 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		<tr class="example-row">
 			<td>2026-12-29</td>
 			<td><p>Any faith's Clergy or Moralists can gain Religious Reformer or Revivalist, which are opposites</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Every country that starts as a monarchy or theocracy has Divine Right. 24 were missing it, and Sulawesi becomes a monarchy</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>The views of every group are final for build step 1, and all examples were recalculated with them</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>The plan for build step 1 is accepted</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Reactionaries have no view on slavery. Only the Slaver trait asks for it</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Corrected: the examples for Prussia had used Peru's laws</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Starting traits for the United States: the Clergy and Landowners are Republican, Landowners and Reactionaries are Slavers, Ruralists and Urbanists are Abolitionists</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Governance Principles and Distribution of Power change the strength of groups directly</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Peru starts as a republic</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>The numbers behind the formulas and the starting traits of the United States, Britain, Prussia and Russia are accepted</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>Natalia starts as a republic</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-29</td>
+			<td><p>A script writes the views, traits and tables of this document into the game</p></td>
 		</tr>
 	</table>
 </div>
