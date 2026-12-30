@@ -41,6 +41,22 @@ A list of effects that can be used in events, focus tree completion rewards, dec
         <td> State </td>
     </tr>
     <tr>
+        <td> add_hardship </td>
+        <td> <code> x_temp = float </code> <br> How much to add, from 0 to 1, or to take away. At 1 it's as bad as Ireland after the Great Famine. </td>
+        <td> <code> 113 = { set_temp_variable = { x_temp = 0.3 } add_hardship = yes } </code> </td>
+        <td> Makes more people leave a state for other states and other countries, peasants included. It fades by 0.04 a year. </td>
+        <td> Famines add to it by themselves. </td>
+        <td> State </td>
+    </tr>
+    <tr>
+        <td> add_state_homeland <br> remove_state_homeland </td>
+        <td> <code> type_temp = token:culture_x </code> </td>
+        <td> <code> 113 = { set_temp_variable = { type_temp = token:culture_irish } add_state_homeland = yes } </code> </td>
+        <td> Makes a state a homeland of a culture, or stops it being one. A culture never assimilates in its homeland. </td>
+        <td> The starting homelands are in <code>redux-eco-sim/tools/homelands_1857.csv</code>. To check one: <code>check_variable = { homeland@token:culture_irish = 1 }</code> in the state. </td>
+        <td> State </td>
+    </tr>
+    <tr>
         <td> add_treasury </td>
         <td> <code> x_temp = float </code> <br> Amount to add/subtract to treasury. </td>
         <td> <code> set_temp_variable = { x_temp = 500 } <br> add_treasury = yes </code> </td>
@@ -1417,6 +1433,8 @@ Call these from the country's scope. Companies are ids in the country's `compani
 | `state_building_add` | state scope; `sb_b` | A level of it, free and right away. |
 | `state_homes_order` | state scope | Its owner's government starts paying for public homes there: 5% of what the state needs, over 12 months. `state_homes_order_quote` says what they'd cost (`ho_size`, `ho_cost`, `ho_bill`) and why it can't (`ho_why`). |
 | `state_homes_order_stop` | state scope | Stops it. Finished homes stay. |
+| `state_settlement_order` | state scope | Its owner's government starts paying for everyone who moves there, and twice as many are drawn. `state_settlement_quote` says how many more people have land or a job there (`se_room`, thousands), what a thousand settlers cost (`se_each`) and why it can't (`se_why`). |
+| `state_settlement_stop` | state scope | Stops it. People who already came are paid for until the owner's next turn, up to three months. |
 | `state_land_sell` | state scope | Sells idle farmland, up to a tenth of the state's, to the country's investors. The price goes to the treasury. `state_land_quote` gives `sl_size`, `sl_price` and `sl_why`. |
 | `state_forest_policy_set` | state scope; `x_temp`: 0 automatic, 1 Clear, 2 Keep, 3 Regrow | What happens to the state's forest. Laws can still forbid clearing. |
 | `company_branches_cut_off` | `co_home`: a country, or 0 for all | Every branch here of that country's companies becomes an independent public company. Their parents get nothing. |

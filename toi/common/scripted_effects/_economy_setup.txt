@@ -117,6 +117,17 @@ _init_country = {
     education_access_update = yes
     # Country
 
+    # Its turn for migration (migration_monthly): the one with the fewest states
+    set_variable = { migration_turn = 0 }
+    for_each_loop = {
+        array = global.migration_load
+        value = ml_states
+        index = ml
+        set_temp_variable = { ml_least = global.migration_load^migration_turn }
+        if = { limit = { check_variable = { ml_states < ml_least } } set_variable = { migration_turn = ml } }
+    }
+    add_to_variable = { global.migration_load^migration_turn = num_owned_states }
+
     # For certain eco things
     set_variable = { exchange_rate = 1 }
     set_variable = { owner = THIS }
@@ -170,6 +181,11 @@ _init_country = {
 }
 _init_state = {
     # State
+
+    # The month its cultures assimilate in (assimilation_yearly), spread over the year
+    set_variable = { assimilation_month = global.assimilation_next }
+    add_to_variable = { global.assimilation_next = 1 }
+    if = { limit = { check_variable = { global.assimilation_next > 11 } } set_variable = { global.assimilation_next = 0 } }
 
     # Pops & Workforce Counts, state-wide pop variables
     state_eco_pops_init = yes
@@ -739,6 +755,83 @@ initialize_country = {
             set_variable = { global.famine_deaths = 0.01 } # Share of peasants and workers the worst famine kills a month
             set_variable = { global.famine_fade = 0.05 } # How much a famine eases each month once its cause is gone
             set_variable = { global.growth_elsewhere = 5 } # Yearly growth in countries the economy leaves out, per thousand
+
+        #Assimilation (assimilation_yearly, Q190). The rates are a year's, where everyone a group meets is of the culture it joins
+            set_variable = { global.assimilation_rate = 0.02 } # Unrelated cultures ...
+            set_variable = { global.assimilation_rate_family = 0.035 } # ... the same family ...
+            set_variable = { global.assimilation_rate_group = 0.06 } # ... and the same group
+            set_variable = { global.assimilation_resilient = 0.1 } # What resilient cultures' rate is multiplied by
+            set_variable = { global.culture_trim_share = 0.01 } # A culture with less than this share of a state joins the largest accepted one ...
+            set_variable = { global.culture_trim_people = 0.1 } # ... and so does any, resilient or not, with fewer thousands of people
+            for_each_loop = { # Who hardly assimilates (Q197)
+                array = global.culture_array
+                value = as_culture
+                if = {
+                    limit = { check_variable = { global.group@var:as_culture = token:culture_group_semetic_jewish } }
+                    set_variable = { global.resilient@var:as_culture = 1 }
+                }
+            }
+            set_variable = { global.resilient@token:culture_romani = 1 }
+            set_variable = { global.resilient@token:culture_domari = 1 }
+            set_variable = { global.resilient@token:religion_druze = 1 }
+            set_variable = { global.resilient@token:religion_jewish = 1 }
+
+        #Migration (migration_monthly, Q179-Q188). Rates are a year's
+            set_variable = { global.migration_turns = 3 } # Months between a country's turns
+            clear_array = global.migration_load # States on each turn, so that every month has as much to do. One for each of migration_turns
+            add_to_array = { global.migration_load = 0 }
+            add_to_array = { global.migration_load = 0 }
+            add_to_array = { global.migration_load = 0 }
+            set_variable = { global.migration_rate@token:middle_class = 0.018 } # The share of a class that can pay for the trip and moves in ordinary life
+            set_variable = { global.migration_rate@token:working_class = 0.01 }
+            set_variable = { global.migration_rate@token:peasants = 0.0084 } # For each point of push above global.migration_push_peasants
+            set_variable = { global.migration_push_peasants = 2 } # Peasants stay below this push
+            set_variable = { global.migration_wealth@token:middle_class = 10 } # Nobody at this wealth can pay for the trip ...
+            set_variable = { global.migration_wealth@token:working_class = 8 }
+            set_variable = { global.migration_wealth@token:peasants = 7 }
+            set_variable = { global.migration_wealth_range@token:middle_class = 30 } # ... and everyone can, this much above it
+            set_variable = { global.migration_wealth_range@token:working_class = 30 }
+            set_variable = { global.migration_wealth_range@token:peasants = 5 }
+            set_variable = { global.migration_leave_max = 0.2 } # At most this share of a class leaves in one turn
+            set_variable = { global.migration_push_occupied = 4 } # Push from an enemy's occupation (ordinary life is 1). Refugees need no money (Q188) ...
+            set_variable = { global.migration_push_hardship = 4 } # ... and from the worst hardship
+            set_variable = { global.migration_push_marginalized = 2 } # How much more people of Marginalized cultures leave
+            set_variable = { global.migration_push_homeland = 0.8 } # ... and people in their homeland
+            set_variable = { global.migration_land_pull = 0.1 } # Points of pull for land for a thousand more peasants; an open job is 1 a thousand
+            set_variable = { global.migration_city_pull = 0.02 } # ... for a thousand workers and middle class who live there already
+            set_variable = { global.migration_size_pull = 0.001 } # ... and for a thousand people of any kind
+            set_variable = { global.migration_room_max = 100 } # Most points for jobs, and most for land
+            set_variable = { global.migration_known = 1.3 } # How much more of its own cultures' movers a state takes than its share ...
+            set_variable = { global.migration_known_homeland = 1.6 } # ... and in their homeland
+            # Abroad. A law's immigration_limit is added to the first: most people a year, as a share of the country's own
+            set_variable = { global.immigration_limit = 0 }
+            set_variable = { global.migration_abroad = 0.15 } # The part of ordinary leavers that goes abroad if people live no better there. It rises with push ...
+            set_variable = { global.migration_abroad_max = 0.9 } # ... up to this
+            set_variable = { global.migration_standard_max = 1.75 } # A country draws people by the square of how much better they live there than in the whole world, up to this
+            set_variable = { global.migration_unknown = 0.25 } # How many come of a culture that doesn't live in the country yet, against one that does,
+            set_variable = { global.migration_welcome = 1.5 } # ... of one the country accepts,
+            set_variable = { global.migration_unwelcome = 0.5 } # ... of a Marginalized one, where the law lets it in,
+            set_variable = { global.migration_quota = 0.25 } # ... and of a Tolerated one under Quota Migration
+            set_variable = { global.migration_assist = 3 } # How much poorer leavers can be if every country pays for the trip (Encouraged Immigration)
+            set_variable = { global.deportation_rate = 0.02 } # The share of Marginalized people sent abroad in a year (Deportation)
+            set_variable = { global.contract_limit = 0.03 } # Most contract workers in a year, as a share of the country's people (Contract Labor)
+            set_variable = { global.contract_wealth = 9 } # Peasants poorer than this sign contracts,
+            set_variable = { global.contract_recruit_max = 10 } # ... at most this many of a thousand in one turn
+            set_variable = { global.contract_pull = 2 } # How much more plantations and mines short of hands draw people under Contract Labor
+            clear_array = global.contract_plantations
+            add_to_array = { global.contract_plantations = token:cotton_plantation }
+            add_to_array = { global.contract_plantations = token:luxuries_plantation }
+            add_to_array = { global.contract_plantations = token:rubber_plantation }
+            set_variable = { global.settlement_pull = 1 } # How much more a state draws people while its owner encourages settlement (state_settlement_order)
+            set_variable = { global.settlement_wages = 12 } # What each settler costs, in months of the state's wage
+            set_variable = { global.settlement_room = 1 } # It ends when fewer people than this (thousands) have land or a job there
+            set_variable = { global.hardship_fade = 0.04 } # How much hardship eases in a year
+            set_variable = { global.hardship_famine = 0.5 } # How much a year of the worst famine adds to it
+            # Ireland after the Great Famine (hardship, 0 to 1)
+            113 = { set_variable = { hardship = 1 } }
+            119 = { set_variable = { hardship = 0.7 } }
+            134 = { set_variable = { hardship = 1 } }
+            135 = { set_variable = { hardship = 1 } }
 
         #Orders for homes, and forests
             set_variable = { global.homes_order_share = 0.05 } # Homes the government orders at a time, as a share of the people who need one

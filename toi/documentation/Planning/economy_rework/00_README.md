@@ -135,7 +135,7 @@ Between M18 and M14, at Strat's request (decisions.md Q152–Q162). The economy 
 
 ## Housing, land and forests (2026-12-29)
 
-Decisions.md Q163–Q176. Homes per state with rent, density and public housing, a price for land, peasants' rent by Property Law, state land to sell, and forests in place of wood deposits. Simulator-tested with `tools/test_homes.py`; its screens were built on 2026-12-29 (`ui_planning.md` §6). Not checked in-game. Next: population change (built 2026-12-29, `tools/test_population.py`), then homelands and assimilation, then migration, designed but not built (end of decisions.md). Starting forest: `tools/make_forest_history.py` from `forest_land_1857.csv`.
+Decisions.md Q163–Q176. Homes per state with rent, density and public housing, a price for land, peasants' rent by Property Law, state land to sell, and forests in place of wood deposits. Simulator-tested with `tools/test_homes.py`; its screens were built on 2026-12-29 (`ui_planning.md` §6). Not checked in-game. Next: population change (built 2026-12-29, `tools/test_population.py`), then homelands and assimilation (built 2026-12-29, `tools/test_assimilation.py`), then migration within a country and abroad, with its laws (built 2026-12-30, `tools/test_migration.py`), then Encourage Settlement and a Population Change section on the States screen's Population tab (built 2026-12-30, end of decisions.md). Starting forest: `tools/make_forest_history.py` from `forest_land_1857.csv`.
 
 ## M13 implementation (2026-11-18)
 

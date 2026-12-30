@@ -4437,6 +4437,12 @@ eco_ui_states_figures = {
 	set_variable = { eco_ui_sta_n_7 = 0 }
 	set_variable = { eco_ui_sta_core_num = 0 }
 	set_variable = { eco_ui_sta_t_pops = 0 }
+	set_variable = { eco_ui_sta_t_pc_births = 0 }
+	set_variable = { eco_ui_sta_t_pc_child = 0 }
+	set_variable = { eco_ui_sta_t_pc_disease = 0 }
+	set_variable = { eco_ui_sta_t_pc_old = 0 }
+	set_variable = { eco_ui_sta_t_pc_famine = 0 }
+	set_variable = { eco_ui_sta_t_pc_crowd = 0 }
 	set_variable = { eco_ui_sta_t_gdp = 0 }
 	set_variable = { eco_ui_sta_t_works = 0 }
 	set_variable = { eco_ui_sta_t_idles = 0 }
@@ -4526,6 +4532,12 @@ eco_ui_states_figures = {
 			add_to_variable = { PREV.PREV.eco_ui_sta_core_num = sf_core }
 
 			add_to_variable = { PREV.PREV.eco_ui_sta_t_pops = pops }
+			add_to_variable = { PREV.PREV.eco_ui_sta_t_pc_births = pop_births }
+			add_to_variable = { PREV.PREV.eco_ui_sta_t_pc_child = pop_deaths_child }
+			add_to_variable = { PREV.PREV.eco_ui_sta_t_pc_disease = pop_deaths_disease }
+			add_to_variable = { PREV.PREV.eco_ui_sta_t_pc_old = pop_deaths_old }
+			add_to_variable = { PREV.PREV.eco_ui_sta_t_pc_famine = pop_deaths_famine }
+			add_to_variable = { PREV.PREV.eco_ui_sta_t_pc_crowd = { value = homes_deaths divide = 1000 } } # Counted in people
 			add_to_variable = { PREV.PREV.eco_ui_sta_t_gdp = gdp_amount }
 			add_to_variable = { PREV.PREV.eco_ui_sta_t_works = pops_workforce }
 			add_to_variable = { PREV.PREV.eco_ui_sta_t_idles = pops_unemployed }
@@ -4540,6 +4552,14 @@ eco_ui_states_figures = {
 
 	set_variable = { eco_ui_sta_col_num = { value = eco_ui_sta_ids^num subtract = eco_ui_sta_core_num } }
 	set_variable = { eco_ui_sta_t_growth = 0 }
+	var:eco_ui_sta_country = { # Between it and the rest of the world
+		set_temp_variable = { st_in = immigrants }
+		set_temp_variable = { st_out = emigrants }
+	}
+	set_variable = { eco_ui_sta_t_pc_in = st_in }
+	set_variable = { eco_ui_sta_t_pc_out = st_out }
+	set_variable = { eco_ui_sta_t_pc_growth = 0 }
+	if = { limit = { check_variable = { eco_ui_sta_t_pops > 0 } } set_variable = { eco_ui_sta_t_pc_growth = { value = eco_ui_sta_t_pc_births subtract = eco_ui_sta_t_pc_child subtract = eco_ui_sta_t_pc_disease subtract = eco_ui_sta_t_pc_old subtract = eco_ui_sta_t_pc_famine subtract = eco_ui_sta_t_pc_crowd multiply = 1200 divide = eco_ui_sta_t_pops } } }
 	set_variable = { eco_ui_sta_t_wage = 0 }
 	set_variable = { eco_ui_sta_t_jobless = 0 }
 	set_variable = { eco_ui_sta_t_trans = 0 }
@@ -5556,6 +5576,35 @@ eco_ui_refresh_state_people = {
 		set_variable = { PREV.eco_ui_sd_revert = { value = revert_temp multiply = 12 divide = global.pops_workforce_participation } }
 		set_variable = { PREV.eco_ui_sd_reach = { value = reach_temp multiply = 100 } }
 		if = { limit = { check_variable = { occupied = 1 } } set_variable = { PREV.eco_ui_sd_settle = 0 } set_variable = { PREV.eco_ui_sd_revert = 0 } }
+
+		# Population Change, a month (eco_ui_sd_pc_*, eco_ui_refresh_state). eco_ui_sd_mv_*: births and deaths of a thousand people in a
+		# year, moves and total (% a year), draws (% of everyone who moves in the country or into it), and why more people leave than
+		# in ordinary life (%): land, jobs, homes, hard, war (migration_state_leave). Then Encourage Settlement: on, why, room, each, bill
+		set_temp_variable = { sd_deaths = { value = pop_deaths_child add = pop_deaths_disease add = pop_deaths_old add = pop_deaths_famine add = { value = homes_deaths divide = 1000 } } }
+		set_temp_variable = { sd_year = { value = 1200 divide = sd_all } }
+		set_variable = { PREV.eco_ui_sd_mv_deaths = sd_deaths }
+		set_variable = { PREV.eco_ui_sd_mv_births_k = { value = pop_births multiply = sd_year multiply = 10 } }
+		set_variable = { PREV.eco_ui_sd_mv_deaths_k = { value = sd_deaths multiply = sd_year multiply = 10 } }
+		set_variable = { PREV.eco_ui_sd_mv_moves = { value = pop_arrivals subtract = pop_leavers multiply = sd_year } }
+		set_variable = { PREV.eco_ui_sd_mv_total = { value = pop_births subtract = sd_deaths add = pop_arrivals subtract = pop_leavers multiply = sd_year } }
+		set_temp_variable = { sd_draws = 0 }
+		if = {
+			limit = { owner = { check_variable = { migration_pull_all > 0 } } }
+			set_temp_variable = { sd_draws = { value = migration_pull multiply = 100 divide = owner:migration_pull_all min = 100 } }
+		}
+		set_variable = { PREV.eco_ui_sd_mv_draws = sd_draws }
+		set_variable = { PREV.eco_ui_sd_mv_land = { value = peasants_marginal_land multiply = 100 divide = { value = pops_workforce@token:peasants max = 0.01 } } }
+		set_variable = { PREV.eco_ui_sd_mv_jobs = { value = pops_unemployed@token:working_class multiply = 100 divide = { value = pops_workforce@token:working_class max = 0.01 } } }
+		set_variable = { PREV.eco_ui_sd_mv_homes = { value = homes_crowding multiply = 100 } }
+		set_variable = { PREV.eco_ui_sd_mv_hard = { value = hardship multiply = global.migration_push_hardship multiply = 100 } }
+		set_variable = { PREV.eco_ui_sd_mv_war = { value = occupied multiply = global.migration_push_occupied multiply = 100 } }
+		state_settlement_quote = yes
+		if = { limit = { check_variable = { sd_own = 0 } } set_temp_variable = { se_why = 1 } } # A state someone else rules
+		set_variable = { PREV.eco_ui_sd_se_on = settlement }
+		set_variable = { PREV.eco_ui_sd_se_why = se_why }
+		set_variable = { PREV.eco_ui_sd_se_room = se_room }
+		set_variable = { PREV.eco_ui_sd_se_each = se_each }
+		set_variable = { PREV.eco_ui_sd_se_bill = settlement_cost }
 	}
 	set_temp_variable = { sd_sum = 0 }
 	for_loop_effect = {
@@ -6027,6 +6076,14 @@ eco_ui_refresh_state = {
 			if = { limit = { is_core_of = owner } set_temp_variable = { sd_core = 1 } }
 			state_category_calc = yes
 			set_variable = { PREV.eco_ui_sd_pops = pops }
+			set_variable = { PREV.eco_ui_sd_pc_births = pop_births }
+			set_variable = { PREV.eco_ui_sd_pc_in = pop_arrivals }
+			set_variable = { PREV.eco_ui_sd_pc_out = pop_leavers }
+			set_variable = { PREV.eco_ui_sd_pc_child = pop_deaths_child }
+			set_variable = { PREV.eco_ui_sd_pc_disease = pop_deaths_disease }
+			set_variable = { PREV.eco_ui_sd_pc_old = pop_deaths_old }
+			set_variable = { PREV.eco_ui_sd_pc_famine = pop_deaths_famine }
+			set_variable = { PREV.eco_ui_sd_pc_crowd = { value = homes_deaths divide = 1000 } } # Counted in people
 			set_variable = { PREV.eco_ui_sd_gdp = gdp_amount }
 			set_variable = { PREV.eco_ui_sd_growth = gdp_growth }
 			set_variable = { PREV.eco_ui_sd_head = gdp_per_capita }
@@ -6036,6 +6093,8 @@ eco_ui_refresh_state = {
 			set_variable = { PREV.eco_ui_sd_slots_max = modifier@local_industry_slots }
 			set_variable = { PREV.eco_ui_sd_free = arable_land_available }
 		}
+		set_variable = { eco_ui_sd_pc_growth = 0 }
+		if = { limit = { check_variable = { eco_ui_sd_pops > 0 } } set_variable = { eco_ui_sd_pc_growth = { value = eco_ui_sd_pc_births subtract = eco_ui_sd_pc_child subtract = eco_ui_sd_pc_disease subtract = eco_ui_sd_pc_old subtract = eco_ui_sd_pc_famine subtract = eco_ui_sd_pc_crowd multiply = 1200 divide = eco_ui_sd_pops } } }
 		if = { limit = { check_variable = { eco_ui_sd_slots_max > 16 } } set_variable = { eco_ui_sd_slots_max = 16 } }
 		set_variable = { eco_ui_sd_own = sd_own }
 		set_variable = { eco_ui_sd_core = sd_core }
@@ -6441,6 +6500,21 @@ eco_ui_state_homes_order = {
 				state_homes_order_stop = yes
 			}
 			else = { state_homes_order = yes }
+		}
+		eco_ui_states_changed = yes
+	}
+}
+
+eco_ui_state_settlement = {
+	# Click on Encourage Settlement on the Population tab: starts paying for the open state's settlers, or stops
+	if = {
+		limit = { check_variable = { eco_ui_sd_own = 1 } }
+		var:eco_ui_state = {
+			if = {
+				limit = { check_variable = { settlement > 0 } }
+				state_settlement_stop = yes
+			}
+			else = { state_settlement_order = yes }
 		}
 		eco_ui_states_changed = yes
 	}

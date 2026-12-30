@@ -1672,7 +1672,7 @@ These replace the plan sketched in commit `340d67af7`, which never ran and was r
 
 ## Population change, migration and assimilation (Strat, 2026-12-29)
 
-Population change is built (2026-12-29). Assimilation and migration are designed, not built. Strat reviewed the first architecture; the second version is below.
+Population change, homelands and assimilation (2026-12-29) and migration within a country and abroad, with its laws (2026-12-30), are built. Strat reviewed the first architecture; the second version is below.
 
 **Q177. Population change gets its own system,** with birth rates and deaths of children, by disease and by famine. HOI4's population modifiers don't work for single states. It's built together with migration.
 
@@ -1702,7 +1702,7 @@ Population change is built (2026-12-29). Assimilation and migration are designed
 
 ### Architecture, second version (2026-12-29)
 
-Strat reviewed the first version and replaced its random shortlists with push, pull and two sweeps. Only population change is in the mod so far. The costs come from a working prototype in a copy of the mod in the simulator (`redux-eco-sim/runs/migration_prototype/`): 1,131 populated states, 166 countries, 5,902 state cultures.
+Strat reviewed the first version and replaced its random shortlists with push, pull and two sweeps. All of it is in the mod. The costs come from a working prototype in a copy of the mod in the simulator (`redux-eco-sim/runs/migration_prototype/`): 1,131 populated states, 166 countries, 5,902 state cultures.
 
 **The rule: cost follows the number of states, never states × states or states × cultures.**
 
@@ -1748,6 +1748,7 @@ Anyone nobody has room for waits in the pool until the next turn. Births and dea
 - **Countries the economy leaves out** (109M people, among them Siam, Vietnam, Burma and Morocco) grow once a year at a flat 5 per thousand plus their `monthly_population`.
 - Each state keeps last month's figures for the screens: `pop_births`, `pop_deaths_child`, `pop_deaths_disease`, `pop_deaths_old`, `pop_deaths_famine`.
 - **Results over five years** (simulator): the world grows by 0.64% a year, Britain and France 1.1% and 1.0%, the USA 0.8% before immigration, Qing China 0.6% and Russia 0.5%. It costs 0.2% of the tick.
+- **In-game check (Strat's September 1857 save):** the world grew by 0.225% in four months in both the game and the simulator, and Britain by 0.36%. Five states where the game had events that move people differ by whole thousands, and their classes followed. Peasants in Russia and China are 1 to 3 wealth levels richer in-game, so they lose fewer children there. No math errors and no famines.
 
 **Who moves**
 
@@ -1767,6 +1768,38 @@ Anyone nobody has room for waits in the pool until the next turn. Births and dea
 - **Trimming,** once a year: a culture under 100 people, or under 1% of a state, joins the state's largest accepted one. Homelands and resilient cultures are safe. So is a group that got newcomers this year. Otherwise no immigrant group could ever grow past 1%, because a country's arrivals are split over many states and cultures.
 - **Religion follows culture.** Each culture has a main religion, worked out from the 1857 data (Irish Catholic, English Anglican, Ashkenazi Jewish), and takes it along. 126 of 666 are unclear and need a look by hand. Religions don't convert.
 
+**Homelands and assimilation as built (2026-12-29)**
+
+- Strat: start from the draft list as it is. `make_homelands_list.py --write` checks the CSV and puts it in the mod (`homelands_setup` in `_global_constants.txt`), for the 1857 and 1870 starts alike.
+- `assimilation_yearly` takes a twelfth of the states each month, and adds 0.27% to the tick. Countries outside the economy have their turn once a year.
+- **Tiny groups:** Marginalized ones are trimmed too. A group under 100 people goes even if it's resilient or got newcomers. Where nobody is Primary or Promoted, tiny groups join the largest culture.
+- **Left for migration:** the main religion of each culture. For now, when a culture assimilates, its religion's followers stay as they are.
+- **Fixed on the way:** sorting a state's cultures or religions could list one twice, and the demographics screens never recognised Marginalized cultures and religions, because they read a list that doesn't exist.
+- **Results without migration:** 1.1M of 1,257M people change culture in the first year, mostly trimming, 9.2M in 10 years and 28M in 50. No culture disappears. In the USA, Yankees go from 27.5% to 32.0% in 50 years and Irish from 5.0% to 1.4%. In Russia, Russians go from 32.2% to 34.9%. The Prussian Poles go from 7.9% to 7.2% of Prussia, and the English stay at 30.4% of Britain's empire. The largest losers in 50 years are the Bhili (57% left), the Hokuriku Japanese (66%) and the Irish (81%).
+
+**What changes assimilation's speed (Strat, 2026-12-30)**
+
+- Strat: ideas like the USA's Promotion of Assimilation, Cultural Exclusion and Quota Migration speed it up. Multiculturalism and the laws that welcome immigrants slow it down.
+- The sizes are Claude's defaults: Cultural Exclusion +25%, Quota Migration +20%, No Migration Controls -10%, Encouraged Immigration -20%, No Borders -30%, Multiculturalism -50%. Ideas: Promotion of Assimilation and Dixie Assimilation (USA) +25%, France's Assimilation Colonial Model +25%, Saxony's Forced Sorbian Assimilation +50%.
+- In 1857 that makes Prussia and France +25%, Britain +15%, the USA -10% and the Ottomans -20%.
+
+**Migration within a country as built (2026-12-30)**
+
+- `migration_monthly` runs near the start of a country's month, so the rest of the month already counts the people who moved. Each country gets the turn with the fewest states so far, so the three months have about as much to do (474, 492 and 489 states in 1857).
+- **Different from the prototype:**
+  - The state with the strongest pull goes last and takes everyone left, so the pool is empty after each turn and nobody waits in it.
+  - The second sweep has two rounds: people of cultures a state already has, then everyone else. In one round, the first states took all the Irish and London got none.
+  - A group of 100 or more keeps its culture in a new state and isn't trimmed that year. The prototype needed 0.2% of the state, and a third or more of Irish movers were counted as something else.
+  - Culture shares are rounded, not cut off, which would have shrunk every minority a little each turn.
+  - Slaves and Tribal pops stay, so their part of the cultures they belong to can't leave.
+  - Movers become peasants or workers by whether their new state has land or jobs.
+- **Religion:** `culture_religions_1857.csv` gives each of 671 cultures one religion, for Strat to edit. It comes from the 1857 data, with Claude's choice where those are split. 158 are marked unsure. Romani and Domari take the religion of wherever they live. The mod's religions are an odd fit for some states, such as Nepal, which is Gelugpa.
+- **Hardship** starts at 1 in Leinster, Connaught and Munster and 0.7 in Northern Ireland. It fades by 0.04 a year.
+- **Rates** (Claude's defaults, in `pops_global_var_setup`): a year, 1.8% of the middle class and 1% of the working class that can pay for the trip, and 0.84% of peasants for each point of push above 2.
+- **Results:** in the first two years Britain moves 113,000 people a year, mostly Irish to London, Lancashire and the Midlands, and the USA 49,000, from New York, Massachusetts, Pennsylvania and Ohio to Kansas, Minnesota, California's Central Valley and Texas. Elsewhere few move: on the stripped map there are hardly any workers and few people can pay for the trip. That's for M14.
+- Over 20 years nobody is lost, no culture's share goes wrong and religions stay within 0.2%. Small scattered cultures shrink a little faster than without migration, such as the Luxembourgish (-9%), because small groups far from home get trimmed.
+- **Cost:** 1.3% of the tick, plus 0.35% for the workers and middle class it brings to states that had none.
+
 **Laws** (people in per year, as a share of the country's own):
 
 | Law | In | Out | Who |
@@ -1780,7 +1813,30 @@ Anyone nobody has room for waits in the pool until the next turn. Births and dea
 | Closed Borders | none | none | |
 | Deportation | none | free | Marginalized are sent out, up to 2% a year |
 
-**Order of work:** 1. in-game timing and `add_manpower` test (done), 2. population change (done), 3. homelands and assimilation, 4. the two sweeps within a country, and refugees, 5. abroad, laws, Contract Labor and Encourage Settlement, 6. screens, after a mockup. The numbers can only be tuned in M14: the map is stripped to subsistence, so there are few jobs to move for.
+**Migration abroad and its laws as built (2026-12-30)**
+
+- A country's turn starts with people from abroad, out of the world's pool. Then its own leavers split: some stay in the country's pool and some go into the world's. Whoever waits there is counted in no state.
+- **The part that goes abroad** is 15% × push × (how well people live where movers go ÷ how well they live in this state) squared, at most 90%. "How well" is average wealth, not wages: wages are in each country's own money, and wealth already counts prices and taxes.
+- **What a country offers** is its states' pull × (its average wealth ÷ the world's) squared, with that ratio at most 1.75. Without that cap, small rich countries such as Canada took nearly as many as the USA.
+- **Cultures:** a country takes a quarter as many of one that doesn't live there yet, half as many again of accepted ones, and half as many of Marginalized ones, where the law lets them in.
+- **Laws** work as in the table below. The limit is a modifier, `immigration_limit`, so ideas and events can change it too. Encouraged Immigration also draws 50% more people. If every country had it, people 3 wealth levels poorer could leave.
+- **Contract Labor:** an employer's need is what its plantations and mines are short of, at most 3% of the country's people a year. Peasants with wealth under 9 sign up in countries with open borders. They're all of their state's largest culture.
+- **Not in the design:** a country with a single state, or one entirely occupied, can still lose people abroad.
+- **Results after two years** (a year, on the stripped map): 240,000 people leave their country. The USA gains 141,000, Canada 21,000 and New South Wales 8,000. Britain loses 135,000, mostly Irish, and France 27,000. The aim was about 200,000 for Ireland and for the USA (Q184).
+- **After 20 years** only about 55,000 a year still move abroad: Irish hardship has faded and few people elsewhere are both poor enough to go and rich enough to pay. The Irish are 4.05% of the USA instead of 3.27%, and 14.8% of Britain instead of 16.4%. Nobody is lost: the world's people and those on their way add up to within 1,000 of a run without it.
+- **Nothing yet:** only Hawaii has Contract Labor in 1857, and it has no plantations or mines on the stripped map. Qing China is closed, so no Chinese leave.
+- **Cost:** 1.1% of the tick.
+
+**Encourage Settlement as built (2026-12-30)**
+
+- Strat: put it on the Population tab of the States screen, together with population changes, with no new screen and no mockup, because that tab will be redone anyway.
+- **What it does:** doubles the state's pull. The government pays 12 months of the state's wage for everyone who moves in, those who'd have come anyway included, as construction spending. With nobody coming, it costs nothing.
+- **It ends** when it's stopped, when the state changes owner, or when it's full (land and jobs for fewer than 1,000 more people). It can't start in a state with under 500 people, which migration skips, or where the law lets nobody in and the country has no other state.
+- **Stopping** doesn't cancel the bill for people who already came. It runs out on the country's next turn, so an order can't be stopped just before paying.
+- **Result:** with orders in Kansas and Oregon for two years, Kansas grows from 54,000 to 105,000 people instead of 84,000, and Oregon from 49,000 to 64,000 instead of 58,000. A settler costs about £6 in the USA. All numbers are defaults for M14 (`global.settlement_*`).
+- **The AI** doesn't use it.
+
+**Order of work:** 1. in-game timing and `add_manpower` test (done), 2. population change (done), 3. homelands and assimilation (done), 4. the two sweeps within a country, and refugees (done), 5. abroad, laws and Contract Labor (done), 6. Encourage Settlement and Population Change on the Population tab (done). The numbers can only be tuned in M14: the map is stripped to subsistence, so there are few jobs to move for.
 
 **Timing test (Strat, 2026-12-29):** in-game, 30 rounds of the two sweeps over every state took about 2 seconds, and 100 rounds of births and deaths about 1. So migration would add about 0.03 seconds to a month and births and deaths 0.01, while one `pops_update` of every state takes about 0.6. The log only counts whole seconds, so these are rough. `add_manpower` works on a single state, at once. The test is removed. The console can't set a global flag, only run scripted effects (`e <effect>`).
 

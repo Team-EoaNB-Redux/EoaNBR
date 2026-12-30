@@ -480,7 +480,7 @@ Six views, each a window of its own (`eco_ui_state_view`):
 |---|---|---|
 | Overview | GDP over three years and by category, transport with its railway, port and infrastructure, the state category, air bases, anti-air and radar, deposits with their quality | build and cancel railways, ports, infrastructure, air bases, anti-air and radar, upgrade the category, search for deposits |
 | Industries | slots, and each industry's size, profit, margin, methods and construction | build one or five (Shift), New Industry |
-| Population | classes (with each one's education and who's qualified to move up, and how fast Tribal pops settle, in tooltips), jobs, wage, wealth, debt, literacy, schooling, education, cultures and religions | |
+| Population | classes (with each one's education and who's qualified to move up, and how fast Tribal pops settle, in tooltips), jobs, wage, wealth, debt, literacy, schooling, education, births, deaths and moves a month with their causes (tooltips), cultures and religions. Strat plans to redo this tab | Encourage Settlement |
 | An industry | where its revenue goes, workers, methods, owners, construction, its deposit | build, cancel, switch methods, Buy Out, Downsize |
 | Land (view 6, `economy_state_land_window`) | homes with the shortage, rent, cost, what's being built and who owns them; farmland with its use, crops, price and rent; forest with logging and the policy in force | Build Homes, Sell State Land, forest policy (Auto, Clear, Keep, Regrow) |
 | New Industry | what the state could have: cost and yearly return, the best first, with the reason when it can't | build one |
