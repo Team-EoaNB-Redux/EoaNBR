@@ -25,6 +25,7 @@ NDefines.NDiplomacy.MARKET_ACCESS_ACCEPTANCE_TRADE_INFLUENCE = 0.00 -- Acceptanc
 NDefines.NDiplomacy.EQUIPMENT_PURCHASE_ACCEPTANCE_TRADE_INFLUENCE = 0.00 -- Acceptance factor for trade influence (adjusted from base value)
 
 NDefines.NCountry.BASE_RESEARCH_SLOTS = 1
+NDefines.NCountry.FEMALE_UNIT_LEADER_BASE_CHANCE = { 0.5, 0.5, 0.5, 0.5, 0.5, 0.0 } -- Country leaders, army, navy, air, operatives, scientists. Scientists were 0.5, but most countries have no female names in common/names, so half of theirs had no name
 NDefines.NCountry.POPULATION_YEARLY_GROWTH_BASE = 0 -- Off: births and deaths are scripted (population_monthly in _economy_main.txt). Was 0.010
 NDefines.NCountry.STATE_VALUE_MANPOWER_FACTOR = 0.15 --0.1
 NDefines.NCountry.AIR_SUPPLY_CONVERSION_SCALE = 0.001 -- 0.002

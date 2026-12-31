@@ -570,7 +570,7 @@ Most groups are generic and can appear in every country (some only once their te
 		</tr>
 		<tr class="example-row">
 			<td>Supernationalists</td>
-			<td><p>The primary culture is split between several independent countries (Italians, Germans), once Romanticism is known</p></td>
+			<td><p>An event, focus or decision adds it. At the start of 1857 every German and Italian country has it, Switzerland and Luxembourg included</p></td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Interests</td>
@@ -578,6 +578,8 @@ Most groups are generic and can appear in every country (some only once their te
 		</tr>
 	</table>
 </div>
+
+**Supernationalists are only added by hand,** with `ig_add_group`. Content that unites Germany or Italy should take them away again with `ig_remove_group` (see [Scripted Effects](#scripted-effects)), and a German or Italian country that is founded during the game needs them added.
 
 A group that appears starts with no followers and grows at the normal monthly step. When its context ends, its people go back to the other groups.
 
@@ -793,7 +795,7 @@ Every interest group is unlocked by a tech in the Socio-Economics or Humanities 
 	</table>
 </div>
 
-Contextual groups need their tech and their context:
+Contextual groups need their tech and their context. Supernationalists need neither, because they are [only added by hand](#contextual-groups):
 
 <div>
 	<table >
@@ -810,13 +812,6 @@ Contextual groups need their tech and their context:
 			<td>1700</td>
 			<td>Humanities</td>
 			<td>Rulers answer to the ruled</td>
-		</tr>
-		<tr class="example-row">
-			<td>Supernationalists</td>
-			<td>Romanticism</td>
-			<td>1700</td>
-			<td>Humanities</td>
-			<td>Poets and folk tales invent the nation before the state does</td>
 		</tr>
 		<tr class="example-row">
 			<td>Foreign Interests</td>
@@ -851,7 +846,7 @@ Contextual groups need their tech and their context:
 
 **The one exception is Tribalists.** They are derived from your tribal pops. If your population is 20% tribal, 20% of your pops will remain as tribalists.
 
-**Countries without Divine Right.** 63 of the 331 countries start without it, all of them Chiefdoms with tribal pops. They know no Socio-Economics or Humanities tech at all, so they would have no politics. Their Army Model is Tribal Levies. They use the short list for [tribes and very small countries](#tribes-and-very-small-countries) until they research it. Groups they already have from that list then stay, even if their own tech comes later.
+**Countries without Divine Right.** 63 of the 332 countries start without it, all of them Chiefdoms with tribal pops. They know no Socio-Economics or Humanities tech at all, so they would have no politics. Their Army Model is Tribal Levies. They use the short list for [tribes and very small countries](#tribes-and-very-small-countries) until they research it. Groups they already have from that list then stay, even if their own tech comes later.
 
 <div>
 	<table >
@@ -862,43 +857,43 @@ Contextual groups need their tech and their context:
 		</tr>
 		<tr class="example-row">
 			<td>None</td>
-			<td>88</td>
+			<td>63</td>
 			<td>The short list</td>
 		</tr>
 		<tr class="example-row">
 			<td>Divine Right, some with Private Banks (1500)</td>
-			<td>65</td>
-			<td>3</td>
+			<td>89</td>
+			<td>4</td>
 		</tr>
 		<tr class="example-row">
 			<td>Other techs of 1500, such as Ethiopia</td>
-			<td>47</td>
-			<td>4</td>
+			<td>49</td>
+			<td>5</td>
 		</tr>
 		<tr class="example-row">
 			<td>Up to 1700</td>
 			<td>28</td>
-			<td>10</td>
+			<td>11</td>
 		</tr>
 		<tr class="example-row">
 			<td>Up to 1750, such as Russia</td>
 			<td>37</td>
-			<td>14</td>
+			<td>15</td>
 		</tr>
 		<tr class="example-row">
 			<td>Up to 1800, such as Brazil</td>
 			<td>2</td>
-			<td>16</td>
+			<td>17</td>
 		</tr>
 		<tr class="example-row">
 			<td>Up to 1820, such as Austria</td>
 			<td>43</td>
-			<td>18</td>
+			<td>19</td>
 		</tr>
 		<tr class="example-row">
 			<td>Up to 1850, such as Britain, France, Prussia and the United States</td>
 			<td>21</td>
-			<td>19</td>
+			<td>20</td>
 		</tr>
 	</table>
 </div>
@@ -1215,7 +1210,7 @@ The real 1857 laws give these targets, for a group outside the government with n
 			<td>48</td>
 			<td>60</td>
 			<td>63</td>
-			<td>85</td>
+			<td>84</td>
 		</tr>
 		<tr class="example-row">
 			<td>Landowners</td>
@@ -1223,7 +1218,7 @@ The real 1857 laws give these targets, for a group outside the government with n
 			<td>59</td>
 			<td>50</td>
 			<td>55</td>
-			<td>70</td>
+			<td>69</td>
 		</tr>
 		<tr class="example-row">
 			<td>Reactionaries</td>
@@ -1231,7 +1226,7 @@ The real 1857 laws give these targets, for a group outside the government with n
 			<td>40</td>
 			<td>54</td>
 			<td>54</td>
-			<td>86</td>
+			<td>87</td>
 		</tr>
 		<tr class="example-row">
 			<td>Conservatives</td>
@@ -1239,7 +1234,7 @@ The real 1857 laws give these targets, for a group outside the government with n
 			<td>70</td>
 			<td>65</td>
 			<td>68</td>
-			<td>57</td>
+			<td>58</td>
 		</tr>
 		<tr class="example-row">
 			<td>Clergy</td>
@@ -1247,7 +1242,7 @@ The real 1857 laws give these targets, for a group outside the government with n
 			<td>70</td>
 			<td>42</td>
 			<td>74</td>
-			<td>77</td>
+			<td>78</td>
 		</tr>
 		<tr class="example-row">
 			<td>Moralists</td>
@@ -1255,23 +1250,23 @@ The real 1857 laws give these targets, for a group outside the government with n
 			<td>73</td>
 			<td>60</td>
 			<td>81</td>
-			<td>67</td>
+			<td>68</td>
 		</tr>
 		<tr class="example-row">
 			<td>Bureaucrats</td>
 			<td>36</td>
 			<td>39</td>
+			<td>53</td>
 			<td>57</td>
-			<td>61</td>
-			<td>42</td>
+			<td>33</td>
 		</tr>
 		<tr class="example-row">
 			<td>Capitalists</td>
 			<td>71</td>
 			<td>71</td>
-			<td>55</td>
-			<td>57</td>
-			<td>51</td>
+			<td>58</td>
+			<td>60</td>
+			<td>56</td>
 		</tr>
 		<tr class="example-row">
 			<td>Liberals</td>
@@ -1287,7 +1282,7 @@ The real 1857 laws give these targets, for a group outside the government with n
 			<td>52</td>
 			<td>46</td>
 			<td>50</td>
-			<td>22</td>
+			<td>19</td>
 		</tr>
 		<tr class="example-row">
 			<td>Laborists</td>
@@ -1295,7 +1290,7 @@ The real 1857 laws give these targets, for a group outside the government with n
 			<td>28</td>
 			<td>33</td>
 			<td>27</td>
-			<td>13</td>
+			<td>8</td>
 		</tr>
 	</table>
 </div>
@@ -1306,9 +1301,9 @@ Tested together with legitimacy, militancy and movements on seven large countrie
 
 - **Calm times:** none has a movement large enough to form. Austria comes closest, with workers, liberals and intellectuals.
 - **After a lost war with falling wealth:** all seven have one.
-- **Legitimacy** settles between 63 and 87 in calm times.
+- **Legitimacy** settles between 63 and 86 in calm times.
 
-Across the 331 countries tested, the approval of the institutional and ideological groups runs from 0 to 86, and half of the results are below 34. Only 1.5% sit at a limit, so approval has room to move even with views of ±3 and ±4. The French Clergy is low because the state runs the schools and is separate from the Church, which a Catholic Clergy strongly dislikes.
+Across the 334 countries in the 1857 setup, the approval of the institutional and ideological groups runs from 0 to 87, and half of the results are below 34. Only 1.5% sit at a limit, so approval has room to move even with views of ±3 and ±4. The French Clergy is low because the state runs the schools and is separate from the Church, which a Catholic Clergy strongly dislikes.
 
 #### Amenability
 
@@ -3551,7 +3546,7 @@ Each stage has a **decider**, set by the Role of the Legislature law: either **s
 
 - **Sponsorship** looks only at the governing coalition. At least one of its groups has to support the law, and more of the coalition's seats have to support it than reject it.
 - **Passage and Assent** look at the whole legislature. More seats have to support the law than reject it. Abstaining groups don't count, and a tie or a vote where everyone abstains is a rejection.
-- **Without elections, seats are appointed.** Each group's seats equal its strength, updated on 1 January. 265 of the 331 countries in the 1857 setup start without elections, and 127 of those have a Consultative Assembly.
+- **Without elections, seats are appointed.** Each group's seats equal its strength, updated on 1 January. 266 of the 332 countries start without elections, and 127 of those have a Consultative Assembly.
 
 #### When the head of state decides
 
@@ -3761,9 +3756,9 @@ The ruling coalition can sponsor a law without the player, in its own slot. This
 		</tr>
 		<tr class="example-row">
 			<td>Russia</td>
-			<td>0</td>
-			<td>0</td>
-			<td>None</td>
+			<td>1</td>
+			<td>1</td>
+			<td>Communal Policing to Local Police Force (86%)</td>
 		</tr>
 		<tr class="example-row">
 			<td>Brazil</td>
@@ -4077,7 +4072,7 @@ The Overview screen exists, with bars for legitimacy, rigidity and cohesion, but
 
 ### Open questions
 
-- Which peoples count as split for the Supernationalists, besides Germans and Italians.
+- Which other countries should start with Supernationalists. On hold for now.
 
 ### Left for later
 
@@ -4161,6 +4156,16 @@ Content can call these in a country's scope. `ig_temp` is the token of a group a
 			<td><i>ig_temp</i>, <i>trait_temp</i></td>
 		</tr>
 		<tr class="example-row">
+			<td><i>ig_add_group</i></td>
+			<td>Gives the country a group from the next month on, whatever its techs and situation. The only way to get Supernationalists</td>
+			<td><i>ig_temp</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_remove_group</i></td>
+			<td>Takes that back. The group then only stays if the country has it by itself</td>
+			<td><i>ig_temp</i></td>
+		</tr>
+		<tr class="example-row">
 			<td><i>ig_change_amenability</i></td>
 			<td>Raises or lowers amenability. It drifts back over time</td>
 			<td><i>ig_temp</i>, <i>x_temp</i></td>
@@ -4241,7 +4246,7 @@ What each country stores. A name that ends in `@` is followed by the token of a 
 - **Contextual groups** appear at 5% of the population and go again below 4%, so they don't flicker.
 - **The short list** of a small country goes back to the full one at 80,000 people once it has been above 100,000, for the same reason.
 - **Falling living conditions:** wealth is compared with its own level of about a year ago. A drop of less than 1% doesn't count.
-- **Supernationalists** know two split peoples: Germans and Italians. Switzerland and Luxembourg count as German, so they have the group as well.
+- **Supernationalists** start in 30 countries: those with a German or Italian primary culture, Monaco included, and Schleswig-Holstein, whose people are mostly German. The list is near the end of <i>eoanbr_history_1857</i>. Countries with the short list have the group too.
 
 ### Scripted Triggers
 
@@ -17483,7 +17488,15 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		</tr>
 		<tr class="example-row">
 			<td>2026-12-30</td>
-			<td><p>The game calculates the groups each month, for display only. Which peoples count as split for Supernationalists is still open. For now, Germans and Italians</p></td>
+			<td><p>The game calculates the groups each month, for display only. For now, nothing else in the game reads them</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-30</td>
+			<td><p>Supernationalists are only added by hand. All German and Italian countries start with them, Switzerland and Luxembourg included. Other peoples wait</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-30</td>
+			<td><p>Russia's starting laws changed, and 27 countries went from Command and Control to Self-Regulation. All examples were recalculated</p></td>
 		</tr>
 	</table>
 </div>

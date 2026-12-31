@@ -1,6 +1,6 @@
 # INTEREST GROUPS (build step 1) -----------------------------------------------
 	# The numbers of every interest group, for display only: nothing else in the game reads them yet. The design and every formula are in
-	# documentation/internal_politics_docs.md ("How the values are calculated" and "Numbers behind the formulas"). The views, traits and
+	# documentation/Planning/internal_politics_docs.md ("How the values are calculated" and "Numbers behind the formulas"). The views, traits and
 	# appeals come from _internal_politics_ig_data.txt. This part stays at the top of the file, because a load error above it would turn
 	# its math expressions into 0.
 	#
@@ -81,11 +81,6 @@
 		set_variable = { global.ig_desperate@token:ig_fascists = 1 }
 		set_variable = { global.ig_desperate@token:ig_vanguard_socialists = 1 }
 		set_variable = { global.ig_desperate@token:ig_collectivist_socialists = 1 }
-
-		# Peoples split between several countries, who may want to unite. Every culture group of a people gets the same token
-		set_variable = { global.ig_people@token:culture_group_germanic_high = token:culture_group_germanic_high }
-		set_variable = { global.ig_people@token:culture_group_germanic_low = token:culture_group_germanic_high }
-		set_variable = { global.ig_people@token:culture_group_romance_italian = token:culture_group_romance_italian }
 	}
 
 	ig_world_monthly = {
@@ -98,24 +93,6 @@
 			value = igt_g
 			set_variable = { global.ig_climate@var:igt_g = { value = 1 subtract = global.ig_climate@var:igt_g multiply = 0.02 add = global.ig_climate@var:igt_g } }
 		}
-
-		# How many independent countries each split people has
-		set_variable = { global.ig_people_countries@token:culture_group_germanic_high = 0 }
-		set_variable = { global.ig_people_countries@token:culture_group_romance_italian = 0 }
-		every_country = {
-			limit = {
-				is_subject = no
-				check_variable = { pops_primary_culture_array^num > 0 }
-			}
-			ig_people_look = yes
-			if = { limit = { NOT = { check_variable = { igt_people = 0 } } } add_to_variable = { global.ig_people_countries@var:igt_people = 1 } }
-		}
-	}
-	ig_people_look = {
-		# Country scope. Output: igt_people (temp), the split people its first primary culture belongs to, 0 = none
-		set_temp_variable = { igt_people = pops_primary_culture_array^0 }
-		set_temp_variable = { igt_people = global.group@var:igt_people }
-		set_temp_variable = { igt_people = global.ig_people@var:igt_people }
 	}
 
 	ig_monthly = {
@@ -154,7 +131,8 @@
 			set_temp_variable = { igt_speech = current_law@token:speech_tokens }
 
 			if = {
-				limit = { OR = { check_variable = { ig_turn = global.ig_turn } check_variable = { igt_views = 1 } } }
+				limit = { OR = { check_variable = { ig_turn = global.ig_turn } check_variable = { igt_views = 1 } check_variable = { ig_groups_changed = 1 } } }
+				set_variable = { ig_groups_changed = 0 }
 				ig_context_update = yes
 				ig_religion_traits_update = yes
 				ig_groups_update = yes
@@ -267,7 +245,8 @@
 	ig_groups_update = {
 		# Country scope. Which groups the country has: those it has the tech for, and the contextual ones while their context lasts.
 		# Chiefdoms, countries without Divine Right and very small ones have the short list instead: Tribalists or Monarchists, Clergy, Army and
-		# Ruralists. A new group starts with no followers, and the followers of one that goes return to the others
+		# Ruralists. Content can add a group to any country (ig_add_group), and Supernationalists only come that way. A new group starts
+		# with no followers, and the followers of one that goes return to the others
 		# Outputs: ig_active, ig_short_list (1 = it has the short list), igt_views = 1 if a group came or went
 		set_temp_variable = { igt_open@token:ig_monarchists = modifier@ig_monarchists_unlocked }
 		set_temp_variable = { igt_open@token:ig_landowners = modifier@ig_landowners_unlocked }
@@ -327,7 +306,15 @@
 			set_temp_variable = { igt_had = 0 }
 			if = { limit = { is_in_array = { array = ig_active value = igt_g } } set_temp_variable = { igt_had = 1 } }
 
-			if = {
+			if = { # Content put it there (ig_add_group)
+				limit = { check_variable = { ig_added@var:igt_g = 1 } }
+				set_temp_variable = { igt_on = 1 }
+			}
+			else_if = { # Only comes that way
+				limit = { check_variable = { igt_g = token:ig_supernationalists } }
+				set_temp_variable = { igt_on = 0 }
+			}
+			else_if = {
 				limit = { check_variable = { igt_g = token:ig_tribalists } }
 				if = {
 					limit = {
@@ -399,20 +386,6 @@
 						}
 					}
 					set_temp_variable = { igt_on = 0 }
-				}
-				else_if = {
-					limit = { check_variable = { igt_g = token:ig_supernationalists } }
-					set_temp_variable = { igt_people = 0 }
-					if = { limit = { check_variable = { pops_primary_culture_array^num > 0 } } ig_people_look = yes }
-					if = {
-						limit = {
-							OR = {
-								check_variable = { igt_people = 0 }
-								check_variable = { global.ig_people_countries@var:igt_people < 2 }
-							}
-						}
-						set_temp_variable = { igt_on = 0 }
-					}
 				}
 			}
 
@@ -1139,6 +1112,18 @@
 		}
 		set_temp_variable = { ig_temp = 0 }
 		set_temp_variable = { trait_temp = 0 }
+	}
+	#	ig_temp - the group's token. Country scope. It has the group from the next month on, whatever its techs and situation
+	ig_add_group = {
+		set_variable = { ig_added@var:ig_temp = 1 }
+		set_variable = { ig_groups_changed = 1 }
+		set_temp_variable = { ig_temp = 0 }
+	}
+	#	ig_temp - the group's token. Country scope. Takes back ig_add_group: the group then only stays if the country has it by itself
+	ig_remove_group = {
+		clear_variable = ig_added@var:ig_temp
+		set_variable = { ig_groups_changed = 1 }
+		set_temp_variable = { ig_temp = 0 }
 	}
 	#	ig_temp - the group's token, x_temp - how much, up or down. Country scope. It fades again
 	ig_change_amenability = {
