@@ -851,7 +851,7 @@ Contextual groups need their tech and their context:
 
 **The one exception is Tribalists.** They are derived from your tribal pops. If your population is 20% tribal, 20% of your pops will remain as tribalists.
 
-**Countries without Divine Right.** 63 of the 331 countries start without it, all of them Chiefdoms with tribal pops. They know no Socio-Economics or Humanities tech at all, so they would have no politics. They use the short list for [tribes and very small countries](#tribes-and-very-small-countries) until they research it. Groups they already have from that list then stay, even if their own tech comes later.
+**Countries without Divine Right.** 63 of the 331 countries start without it, all of them Chiefdoms with tribal pops. They know no Socio-Economics or Humanities tech at all, so they would have no politics. Their Army Model is Tribal Levies. They use the short list for [tribes and very small countries](#tribes-and-very-small-countries) until they research it. Groups they already have from that list then stay, even if their own tech comes later.
 
 <div>
 	<table >
@@ -2646,7 +2646,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr class="example-row">
 			<td>Army and Securocrats</td>
-			<td>85</td>
+			<td>86</td>
 			<td>Reactionaries and Egalitarians</td>
 			<td>13</td>
 		</tr>
@@ -2697,27 +2697,27 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Vanguard Socialists</th>
-			<td class="fit-self"></td><td class="fit-0">57</td><td class="fit-0">54</td><td class="fit-0">58</td><td class="fit-a2">73</td><td class="fit-a2">76</td><td class="fit-a1">63</td><td class="fit-a2">71</td><td class="fit-0">55</td><td class="fit-d1 fit-gap">32</td><td class="fit-d2">25</td><td class="fit-d1">42</td><td class="fit-0">48</td><td class="fit-0">46</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">40</td><td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">54</td><td class="fit-0">59</td><td class="fit-0">57</td><td class="fit-a1">67</td><td class="fit-a2">70</td><td class="fit-a1">62</td><td class="fit-a3">84</td><td class="fit-0">50</td><td class="fit-0">58</td><td class="fit-d1">42</td><td class="fit-d1">39</td><td class="fit-a1">60</td><td class="fit-d1">40</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">42</td><td class="fit-d1">32</td><td class="fit-d2">29</td>
+			<td class="fit-self"></td><td class="fit-0">57</td><td class="fit-0">55</td><td class="fit-a1">60</td><td class="fit-a2">73</td><td class="fit-a2">76</td><td class="fit-a1">63</td><td class="fit-a2">72</td><td class="fit-0">55</td><td class="fit-d1 fit-gap">33</td><td class="fit-d2">26</td><td class="fit-d1">42</td><td class="fit-0">49</td><td class="fit-0">46</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">39</td><td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">54</td><td class="fit-0">59</td><td class="fit-0">57</td><td class="fit-a1">67</td><td class="fit-a2">71</td><td class="fit-a1">62</td><td class="fit-a3">84</td><td class="fit-0">50</td><td class="fit-0">58</td><td class="fit-d1">42</td><td class="fit-d1">39</td><td class="fit-a1">60</td><td class="fit-d1">40</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">42</td><td class="fit-d1">32</td><td class="fit-d2">29</td>
 		</tr>
 		<tr>
 			<th>Patriots</th>
-			<td class="fit-0">57</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a3">85</td><td class="fit-a3">81</td><td class="fit-a2">76</td><td class="fit-a2">72</td><td class="fit-a3">83</td><td class="fit-a2">79</td><td class="fit-a3 fit-gap">82</td><td class="fit-0">56</td><td class="fit-a2">76</td><td class="fit-a2">72</td><td class="fit-a1">67</td><td class="fit-a1">62</td><td class="fit-d1 fit-gap">44</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a1">62</td><td class="fit-d1">33</td><td class="fit-d1">40</td><td class="fit-0">54</td><td class="fit-d1">36</td><td class="fit-d1">30</td><td class="fit-d1">38</td><td class="fit-d3">11</td><td class="fit-d2">23</td><td class="fit-d2">21</td><td class="fit-d1">31</td><td class="fit-d3">17</td><td class="fit-d1">33</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">45</td><td class="fit-d1">44</td><td class="fit-d2">21</td>
+			<td class="fit-0">57</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a3">85</td><td class="fit-a3">81</td><td class="fit-a2">76</td><td class="fit-a2">72</td><td class="fit-a3">83</td><td class="fit-a2">79</td><td class="fit-a3 fit-gap">82</td><td class="fit-0">56</td><td class="fit-a2">76</td><td class="fit-a2">73</td><td class="fit-a1">67</td><td class="fit-a1">62</td><td class="fit-d1 fit-gap">43</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a1">62</td><td class="fit-d1">33</td><td class="fit-d1">40</td><td class="fit-0">54</td><td class="fit-d1">36</td><td class="fit-d1">30</td><td class="fit-d1">38</td><td class="fit-d3">11</td><td class="fit-d2">23</td><td class="fit-d2">21</td><td class="fit-d1">31</td><td class="fit-d3">17</td><td class="fit-d1">33</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">45</td><td class="fit-0">45</td><td class="fit-d2">21</td>
 		</tr>
 		<tr>
 			<th>Chauvinists</th>
-			<td class="fit-0">54</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a3">86</td><td class="fit-a3">89</td><td class="fit-a3">82</td><td class="fit-a1">66</td><td class="fit-a3">82</td><td class="fit-a2">73</td><td class="fit-a2 fit-gap">74</td><td class="fit-0">59</td><td class="fit-a3">80</td><td class="fit-a2">72</td><td class="fit-a1">67</td><td class="fit-a1">64</td><td class="fit-0 fit-gap">45</td><td class="fit-0">53</td><td class="fit-d1">37</td><td class="fit-0">51</td><td class="fit-d1">30</td><td class="fit-d1">31</td><td class="fit-0">50</td><td class="fit-d2">24</td><td class="fit-d2">22</td><td class="fit-d1">32</td><td class="fit-d3">7</td><td class="fit-d2">20</td><td class="fit-d3">16</td><td class="fit-d1">30</td><td class="fit-d3">13</td><td class="fit-d2">25</td><td class="fit-d1 fit-gap">31</td><td class="fit-d1">37</td><td class="fit-d1">44</td><td class="fit-d2">20</td>
+			<td class="fit-0">55</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a3">87</td><td class="fit-a3">89</td><td class="fit-a3">83</td><td class="fit-a1">66</td><td class="fit-a3">83</td><td class="fit-a2">73</td><td class="fit-a2 fit-gap">74</td><td class="fit-0">59</td><td class="fit-a3">80</td><td class="fit-a2">72</td><td class="fit-a1">67</td><td class="fit-a1">64</td><td class="fit-d1 fit-gap">43</td><td class="fit-0">52</td><td class="fit-d1">37</td><td class="fit-0">51</td><td class="fit-d1">30</td><td class="fit-d1">31</td><td class="fit-0">50</td><td class="fit-d2">25</td><td class="fit-d2">22</td><td class="fit-d1">33</td><td class="fit-d3">7</td><td class="fit-d2">21</td><td class="fit-d3">16</td><td class="fit-d1">30</td><td class="fit-d3">13</td><td class="fit-d2">25</td><td class="fit-d1 fit-gap">31</td><td class="fit-d1">37</td><td class="fit-0">45</td><td class="fit-d2">20</td>
 		</tr>
 		<tr>
 			<th>Supernationalists</th>
-			<td class="fit-0">58</td><td class="fit-a3">85</td><td class="fit-a3">86</td><td class="fit-self"></td><td class="fit-a3">83</td><td class="fit-a2">78</td><td class="fit-0">53</td><td class="fit-a2">78</td><td class="fit-a1">65</td><td class="fit-a2 fit-gap">71</td><td class="fit-0">54</td><td class="fit-a2">73</td><td class="fit-a2">77</td><td class="fit-0">45</td><td class="fit-d1">44</td><td class="fit-0 fit-gap">46</td><td class="fit-d1">35</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">43</td><td class="fit-d1">32</td><td class="fit-d1">32</td><td class="fit-d1">40</td><td class="fit-d1">35</td><td class="fit-d3">18</td><td class="fit-d1">35</td><td class="fit-0">50</td><td class="fit-d1">37</td><td class="fit-d1">44</td><td class="fit-0 fit-gap">46</td><td class="fit-0">50</td><td class="fit-0">54</td><td class="fit-d1">36</td>
+			<td class="fit-a1">60</td><td class="fit-a3">85</td><td class="fit-a3">87</td><td class="fit-self"></td><td class="fit-a3">84</td><td class="fit-a2">78</td><td class="fit-0">53</td><td class="fit-a2">79</td><td class="fit-a1">65</td><td class="fit-a2 fit-gap">71</td><td class="fit-0">55</td><td class="fit-a2">73</td><td class="fit-a2">77</td><td class="fit-0">45</td><td class="fit-d1">44</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">34</td><td class="fit-d1">41</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">43</td><td class="fit-d1">34</td><td class="fit-d1">32</td><td class="fit-d1">42</td><td class="fit-d1">35</td><td class="fit-d2">20</td><td class="fit-d1">35</td><td class="fit-0">50</td><td class="fit-d1">37</td><td class="fit-d1">44</td><td class="fit-0 fit-gap">46</td><td class="fit-0">50</td><td class="fit-0">56</td><td class="fit-d1">36</td>
 		</tr>
 		<tr>
 			<th>Fascists</th>
-			<td class="fit-a2">73</td><td class="fit-a3">81</td><td class="fit-a3">89</td><td class="fit-a3">83</td><td class="fit-self"></td><td class="fit-a3">88</td><td class="fit-a1">63</td><td class="fit-a3">83</td><td class="fit-a1">69</td><td class="fit-0 fit-gap">49</td><td class="fit-0">47</td><td class="fit-a1">68</td><td class="fit-a1">65</td><td class="fit-0">50</td><td class="fit-d1">43</td><td class="fit-d1 fit-gap">37</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d2">29</td><td class="fit-0">46</td><td class="fit-d1">38</td><td class="fit-d2">27</td><td class="fit-0">49</td><td class="fit-d2">23</td><td class="fit-d2">27</td><td class="fit-d3">15</td><td class="fit-d3">14</td><td class="fit-d3">14</td><td class="fit-d3">16</td><td class="fit-d2 fit-gap">25</td><td class="fit-d1">36</td><td class="fit-d1">41</td><td class="fit-d2">28</td>
+			<td class="fit-a2">73</td><td class="fit-a3">81</td><td class="fit-a3">89</td><td class="fit-a3">84</td><td class="fit-self"></td><td class="fit-a3">88</td><td class="fit-a1">63</td><td class="fit-a3">83</td><td class="fit-a1">69</td><td class="fit-0 fit-gap">49</td><td class="fit-0">47</td><td class="fit-a1">68</td><td class="fit-a1">65</td><td class="fit-0">50</td><td class="fit-d1">43</td><td class="fit-d1 fit-gap">36</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d2">29</td><td class="fit-0">46</td><td class="fit-d1">39</td><td class="fit-d2">27</td><td class="fit-0">49</td><td class="fit-d2">23</td><td class="fit-d2">27</td><td class="fit-d3">15</td><td class="fit-d3">14</td><td class="fit-d3">14</td><td class="fit-d3">16</td><td class="fit-d2 fit-gap">25</td><td class="fit-d1">36</td><td class="fit-d1">42</td><td class="fit-d2">28</td>
 		</tr>
 		<tr>
 			<th>Securocrats</th>
-			<td class="fit-a2">76</td><td class="fit-a2">76</td><td class="fit-a3">82</td><td class="fit-a2">78</td><td class="fit-a3">88</td><td class="fit-self"></td><td class="fit-a2">70</td><td class="fit-a3">85</td><td class="fit-a2">75</td><td class="fit-a1 fit-gap">61</td><td class="fit-0">52</td><td class="fit-a2">77</td><td class="fit-a2">75</td><td class="fit-a1">67</td><td class="fit-0">53</td><td class="fit-d2 fit-gap">26</td><td class="fit-d1">37</td><td class="fit-d2">27</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">32</td><td class="fit-d2">25</td><td class="fit-d2">24</td><td class="fit-d2">20</td><td class="fit-d1">37</td><td class="fit-d1">40</td><td class="fit-d3">12</td><td class="fit-d3">5</td><td class="fit-d3">7</td><td class="fit-d3">9</td><td class="fit-d3">16</td><td class="fit-d2 fit-gap">29</td><td class="fit-d1">41</td><td class="fit-0">55</td><td class="fit-0">48</td>
+			<td class="fit-a2">76</td><td class="fit-a2">76</td><td class="fit-a3">83</td><td class="fit-a2">78</td><td class="fit-a3">88</td><td class="fit-self"></td><td class="fit-a2">70</td><td class="fit-a3">86</td><td class="fit-a2">75</td><td class="fit-a1 fit-gap">62</td><td class="fit-0">53</td><td class="fit-a2">77</td><td class="fit-a2">75</td><td class="fit-a1">67</td><td class="fit-0">53</td><td class="fit-d2 fit-gap">25</td><td class="fit-d1">36</td><td class="fit-d2">27</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">32</td><td class="fit-d2">25</td><td class="fit-d2">25</td><td class="fit-d2">20</td><td class="fit-d1">38</td><td class="fit-d1">40</td><td class="fit-d3">13</td><td class="fit-d3">5</td><td class="fit-d3">7</td><td class="fit-d3">9</td><td class="fit-d3">16</td><td class="fit-d2 fit-gap">29</td><td class="fit-d1">41</td><td class="fit-0">56</td><td class="fit-0">48</td>
 		</tr>
 		<tr>
 			<th>Bureaucrats</th>
@@ -2725,7 +2725,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Army</th>
-			<td class="fit-a2">71</td><td class="fit-a3">83</td><td class="fit-a3">82</td><td class="fit-a2">78</td><td class="fit-a3">83</td><td class="fit-a3">85</td><td class="fit-a2">75</td><td class="fit-self"></td><td class="fit-a3">92</td><td class="fit-a1 fit-gap">68</td><td class="fit-0">55</td><td class="fit-a2">79</td><td class="fit-a2">79</td><td class="fit-a1">63</td><td class="fit-a1">60</td><td class="fit-d1 fit-gap">30</td><td class="fit-d1">32</td><td class="fit-d1">42</td><td class="fit-a1">61</td><td class="fit-0">48</td><td class="fit-d1">41</td><td class="fit-0">52</td><td class="fit-d1">42</td><td class="fit-d1">31</td><td class="fit-d1">43</td><td class="fit-d3">17</td><td class="fit-d3">19</td><td class="fit-d3">10</td><td class="fit-d2">24</td><td class="fit-d2">21</td><td class="fit-d1">37</td><td class="fit-d1 fit-gap">36</td><td class="fit-d1">41</td><td class="fit-0">45</td><td class="fit-d1">38</td>
+			<td class="fit-a2">72</td><td class="fit-a3">83</td><td class="fit-a3">83</td><td class="fit-a2">79</td><td class="fit-a3">83</td><td class="fit-a3">86</td><td class="fit-a2">75</td><td class="fit-self"></td><td class="fit-a3">92</td><td class="fit-a1 fit-gap">69</td><td class="fit-0">56</td><td class="fit-a3">80</td><td class="fit-a2">79</td><td class="fit-a1">63</td><td class="fit-a1">60</td><td class="fit-d2 fit-gap">28</td><td class="fit-d1">32</td><td class="fit-d1">42</td><td class="fit-a1">61</td><td class="fit-0">48</td><td class="fit-d1">41</td><td class="fit-0">52</td><td class="fit-d1">43</td><td class="fit-d1">31</td><td class="fit-d1">44</td><td class="fit-d3">17</td><td class="fit-d2">20</td><td class="fit-d3">10</td><td class="fit-d2">24</td><td class="fit-d2">21</td><td class="fit-d1">37</td><td class="fit-d1 fit-gap">36</td><td class="fit-d1">41</td><td class="fit-0">46</td><td class="fit-d1">38</td>
 		</tr>
 		<tr>
 			<th>Navy</th>
@@ -2733,19 +2733,19 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr class=fit-gap-row>
 			<th>Conservatives</th>
-			<td class="fit-d1">32</td><td class="fit-a3">82</td><td class="fit-a2">74</td><td class="fit-a2">71</td><td class="fit-0">49</td><td class="fit-a1">61</td><td class="fit-a1">60</td><td class="fit-a1">68</td><td class="fit-a1">64</td><td class="fit-self fit-gap"></td><td class="fit-a3">85</td><td class="fit-a2">76</td><td class="fit-a2">74</td><td class="fit-a3">81</td><td class="fit-a3">81</td><td class="fit-0 fit-gap">55</td><td class="fit-a1">61</td><td class="fit-0">45</td><td class="fit-a1">62</td><td class="fit-d1">42</td><td class="fit-0">52</td><td class="fit-d1">33</td><td class="fit-d2">28</td><td class="fit-d1">31</td><td class="fit-d3">18</td><td class="fit-d1">33</td><td class="fit-d1">33</td><td class="fit-d1">32</td><td class="fit-d1">39</td><td class="fit-d1">35</td><td class="fit-0">52</td><td class="fit-a2 fit-gap">70</td><td class="fit-a2">73</td><td class="fit-a3">86</td><td class="fit-a2">77</td>
+			<td class="fit-d1">33</td><td class="fit-a3">82</td><td class="fit-a2">74</td><td class="fit-a2">71</td><td class="fit-0">49</td><td class="fit-a1">62</td><td class="fit-a1">60</td><td class="fit-a1">69</td><td class="fit-a1">64</td><td class="fit-self fit-gap"></td><td class="fit-a3">85</td><td class="fit-a2">76</td><td class="fit-a2">75</td><td class="fit-a3">81</td><td class="fit-a3">81</td><td class="fit-0 fit-gap">54</td><td class="fit-a1">61</td><td class="fit-0">45</td><td class="fit-a1">62</td><td class="fit-d1">42</td><td class="fit-0">52</td><td class="fit-d1">33</td><td class="fit-d2">29</td><td class="fit-d1">31</td><td class="fit-d3">18</td><td class="fit-d1">33</td><td class="fit-d1">33</td><td class="fit-d1">32</td><td class="fit-d1">39</td><td class="fit-d1">35</td><td class="fit-0">52</td><td class="fit-a2 fit-gap">70</td><td class="fit-a2">73</td><td class="fit-a3">86</td><td class="fit-a2">77</td>
 		</tr>
 		<tr>
 			<th>Landowners</th>
-			<td class="fit-d2">25</td><td class="fit-0">56</td><td class="fit-0">59</td><td class="fit-0">54</td><td class="fit-0">47</td><td class="fit-0">52</td><td class="fit-d1">37</td><td class="fit-0">55</td><td class="fit-0">47</td><td class="fit-a3 fit-gap">85</td><td class="fit-self"></td><td class="fit-a3">90</td><td class="fit-a3">83</td><td class="fit-a2">75</td><td class="fit-a3">83</td><td class="fit-a2 fit-gap">73</td><td class="fit-a1">64</td><td class="fit-d1">40</td><td class="fit-0">49</td><td class="fit-d2">24</td><td class="fit-d1">32</td><td class="fit-d2">22</td><td class="fit-d3">19</td><td class="fit-d2">21</td><td class="fit-d3">15</td><td class="fit-d1">38</td><td class="fit-d1">33</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-d1">35</td><td class="fit-0">51</td><td class="fit-0 fit-gap">49</td><td class="fit-0">55</td><td class="fit-a2">77</td><td class="fit-a2">74</td>
+			<td class="fit-d2">26</td><td class="fit-0">56</td><td class="fit-0">59</td><td class="fit-0">55</td><td class="fit-0">47</td><td class="fit-0">53</td><td class="fit-d1">37</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a3 fit-gap">85</td><td class="fit-self"></td><td class="fit-a3">90</td><td class="fit-a3">84</td><td class="fit-a2">75</td><td class="fit-a3">83</td><td class="fit-a2 fit-gap">71</td><td class="fit-a1">64</td><td class="fit-d1">40</td><td class="fit-0">49</td><td class="fit-d2">24</td><td class="fit-d1">32</td><td class="fit-d2">22</td><td class="fit-d3">19</td><td class="fit-d2">21</td><td class="fit-d3">15</td><td class="fit-d1">38</td><td class="fit-d1">33</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-d1">35</td><td class="fit-0">51</td><td class="fit-0 fit-gap">49</td><td class="fit-0">55</td><td class="fit-a2">77</td><td class="fit-a2">74</td>
 		</tr>
 		<tr>
 			<th>Reactionaries</th>
-			<td class="fit-d1">42</td><td class="fit-a2">76</td><td class="fit-a3">80</td><td class="fit-a2">73</td><td class="fit-a1">68</td><td class="fit-a2">77</td><td class="fit-d1">37</td><td class="fit-a2">79</td><td class="fit-a1">63</td><td class="fit-a2 fit-gap">76</td><td class="fit-a3">90</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a2">78</td><td class="fit-a2">77</td><td class="fit-a2 fit-gap">72</td><td class="fit-0">56</td><td class="fit-d2">25</td><td class="fit-d1">40</td><td class="fit-d3">14</td><td class="fit-d3">18</td><td class="fit-d3">15</td><td class="fit-d3">13</td><td class="fit-d3">13</td><td class="fit-d3">19</td><td class="fit-d2">27</td><td class="fit-d2">24</td><td class="fit-d2">23</td><td class="fit-d2">25</td><td class="fit-d3">13</td><td class="fit-d2">24</td><td class="fit-d1 fit-gap">31</td><td class="fit-d1">43</td><td class="fit-a1">68</td><td class="fit-a1">63</td>
+			<td class="fit-d1">42</td><td class="fit-a2">76</td><td class="fit-a3">80</td><td class="fit-a2">73</td><td class="fit-a1">68</td><td class="fit-a2">77</td><td class="fit-d1">37</td><td class="fit-a3">80</td><td class="fit-a1">63</td><td class="fit-a2 fit-gap">76</td><td class="fit-a3">90</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a2">78</td><td class="fit-a2">77</td><td class="fit-a2 fit-gap">70</td><td class="fit-0">56</td><td class="fit-d2">25</td><td class="fit-d1">40</td><td class="fit-d3">14</td><td class="fit-d3">18</td><td class="fit-d3">15</td><td class="fit-d3">13</td><td class="fit-d3">13</td><td class="fit-d3">19</td><td class="fit-d2">27</td><td class="fit-d2">24</td><td class="fit-d2">23</td><td class="fit-d2">25</td><td class="fit-d3">13</td><td class="fit-d2">24</td><td class="fit-d1 fit-gap">31</td><td class="fit-d1">43</td><td class="fit-a1">68</td><td class="fit-a1">63</td>
 		</tr>
 		<tr>
 			<th>Monarchists</th>
-			<td class="fit-0">48</td><td class="fit-a2">72</td><td class="fit-a2">72</td><td class="fit-a2">77</td><td class="fit-a1">65</td><td class="fit-a2">75</td><td class="fit-0">56</td><td class="fit-a2">79</td><td class="fit-a3">80</td><td class="fit-a2 fit-gap">74</td><td class="fit-a3">83</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a2">72</td><td class="fit-a2">79</td><td class="fit-a1 fit-gap">61</td><td class="fit-0">48</td><td class="fit-d2">25</td><td class="fit-0">51</td><td class="fit-d2">28</td><td class="fit-d2">29</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d3">18</td><td class="fit-d2">24</td><td class="fit-d1">37</td><td class="fit-d2">22</td><td class="fit-d3">17</td><td class="fit-d2">23</td><td class="fit-d3">17</td><td class="fit-d1">31</td><td class="fit-d1 fit-gap">32</td><td class="fit-d2">28</td><td class="fit-a1">62</td><td class="fit-a1">63</td>
+			<td class="fit-0">49</td><td class="fit-a2">73</td><td class="fit-a2">72</td><td class="fit-a2">77</td><td class="fit-a1">65</td><td class="fit-a2">75</td><td class="fit-0">56</td><td class="fit-a2">79</td><td class="fit-a3">80</td><td class="fit-a2 fit-gap">75</td><td class="fit-a3">84</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a2">72</td><td class="fit-a2">79</td><td class="fit-0 fit-gap">59</td><td class="fit-0">48</td><td class="fit-d2">25</td><td class="fit-0">51</td><td class="fit-d2">28</td><td class="fit-d2">29</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d3">18</td><td class="fit-d2">25</td><td class="fit-d1">37</td><td class="fit-d2">22</td><td class="fit-d3">17</td><td class="fit-d2">23</td><td class="fit-d3">17</td><td class="fit-d1">31</td><td class="fit-d1 fit-gap">32</td><td class="fit-d2">28</td><td class="fit-a1">62</td><td class="fit-a1">63</td>
 		</tr>
 		<tr>
 			<th>Moralists</th>
@@ -2757,11 +2757,11 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr class=fit-gap-row>
 			<th>Tribalists</th>
-			<td class="fit-d1">40</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-0">46</td><td class="fit-d1">37</td><td class="fit-d2">26</td><td class="fit-d2">25</td><td class="fit-d1">30</td><td class="fit-d2">22</td><td class="fit-0 fit-gap">55</td><td class="fit-a2">73</td><td class="fit-a2">72</td><td class="fit-a1">61</td><td class="fit-a1">63</td><td class="fit-a2">74</td><td class="fit-self fit-gap"></td><td class="fit-a2">79</td><td class="fit-a1">60</td><td class="fit-0">53</td><td class="fit-d1">35</td><td class="fit-d1">38</td><td class="fit-0">45</td><td class="fit-d1">42</td><td class="fit-d1">44</td><td class="fit-d1">43</td><td class="fit-a1">63</td><td class="fit-a2">70</td><td class="fit-a3">86</td><td class="fit-a3">81</td><td class="fit-a2">70</td><td class="fit-0">51</td><td class="fit-0 fit-gap">47</td><td class="fit-0">45</td><td class="fit-d1">41</td><td class="fit-d1">42</td>
+			<td class="fit-d1">39</td><td class="fit-d1">43</td><td class="fit-d1">43</td><td class="fit-d1">42</td><td class="fit-d1">36</td><td class="fit-d2">25</td><td class="fit-d2">25</td><td class="fit-d2">28</td><td class="fit-d2">22</td><td class="fit-0 fit-gap">54</td><td class="fit-a2">71</td><td class="fit-a2">70</td><td class="fit-0">59</td><td class="fit-a1">63</td><td class="fit-a2">74</td><td class="fit-self fit-gap"></td><td class="fit-a2">79</td><td class="fit-a1">60</td><td class="fit-0">53</td><td class="fit-d1">35</td><td class="fit-d1">38</td><td class="fit-0">45</td><td class="fit-d1">41</td><td class="fit-d1">44</td><td class="fit-d1">42</td><td class="fit-a1">63</td><td class="fit-a1">69</td><td class="fit-a3">86</td><td class="fit-a3">81</td><td class="fit-a2">70</td><td class="fit-0">51</td><td class="fit-0 fit-gap">47</td><td class="fit-0">45</td><td class="fit-d1">40</td><td class="fit-d1">42</td>
 		</tr>
 		<tr>
 			<th>Ruralists</th>
-			<td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">53</td><td class="fit-d1">35</td><td class="fit-d1">40</td><td class="fit-d1">37</td><td class="fit-0">53</td><td class="fit-d1">32</td><td class="fit-d2">22</td><td class="fit-a1 fit-gap">61</td><td class="fit-a1">64</td><td class="fit-0">56</td><td class="fit-0">48</td><td class="fit-a2">73</td><td class="fit-a2">77</td><td class="fit-a2 fit-gap">79</td><td class="fit-self"></td><td class="fit-a3">86</td><td class="fit-a2">73</td><td class="fit-d1">44</td><td class="fit-0">52</td><td class="fit-a2">70</td><td class="fit-0">56</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a1">62</td><td class="fit-a1">68</td><td class="fit-a2">73</td><td class="fit-a1">66</td><td class="fit-0">55</td><td class="fit-d1">39</td><td class="fit-a1 fit-gap">66</td><td class="fit-a1">63</td><td class="fit-0">49</td><td class="fit-0">49</td>
+			<td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">52</td><td class="fit-d1">34</td><td class="fit-d1">40</td><td class="fit-d1">36</td><td class="fit-0">53</td><td class="fit-d1">32</td><td class="fit-d2">22</td><td class="fit-a1 fit-gap">61</td><td class="fit-a1">64</td><td class="fit-0">56</td><td class="fit-0">48</td><td class="fit-a2">73</td><td class="fit-a2">77</td><td class="fit-a2 fit-gap">79</td><td class="fit-self"></td><td class="fit-a3">86</td><td class="fit-a2">73</td><td class="fit-d1">44</td><td class="fit-0">52</td><td class="fit-a2">70</td><td class="fit-0">55</td><td class="fit-0">56</td><td class="fit-0">46</td><td class="fit-a1">62</td><td class="fit-a1">68</td><td class="fit-a2">73</td><td class="fit-a1">66</td><td class="fit-0">55</td><td class="fit-d1">39</td><td class="fit-a1 fit-gap">66</td><td class="fit-a1">63</td><td class="fit-0">49</td><td class="fit-0">49</td>
 		</tr>
 		<tr>
 			<th>Agrarians</th>
@@ -2769,7 +2769,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Solidarists</th>
-			<td class="fit-0">54</td><td class="fit-a1">62</td><td class="fit-0">51</td><td class="fit-d1">40</td><td class="fit-d1">40</td><td class="fit-d1">41</td><td class="fit-a2">78</td><td class="fit-a1">61</td><td class="fit-0">55</td><td class="fit-a1 fit-gap">62</td><td class="fit-0">49</td><td class="fit-d1">40</td><td class="fit-0">51</td><td class="fit-a2">77</td><td class="fit-a2">75</td><td class="fit-0 fit-gap">53</td><td class="fit-a2">73</td><td class="fit-a3">81</td><td class="fit-self"></td><td class="fit-a3">83</td><td class="fit-a3">81</td><td class="fit-a2">77</td><td class="fit-a2">74</td><td class="fit-a2">75</td><td class="fit-a1">62</td><td class="fit-a2">72</td><td class="fit-a1">62</td><td class="fit-0">59</td><td class="fit-a1">61</td><td class="fit-a2">75</td><td class="fit-a1">60</td><td class="fit-a2 fit-gap">70</td><td class="fit-a1">62</td><td class="fit-d1">44</td><td class="fit-d1">41</td>
+			<td class="fit-0">54</td><td class="fit-a1">62</td><td class="fit-0">51</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">41</td><td class="fit-a2">78</td><td class="fit-a1">61</td><td class="fit-0">55</td><td class="fit-a1 fit-gap">62</td><td class="fit-0">49</td><td class="fit-d1">40</td><td class="fit-0">51</td><td class="fit-a2">77</td><td class="fit-a2">75</td><td class="fit-0 fit-gap">53</td><td class="fit-a2">73</td><td class="fit-a3">81</td><td class="fit-self"></td><td class="fit-a3">83</td><td class="fit-a3">81</td><td class="fit-a2">77</td><td class="fit-a2">74</td><td class="fit-a2">75</td><td class="fit-a1">62</td><td class="fit-a2">72</td><td class="fit-a1">62</td><td class="fit-0">59</td><td class="fit-a1">61</td><td class="fit-a2">75</td><td class="fit-a1">60</td><td class="fit-a2 fit-gap">70</td><td class="fit-a1">62</td><td class="fit-d1">44</td><td class="fit-d1">41</td>
 		</tr>
 		<tr>
 			<th>Urbanists</th>
@@ -2785,7 +2785,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Collectivist Socialists</th>
-			<td class="fit-a2">70</td><td class="fit-d1">36</td><td class="fit-d2">24</td><td class="fit-d1">32</td><td class="fit-d1">38</td><td class="fit-d2">24</td><td class="fit-a2">72</td><td class="fit-d1">42</td><td class="fit-0">50</td><td class="fit-d2 fit-gap">28</td><td class="fit-d3">19</td><td class="fit-d3">13</td><td class="fit-d2">22</td><td class="fit-d1">41</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">56</td><td class="fit-a3">82</td><td class="fit-a2">74</td><td class="fit-a3">86</td><td class="fit-a3">87</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a3">90</td><td class="fit-a2">78</td><td class="fit-a1 fit-gap">64</td><td class="fit-0">50</td><td class="fit-d2">27</td><td class="fit-d2">26</td>
+			<td class="fit-a2">71</td><td class="fit-d1">36</td><td class="fit-d2">25</td><td class="fit-d1">34</td><td class="fit-d1">39</td><td class="fit-d2">25</td><td class="fit-a2">72</td><td class="fit-d1">43</td><td class="fit-0">50</td><td class="fit-d2 fit-gap">29</td><td class="fit-d3">19</td><td class="fit-d3">13</td><td class="fit-d2">22</td><td class="fit-d1">41</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">41</td><td class="fit-0">55</td><td class="fit-a3">82</td><td class="fit-a2">74</td><td class="fit-a3">86</td><td class="fit-a3">87</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a3">90</td><td class="fit-a2">78</td><td class="fit-a1 fit-gap">64</td><td class="fit-0">50</td><td class="fit-d2">27</td><td class="fit-d2">26</td>
 		</tr>
 		<tr>
 			<th>Egalitarians</th>
@@ -2793,7 +2793,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Communists</th>
-			<td class="fit-a3">84</td><td class="fit-d1">38</td><td class="fit-d1">32</td><td class="fit-d1">40</td><td class="fit-0">49</td><td class="fit-d1">37</td><td class="fit-0">59</td><td class="fit-d1">43</td><td class="fit-d1">39</td><td class="fit-d3 fit-gap">18</td><td class="fit-d3">15</td><td class="fit-d3">19</td><td class="fit-d2">24</td><td class="fit-d1">36</td><td class="fit-d2">27</td><td class="fit-d1 fit-gap">43</td><td class="fit-0">47</td><td class="fit-a2">71</td><td class="fit-a1">62</td><td class="fit-a2">74</td><td class="fit-a2">76</td><td class="fit-a3">82</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-self"></td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a2">73</td><td class="fit-a1">69</td><td class="fit-a3">84</td><td class="fit-a1">66</td><td class="fit-0 fit-gap">52</td><td class="fit-d1">44</td><td class="fit-d2">22</td><td class="fit-d2">25</td>
+			<td class="fit-a3">84</td><td class="fit-d1">38</td><td class="fit-d1">33</td><td class="fit-d1">42</td><td class="fit-0">49</td><td class="fit-d1">38</td><td class="fit-0">59</td><td class="fit-d1">44</td><td class="fit-d1">39</td><td class="fit-d3 fit-gap">18</td><td class="fit-d3">15</td><td class="fit-d3">19</td><td class="fit-d2">25</td><td class="fit-d1">36</td><td class="fit-d2">27</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">46</td><td class="fit-a2">71</td><td class="fit-a1">62</td><td class="fit-a2">74</td><td class="fit-a2">76</td><td class="fit-a3">82</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-self"></td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a2">73</td><td class="fit-a1">69</td><td class="fit-a3">84</td><td class="fit-a1">66</td><td class="fit-0 fit-gap">52</td><td class="fit-d1">44</td><td class="fit-d2">22</td><td class="fit-d2">25</td>
 		</tr>
 		<tr>
 			<th>Environmentalists</th>
@@ -2801,7 +2801,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Anarchists</th>
-			<td class="fit-0">58</td><td class="fit-d2">23</td><td class="fit-d2">20</td><td class="fit-d3">18</td><td class="fit-d2">27</td><td class="fit-d3">12</td><td class="fit-d1">41</td><td class="fit-d3">19</td><td class="fit-d2">21</td><td class="fit-d1 fit-gap">33</td><td class="fit-d1">33</td><td class="fit-d2">24</td><td class="fit-d2">22</td><td class="fit-d1">35</td><td class="fit-d1">40</td><td class="fit-a2 fit-gap">70</td><td class="fit-a1">68</td><td class="fit-a2">79</td><td class="fit-a1">62</td><td class="fit-a1">69</td><td class="fit-a2">73</td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a2">78</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">88</td><td class="fit-a3">91</td><td class="fit-a3">81</td><td class="fit-a2 fit-gap">72</td><td class="fit-a1">65</td><td class="fit-d1">41</td><td class="fit-0">45</td>
+			<td class="fit-0">58</td><td class="fit-d2">23</td><td class="fit-d2">21</td><td class="fit-d2">20</td><td class="fit-d2">27</td><td class="fit-d3">13</td><td class="fit-d1">41</td><td class="fit-d2">20</td><td class="fit-d2">21</td><td class="fit-d1 fit-gap">33</td><td class="fit-d1">33</td><td class="fit-d2">24</td><td class="fit-d2">22</td><td class="fit-d1">35</td><td class="fit-d1">40</td><td class="fit-a1 fit-gap">69</td><td class="fit-a1">68</td><td class="fit-a2">79</td><td class="fit-a1">62</td><td class="fit-a1">69</td><td class="fit-a2">73</td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a2">78</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">88</td><td class="fit-a3">91</td><td class="fit-a3">81</td><td class="fit-a2 fit-gap">72</td><td class="fit-a1">65</td><td class="fit-d1">41</td><td class="fit-0">45</td>
 		</tr>
 		<tr>
 			<th>Separatists</th>
@@ -2829,7 +2829,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Capitalists</th>
-			<td class="fit-d1">32</td><td class="fit-d1">44</td><td class="fit-d1">44</td><td class="fit-0">54</td><td class="fit-d1">41</td><td class="fit-0">55</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-0">55</td><td class="fit-a3 fit-gap">86</td><td class="fit-a2">77</td><td class="fit-a1">68</td><td class="fit-a1">62</td><td class="fit-0">59</td><td class="fit-a1">63</td><td class="fit-d1 fit-gap">41</td><td class="fit-0">49</td><td class="fit-d1">42</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-0">50</td><td class="fit-d2">25</td><td class="fit-d2">27</td><td class="fit-d1">33</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d1">41</td><td class="fit-d1">37</td><td class="fit-d1">40</td><td class="fit-0">47</td><td class="fit-a1">67</td><td class="fit-a3 fit-gap">80</td><td class="fit-a3">85</td><td class="fit-self"></td><td class="fit-a3">90</td>
+			<td class="fit-d1">32</td><td class="fit-0">45</td><td class="fit-0">45</td><td class="fit-0">56</td><td class="fit-d1">42</td><td class="fit-0">56</td><td class="fit-d1">44</td><td class="fit-0">46</td><td class="fit-0">55</td><td class="fit-a3 fit-gap">86</td><td class="fit-a2">77</td><td class="fit-a1">68</td><td class="fit-a1">62</td><td class="fit-0">59</td><td class="fit-a1">63</td><td class="fit-d1 fit-gap">40</td><td class="fit-0">49</td><td class="fit-d1">42</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-0">50</td><td class="fit-d2">25</td><td class="fit-d2">27</td><td class="fit-d1">33</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d1">41</td><td class="fit-d1">37</td><td class="fit-d1">40</td><td class="fit-0">47</td><td class="fit-a1">67</td><td class="fit-a3 fit-gap">80</td><td class="fit-a3">85</td><td class="fit-self"></td><td class="fit-a3">90</td>
 		</tr>
 		<tr>
 			<th>Foreign Interests</th>
@@ -2886,7 +2886,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 
 - The chart shows who can share a party. Governments are formed by comparing whole parties, so groups under 60 can still end up in one together.
 - [interest_group_fit.html](interest_group_fit.html) has a clickable map of the groups and this chart in two color versions: the spectrum, and plain blue or red for eligible or not. Open it in a browser.
-- The chart is calculated from [Appendix A](#appendix-a-views-of-each-group) as it was on 2026-12-29. Both the chart and the page have to be recalculated when views change.
+- The chart is calculated from [Appendix A](#appendix-a-views-of-each-group) as it was on 2026-12-30. Both the chart and the page have to be recalculated when views change.
 
 The root groups of every default party fit together at 63 or more. The hand-made parties are looser: 37 of the 59 with more than one group have a pair under the limit (60, or 45 in a Big Tent), 154 of 625 pairs in all. They keep their starting groups, but couldn't form that way during a game.
 
@@ -4143,7 +4143,7 @@ With `--check` it changes nothing and only says which files are out of date.
 
 ## Appendix A: Views of each group
 
-This is the first full version, good enough to build with, and it will get another pass later. It covers all 332 laws and the four budget doctrines. Rows follow the order of `_internal_politics_tokens.txt`, with the four policies last. The **0** column lists the laws a group has no feelings about in a category it cares about. The categories where it is indifferent to every law are listed under its table.
+This is the first full version, good enough to build with, and it will get another pass later. It covers all 333 laws and the four budget doctrines. Rows follow the order of `_internal_politics_tokens.txt`, with the four policies last. The **0** column lists the laws a group has no feelings about in a category it cares about. The categories where it is indifferent to every law are listed under its table.
 
 ### Views: Institutional groups
 
@@ -4291,7 +4291,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>Feudal Levies, Professional Army</td>
 			<td>National Militia</td>
-			<td>Private Military</td>
+			<td>Tribal Levies, Private Military</td>
 			<td>Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
@@ -4579,7 +4579,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>Feudal Levies, National Militia</td>
 			<td>Professional Army, Private Military</td>
-			<td>–</td>
+			<td>Tribal Levies</td>
 			<td>Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
@@ -5846,7 +5846,7 @@ This is the first full version, good enough to build with, and it will get anoth
 		</tr>
 		<tr class="example-row">
 			<td>Army Model</td>
-			<td>–</td>
+			<td>Tribal Levies</td>
 			<td>–</td>
 			<td>Feudal Levies</td>
 			<td>National Militia</td>
@@ -6416,7 +6416,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>–</td>
 			<td>National Militia, Private Military</td>
-			<td>Feudal Levies, Abolished Army</td>
+			<td>Tribal Levies, Feudal Levies, Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
@@ -6980,7 +6980,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>Professional Army</td>
 			<td>Private Military</td>
 			<td>Feudal Levies, National Militia</td>
-			<td>Abolished Army</td>
+			<td>Tribal Levies, Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
@@ -7231,7 +7231,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>Private Military</td>
 			<td>Professional Army</td>
 			<td>National Militia</td>
-			<td>Feudal Levies, Abolished Army</td>
+			<td>Tribal Levies, Feudal Levies, Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
 			<td>–</td>
@@ -8969,7 +8969,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>–</td>
 			<td>National Militia</td>
-			<td>–</td>
+			<td>Tribal Levies</td>
 			<td>Feudal Levies, Abolished Army</td>
 			<td>Professional Army, Private Military</td>
 			<td>–</td>
@@ -9621,7 +9621,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>Professional Army</td>
 			<td>National Militia</td>
 			<td>–</td>
-			<td>Feudal Levies</td>
+			<td>Tribal Levies, Feudal Levies</td>
 			<td>Private Military, Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
@@ -9932,7 +9932,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>National Militia</td>
 			<td>–</td>
-			<td>Abolished Army</td>
+			<td>Tribal Levies, Abolished Army</td>
 			<td>Professional Army, Private Military</td>
 			<td>Feudal Levies</td>
 			<td>–</td>
@@ -10352,7 +10352,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>Abolished Army</td>
 			<td>National Militia</td>
-			<td>–</td>
+			<td>Tribal Levies</td>
 			<td>–</td>
 			<td>Feudal Levies, Professional Army, Private Military</td>
 			<td>–</td>
@@ -10989,7 +10989,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>National Militia</td>
 			<td>–</td>
 			<td>Abolished Army</td>
-			<td>Professional Army</td>
+			<td>Tribal Levies, Professional Army</td>
 			<td>Feudal Levies, Private Military</td>
 			<td>–</td>
 			<td>–</td>
@@ -11470,7 +11470,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>–</td>
 			<td>National Militia</td>
-			<td>Feudal Levies, Private Military, Abolished Army</td>
+			<td>Tribal Levies, Feudal Levies, Private Military, Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
@@ -12009,7 +12009,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>National Militia</td>
 			<td>Abolished Army</td>
 			<td>Professional Army</td>
-			<td>Feudal Levies</td>
+			<td>Tribal Levies, Feudal Levies</td>
 			<td>Private Military</td>
 			<td>–</td>
 			<td>–</td>
@@ -12932,7 +12932,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>–</td>
 			<td>Professional Army, National Militia</td>
-			<td>Feudal Levies</td>
+			<td>Tribal Levies, Feudal Levies</td>
 			<td>Abolished Army</td>
 			<td>Private Military</td>
 			<td>–</td>
@@ -13905,7 +13905,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>Professional Army</td>
 			<td>–</td>
 			<td>Feudal Levies, National Militia, Private Military</td>
-			<td>–</td>
+			<td>Tribal Levies</td>
 			<td>Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
@@ -14337,7 +14337,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>Feudal Levies, Professional Army</td>
 			<td>National Militia, Private Military</td>
-			<td>–</td>
+			<td>Tribal Levies</td>
 			<td>Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
@@ -14686,7 +14686,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>National Militia, Private Military</td>
 			<td>Feudal Levies</td>
-			<td>Abolished Army</td>
+			<td>Tribal Levies, Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
@@ -15022,7 +15022,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>Private Military, National Militia</td>
 			<td>-</td>
-			<td>Feudal Levies, Abolished Army</td>
+			<td>Tribal Levies, Feudal Levies, Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
@@ -15972,7 +15972,7 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>National Militia</td>
 			<td>Private Military</td>
 			<td>Feudal Levies</td>
-			<td>Abolished Army</td>
+			<td>Tribal Levies, Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
 		</tr>
@@ -17364,6 +17364,14 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		<tr class="example-row">
 			<td>2026-12-29</td>
 			<td><p>A script writes the views, traits and tables of this document into the game</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-30</td>
+			<td><p>Tribal Levies is a new Army Model law. Tribalists want it most (+4). The views of the other 18 groups are Claude's suggestions</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-30</td>
+			<td><p>Every country that starts without Divine Right has Tribal Levies. That is 63 Chiefdoms, which had National Militia before</p></td>
 		</tr>
 	</table>
 </div>
