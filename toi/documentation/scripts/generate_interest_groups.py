@@ -15,7 +15,8 @@ and only the text between its markers in
     common/scripted_effects/_eoanbr_history_1857.txt          starting traits
     common/ideas/_internal_politics_tokens.txt                strength modifiers of the laws
     common/synchronized_dynamic_tokens/eoanbr_tokens.txt      trait tokens
-    localisation/english/eoanbr/internal_politics_l_english.yml   trait and modifier names
+    localisation/english/eoanbr/internal_politics_l_english.yml   trait and modifier names, and what each trait does
+    common/scripted_localisation/internal_politics_scripted_localisation.txt      which of those texts belongs to which trait
 
 If anything in the document doesn't add up (an unknown law, a law listed twice, a trait nobody defined), it lists every
 problem and writes nothing. Names are matched to the game's own localisation, so renaming a law there means renaming it
@@ -37,6 +38,7 @@ IDEAS = TOI / "common/ideas/_internal_politics_tokens.txt"
 TOKENS = TOI / "common/synchronized_dynamic_tokens/eoanbr_tokens.txt"
 CONSTANTS = TOI / "common/scripted_effects/_global_constants.txt"
 LOC = TOI / "localisation/english/eoanbr/internal_politics_l_english.yml"
+SCRIPTED_LOC = TOI / "common/scripted_localisation/internal_politics_scripted_localisation.txt"
 
 BEGIN, END = "BEGIN GENERATED INTEREST GROUPS", "END GENERATED INTEREST GROUPS"
 SOURCE = "documentation/scripts/generate_interest_groups.py"
@@ -481,6 +483,19 @@ def emit_data(game, order, kinds, views, traits, unlocks, appeal, power):
     return "\n".join(out) + "\n"
 
 
+def trait_text(game, trait):
+    """What the trait does, for its tooltip on the Overview screen. Laws and categories keep the game's own names ($...$)."""
+    if trait.factor:
+        return f"The group's own views on laws count {'half as much' if trait.factor < 1 else 'one and a half times as much'}"
+    out = "It adds this to what the group thinks of laws:"
+    for c in (c for c in game.categories if any(trait.views.get(c, {}).values())):
+        out += f"\\n\\n§Y${c}$§!"
+        for l, v in sorted(trait.views[c].items(), key=lambda x: -x[1]):
+            if v:
+                out += f"\\n   ${l}$: §{'G+' if v > 0 else 'R'}{v}§!"
+    return out + "\\n\\nWith the laws in force now: [?ig_ui_trait_now@var:v|+=0]"
+
+
 def marked(text, body, indent, path):
     """Replaces what's between the markers."""
     begin, end = f"{indent}# {BEGIN}", f"{indent}# {END}"
@@ -555,7 +570,12 @@ def main():
         files[TOKENS] = marked(tokens, "".join(f"{t.token}\n" for t in traits.values() if t.token not in known), "", TOKENS)
         body = "".join(f' {t.token}: "{t.name}"\n' for t in traits.values() if t.token not in game.loc)
         body += "".join(f' {g}_strength_factor: "Strength of ${g}$"\n' for g in order)
+        body += "".join(f' {t.token}_views: "{trait_text(game, t)}"\n' for t in traits.values())
         files[LOC] = marked(read(LOC)[0], body, "", LOC)
+        body = "\tdefined_text = { # v is the trait\n\t\tname = GetIgOvTraitViews\n"
+        body += "".join(f"\t\ttext = {{ trigger = {{ check_variable = {{ v = token:{t.token} }} }} localization_key = {t.token}_views }}\n"
+                        for t in traits.values())
+        files[SCRIPTED_LOC] = marked(read(SCRIPTED_LOC)[0], body + "\t}\n", "\t", SCRIPTED_LOC)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         sys.exit(f"{len(errors)} problems, nothing written")

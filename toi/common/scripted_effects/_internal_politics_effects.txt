@@ -93,8 +93,8 @@
 		set_variable = { global.ig_label_slots@token:ig_anarchists = 15 }
 		set_variable = { global.ig_label_slots@token:ig_environmentalists = 24 }
 		set_variable = { global.ig_label_slots@token:ig_communists = 17 }
-		set_variable = { global.ig_label_slots@token:ig_vanguard_socialists = 26 }
-		set_variable = { global.ig_label_slots@token:ig_collectivist_socialists = 29 }
+		set_variable = { global.ig_label_slots@token:ig_vanguard_socialists = 18 }
+		set_variable = { global.ig_label_slots@token:ig_collectivist_socialists = 18 }
 		set_variable = { global.ig_label_slots@token:ig_egalitarians = 17 }
 		set_variable = { global.ig_label_slots@token:ig_solidarists = 15 }
 		set_variable = { global.ig_label_slots@token:ig_liberals = 12 }
@@ -760,7 +760,7 @@
 		}
 		if = { limit = { check_variable = { igt_start = 1 } } set_variable = { political_rigidity = political_rigidity_target } }
 		else = { set_variable = { political_rigidity = { value = political_rigidity_target subtract = political_rigidity clamp = { min = -0.25 max = 0.25 } add = political_rigidity } } }
-		set_variable = { political_rigidity_x_position = { value = political_rigidity multiply = 2.55 add = 10 } } # Its bar on the Overview screen
+		set_variable = { political_rigidity_x_position = { value = political_rigidity multiply = 2.55 add = 6 } } # Its bar on the Overview screen
 	}
 
 	ig_consciousness_monthly = {
@@ -1211,13 +1211,16 @@
 	}
 	# OVERVIEW SCREEN, the Interest Groups view (internal_politics.gui). Country scope, players only. ig_ui_refresh runs when the tab opens
 	# and once a month while it's open, and works out everything the screen shows. Clicks only redo their own part
+	# The game only redraws the screen when ig_ui_dirty changes, instead of every hour. ig_ui_rows_update and ig_ui_bar_update change it, so
+	# anything else that changes what the screen shows must add 1 to it too
 	#	ig_ui_sort (1 kind of group, 2 popularity, 3 strength, 4 approval, 5 militancy, 6 amenability), ig_ui_sort_asc (1 = lowest first)
 	#	ig_ui_filter (0 all, 1 institutional, 2 ideological), ig_ui_bar (0 strength, 1 popularity), ig_ui_group (the open group's token)
 	#	ig_ui_rows (the groups in the list), ig_ui_bar_groups and ig_ui_bar_frames (the bar's 216 slots: whose it is, and its picture),
 	#	ig_ui_bar_names (1 where a name goes), ig_ui_likes and ig_ui_dislikes (the open group's laws, with _views and _cats)
 	#	ig_ui_count_1, ig_ui_power_1, ig_ui_people_1 (institutional groups: how many, strength, popularity), the same with _2 (ideological)
 	#	For each group: ig_ui_load@ (its bar in the list, 0 to 100), ig_ui_chip@ (its picture there), ig_ui_from_position@, ig_ui_from_voice@, ig_ui_from_power@ (what its
-	#	strength is made of), ig_ui_from_laws@, ig_ui_amenable@, ig_ui_militant@, ig_ui_class_1@ to _5@ (whom it's made of, in %; 5 = Tribal)
+	#	strength is made of), ig_ui_from_laws@, ig_ui_amenable@, ig_ui_militant@, ig_ui_class_1@ to _5@ (whom it's made of, in %; 5 = Tribal),
+	#	ig_ui_stances@ and ig_ui_stance_views@ (the laws in its tooltip). ig_ui_trait_now@ (what a trait of the open group adds up to with the laws in force)
 	ig_ui_refresh = {
 		if = { limit = { check_variable = { ig_ui_sort = 0 } } set_variable = { ig_ui_sort = 3 } }
 		ig_modifiers_look = yes
@@ -1228,7 +1231,7 @@
 		set_variable = { ig_ui_people_1 = 0 }
 		set_variable = { ig_ui_people_2 = 0 }
 		set_variable = { ig_ui_unrest = { value = 50 subtract = political_legitimacy divide = 2 } }
-		set_variable = { political_legitimacy_group_x_position = { value = political_legitimacy_group_target multiply = 2.55 add = 14 } }
+		set_variable = { political_legitimacy_group_x_position = { value = political_legitimacy_group_target multiply = 2.55 add = 10 } }
 		set_temp_variable = { igu_best = 0.001 }
 		set_temp_variable = { igu_first = 0 }
 		set_temp_variable = { igu_open = 0 }
@@ -1288,6 +1291,7 @@
 				set_variable = { ig_ui_class_4@var:igt_g = { value = igu_part divide = ig_popularity_target@var:igt_g multiply = 100 } }
 			}
 			if = { limit = { check_variable = { igt_g = token:ig_tribalists } } set_variable = { ig_ui_class_5@var:igt_g = 100 } }
+			ig_ui_stances_update = yes
 		}
 		ig_ui_rows_update = yes
 		ig_ui_bar_update = yes
@@ -1295,6 +1299,7 @@
 	}
 	ig_ui_rows_update = {
 		# The list, by ig_ui_filter and ig_ui_sort
+		add_to_variable = { ig_ui_dirty = 1 }
 		clear_array = ig_ui_rows
 		clear_temp_array = igu_in
 		clear_temp_array = igu_keys
@@ -1331,6 +1336,7 @@
 	ig_ui_bar_update = {
 		# The bar at the top: 216 slots of 5 pixels, by ig_ui_bar, largest group first. Each group has four pictures in GFX_ig_colors_bar, in the
 		# order of global.ig_array: a slot, its last slot (with an edge), and both again for the open group (with a gold line)
+		add_to_variable = { ig_ui_dirty = 1 }
 		clear_array = ig_ui_bar_groups
 		clear_array = ig_ui_bar_frames
 		clear_array = ig_ui_bar_names
@@ -1380,8 +1386,101 @@
 			set_temp_variable = { igu_at = igu_end }
 		}
 	}
+	ig_ui_views_look = {
+		# What one group thinks of the laws in force, traits included (the same sum as in ig_views_update)
+		#	igt_g - the group's token
+		# Outputs: igu_in and igu_keys (temp arrays), the law categories it has a view on and that view. igu_cares, how many it cares about
+		clear_temp_array = igu_in
+		clear_temp_array = igu_keys
+		set_temp_variable = { igu_cares = 0 }
+		set_temp_variable = { igt_slot = global.ig_slot@var:igt_g }
+		set_temp_variable = { igu_factor = 1 }
+		for_each_loop = {
+			array = ig_traits@var:igt_g
+			value = igt_t
+			multiply_temp_variable = { igu_factor = global.trait_factor@var:igt_t }
+		}
+		for_each_loop = {
+			array = global.ig_law_categories
+			value = igt_c
+			set_temp_variable = { igu_view@var:igt_c = 0 }
+			set_temp_variable = { igu_cared@var:igt_c = 0 }
+		}
+		for_each_loop = {
+			array = global.ig_categories@var:igt_g
+			value = igt_c
+			set_temp_variable = { igt_law = current_law@var:igt_c }
+			if = {
+				limit = { NOT = { check_variable = { igt_law = 0 } } }
+				set_temp_variable = { igu_cared@var:igt_c = 1 }
+				set_temp_variable = { igu_view@var:igt_c = global.ig_view@var:igt_law^igt_slot }
+				multiply_temp_variable = { igu_view@var:igt_c = igu_factor }
+			}
+		}
+		for_each_loop = {
+			array = ig_traits@var:igt_g
+			value = igt_t
+			set_temp_variable = { igt_trait_slot = global.trait_slot@var:igt_t }
+			for_each_loop = {
+				array = global.trait_categories@var:igt_t
+				value = igt_c
+				set_temp_variable = { igt_law = current_law@var:igt_c }
+				if = {
+					limit = { NOT = { check_variable = { igt_law = 0 } } }
+					set_temp_variable = { igu_cared@var:igt_c = 1 }
+					add_to_temp_variable = { igu_view@var:igt_c = global.trait_view@var:igt_law^igt_trait_slot }
+				}
+			}
+		}
+		for_each_loop = {
+			array = global.ig_law_categories
+			value = igt_c
+			if = {
+				limit = { check_variable = { igu_cared@var:igt_c = 1 } }
+				add_to_temp_variable = { igu_cares = 1 }
+				if = {
+					limit = { OR = { check_variable = { igu_view@var:igt_c > 0.04 } check_variable = { igu_view@var:igt_c < -0.04 } } }
+					add_to_temp_array = { igu_in = igt_c }
+					add_to_temp_array = { igu_keys = igu_view@var:igt_c }
+				}
+			}
+		}
+	}
+	ig_ui_stances_update = {
+		# For the tooltip of each group: up to three laws it likes most, then up to three it dislikes most
+		#	igt_g - the group's token
+		ig_ui_views_look = yes
+		clear_array = ig_ui_stances@var:igt_g
+		clear_array = ig_ui_stance_views@var:igt_g
+		for_loop_effect = {
+			start = 0
+			end = 6
+			value = igu_j
+			if = {
+				limit = { check_variable = { igu_in^num > 0 } }
+				if = {
+					limit = { check_variable = { igu_j < 3 } }
+					find_highest_in_array = { array = igu_keys value = igu_key index = igu_idx }
+				}
+				else = { find_lowest_in_array = { array = igu_keys value = igu_key index = igu_idx } }
+				if = {
+					limit = {
+						OR = {
+							AND = { check_variable = { igu_j < 3 } check_variable = { igu_key > 0 } }
+							AND = { check_variable = { igu_j > 2 } check_variable = { igu_key < 0 } }
+						}
+					}
+					set_temp_variable = { igt_c = igu_in^igu_idx }
+					add_to_array = { ig_ui_stances@var:igt_g = current_law@var:igt_c }
+					add_to_array = { ig_ui_stance_views@var:igt_g = igu_key }
+					remove_from_temp_array = { array = igu_in index = igu_idx }
+					remove_from_temp_array = { array = igu_keys index = igu_idx }
+				}
+			}
+		}
+	}
 	ig_ui_group_update = {
-		# The open group's traits, and what it thinks of the laws in force, traits included (the same sum as in ig_views_update)
+		# The open group's traits, and what it thinks of the laws in force
 		clear_array = ig_ui_traits
 		clear_array = ig_ui_likes
 		clear_array = ig_ui_likes_views
@@ -1393,61 +1492,25 @@
 		if = {
 			limit = { NOT = { check_variable = { ig_ui_group = 0 } } }
 			set_temp_variable = { igt_g = ig_ui_group }
-			set_temp_variable = { igt_slot = global.ig_slot@var:igt_g }
-			set_temp_variable = { igu_factor = 1 }
 			for_each_loop = {
 				array = ig_traits@var:igt_g
 				value = igt_t
 				add_to_array = { ig_ui_traits = igt_t }
-				multiply_temp_variable = { igu_factor = global.trait_factor@var:igt_t }
-			}
-			for_each_loop = {
-				array = global.ig_law_categories
-				value = igt_c
-				set_temp_variable = { igu_view@var:igt_c = 0 }
-				set_temp_variable = { igu_cares@var:igt_c = 0 }
-			}
-			for_each_loop = {
-				array = global.ig_categories@var:igt_g
-				value = igt_c
-				set_temp_variable = { igt_law = current_law@var:igt_c }
-				if = {
-					limit = { NOT = { check_variable = { igt_law = 0 } } }
-					set_temp_variable = { igu_cares@var:igt_c = 1 }
-					set_temp_variable = { igu_view@var:igt_c = global.ig_view@var:igt_law^igt_slot }
-					multiply_temp_variable = { igu_view@var:igt_c = igu_factor }
-				}
-			}
-			for_each_loop = {
-				array = ig_ui_traits
-				value = igt_t
 				set_temp_variable = { igt_trait_slot = global.trait_slot@var:igt_t }
+				set_temp_variable = { igu_sum = 0 }
 				for_each_loop = {
 					array = global.trait_categories@var:igt_t
 					value = igt_c
 					set_temp_variable = { igt_law = current_law@var:igt_c }
 					if = {
 						limit = { NOT = { check_variable = { igt_law = 0 } } }
-						set_temp_variable = { igu_cares@var:igt_c = 1 }
-						add_to_temp_variable = { igu_view@var:igt_c = global.trait_view@var:igt_law^igt_trait_slot }
+						add_to_temp_variable = { igu_sum = global.trait_view@var:igt_law^igt_trait_slot }
 					}
 				}
+				set_variable = { ig_ui_trait_now@var:igt_t = igu_sum }
 			}
-			clear_temp_array = igu_in
-			clear_temp_array = igu_keys
-			for_each_loop = {
-				array = global.ig_law_categories
-				value = igt_c
-				if = {
-					limit = { check_variable = { igu_cares@var:igt_c = 1 } }
-					add_to_variable = { ig_ui_cares = 1 }
-					if = {
-						limit = { OR = { check_variable = { igu_view@var:igt_c > 0.04 } check_variable = { igu_view@var:igt_c < -0.04 } } }
-						add_to_temp_array = { igu_in = igt_c }
-						add_to_temp_array = { igu_keys = igu_view@var:igt_c }
-					}
-				}
-			}
+			ig_ui_views_look = yes
+			set_variable = { ig_ui_cares = igu_cares }
 			while_loop_effect = { # From the most liked to the most disliked
 				limit = { check_variable = { igu_in^num > 0 } }
 				find_highest_in_array = { array = igu_keys value = igu_key index = igu_idx }
@@ -4108,6 +4171,7 @@ reset_internal_politics = {
 			max = 100
 		}
 		update_political_legitimacy_drift = yes
+		if = { limit = { is_ai = no } add_to_variable = { ig_ui_dirty = 1 } } # The Overview screen shows it
 	}
 	update_political_legitimacy_drift = {
 		set_variable = {
@@ -4130,7 +4194,7 @@ reset_internal_politics = {
 			political_legitimacy_x_position = {
 				value = political_legitimacy
 				multiply = 2.55
-				add = 10
+				add = 6
 			}
 		}
 

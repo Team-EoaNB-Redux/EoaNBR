@@ -489,7 +489,7 @@ Many institutional groups have an ideological counterpart and vice-versa. Social
 			<th>Draws mostly from</th>
 		</tr>
 		<tr class="example-row">
-			<td>Collectivist Socialists, Vanguard Socialists, Communists</td>
+			<td>Collectivists, Vanguardists, Communists</td>
 			<td>Laborists</td>
 		</tr>
 		<tr class="example-row">
@@ -702,7 +702,7 @@ Every interest group is unlocked by a tech in the Socio-Economics or Humanities 
 			<td><p>Free trade, low taxes and a state that keeps out</p></td>
 		</tr>
 		<tr class="example-row">
-			<td>Collectivist Socialists</td>
+			<td>Collectivists</td>
 			<td>Socialism</td>
 			<td>1800</td>
 			<td>Socio-Economics</td>
@@ -772,7 +772,7 @@ Every interest group is unlocked by a tech in the Socio-Economics or Humanities 
 			<td><p>Spies become civil servants, with an office, a budget and a file on everyone</p></td>
 		</tr>
 		<tr class="example-row">
-			<td>Vanguard Socialists</td>
+			<td>Vanguardists</td>
 			<td>Total War</td>
 			<td>1915</td>
 			<td>Humanities</td>
@@ -1511,14 +1511,14 @@ How strongly a group attracts each class. A blank means it has no followers ther
 			<td></td>
 		</tr>
 		<tr class="example-row">
-			<td>Collectivist Socialists</td>
+			<td>Collectivists</td>
 			<td>½</td>
 			<td>4</td>
 			<td>1</td>
 			<td></td>
 		</tr>
 		<tr class="example-row">
-			<td>Vanguard Socialists</td>
+			<td>Vanguardists</td>
 			<td>1</td>
 			<td>3</td>
 			<td>1</td>
@@ -1745,13 +1745,13 @@ Two laws raise or lower the strength of certain groups directly, in percent. The
 		</tr>
 		<tr class="example-row">
 			<td>Council Republic</td>
-			<td>Communists +75, Vanguard Socialists +75, Collectivist Socialists +50, Laborists +50, Bureaucrats +25</td>
+			<td>Communists +75, Vanguardists +75, Collectivists +50, Laborists +50, Bureaucrats +25</td>
 			<td>Foreign Interests −75, Capitalists −75, Landowners −75, Monarchists −75, Clergy −50, Entrepreneurs −50</td>
 		</tr>
 		<tr class="example-row">
 			<td>Corporate State</td>
 			<td>Fascists +75, Solidarists +50, Bureaucrats +25, Capitalists +25, Army +25</td>
-			<td>Communists −75, Liberals −50, Egalitarians −50, Collectivist Socialists −50, Laborists −25</td>
+			<td>Communists −75, Liberals −50, Egalitarians −50, Collectivists −50, Laborists −25</td>
 		</tr>
 		<tr class="example-row">
 			<td>Social Monarchy</td>
@@ -2469,7 +2469,7 @@ This is the list of parties that may appear in a country's legislature if no cus
 			<td>party_communist_party</td>
 			<td>Ideological</td>
 			<td>Red</td>
-			<td>Communists, Vanguard Socialists</td>
+			<td>Communists, Vanguardists</td>
 			<td><p></p></td>
 		</tr>
 		<tr class="example-row">
@@ -2477,7 +2477,7 @@ This is the list of parties that may appear in a country's legislature if no cus
 			<td>party_socialist_party</td>
 			<td>Ideological</td>
 			<td>Light Red</td>
-			<td>Collectivist Socialists, Laborists</td>
+			<td>Collectivists, Laborists</td>
 			<td><p></p></td>
 		</tr>
 		<tr class="example-row">
@@ -2634,7 +2634,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 			<td>49</td>
 		</tr>
 		<tr class="example-row">
-			<td>Laborists and Collectivist Socialists</td>
+			<td>Laborists and Collectivists</td>
 			<td>91</td>
 			<td>Landowners and Laborists</td>
 			<td>22</td>
@@ -2660,7 +2660,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 	<table class="fit-chart">
 		<tr class="example-header">
 			<th></th>
-			<th><span>Vanguard Socialists</span></th>
+			<th><span>Vanguardists</span></th>
 			<th><span>Patriots</span></th>
 			<th><span>Chauvinists</span></th>
 			<th><span>Supernationalists</span></th>
@@ -2682,7 +2682,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 			<th><span>Urbanists</span></th>
 			<th><span>Intelligentsia</span></th>
 			<th><span>Laborists</span></th>
-			<th><span>Collectivist Socialists</span></th>
+			<th><span>Collectivists</span></th>
 			<th><span>Egalitarians</span></th>
 			<th><span>Communists</span></th>
 			<th><span>Environmentalists</span></th>
@@ -2697,7 +2697,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 			<th><span>Foreign Interests</span></th>
 		</tr>
 		<tr>
-			<th>Vanguard Socialists</th>
+			<th>Vanguardists</th>
 			<td class="fit-self"></td><td class="fit-0">57</td><td class="fit-0">55</td><td class="fit-a1">60</td><td class="fit-a2">73</td><td class="fit-a2">76</td><td class="fit-a1">63</td><td class="fit-a2">72</td><td class="fit-0">55</td><td class="fit-d1 fit-gap">33</td><td class="fit-d2">26</td><td class="fit-d1">42</td><td class="fit-0">48</td><td class="fit-0">46</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">39</td><td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">54</td><td class="fit-0">59</td><td class="fit-0">57</td><td class="fit-a1">67</td><td class="fit-a2">71</td><td class="fit-a1">62</td><td class="fit-a3">84</td><td class="fit-0">50</td><td class="fit-0">58</td><td class="fit-d1">42</td><td class="fit-d1">39</td><td class="fit-a1">60</td><td class="fit-d1">40</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">42</td><td class="fit-d1">32</td><td class="fit-d2">29</td>
 		</tr>
 		<tr>
@@ -2785,7 +2785,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 			<td class="fit-a1">67</td><td class="fit-0">54</td><td class="fit-0">50</td><td class="fit-d1">43</td><td class="fit-0">46</td><td class="fit-d2">25</td><td class="fit-a2">73</td><td class="fit-0">52</td><td class="fit-a1">62</td><td class="fit-d1 fit-gap">33</td><td class="fit-d2">22</td><td class="fit-d3">15</td><td class="fit-d2">22</td><td class="fit-0">56</td><td class="fit-d1">42</td><td class="fit-0 fit-gap">45</td><td class="fit-a2">70</td><td class="fit-a3">81</td><td class="fit-a2">77</td><td class="fit-a3">80</td><td class="fit-a3">85</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a3">89</td><td class="fit-a3">82</td><td class="fit-a2">71</td><td class="fit-a2">79</td><td class="fit-a3">80</td><td class="fit-a3">85</td><td class="fit-a3">81</td><td class="fit-a1">68</td><td class="fit-a1 fit-gap">61</td><td class="fit-0">45</td><td class="fit-d2">25</td><td class="fit-d2">21</td>
 		</tr>
 		<tr>
-			<th>Collectivist Socialists</th>
+			<th>Collectivists</th>
 			<td class="fit-a2">71</td><td class="fit-d1">36</td><td class="fit-d2">25</td><td class="fit-d1">34</td><td class="fit-d1">39</td><td class="fit-d2">25</td><td class="fit-a2">72</td><td class="fit-d1">43</td><td class="fit-0">50</td><td class="fit-d2 fit-gap">29</td><td class="fit-d3">19</td><td class="fit-d3">13</td><td class="fit-d2">22</td><td class="fit-d1">41</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">41</td><td class="fit-0">55</td><td class="fit-a3">82</td><td class="fit-a2">74</td><td class="fit-a3">86</td><td class="fit-a3">87</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a3">94</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-a3">85</td><td class="fit-a3">88</td><td class="fit-a3">85</td><td class="fit-a3">90</td><td class="fit-a2">78</td><td class="fit-a1 fit-gap">64</td><td class="fit-0">50</td><td class="fit-d2">27</td><td class="fit-d2">26</td>
 		</tr>
 		<tr>
@@ -2838,7 +2838,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr class="example-header">
 			<th></th>
-			<th><span>Vanguard Socialists</span></th>
+			<th><span>Vanguardists</span></th>
 			<th><span>Patriots</span></th>
 			<th><span>Chauvinists</span></th>
 			<th><span>Supernationalists</span></th>
@@ -2860,7 +2860,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 			<th><span>Urbanists</span></th>
 			<th><span>Intelligentsia</span></th>
 			<th><span>Laborists</span></th>
-			<th><span>Collectivist Socialists</span></th>
+			<th><span>Collectivists</span></th>
 			<th><span>Egalitarians</span></th>
 			<th><span>Communists</span></th>
 			<th><span>Environmentalists</span></th>
@@ -4072,9 +4072,13 @@ Tested in the economy simulator: 332 countries at the start of 1857 match a sepa
 The Overview screen has an Interest Groups view: a bar with every group by strength or popularity, a list that can be sorted and filtered, and the open group with its traits, the laws it likes and dislikes, and what each of its numbers is made of. [How the screen works](#the-overview-screen) is in the script reference.
 
 - The Parties view, and the bar split into ruling coalition, opposition and marginalized, come with build step 2. The game has no such parties before that.
-- Coalition Cohesion stays on the screen, but isn't calculated yet.
+- Coalition Cohesion stays on the screen, but isn't calculated yet, so its bar has no marker.
+- Hovering over a group shows its type, all its numbers and its **stances**: up to three laws in force it likes most, then up to three it dislikes most. Hovering over a trait lists every law it changes the view of.
+- **Build step 2 adds the same kind of tooltip for parties and coalitions:**
+	- *Party:* its type, leader, strength, popularity and the interest groups in it.
+	- *Coalition* (also the opposition and the marginalized groups): its strength, popularity, parties and independent groups. The ruling coalition also shows its cohesion.
 
-Tested in the economy simulator and in a preview of the screen. Not tested in the game itself yet.
+Tested in the economy simulator and in a preview, and looked at in the game once (2026-12-31). The fixes from that check still need another look in the game.
 
 #### 5. Check it
 
@@ -4136,8 +4140,8 @@ With `--check` it changes nothing and only says which files are out of date.
 			<td>The end of <i>eoanbr_history_1857</i></td>
 		</tr>
 		<tr class="example-row">
-			<td>Names of traits</td>
-			<td><i>eoanbr_tokens.txt</i> and <i>internal_politics_l_english.yml</i></td>
+			<td>Names of traits, and what each one changes (for its tooltip)</td>
+			<td><i>eoanbr_tokens.txt</i>, <i>internal_politics_l_english.yml</i> and <i>internal_politics_scripted_localisation.txt</i></td>
 		</tr>
 	</table>
 </div>
@@ -4287,6 +4291,8 @@ It only works for human players, and only while the internal politics tab is ope
 	</table>
 </div>
 
+- **Redrawing:** the game only redraws the screen when `ig_ui_dirty` changes. Otherwise it would redraw about a thousand parts every hour. The effects above already change it. Anything else that changes what the screen shows must add 1 to it too.
+- **What a trait changes** comes from the texts `it_<trait>_views`, which the [script](#turning-this-document-into-game-data) writes from Appendix B.
 - **What the numbers are made of** is only stored for human players (`ig_class_followers@`, `ig_voice@`). A country taken over during a game shows the classes behind popularity, and the parts of strength, from the next month on.
 - **Colors** are pictures: *ig_colors_bar.dds* and *ig_colors_chip.dds* in *gfx/interface/country_interface/internal_politics*, one color for each group in the order of `global.ig_array`. A new group needs a color in both.
 - **Names on the bar** only show where they fit. `global.ig_label_slots@` in `ig_constants_setup` says how much room each name needs, in steps of 5 pixels, so change it when a group is renamed.
@@ -11519,7 +11525,7 @@ This is the first full version, good enough to build with, and it will get anoth
 </details>
 
 <details>
-<summary><b>Vanguard Socialists</b>: one party, a command economy and a strong state (39 of 54 law categories)</summary>
+<summary><b>Vanguardists</b>: one party, a command economy and a strong state (39 of 54 law categories)</summary>
 
 <div>
 	<table >
@@ -12059,7 +12065,7 @@ This is the first full version, good enough to build with, and it will get anoth
 </details>
 
 <details>
-<summary><b>Collectivist Socialists</b>: common ownership through the ballot box, unions and welfare (34 of 54 law categories)</summary>
+<summary><b>Collectivists</b>: common ownership through the ballot box, unions and welfare (34 of 54 law categories)</summary>
 
 <div>
 	<table >
@@ -17565,6 +17571,18 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		<tr class="example-row">
 			<td>2026-12-31</td>
 			<td><p>The Tribal Council only takes Tribalists, except in countries where tribal people are the majority</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>The Vanguard Socialists are now called Vanguardists, and the Collectivist Socialists Collectivists. Their names in the files stay <i>ig_vanguard_socialists</i> and <i>ig_collectivist_socialists</i></p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>Hovering over a trait shows every law it changes the view of. Hovering over a group shows its numbers and strongest stances. Parties and coalitions get tooltips like these in build step 2</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>Whether Britain looks right is checked after the economy is rebalanced</p></td>
 		</tr>
 	</table>
 </div>
