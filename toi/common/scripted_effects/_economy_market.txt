@@ -950,6 +950,18 @@
 		set_temp_variable = { naval_equipment_cost_factor_temp = modifier@military_equipment_cost_factor }
 		add_to_temp_variable = { naval_equipment_cost_factor_temp = modifier@naval_equipment_cost_factor }
 		add_to_temp_variable = { naval_equipment_cost_factor_temp = 1 }
+		# How much of its goods a unit uses (2026-12-31): less in a poor country, whose soldiers live as its people do, up to all of
+		# them at global.military_upkeep_income of GDP a head. Ships cost the same everywhere. An efficient bureaucracy wastes less.
+		# GDP is in real pounds already, so the price level has no place here (it isn't even set until the end of startup)
+		set_temp_variable = { waste_temp = { value = global.bureaucratic_efficiency_standard divide = { value = modifier@bureaucratic_efficiency_factor max = 0.1 } } }
+		set_temp_variable = { income_temp = 0 }
+		if = {
+			limit = { check_variable = { pops > 0 } }
+			set_temp_variable = { income_temp = { value = gdp_amount divide = pops divide = global.military_upkeep_income } }
+		}
+		set_variable = { military_upkeep_share = { value = income_temp clamp = { min = global.military_upkeep_min max = 1 } } }
+		set_temp_variable = { land_upkeep_temp = { value = military_upkeep_share multiply = waste_temp divide = 2 } }
+		set_temp_variable = { ship_upkeep_temp = { value = waste_temp divide = 15 } }
 
 		for_each_loop = {
 			array = global.resource_token_array
@@ -977,8 +989,7 @@
 
 					set_temp_variable = { amount_temp = global.unit_input_amount@var:unit_type_temp^i_temp }
 					multiply_temp_variable = { amount_temp = equipment_cost_factor_temp }
-					divide_temp_variable = { amount_temp = modifier@bureaucratic_efficiency_factor }
-					divide_temp_variable = { amount_temp = 2 }
+					multiply_temp_variable = { amount_temp = land_upkeep_temp }
 					set_temp_variable = { cost_temp = amount_temp }
 					multiply_temp_variable = { cost_temp = price@var:r_token }
 					add_to_variable = { military_cost_per@var:unit_type_temp = cost_temp }
@@ -1011,8 +1022,7 @@
 
 					set_temp_variable = { amount_temp = global.unit_input_amount@var:unit_type_temp^i_temp }
 					multiply_temp_variable = { amount_temp = naval_equipment_cost_factor_temp }
-					divide_temp_variable = { amount_temp = modifier@bureaucratic_efficiency_factor }
-					divide_temp_variable = { amount_temp = 3 }
+					multiply_temp_variable = { amount_temp = ship_upkeep_temp }
 					set_temp_variable = { cost_temp = amount_temp }
 					multiply_temp_variable = { cost_temp = price@var:r_token }
 					add_to_variable = { military_cost_per@var:unit_type_temp = cost_temp }

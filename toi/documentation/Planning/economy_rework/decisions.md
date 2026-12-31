@@ -1927,7 +1927,7 @@ Strat's idea: a slave trade of its own, driven by demand (few hands, much land, 
 **As built (2026-12-30), step 3: patrols and the demand** (`slave_patrol_update` in `_economy_main.txt`, the Slave Trade decisions in `_generic_decisions.txt`, events economy.210 to 214). The rules follow the design Strat approved (Q206), the numbers are defaults.
 
 - **Patrols:** a country that bans slavery can patrol at three levels, by decision. Each level needs 15 ships and costs 5 a month in base currency. Britain starts at level 2, which comes to about £200,000 a year.
-- **What they do:** each level frees 10% of the people shipped between countries (Strat, 2026-12-30: my 4% was next to nothing, when these shipments were nearly gone by the 1850s), all patrols together 30% at most. Buyers pay more for those who arrive, so they want fewer. Trade within a country isn't touched.
+- **What they do:** each level frees 10% of the people shipped between countries (Strat, 2026-12-30: my 4% was next to nothing, when these shipments were nearly gone by the 1850s), all patrols together 50% at most (Strat raised it from 30%, 2026-12-31). Buyers pay more for those who arrive, so they want fewer. Trade within a country isn't touched.
 - **The freed** settle every three months as peasants in a colony of the country that patrols the most: Sierra Leone for Britain, otherwise its coastal colony in Africa with the most free land. Without one they join the world's migrants.
 - **The demand** costs 50 political power, once per country every three years and once in six months in all. Any country in the economy that trades more than about 400 people a year can be asked. Since the tribal countries joined the economy, that includes the African traders.
 - **Signing** brings a treaty, a national spirit with the modifier `slave_trade_banned`: nobody is enslaved or traded with other countries, but the country keeps its law and its sales at home. It can leave after five years. The treaty lapses when its own law ends the trade.
@@ -1959,3 +1959,26 @@ Every country now takes part except AFR and UCT, as Strat planned in Q154. The c
 - **Speed:** they doubled the number of markets to 237, and the work of the monthly and weekly ticks rose by 85%. Most of it was comparing each market with every other. A Closed Economy alone in its market can't trade, so the weekly trade tick now skips it, unless a player owns it (`market_stays_home`). No result changes. What's left is 46% more work than before they joined.
 - **The slave trade:** African traders now enslave, sell at home and send people overseas on their own migration turn, and the money goes to their upper class. The rule for countries outside the economy is gone. A country saves up its share of what buyers want and then sends all it can (`slave_shipment`), or each buyer would get people of a hundred cultures.
 - **Demands:** Britain can now ask African countries to end the trade.
+
+## Budgets balanced before M14 (Strat, 2026-12-31)
+
+In month 1, 304 of 332 countries lost money. The causes: only 10% of taxes were collected, a soldier cost the same everywhere (an Afghan more than a Briton), ships cost about five times too much, services had a rich country's price per head, and contracted factories cost £0.1M a month each. The targets are 1850s budgets as shares of GDP, all levels of government together: about 10% for Britain, 3 to 4% for the USA, 8 to 11% for the large European countries and 2.5% for China.
+
+**Strat's answers:**
+
+- Base tax efficiency is **100%**, and it can go up to **200%**. Income tax rates were cut to a quarter and other base rates by about half to make room, and some efficiency modifiers were cut too.
+- Services cost **both** a sum per 1,000 people and a percent of GDP, because a base level of care may be too expensive for a poor country.
+- Budgets include local government. Tariffs rise with collection. Flat income modifiers go (population laws, Britain's empire), except Russia's vodka. The administration, order, education and healthcare cost modifiers work now, and only content uses them, not laws.
+- `per_c` modifiers became `per_kc`: pounds a month for each 1,000 people.
+- Starting wages by country, and starting tax laws: Britain Moderate, the USA, China and Mexico Minimal, the Ottomans Low.
+- Starting budget levels by country. Britain's education is Very High. The others are flexible, and mine are estimates.
+- This gets **another look during and after M14**. The point is that M14 starts from something reasonable.
+
+**As built** (numbers are my defaults, constants in `_economy_setup.txt`):
+
+- **Collection:** `tax_efficiency_factor` 1, less under old-fashioned bureaucracies (Hereditary -0.3, Venal -0.2, Patronage -0.1, Appointments -0.05). `global.income_tax_base_factor` 0.25, `global.tariff_base_factor` 0.5.
+- **Military:** land units use goods by GDP per head (`military_upkeep_share`), ships a fifteenth of their listed goods, contracted factories cost £0.02M. Building HOI4's buildings still costs £0.1M a factory (`global.state_building_factory_cost`).
+- **State land** gives half its rent, times collection.
+- **The AI** spends more on services, then lowers taxes, once it has saved over a year of revenue.
+- **Result on the stripped map:** 130 of 303 countries lose over 1% of GDP in month 1, and 80 after a year. Revenue is close to history. What's left is mostly armies, navies and officials' pay, which are set for economies the map doesn't have yet.
+- **Fixed after Strat's first look in-game (2026-12-31):** on day one every army cost its full price (Afghanistan £81K a month, Iran £95K), because upkeep divided GDP by a price level that startup hadn't set yet. GDP is in real pounds, so it needed no price level. Poll taxes and tax bands also had no average income on day one. Day one is still worse than month 1 (220 countries lose over 1% of GDP, then 130), because the AI hasn't adjusted its budgets yet.
