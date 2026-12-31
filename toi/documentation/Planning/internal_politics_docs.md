@@ -17574,7 +17574,7 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		</tr>
 		<tr class="example-row">
 			<td>2026-12-31</td>
-			<td><p>The Vanguard Socialists are now called Vanguardists, and the Collectivist Socialists Collectivists. Their names in the files stay <i>ig_vanguard_socialists</i> and <i>ig_collectivist_socialists</i></p></td>
+			<td><p>The Vanguard Socialists are now called Vanguardists, and the Collectivist Socialists Collectivists. In the files they are <i>ig_vanguardists</i> and <i>ig_collectivists</i></p></td>
 		</tr>
 		<tr class="example-row">
 			<td>2026-12-31</td>
