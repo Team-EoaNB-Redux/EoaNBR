@@ -1,6 +1,6 @@
 # M14: Startup balance
 
-**Spec:** all of it, as built. **Depends on:** everything before it. **Status:** in progress. The rough world and the UK are in the history files (2026-12-31), waiting for Strat's in-game check. Next: the USA, India, the other colonies, debt with money and companies, then the Panic of 1857 (Q232).
+**Spec:** all of it, as built. **Depends on:** everything before it. **Status:** in progress. Everything in Q232's order but the Panic of 1857 is in the history files (2026-12-31), and the second stage waits for Strat's in-game check.
 
 ## Goal
 Rebuild the 1857 map on the finished systems, so world supply and demand start roughly in balance for every good. Then turn debt back on with real starting values. This is the old segment 03, moved to the end.
@@ -10,11 +10,33 @@ Rebuild the 1857 map on the finished systems, so world supply and demand start r
 - [pm_1857_tuning.md](../pm_1857_tuning.md): the 1857 PM values and wages already in the sheet.
 - [eng_economy.md](../eng_economy.md) and [raj_economy.md](../raj_economy.md): scale and shape for the British Isles and India. They're a guide, not a rule. The targets are comments in the history files, written by `catalogue_1857_targets.py`.
 
-## Done so far (2026-12-31)
+## Second stage (2026-12-31): the USA, India, other colonies, debt, money and companies
+- **The map:** 1,027 states have industries. The USA follows the 1860 census scaled back to 1857, British India `raj_economy.md`'s state targets, and the other colonies researched estimates. South Australia has its copper (Burra and Moonta's field, quality 1.6). Misplaced mines elsewhere moved: Chile's and the Urals' copper up, Mexico's silver, France's and Cornwall's copper down.
+- **Debt:** on. Britain owes £800M, others the pounds in their own comments. Interest starts lower (`default_interest_rate` 5, `loan_scarcity_rate` 2.5, a foreign premium of 1 + 2 per 100% of GDP), and what's paid at home goes to the upper class.
+- **Money:** markets start with gold (`money_startup`), or with their history's `starting_gold_months`.
+- **Investment:** sectors and the general pool start with four months of what they'd save (`global.investment_start_months`), so building doesn't stop and then surge.
+- **Companies:** 329 from Van's documents, after merging state ones of the same type. Where nobody buys steel or machines yet, their ironworks hold iron mines and their workshops make tools. 18 new railways have grants of level 3 or 4 for the interest their governments guaranteed. First mergers are spread over years 2 to 12.
+- **Transport:** gold and silver need a tenth of the transport other goods do. Railways follow what each state carries.
+- **Land:** a full city's land is dear instead of at the minimum price (`subsist_and_arable_update`).
+- **Settler colonies** use British farming, mining and steam methods, and their wages are a little lower.
+- **Peru's guano** gives its government about £1.5M a year instead of £0.5M. The Hudson's Bay Company lost a factory that cost five times its GDP.
+- **Result** (`runs/m14_final2`, 60 months, debt on, no techs researched):
+
+| | GDP at start | after 5 years | Unemployed | Debt | Budget a year |
+|---|---|---|---|---|---|
+| Britain | £807M | £714M | 3.4% | 88% of GDP | +£10M |
+| USA | £894M | £748M | 4.3% | 1% | even |
+| British India | £346M | £332M | 0% | 12% | +£1M |
+
+  With the princes and the rest of the subcontinent, India makes £542M at the start and £561M after five years. Unemployment peaks at about 7% in month 6 in Britain and the USA. Venezuela and Ecuador, which start owing more than a year's GDP, go bankrupt within five years, and nobody else does. 26 of the 329 companies are gone after five years, some of them bought by others.
+- **To watch:** the USA ends below Q212's £820M, mostly from lower prices. Iron (0.4 to 0.55) and copper (0.25 to 0.45) are below half of base after five years in the big markets, because investors keep opening mines. About a third of the companies' railways lose money. Peru, the Netherlands, Colombia and Spain owe over their yearly GDP, and Spain, Mexico, the Ottomans and Colombia still run deficits. The USA imports most of its tools, since a tariff can't be set until the trade tab.
+- **Tests:** population, homes, pops, Global, budget, M15, M17 and M18 pass. Some cases were changed because they assumed two companies, no debts or peasants in London. Still failing, and already failing before this stage: `currency` and `retooling` in `test_m11.py`, `equilibrium_mint_deflation`, `law_coefficients` and `eligible_exchange_weights` in `test_m12.py`, `marginal_and_assets`, `pp_upkeep` and `controls` in `test_m13.py`, `population_change` in `test_states_tab.py`. The migration, slavery and occupation suites haven't been rerun.
+
+## First stage (2026-12-31): the rough world and the UK
 - **The map:** 1,015 states have industries, in one `# >>> 1857 economy` block each. `(done)` is a state built from research (Britain's), `(rough)` a stand-in from population and tech. `redux-eco-sim/tools/map_history.py` reads the blocks into `tools/map_1857.csv` and writes them back. The history files are the source of truth.
 - **Methods:** 54 methods have new outputs or inputs, 234 numbers in all. They're in `PENDING` in `generate_pm_data.py` until Strat enters `redux-eco-sim/tools/m14_sheet_values.csv` in the sheet. Livestock isn't in the sheet, so its values are in `pm_legacy_data.json` and `OUTPUT_AMOUNTS`. Methods from after 1857 got their family's factor and haven't been simulated.
 - **Needs:** people spend less of their income on wood, coal, consumer goods and entertainment and more on textiles and services, and the better off now buy valuables. A level of logging needs 2 units of forest instead of 6.
-- **Startup:** prices start at base, two settling rounds, sectors start at 90% use.
+- **Startup:** prices start at base, two settling rounds, sectors started at 90% use (100% since the second stage).
 - **Factories:** `# >>> 1857 factories` blocks in the countries that would fall well short of the old map.
 - **Result** (`runs/m14_toi60`, 60 months, debt off): Britain's GDP is £789M a year at the end, the USA's £737M, India's £301M. Most prices are 0.5 to 1.5 times base in the big markets, with iron and machinery the lowest (about 0.4 to 0.6). Unemployment in both is about 3%.
 - **Tests:** the pops, homes, population, States, Global, budget, M15 and M18 suites pass on the new map, after some cases were moved to states that still suit them. Seven older cases (three in `test_m13.py`, three in `test_m12.py`, `invests_abroad` in `test_m17.py`) failed before M14 too: later changes outdated them. The migration, slavery and occupation suites haven't been rerun.

@@ -71,6 +71,22 @@ money_startup = {
             add_to_variable = { market_leader:base_money = { value = gdp_amount max = 0 multiply = global.base_money_gdp_months } }
         }
     }
+    # Gold: a market starts with what its currency law needs behind its coins, and with at least the reserve that keeps its
+    # exchange rate steady. A country's history can set another amount with starting_gold_months (of its market's GDP)
+    every_country = {
+        limit = {
+            check_variable = { market_leader = THIS }
+            check_variable = { price@token:valuables > 0 }
+        }
+        currency_policy_update = yes
+        set_temp_variable = { gold_months_temp = { value = currency_backing multiply = global.base_money_gdp_months max = global.currency_reserve_months } }
+        if = {
+            limit = { has_variable = starting_gold_months }
+            set_temp_variable = { gold_months_temp = starting_gold_months }
+        }
+        set_variable = { currency_reserves = { value = base_money divide = global.base_money_gdp_months multiply = gold_months_temp divide = price@token:valuables } }
+        currency_reserves_update = yes
+    }
     money_shares_update = yes
     every_country = { bank_init = yes }
     every_state = { pops_update = yes }
@@ -366,7 +382,7 @@ bank_close_monthly = {
 bank_foreign_interest_update = {
     # Borrower country. Idempotent quotes in real money, with annual percent rates per creditor.
     set_variable = { foreign_debt_interest = 0 }
-    set_variable = { credit_rating_interest = { value = debt_to_gdp_ratio divide = 25 add = global.base_international_interest_rate clamp = { min = 2 max = 10 } } }
+    set_variable = { credit_rating_interest = { value = debt_to_gdp_ratio divide = 50 add = global.base_international_interest_rate clamp = { min = 1 max = 10 } } }
     for_each_loop = {
         array = debt_to_bank_country
         value = fi_creditor

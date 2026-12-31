@@ -58,6 +58,7 @@
 			limit = { is_capital = yes }
 			add_to_variable = { pops_dividends@token:upper_class = owner:bank_dividends }
 		}
+		add_to_variable = { pops_dividends@token:upper_class = { value = owner:bond_interest_per_upper multiply = pops@token:upper_class } } # Interest on government bonds (national_debt_update)
 		add_to_variable = { pops_dividends@token:upper_class = slave_income } # From selling and shipping slaves (slave_trade_monthly)
 		special_buildings_update = yes
 
@@ -1189,6 +1190,7 @@
 				multiply = i_base_employees
 				multiply = i_input_modifier
 				multiply = i_final_prod_modifier
+				multiply = { value = 1 subtract = global.building_transport_saving@var:bu_token }
 			}
 		}
 
@@ -1876,14 +1878,28 @@
 		# Land
 		set_temp_variable = { land_base_temp = { value = arable_land max = 0.5 } }
 		set_temp_variable = { land_farmed_temp = { value = arable_land_available max = 0.5 } }
+		# A unit of land is worth the peasants' yield on it or, in a city where few or none are left to farm it, a full farm's times
+		# the share of the land that homes take up
+		set_temp_variable = {
+			land_yield_temp = {
+				value = homes_land
+				divide = land_base_temp
+				min = 1
+				multiply = land_quality
+				multiply = global.building_base_employees@token:subsistence_farm
+				multiply = global.pm_workforce_peasants@token:pm_subsistence_farming
+				multiply = subs_yield_temp
+				multiply = subs_value_temp
+				max = { value = revenue@token:subsistence_farm divide = land_farmed_temp }
+			}
+		}
 		set_variable = {
 			land_price = {
 				value = homes_land
 				divide = land_base_temp
 				multiply = global.land_price_city
 				add = 1
-				multiply = revenue@token:subsistence_farm
-				divide = land_farmed_temp
+				multiply = land_yield_temp
 				multiply = global.subsistence_rent_share
 				multiply = 12
 				multiply = global.land_price_years

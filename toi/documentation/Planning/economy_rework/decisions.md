@@ -2020,3 +2020,10 @@ First stage: the UK, the USA and Britain's empire. Q209 to Q232, with Strat's an
 - **Ceylon and Jaffna** go from the Raj to Britain. The Raj has no core there any more, and its existing decision can still claim one.
 - **Populations (Q221):** Malta 130,000, the Ionian Islands 235,000, Ceylon 1,334,000 and Jaffna 437,000.
 - **Prices start at base** instead of snapping to their targets at startup, and startup has two settling rounds for incomes, demand and dividends. Without them the first months' demand was far too low.
+
+**After Strat's look at the first stage (2026-12-31):**
+
+- Britain's growth is fine as long as it's without techs. It is: the simulator researches none.
+- Sectors start at **100% use** instead of 80 to 90%. The lower start was there to stop an early collapse, which the balanced map no longer needs.
+- South Australia gets its copper.
+- The USA, India, the other colonies, debt, money and companies are done in one go. The Panic of 1857 waits for design answers.
