@@ -1,5 +1,5 @@
 name="End of a New Beginning Redux ~ GitHub Edition"
-version="3.15.3 Ars Bellica"
+version="4.0.0 Fine et Fide"
 tags={
 	"Alternative History"
 	"Events"
