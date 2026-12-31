@@ -1,6 +1,6 @@
 # M14: Startup balance
 
-**Spec:** all of it, as built. **Depends on:** everything before it. **Status:** not started.
+**Spec:** all of it, as built. **Depends on:** everything before it. **Status:** in progress. The rough world and the UK are in the history files (2026-12-31), waiting for Strat's in-game check. Next: the USA, India, the other colonies, debt with money and companies, then the Panic of 1857 (Q232).
 
 ## Goal
 Rebuild the 1857 map on the finished systems, so world supply and demand start roughly in balance for every good. Then turn debt back on with real starting values. This is the old segment 03, moved to the end.
@@ -9,6 +9,17 @@ Rebuild the 1857 map on the finished systems, so world supply and demand start r
 - [archive/03](../archive/03_startup_balance.md): the strip, the targets, the bankruptcy trace and how to measure.
 - [pm_1857_tuning.md](../pm_1857_tuning.md): the 1857 PM values and wages already in the sheet.
 - [eng_economy.md](../eng_economy.md) and [raj_economy.md](../raj_economy.md): scale and shape for the British Isles and India. They're a guide, not a rule. The targets are comments in the history files, written by `catalogue_1857_targets.py`.
+
+## Done so far (2026-12-31)
+- **The map:** 1,015 states have industries, in one `# >>> 1857 economy` block each. `(done)` is a state built from research (Britain's), `(rough)` a stand-in from population and tech. `redux-eco-sim/tools/map_history.py` reads the blocks into `tools/map_1857.csv` and writes them back. The history files are the source of truth.
+- **Methods:** 54 methods have new outputs or inputs, 234 numbers in all. They're in `PENDING` in `generate_pm_data.py` until Strat enters `redux-eco-sim/tools/m14_sheet_values.csv` in the sheet. Livestock isn't in the sheet, so its values are in `pm_legacy_data.json` and `OUTPUT_AMOUNTS`. Methods from after 1857 got their family's factor and haven't been simulated.
+- **Needs:** people spend less of their income on wood, coal, consumer goods and entertainment and more on textiles and services, and the better off now buy valuables. A level of logging needs 2 units of forest instead of 6.
+- **Startup:** prices start at base, two settling rounds, sectors start at 90% use.
+- **Factories:** `# >>> 1857 factories` blocks in the countries that would fall well short of the old map.
+- **Result** (`runs/m14_toi60`, 60 months, debt off): Britain's GDP is £789M a year at the end, the USA's £737M, India's £301M. Most prices are 0.5 to 1.5 times base in the big markets, with iron and machinery the lowest (about 0.4 to 0.6). Unemployment in both is about 3%.
+- **Tests:** the pops, homes, population, States, Global, budget, M15 and M18 suites pass on the new map, after some cases were moved to states that still suit them. Seven older cases (three in `test_m13.py`, three in `test_m12.py`, `invests_abroad` in `test_m17.py`) failed before M14 too: later changes outdated them. The migration, slavery and occupation suites haven't been rerun.
+- **To watch:** Britain's general investment pool has £111M unspent after five years, because a balanced market leaves little room to build, and its GDP grows only about 1% a year.
+- **Known gaps:** the USA and India are below Q212's targets until their own stages. Canada has no factories. Small, closed markets (Japan, Mexico) have goods at both price limits.
 
 ## Build
 1. Remove the M00 test industries and turn the debt switch back on.

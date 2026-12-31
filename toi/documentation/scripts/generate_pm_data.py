@@ -235,13 +235,72 @@ ASSIGNMENTS = [
 # How the output of a building with several goods splits. Everything else makes [1] of its one good.
 OUTPUT_AMOUNTS = {
     "subsistence_farm": [1, 0.2, 0.04],       # food, wood, fiber: reproduces the sheet's 0.5 / 0.1 / 0.02
-    "livestock_ranch": [0.5, 0.06667, 0.2],   # food, luxuries, fiber: old 50/20/30 value split
+    "livestock_ranch": [0.7, 0.06667, 0.05],  # food, luxuries, fiber: mostly meat and milk (M14)
 }
 PARITY_REFERENCE = {"mining": "coal", "farming": "food"}
 PARITY_GOOD = {
     "crop_farm": "food", "rice_paddy": "food", "cotton_plantation": "fiber", "luxuries_plantation": "luxuries", "rubber_plantation": "rubber",
     "food": "food", "luxuries": "luxuries", "fiber": "fiber", "rubber": "rubber",
     **{g: g for g in MINED},
+}
+
+# M14 method values that Strat hasn't entered in the sheet yet (agreed 2026-12-31): {method: (output (sheet now, new), {input: (sheet now, new)})}.
+# Each one counts only while the sheet still has the old number, so entering the new one (or any other) takes over. Delete the table once it's all in
+PENDING = {
+    "pm_intensive_agriculture": ((2.6, 1.6), {"chemicals": (0.04, 0.025), "tools": (0.08, 0.031)}),
+    "pm_chemical_fertilizers": ((8, 4.9), {"chemicals": (0.7, 0.429), "tools": (0.25, 0.153)}),
+    "pm_precision_agriculture": ((30, 18.5), {"electricity": (1, 0.617), "computers": (0.05, 0.031), "chemicals": (1, 0.617), "tools": (0.5, 0.308)}),
+    "pm_simple_forestry": ((0.5, 0.8), {}),
+    "pm_water_powered_sawmills": ((3.5, 4.2), {"tools": (0.1, 0.12), "machinery": (0.01, 0.012)}),
+    "pm_steam_sawmills": ((6, 5.4), {"coal": (1, 0.9), "tools": (0.2, 0.18), "machinery": (0.02, 0.018)}),
+    "pm_electrical_sawmills": ((9, 8.1), {"electricity": (0.4, 0.36), "tools": (0.5, 0.45), "machinery": (0.1, 0.09)}),
+    "pm_precision_forestry": ((12.5, 11.3), {"electricity": (1.5, 1.356), "tools": (1, 0.904), "machinery": (0.5, 0.452), "computers": (0.1, 0.09)}),
+    "pm_basic_extraction": ((0.4, 0.6), {"tools": (0.02, 0.03)}),
+    "pm_blasting": ((3.5, 4.2), {"chemicals": (0.1, 0.12), "tools": (0.1, 0.12)}),
+    "pm_drilling": ((5, 6), {"chemicals": (0.1, 0.12), "tools": (0.2, 0.24), "tungsten": (0.02, 0.024)}),
+    "pm_steam_excavation": ((9, 10.8), {"chemicals": (0.4, 0.48), "tools": (0.2, 0.24), "coal": (1, 1.2), "vehicles": (0.01, 0.012)}),
+    "pm_diesel_excavation": ((11, 13.2), {"chemicals": (0.4, 0.48), "tools": (0.2, 0.24), "oil": (0.6, 0.72), "vehicles": (0.02, 0.024)}),
+    "pm_precision_mining": ((25, 30), {"chemicals": (0.5, 0.6), "tools": (0.5, 0.6), "oil": (0.5, 0.6), "electricity": (0.5, 0.6), "vehicles": (0.05, 0.06), "computers": (0.05, 0.06)}),
+    "pm_mantle_extraction": ((40, 48), {"chemicals": (1, 1.2), "tools": (1, 1.2), "oil": (1, 1.2), "electricity": (2, 2.4), "vehicles": (0.2, 0.24), "computers": (0.1, 0.12)}),
+    "pm_bessemer_process": ((2, 1.8), {"iron": (1, 0.9), "coal": (0.6, 0.54), "tools": (0.1, 0.09), "machinery": (0.02, 0.018)}),
+    "pm_open_hearth_process": ((2.2, 2), {"iron": (1.1, 1), "coal": (1, 0.909), "tools": (0.1, 0.091), "machinery": (0.04, 0.036)}),
+    "pm_electric_arc_process": ((5, 4.5), {"iron": (1.2, 1.08), "coal": (0.5, 0.45), "chromium": (0.05, 0.045), "tungsten": (0.05, 0.045), "tools": (0.15, 0.135), "electricity": (0.5, 0.45), "machinery": (0.06, 0.054)}),
+    "pm_oxygen_converter_process": ((10, 9), {"iron": (3, 2.7), "coal": (1, 0.9), "chromium": (0.1, 0.09), "tungsten": (0.1, 0.09), "tools": (0.2, 0.18), "electricity": (1, 0.9), "machinery": (0.1, 0.09)}),
+    "pm_hydrogen_steel_process": ((16, 14.4), {"iron": (4, 3.6), "chemicals": (1, 0.9), "chromium": (0.2, 0.18), "tungsten": (0.2, 0.18), "electricity": (2, 1.8), "machinery": (0.2, 0.18)}),
+    "pm_iron_tools": ((1, 0.6), {"iron": (0.35, 0.21), "wood": (0.1, 0.06)}),
+    "pm_steel_tools": ((1.6, 1), {"steel": (0.3, 0.188), "wood": (0.1, 0.062)}),
+    "pm_power_tools": ((4, 2.4), {"steel": (0.4, 0.24), "tungsten": (0.1, 0.06), "electronics": (0.2, 0.12)}),
+    "pm_cordless_tools": ((10, 6), {"tungsten": (0.2, 0.12), "plastics": (0.3, 0.18), "electronics": (0.4, 0.24), "portable_power": (0.2, 0.12)}),
+    "pm_smart_tools": ((18, 10.8), {"tungsten": (0.2, 0.12), "plastics": (0.5, 0.3), "portable_power": (1, 0.6), "computers": (0.2, 0.12)}),
+    "pm_machine_tools": ((0.7, 0.4), {"copper": (0.2, 0.114), "steel": (0.4, 0.229), "tools": (0.3, 0.171)}),
+    "pm_modern_machinery": ((1.2, 0.7), {"steel": (0.6, 0.35), "chromium": (0.1, 0.058), "tools": (0.5, 0.292)}),
+    "pm_cnc_machines": ((2.7, 1.5), {"steel": (0.8, 0.444), "chromium": (0.2, 0.111), "electronics": (0.5, 0.278), "tools": (0.8, 0.444)}),
+    "pm_robotics": ((4, 2.3), {"steel": (1, 0.575), "chromium": (0.3, 0.172), "appliances": (0.5, 0.287), "tools": (1, 0.575)}),
+    "pm_smart_robotics": ((9.5, 5.4), {"steel": (1.2, 0.682), "chromium": (0.3, 0.171), "computers": (0.3, 0.171), "tools": (1.5, 0.853)}),
+    "pm_autonomous_robotics": ((12, 6.9), {"composites": (1, 0.575), "computers": (0.4, 0.23), "portable_power": (2, 1.15), "tools": (2, 1.15)}),
+    "pm_industrial_chemical_synthesis": ((1.5, 1.4), {"coal": (1, 0.933), "iron": (0.5, 0.467), "tools": (0.2, 0.187)}),
+    "pm_electrochemical_processing": ((3.5, 3.3), {"coal": (1.2, 1.131), "iron": (0.6, 0.566), "electricity": (0.2, 0.189), "tools": (0.3, 0.283)}),
+    "pm_petrochemical_refining": ((6, 5.6), {"oil": (2, 1.867), "machinery": (0.25, 0.233)}),
+    "pm_specialty_chemical_synthesis": ((9, 8.4), {"oil": (1, 0.933), "food": (3, 2.8), "silicon": (0.5, 0.467)}),
+    "pm_artisanal_goods": ((0.5, 0.3), {"wood": (0.1, 0.06)}),
+    "pm_mechanized_workshops": ((2.4, 1.6), {"wood": (0.5, 0.333), "iron": (0.25, 0.167), "machinery": (0.04, 0.027)}),
+    "pm_industrial_molded_goods": ((4, 2.7), {"wood": (0.75, 0.506), "steel": (0.2, 0.135), "plastics": (0.05, 0.034), "machinery": (0.1, 0.068)}),
+    "pm_plasticware_manufacturing": ((8, 5.3), {"wood": (0.25, 0.166), "steel": (0.2, 0.133), "plastics": (0.5, 0.331), "machinery": (0.2, 0.133)}),
+    "pm_composite_goods_process": ((14, 9.3), {"plastics": (1, 0.664), "composites": (0.5, 0.332), "machinery": (0.5, 0.332)}),
+    "pm_spinning_machines": ((1.6, 0.8), {"fiber": (0.4, 0.2), "machinery": (0.01, 0.005)}),
+    "pm_chemical_finishing_and_dyeing": ((6.5, 3.3), {"fiber": (0.8, 0.406), "chemicals": (0.3, 0.152), "machinery": (0.03, 0.015)}),
+    "pm_laser_and_digital_printing": ((20, 10), {"fiber": (2, 1), "chemicals": (0.5, 0.25), "electricity": (1, 0.5), "machinery": (0.1, 0.05)}),
+    "pm_mercantile_services": ((3, 1.7), {"consumer_goods": (0.06, 0.034), "textiles": (0.06, 0.034), "food": (0.06, 0.034)}),
+    "pm_professional_services": ((4, 2.4), {"consumer_goods": (0.1, 0.06), "textiles": (0.1, 0.06), "food": (0.1, 0.06)}),
+    "pm_corporate_services": ((5.5, 3.3), {"consumer_goods": (0.2, 0.12), "textiles": (0.2, 0.12), "appliances": (0.1, 0.06), "food": (0.2, 0.12)}),
+    "pm_digital_services": ((6.5, 3.9), {"consumer_goods": (0.5, 0.3), "textiles": (0.5, 0.3), "appliances": (0.5, 0.3), "computers": (0.1, 0.06), "food": (0.5, 0.3)}),
+    "pm_photographic_arts": ((1.6, 1.3), {"services": (0.2, 0.163), "consumer_goods": (0.05, 0.041), "chemicals": (0.05, 0.041), "electronics": (0.05, 0.041)}),
+    "pm_cinema": ((2.5, 2), {"services": (0.3, 0.24), "consumer_goods": (0.1, 0.08), "chemicals": (0.2, 0.16), "electronics": (0.2, 0.16)}),
+    "pm_mass_entertainment": ((4, 3.3), {"services": (0.4, 0.33), "appliances": (0.25, 0.206), "machinery": (0.1, 0.083)}),
+    "pm_interactive_entertainment": ((10, 8.1), {"services": (0.5, 0.405), "appliances": (1, 0.81), "computers": (0.2, 0.162)}),
+    "pm_immersive_visual_entertainment": ((20, 16.3), {"services": (0.6, 0.489), "portable_power": (1, 0.815), "computers": (0.4, 0.326), "composites": (0.5, 0.408)}),
+    "pm_gas_streetlights": (None, {"coal": (0.1, 0.05)}),
+    "pm_farm_equipment": (None, {"tools": (0.05, 0.03)}),
 }
 
 
@@ -353,11 +412,32 @@ def load_methods():
         m.sheet_duration = float(row["O"]) if row.get("O") else 0
         m.sheet_tech = row.get("C")
 
+    apply_pending(methods)
     fill_workforce(methods)
     fill_construction(methods, legacy_data)
     fill_tech(methods, legacy_data)
     add_legacy(methods, legacy_data)
     return methods, legacy_data
+
+
+def apply_pending(methods):
+    """Puts in PENDING's values where the sheet still has the old ones"""
+    same = lambda a, b: abs(a - b) < 0.00001
+    left = 0
+    for tok, (output, inputs) in PENDING.items():
+        m = methods[tok]
+        if output and same(m.output, output[0]):
+            m.output = output[1]
+            left += 1
+        new = []
+        for good, qty in m.inputs:
+            if good in inputs and same(qty, inputs[good][0]):
+                qty = inputs[good][1]
+                left += 1
+            new.append((good, qty))
+        m.inputs = new
+    if left:
+        print(f"  {left} values from PENDING, which the sheet doesn't have yet")
 
 
 def family_members(methods, fam):

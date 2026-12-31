@@ -1982,3 +1982,41 @@ In month 1, 304 of 332 countries lost money. The causes: only 10% of taxes were 
 - **The AI** spends more on services, then lowers taxes, once it has saved over a year of revenue.
 - **Result on the stripped map:** 130 of 303 countries lose over 1% of GDP in month 1, and 80 after a year. Revenue is close to history. What's left is mostly armies, navies and officials' pay, which are set for economies the map doesn't have yet.
 - **Fixed after Strat's first look in-game (2026-12-31):** on day one every army cost its full price (Afghanistan £81K a month, Iran £95K), because upkeep divided GDP by a price level that startup hadn't set yet. GDP is in real pounds, so it needed no price level. Poll taxes and tax bands also had no average income on day one. Day one is still worse than month 1 (220 countries lose over 1% of GDP, then 130), because the AI hasn't adjusted its budgets yet.
+
+## M14: the 1857 map (Strat, 2026-12-31)
+
+First stage: the UK, the USA and Britain's empire. Q209 to Q232, with Strat's answers:
+
+- **Q209. The rest of the world meanwhile:** a rough fill. A script gives every other country simple industries from its population and tech, in marked blocks that are replaced region by region later. **Sub-Saharan Africa gets next to nothing**, except its really large or advanced countries (Sokoto, Ashanti, Ethiopia and the like). The same goes for Native Americans and islanders, but not for Morocco or Siam.
+- **Q210. The empire:** everyone in Britain's market. Nepal and Burma have their own markets, so they get the rough fill.
+- **Q211. Britain's industry sizes** come from the doc's workers, plus the 1.39M domestic servants the targets left out, in urban centers. Methods and techs are then balanced around the historical population and production. **Keep production on the low side**, because other bonuses add to it.
+- **Q212. GDP a year:** UK £665-800M, USA £820-980M, India £450-550M. The USA stays about 25% richer per head than Britain.
+- **Q213. Where the data lives:** the **history files are the source of truth**, because later start dates will overwrite each state's industries. A CSV can sit beside them, with scripts that read from and write to the history files.
+- **Q214.** Test industries and old commented-out sizes go in every state that's rebuilt.
+- **Q215. Normal year:** 1855-56 for India, fiscal 1857 for the USA with a normal Louisiana sugar crop.
+- **Q216. The Panic of 1857:** the USA starts with its real weaknesses, and **an event triggers the panic**. It's months after the start, so a rail is fine here (an exception to the rule against announcing crashes).
+- **Q217, Q218.** Figures for US states from the 1860 census, scaled back to 1857. Researched estimates for the other colonies.
+- **Q219. India's artisans:** *some* industries stand for them, but poor economies stay **simple and hard to industrialize**. Starting with a lot of industry would let them upgrade straight to modern industry. This holds for other poor countries too.
+- **Q220. Opium** is luxuries, indigo and salt are chemicals. Saltpeter, guano and the like can be chemical deposits (Peru's guano islands were a huge one).
+- **Q221.** Ceylon's, Malta's and the Ionian Islands' populations are looked up, double-checked and fixed.
+- **Q222. Deposits:** known ones sit a little above what's worked in 1857, and later finds are potential deposits.
+- **Q223. Farmland** is reviewed too, by what makes sense, the US figures included.
+- **Q224. Railways and ports** are sized by what the economy needs, and history splits them between states.
+- **Q225. Switches:** debt comes on once the UK, the USA and the empire hold steady for 60 months, the economic cycle after the whole world is rebuilt.
+- **Q226. Starting debt:** £800M for Britain. Other countries' debts are corrected from the pounds in their own comments (an old conversion made them about 14% too low).
+- **Q227. Money:** the formula of 12 months of GDP stays, and countries start with gold reserves.
+- **Q228. Companies:** from Van's research (`great_power_companies_1857.md`, `secondary_power_companies_1857.md`), whose counts are about right. State companies of the same type are merged unless that makes no sense.
+- **Q229. Factories and dockyards:** about what the old map had, made by industry. War balance depends on them.
+- **Q230.** Method changes go to Strat as one list of sheet values after the first full run.
+- **Q231. Done when:** 60 steady months, GDP within Q212, most goods at 0.5 to 2 times base price, unemployment under about 10% in the UK and USA, budgets that can be balanced in the UK, USA and India, and a new game checked by Strat.
+- **Q232. Order:** rough fill, UK, USA, India, other colonies, then debt, money and companies, then the panic. Strat sees tables for major and secondary countries only, and tries the game after the UK.
+
+**After the tables (Strat, 2026-12-31):**
+
+- **Farming:** Britain had too much for its people and the USA too little. The doc's 3M farm workers for Britain and Ireland include the Irish peasants, which the draft counted twice. The land the USA lacks comes with its own stage.
+- **Land and deposit quality:** 1 is ordinary, and the range is 0.5 to 2.0, with 2.0 only for truly exceptional states (the Nile, Iowa, Illinois, Nebraska, Upper Michigan's ores).
+- **Method outputs** are rounded to the nearest 0.1. Until Strat enters them in the sheet, `PENDING` in `generate_pm_data.py` puts them in. A value counts only while the sheet still has the old number.
+- **Factories:** keep the old map's military factories and dockyards. Civilian ones matter less. Countries well below get a bonus (`manufacturing_base_bonus`) and their own split, in a `# >>> 1857 factories` block in their history.
+- **Ceylon and Jaffna** go from the Raj to Britain. The Raj has no core there any more, and its existing decision can still claim one.
+- **Populations (Q221):** Malta 130,000, the Ionian Islands 235,000, Ceylon 1,334,000 and Jaffna 437,000.
+- **Prices start at base** instead of snapping to their targets at startup, and startup has two settling rounds for incomes, demand and dividends. Without them the first months' demand was far too low.

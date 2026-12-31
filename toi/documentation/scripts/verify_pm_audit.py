@@ -39,6 +39,10 @@ def main():
         t = gen.tokenize(row["A"])
         qty = float(row.get("E", 0) or 0)
         good = row.get("D")
+        pending = gen.PENDING.get(t, (None, {}))
+        pending = pending[0] if row.get("C") == "output" else pending[1].get(good) if row.get("C") == "input" else None
+        if pending and abs(qty - pending[0]) < 0.00001:
+            qty = pending[1]
         if row.get("C") == "output" and good not in ("transport", "shipping"):
             revenue[t] = revenue.get(t, 0) + qty * price[good]
         elif row.get("C") == "input" and good != "transport":

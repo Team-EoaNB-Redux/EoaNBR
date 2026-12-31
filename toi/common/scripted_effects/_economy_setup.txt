@@ -11,8 +11,9 @@
 # the master script specifically for the tribal->eco system switch
 
 _reset = {
-    # Prices snap to their targets while the economy settles, instead of moving gradually (market_prices_monthly)
-    set_temp_variable = { prices_snap_temp = 1 }
+    # Goods start at their base prices, which the starting map is balanced around, and move from there with the monthly tick
+    # (market_prices_monthly). 2: market updates copy prices to members without changing them
+    set_temp_variable = { prices_snap_temp = 2 }
 
     # Global Variable Init
     #   Initializes every bit of global data that the economy uses
@@ -73,6 +74,31 @@ _reset = {
     # Sector accounts, so the states' finalization pays their first dividends
     every_country = {
         sectors_update = yes
+    }
+
+    # Settle: incomes, what people buy, prices and dividends all depend on each other. Without these rounds the first months'
+    # demand is far too low, so prices start near their floor and overshoot later
+    for_loop_effect = {
+        start = 0
+        end = 2
+        value = settle_temp
+        every_state = {
+            industries_update = yes
+            pops_update = yes
+            calculate_starting_wealth = yes
+        }
+        every_country = {
+            _update_market = yes
+        }
+        every_country = {
+            _init_trade = yes
+        }
+        every_country = {
+            _update_market = yes
+        }
+        every_country = {
+            sectors_update = yes
+        }
     }
 
     # State Finalization
@@ -932,7 +958,7 @@ initialize_country = {
         #Orders for homes, and forests
             set_variable = { global.homes_order_share = 0.05 } # Homes the government orders at a time, as a share of the people who need one
             set_variable = { global.homes_order_months = 12 }
-            set_variable = { global.forest_per_logging = 6 } # Forest a level of logging needs, in units of farmland: about 3,000 square kilometers
+            set_variable = { global.forest_per_logging = 2 } # Forest a level of logging needs, in units of farmland: about 1,000 square kilometers
             set_variable = { global.forest_min_logging = 0.5 } # Less forest than this many levels need isn't logged
             set_variable = { global.forest_clear_yield = 1.5 } # Logging a forest supports while it's being cleared ...
             set_variable = { global.forest_regrow_yield = 0.75 } # ... and while it's regrown
@@ -985,19 +1011,19 @@ initialize_country = {
             # Wood - For heating & housing | 0.25
             clear_array = global.pops_spending_weight_val@token:wood
             clear_array = global.pops_spending_weight_wealth@token:wood
-            add_to_array = { global.pops_spending_weight_val@token:wood = 0.1 }
+            add_to_array = { global.pops_spending_weight_val@token:wood = 0.03 }
             add_to_array = { global.pops_spending_weight_wealth@token:wood = 0 }
-            add_to_array = { global.pops_spending_weight_val@token:wood = 0.03 }
+            add_to_array = { global.pops_spending_weight_val@token:wood = 0.009 }
             add_to_array = { global.pops_spending_weight_wealth@token:wood = 10 }
-            add_to_array = { global.pops_spending_weight_val@token:wood = 0.03 }
+            add_to_array = { global.pops_spending_weight_val@token:wood = 0.009 }
             add_to_array = { global.pops_spending_weight_wealth@token:wood = 15 }
-            add_to_array = { global.pops_spending_weight_val@token:wood = 0.04 }
+            add_to_array = { global.pops_spending_weight_val@token:wood = 0.012 }
             add_to_array = { global.pops_spending_weight_wealth@token:wood = 20 }
-            add_to_array = { global.pops_spending_weight_val@token:wood = 0.05 }
+            add_to_array = { global.pops_spending_weight_val@token:wood = 0.015 }
             add_to_array = { global.pops_spending_weight_wealth@token:wood = 25 }
-            add_to_array = { global.pops_spending_weight_val@token:wood = 0.05 }
+            add_to_array = { global.pops_spending_weight_val@token:wood = 0.015 }
             add_to_array = { global.pops_spending_weight_wealth@token:wood = 30 }
-            add_to_array = { global.pops_spending_weight_val@token:wood = 0.05 }
+            add_to_array = { global.pops_spending_weight_val@token:wood = 0.015 }
             add_to_array = { global.pops_spending_weight_wealth@token:wood = 35 }
             add_to_array = { global.pops_spending_weight_val@token:wood = -0.05 }
             add_to_array = { global.pops_spending_weight_wealth@token:wood = 50 }
@@ -1019,13 +1045,13 @@ initialize_country = {
             set_variable = { global.pops_spending_electrification_reverse@token:coal = 1 }
             clear_array = global.pops_spending_weight_val@token:coal
             clear_array = global.pops_spending_weight_wealth@token:coal
-            add_to_array = { global.pops_spending_weight_val@token:coal = 0.03 }
+            add_to_array = { global.pops_spending_weight_val@token:coal = 0.012 }
             add_to_array = { global.pops_spending_weight_wealth@token:coal = 24 }
-            add_to_array = { global.pops_spending_weight_val@token:coal = 0.03 }
+            add_to_array = { global.pops_spending_weight_val@token:coal = 0.012 }
             add_to_array = { global.pops_spending_weight_wealth@token:coal = 29 }
-            add_to_array = { global.pops_spending_weight_val@token:coal = 0.05 }
+            add_to_array = { global.pops_spending_weight_val@token:coal = 0.02 }
             add_to_array = { global.pops_spending_weight_wealth@token:coal = 34 }
-            add_to_array = { global.pops_spending_weight_val@token:coal = 0.05 }
+            add_to_array = { global.pops_spending_weight_val@token:coal = 0.02 }
             add_to_array = { global.pops_spending_weight_wealth@token:coal = 44 }
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.1 }
             add_to_array = { global.pops_spending_weight_wealth@token:coal = 54 }
@@ -1075,17 +1101,17 @@ initialize_country = {
             # Consumer Goods - Furniture, Paper, Ceramics, other household items | 1.25
             clear_array = global.pops_spending_weight_val@token:consumer_goods
             clear_array = global.pops_spending_weight_wealth@token:consumer_goods
-            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.1 }
+            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.055 }
             add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 16 }
-            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.05 }
+            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.0275 }
             add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 21 }
-            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.1 }
+            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.055 }
             add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 26 }
-            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.1 }
+            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.055 }
             add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 31 }
-            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.2 }
+            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.11 }
             add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 36 }
-            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.2 }
+            add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.11 }
             add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 46 }
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.2 }
             add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 56 }
@@ -1099,13 +1125,13 @@ initialize_country = {
             # Textiles - Clothing | 1.0
             clear_array = global.pops_spending_weight_val@token:textiles
             clear_array = global.pops_spending_weight_wealth@token:textiles
-            add_to_array = { global.pops_spending_weight_val@token:textiles = 0.1 }
+            add_to_array = { global.pops_spending_weight_val@token:textiles = 0.16 }
             add_to_array = { global.pops_spending_weight_wealth@token:textiles = 11 }
-            add_to_array = { global.pops_spending_weight_val@token:textiles = 0.1 }
+            add_to_array = { global.pops_spending_weight_val@token:textiles = 0.16 }
             add_to_array = { global.pops_spending_weight_wealth@token:textiles = 21 }
-            add_to_array = { global.pops_spending_weight_val@token:textiles = 0.15 }
+            add_to_array = { global.pops_spending_weight_val@token:textiles = 0.24 }
             add_to_array = { global.pops_spending_weight_wealth@token:textiles = 31 }
-            add_to_array = { global.pops_spending_weight_val@token:textiles = 0.2 }
+            add_to_array = { global.pops_spending_weight_val@token:textiles = 0.32 }
             add_to_array = { global.pops_spending_weight_wealth@token:textiles = 41 }
             add_to_array = { global.pops_spending_weight_val@token:textiles = 0.2 }
             add_to_array = { global.pops_spending_weight_wealth@token:textiles = 51 }
@@ -1196,21 +1222,21 @@ initialize_country = {
             # Services - Transportation, Finance, Healthcare, Real Estate | 4.0
             clear_array = global.pops_spending_weight_val@token:services
             clear_array = global.pops_spending_weight_wealth@token:services
-            add_to_array = { global.pops_spending_weight_val@token:services = 0.04 }
+            add_to_array = { global.pops_spending_weight_val@token:services = 0.054 }
             add_to_array = { global.pops_spending_weight_wealth@token:services = 13 }
-            add_to_array = { global.pops_spending_weight_val@token:services = 0.04 }
+            add_to_array = { global.pops_spending_weight_val@token:services = 0.054 }
             add_to_array = { global.pops_spending_weight_wealth@token:services = 17 }
-            add_to_array = { global.pops_spending_weight_val@token:services = 0.08 }
+            add_to_array = { global.pops_spending_weight_val@token:services = 0.108 }
             add_to_array = { global.pops_spending_weight_wealth@token:services = 23 }
-            add_to_array = { global.pops_spending_weight_val@token:services = 0.1 }
+            add_to_array = { global.pops_spending_weight_val@token:services = 0.135 }
             add_to_array = { global.pops_spending_weight_wealth@token:services = 27 }
-            add_to_array = { global.pops_spending_weight_val@token:services = 0.1 }
+            add_to_array = { global.pops_spending_weight_val@token:services = 0.135 }
             add_to_array = { global.pops_spending_weight_wealth@token:services = 33 }
-            add_to_array = { global.pops_spending_weight_val@token:services = 0.1 }
+            add_to_array = { global.pops_spending_weight_val@token:services = 0.135 }
             add_to_array = { global.pops_spending_weight_wealth@token:services = 37 }
-            add_to_array = { global.pops_spending_weight_val@token:services = 0.14 }
+            add_to_array = { global.pops_spending_weight_val@token:services = 0.189 }
             add_to_array = { global.pops_spending_weight_wealth@token:services = 43 }
-            add_to_array = { global.pops_spending_weight_val@token:services = 0.2 }
+            add_to_array = { global.pops_spending_weight_val@token:services = 0.27 }
             add_to_array = { global.pops_spending_weight_wealth@token:services = 47 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.2 }
             add_to_array = { global.pops_spending_weight_wealth@token:services = 53 }
@@ -1233,18 +1259,32 @@ initialize_country = {
             add_to_array = { global.pops_spending_weight_val@token:services = 0.5 }
             add_to_array = { global.pops_spending_weight_wealth@token:services = 97 }
             
+            # Valuables - Jewellery, plate and coins people keep | 0.2
+            clear_array = global.pops_spending_weight_val@token:valuables
+            clear_array = global.pops_spending_weight_wealth@token:valuables
+            add_to_array = { global.pops_spending_weight_val@token:valuables = 0.02 }
+            add_to_array = { global.pops_spending_weight_wealth@token:valuables = 29 }
+            add_to_array = { global.pops_spending_weight_val@token:valuables = 0.03 }
+            add_to_array = { global.pops_spending_weight_wealth@token:valuables = 39 }
+            add_to_array = { global.pops_spending_weight_val@token:valuables = 0.05 }
+            add_to_array = { global.pops_spending_weight_wealth@token:valuables = 49 }
+            add_to_array = { global.pops_spending_weight_val@token:valuables = 0.05 }
+            add_to_array = { global.pops_spending_weight_wealth@token:valuables = 59 }
+            add_to_array = { global.pops_spending_weight_val@token:valuables = 0.05 }
+            add_to_array = { global.pops_spending_weight_wealth@token:valuables = 69 }
+
             # Entertainment | 0.75
             clear_array = global.pops_spending_weight_val@token:entertainment
             clear_array = global.pops_spending_weight_wealth@token:entertainment
-            add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.03 }
+            add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.0105 }
             add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 29 }
-            add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.03 }
+            add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.0105 }
             add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 35 }
-            add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.03 }
+            add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.0105 }
             add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 39 }
-            add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.03 }
+            add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.0105 }
             add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 45 }
-            add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.03 }
+            add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.0105 }
             add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 49 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.05 }
             add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 55 }
@@ -1480,7 +1520,7 @@ initialize_country = {
         set_variable = { global.maintenance_rate = 0.0025 } # Monthly upkeep as a share of an industry's construction cost at base prices
         set_variable = { global.sector_retained_share = 0.3 } # Share of a sector's after-tax profit kept as its capital, x investment appetite (incentives, Q39). The rest is dividends
         # Target utilisation (Q20, sectors_monthly): the share of a sector's jobs on offer, in %
-        set_variable = { global.sector_utilisation_start = 80 } # Where every sector starts
+        set_variable = { global.sector_utilisation_start = 90 } # Where every sector starts
         set_variable = { global.sector_utilisation_min = 10 }
         set_variable = { global.sector_utilisation_rise_margin = 0.1 } # It rises while the national margin is above this, and falls while it's negative
         set_variable = { global.sector_utilisation_gain = 50 } # Points a month per unit of margin beyond those, plus 1
@@ -2590,7 +2630,7 @@ initialize_country = {
         # }
     }
     calculate_starting_wealth = {
-        # Each class starts 15% below the first wealth level whose basket, at base prices, costs more than it earns per head after rent
+        # Each class starts at the last wealth level whose basket costs no more than it has per head after rent and taxes
         for_each_loop = {
             array = global.pops_array
             value = pop_token
@@ -2598,6 +2638,19 @@ initialize_country = {
             set_temp_variable = { earnings_temp = pops_earnings@var:pop_token }
             subtract_from_temp_variable = { earnings_temp = homes_rent_paid@var:pop_token }
             divide_temp_variable = { earnings_temp = pops@var:pop_token }
+            # Once it buys something: all it plans to spend, less rent, taxes and debt payments
+            if = {
+                limit = { check_variable = { pops_needs_spending@var:pop_token > 0 } }
+                set_temp_variable = {
+                    earnings_temp = {
+                        value = pops_spending_target@var:pop_token
+                        subtract = pops_spending@var:pop_token
+                        add = pops_needs_spending@var:pop_token
+                        max = 0
+                        divide = pops@var:pop_token
+                    }
+                }
+            }
 			# log = "Pop: [?pop_token.GetTokenKey]"
 			# log = "Earnings Temp: [?earnings_temp]"
             for_each_loop = {
@@ -2612,8 +2665,7 @@ initialize_country = {
                     }
 					# log = "Cost of Living Temp: [?col_temp] at [?wealth_temp]"
                     set_variable = { pops_wealth@var:pop_token = wealth_temp }
-					divide_variable = { pops_wealth@var:pop_token = 1.15 }
-					round_variable = pops_wealth@var:pop_token
+                    subtract_from_variable = { pops_wealth@var:pop_token = 1 }
                     set_temp_variable = { b = 1 }
                 }
             }
