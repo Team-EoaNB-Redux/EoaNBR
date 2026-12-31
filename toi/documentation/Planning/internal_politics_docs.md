@@ -2418,6 +2418,12 @@ Parties are dynamic collections of interest groups that have agreed to vote toge
 			<td><p>Array that represents the group of Interest Groups that will vote together per Party Interests.</p><p></p></td>
 		</tr>
 		<tr class="define-row">
+			<td>Rivals</td>
+			<td>rivals</td>
+			<td>array of &lt;party_token(s)&gt;</td>
+			<td><p><i>(Optional)</i> Parties that this one never shares a government with, however well they fit. See <a href="#rival-parties">Rival parties</a>.</p><p></p></td>
+		</tr>
+		<tr class="define-row">
 			<td>Treasury</td>
 			<td>treasury</td>
 			<td>&lt;float&gt;</td>
@@ -2560,7 +2566,7 @@ This is the list of parties that may appear in a country's legislature if no cus
 			<td>Institutional</td>
 			<td>Dark Green</td>
 			<td>Tribalists</td>
-			<td><p></p></td>
+			<td><p>Only takes other groups <a href="#joining-and-leaving">where tribal people are the majority</a></p></td>
 		</tr>
 		<tr class="example-row">
 			<td>Independence Party</td>
@@ -2891,6 +2897,7 @@ The root groups of every default party fit together at 63 or more. The hand-made
 
 - **Root groups** (see [Default parties](#default-parties)) define a party and never leave it.
 - **Other groups** join the party with the best fit, if it is at least 60. They also need a fit of at least 60 with every single group already in it, or 45 in a Big Tent party.
+- **The Tribal Council** only takes Tribalists, however well another group fits. Where tribal people are more than half of the population, it takes other groups by the rules above, like any party. Without this rule, Britain's Ruralists would join it.
 - They leave if their fit with the party falls below 45. A pair that falls below 60 later doesn't split the party by itself.
 - A group that fits nowhere is independent. It keeps its own seats and votes for itself, and it can [join a government](#independent-groups-in-a-government).
 - A party without groups disappears.
@@ -3184,7 +3191,7 @@ Coalitions are dynamic groups of parties within a country's legislature that *ty
 ### How a coalition forms
 
 1. **Who leads.** If the head of state decides Sponsorship, their party leads, with or without a majority. Under Separation of Powers it is the president's party, which is the one with the most votes. In a monarchy with that law, such as Prussia, it is the monarch's party instead. Otherwise it is the party with the most seats.
-2. **Partners.** A party or independent group can join if its fit with the leading party is at least 55. That is the default, and laws or events can change it. Fit is measured against the whole leading party, not only its root group. Partners don't need 55 with each other, but a poor fit between them lowers cohesion.
+2. **Partners.** A party or independent group can join if its fit with the leading party is at least 55. That is the default, and laws or events can change it. Fit is measured against the whole leading party, not only its root group. Partners don't need 55 with each other, but a poor fit between them lowers cohesion. [Rival parties](#rival-parties) are never in one government, whether as leader and partner or as two partners.
 3. **The player chooses.** The game looks for every coalition with more than half the seats and no partner it could do without. An event offers the three with the highest base [cohesion](#coalition-cohesion), or fewer if there aren't three. The leading party is part of every choice. The AI takes the first one.
 4. **Minority governments** are allowed when no majority is possible. The leading party then takes every partner that fits, and has 20 less cohesion.
 
@@ -3192,7 +3199,13 @@ Every party then falls into one group: ruling coalition, opposition, or [margina
 
 Past dealings, approval and amenability don't affect who can join. Only fit counts for now.
 
-**Legitimacy.** Choosing a coalition changes Political Legitimacy by how far its share of the seats is from 55%:
+#### Rival parties
+A country's setup can mark two parties as rivals. They never share a government, however well they fit. Events can add or remove the mark during a game.
+
+It is for two parties whose politics is built on opposing each other. The Democrats and Republicans of the United States have a fit of 58, so without the mark they would govern together.
+
+#### Legitimacy from a coalition
+Choosing a coalition changes Political Legitimacy by how far its share of the seats is from 55%:
 
 ```
 legitimacy change = coalition's share of the seats − 55
@@ -4054,9 +4067,14 @@ It uses the class figures the economy already works out each month, so it runs a
 
 Tested in the economy simulator: 332 countries at the start of 1857 match a separate calculation, and so does the first month's movement. Not tested in the game itself yet.
 
-#### 4. Show them
+#### 4. Show them (done)
 
-The Overview screen exists, with bars for legitimacy, rigidity and cohesion, but the lists on it are empty. The group list goes there. A mockup comes first.
+The Overview screen has an Interest Groups view: a bar with every group by strength or popularity, a list that can be sorted and filtered, and the open group with its traits, the laws it likes and dislikes, and what each of its numbers is made of. [How the screen works](#the-overview-screen) is in the script reference.
+
+- The Parties view, and the bar split into ruling coalition, opposition and marginalized, come with build step 2. The game has no such parties before that.
+- Coalition Cohesion stays on the screen, but isn't calculated yet.
+
+Tested in the economy simulator and in a preview of the screen. Not tested in the game itself yet.
 
 #### 5. Check it
 
@@ -4234,6 +4252,44 @@ What each country stores. A name that ends in `@` is followed by the token of a 
 		</tr>
 	</table>
 </div>
+
+#### The Overview screen
+
+It only works for human players, and only while the internal politics tab is open. `ig_ui_refresh` works out everything it shows when the tab opens, and again each month after `ig_monthly`. Clicks only redo their own part. Content must not call any of these.
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Variable</th>
+			<th>What it is</th>
+			<th>After changing it, call</th>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_ui_sort</i>, <i>ig_ui_sort_asc</i></td>
+			<td>The column the list is sorted by (1 kind of group, 2 popularity, 3 strength, 4 approval, 5 militancy, 6 amenability), and 1 for lowest first</td>
+			<td><i>ig_ui_rows_update</i>. The column headers use <i>ig_ui_set_sort</i>, which does both</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_ui_filter</i></td>
+			<td>0 all groups, 1 institutional, 2 ideological</td>
+			<td><i>ig_ui_rows_update</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_ui_bar</i></td>
+			<td>What the bar shows: 0 strength, 1 popularity</td>
+			<td><i>ig_ui_bar_update</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_ui_group</i></td>
+			<td>The token of the open group</td>
+			<td>Set it with <i>ig_ui_open_group</i>, which redoes the bar and the panel</td>
+		</tr>
+	</table>
+</div>
+
+- **What the numbers are made of** is only stored for human players (`ig_class_followers@`, `ig_voice@`). A country taken over during a game shows the classes behind popularity, and the parts of strength, from the next month on.
+- **Colors** are pictures: *ig_colors_bar.dds* and *ig_colors_chip.dds* in *gfx/interface/country_interface/internal_politics*, one color for each group in the order of `global.ig_array`. A new group needs a color in both.
+- **Names on the bar** only show where they fit. `global.ig_label_slots@` in `ig_constants_setup` says how much room each name needs, in steps of 5 pixels, so change it when a group is renamed.
 
 #### How often each part runs
 
@@ -17497,6 +17553,18 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		<tr class="example-row">
 			<td>2026-12-30</td>
 			<td><p>Russia's starting laws changed, and 27 countries went from Command and Control to Self-Regulation. All examples were recalculated</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>The Overview screen starts with a view of the interest groups, with one undivided bar. Parties and the three coalition sections are added in build step 2</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>A country's setup can mark two parties as rivals, which never share a government. The Democrats and Republicans are the first</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>The Tribal Council only takes Tribalists, except in countries where tribal people are the majority</p></td>
 		</tr>
 	</table>
 </div>
