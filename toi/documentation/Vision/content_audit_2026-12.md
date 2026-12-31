@@ -2579,33 +2579,6 @@ What breaks when a game leaves history, found by reading the mod's files on 2026
 - **Fix:** Give the AI a bailout rule that follows bank_status and bank_loss, as the central bank does, so an AI crisis can play out and not stall.
 - **Where:** `toi/common/scripted_effects/_economy_banking.txt:280-296`, `toi/common/scripted_guis/economy_and_demographics.txt:3983`, `toi/common/scripted_guis/economy_and_demographics.txt:4037`, `toi/common/scripted_effects/_economy_main.txt:1093`
 
-### 16-4 · The 1857 panic's effect on minor countries reads HOI4's factory count, which may not include offmap factories
-
-**Medium** · `economy-rail` · confirmed
-
-- **Scenario:** In eco_crash.2, a non-US country that is not a major power gets a timed Panic idea and a recession step only if it has more than 5, 10 or 20 HOI4 factories (with institution_industrialization progress over 39, 59 or 79). Major powers always get the top Panic idea. Any other country loses 10 political power and nothing else. If num_of_factories does not count the offsite buildings the economy adds, most minor countries take the 10 political power branch.
-- **Why:** The economy's factories are offmap. manufacturing_contracts_monthly adds them to HOI4 through add_offsite_building (_economy_industries.txt:1007), so the bridge exists. The vanilla docs say num_of_factories counts 'available factories, excluding temporary sources'. They do not say whether offsite buildings count. The panic's severity therefore depends on an engine detail and not on the economy's size.
-- **Fix:** In game, check num_of_factories before and after a Manufacturing Base change in a minor country. If it does not move, switch the panic's severity to the economy's figures (manufacturing_base, offmap_factories@, sector_debt, bank status).
-- **Where:** `toi/events/_eoanbsys_economic_crisis_events.txt:109-153`, `toi/common/scripted_effects/_economy_industries.txt:1007`, `toi/documentation: triggers_documentation.md num_of_factories`
-
-### 16-7 · Nothing sets bank_confidence_shock, so no war, foreign default or currency crash can lower a country's bank confidence
-
-**Medium** · `cleanup` · confirmed
-
-- **Scenario:** A war, a foreign default or a currency devaluation has no way to lower a bank's confidence through the shock term, because bank_confidence_shock is always 0.
-- **Why:** bank_monthly builds bank_confidence from bank_crisis, banking_confidence_modifier, bank_confidence_shock and bank_confidence_panic. A whole-mod xref finds only the reader at line 308. Only the panic term is written (by stock_market_crash).
-- **Fix:** Write bank_confidence_shock from the contagion channels (partner default, partner stock crash, war losses, devaluation) and let it decay like bank_confidence_panic.
-- **Where:** `toi/common/scripted_effects/_economy_banking.txt:308`
-
-### 16-8 · A stock crash or bank run stays inside its own market, so it does not reach other markets' banks or stock exchanges
-
-**Medium** · `economy-rail` · confirmed
-
-- **Scenario:** A stock crash in Britain touches only the countries in Britain's market (market_countries). Germany's and the US's banks are untouched unless a debt is owed across borders, and that path is off while eco_debt_enabled is 0. A crisis in one market cannot push another.
-- **Why:** stock_market_crash loops over market_countries only. Cross-border effects run through debt_to_bank_country (_economy_banking.txt:371-395), which is gated by eco_debt_enabled. world_bank_crisis is set and never read. There is no shock channel between markets.
-- **Fix:** Add a market-to-market shock: a partner's stock crash or bank status feeds bank_confidence_shock and investment confidence in linked countries, weighted by trade and loans.
-- **Where:** `toi/common/scripted_effects/_economy_companies.txt:2286-2297`, `toi/common/scripted_effects/_economy_main_rework.txt:4412-4421`, `toi/common/scripted_effects/_economy_banking.txt:371-395`
-
 ### 16-9 · Opening the Suez Canal changes Egypt's event text and prestige but no shipping or trade cost in the economy
 
 **Medium** · `economy-rail` · confirmed
@@ -2614,15 +2587,6 @@ What breaks when a game leaves history, found by reading the mod's files on 2026
 - **Why:** SUEZ_CANAL_BUILT is read only by decisions, events and two focus availabilities (egy_mac_ft.txt:1348, egy_vic_ft.txt:2112). calc_shipping_capacity has no route or canal input, and no economy file reads the flag.
 - **Fix:** On SUEZ_CANAL_BUILT, change a shipping or route-cost term used by calc_shipping_capacity or the trade AI, measured by use of the canal and not by the date.
 - **Where:** `toi/common/decisions/eoanb_EGY_decisions.txt:628-654`, `toi/events/eoanbr_egypt_events.txt:1089`, `toi/common/scripted_effects/_economy_market.txt:915-925`
-
-### 16-11 · Brazil's 1857 panic focus can never complete, because the country flag its completion needs is never set
-
-**Low** · `dead-trigger` · confirmed
-
-- **Scenario:** After eco_crash.2, Brazil should complete BRA_1857_panic through a flag check. The flag is never set (its only setter is commented out), so the focus stays incomplete and the countdown decision never shows. Brazil still gets its Panic ideas.
-- **Why:** na_b_monthly_economic_panic_countdown_flag has no setter outside comments (xref: readers and clears only).
-- **Fix:** Either set the flag for Brazil in eco_crash.2 or remove the flag checks and the countdown decision. Decide with Strat which one Brazil should have.
-- **Where:** `toi/events/_eoanbsys_economic_crisis_events.txt:93-101`, `toi/common/national_focus/brazil.txt:4839-4869`, `toi/common/decisions/eoanb_NA_B_decisions.txt:2894-2986`
 
 ### 16-15 · The Pike's Peak gold discovery is scheduled 426 days after a 1857 start, whatever the US frontier or economy is doing
 
@@ -2677,24 +2641,6 @@ What breaks when a game leaves history, found by reading the mod's files on 2026
 - **Why:** Xref: the wrapper is defined only. The overview says it is 'the wrapper for events', and the M17 milestone lists it next to company_nationalize, but company_nationalize does not call it.
 - **Fix:** Either call it from company_nationalize for the branch case, or correct the docs to say it is for events and nothing calls it yet. Confirm which the design wants.
 - **Where:** `toi/common/scripted_effects/_economy_companies.txt:3500`, `toi/documentation/economy_overview.md:338`, `toi/documentation/economy_docs.md:1422`, `toi/documentation/Planning/economy_rework/milestones/M17_branches_and_influence.md:42`
-
-### 16-3 · The 1857 US panic is scheduled 117 days after a 1857 start, whatever the US economy is doing
-
-**Low** · `date-window` · confirmed
-
-- **Scenario:** A 1857 start (has_start_date before 1858.1.1) queues eco_crash.1 for USA about 117 days in. It fires whatever the US bank, stock market, trade or gold position is. A sound US economy and a bubble that is already bursting get the same panic.
-- **Why:** The startup block schedules eco_crash.1 with a day count. eco_crash.1 checks only tag = USA. The 1857 window is near-start railroading, which the brief allows, but nothing measured sits behind the timing, so it breaks the rule that economic crashes come from root causes.
-- **Fix:** Keep the 1857 window as a floor for the historical panic. Add a measured trigger inside it (stock bubble above the danger line, a bank in status 2 or lower, or a large sector default). If the railroad is kept, say so in the event.
-- **Where:** `toi/common/on_actions/_on_startup_events.txt:6`, `toi/common/on_actions/_on_startup_events.txt:52`, `toi/events/_eoanbsys_economic_crisis_events.txt:7-30`
-
-### 16-5 · The 1857 panic moves other countries down the economic ladder through its own calls while the economic cycle is switched off
-
-**Low** · `economy-rail` · confirmed
-
-- **Scenario:** With global.eco_cycle_enabled = 0, eco_crash.2 still calls worsen_economic_situation for each non-US country. The country gets recession, depression or stagnation ideas. Recovery comes only when the timed Panic idea ends and its on_remove runs improve_economic_situation.
-- **Why:** worsen_economic_situation and improve_economic_situation are called from the panic and its ideas' on_remove, not only from the cycle (_economy_main.txt:978-1014 are the cycle's calls). So the ladder moves with the cycle off, and the way back depends on a timer.
-- **Fix:** Route the panic through the same economic-state function and clear it when the stress measure clears. Until M14, record it as a deliberate railroad, or turn the step off.
-- **Where:** `toi/events/_eoanbsys_economic_crisis_events.txt:109-153`, `toi/common/ideas/eoanb_economic_crisis_ideas.txt:32-115`, `toi/common/scripted_effects/_economy_setup.txt:492`
 
 ### Works well here
 

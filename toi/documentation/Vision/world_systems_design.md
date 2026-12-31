@@ -543,41 +543,55 @@ What exists: the Berlin Conference events, claims, colonial power points and acc
 
 ## 10. Economic crises
 
-The economy already produces crises from causes better than anything else in the mod: stock bubbles, bank stress, reserves and famine all come from measured figures and are live now. **The rule is to feed those figures, not to add events beside them.** The economic cycle and debt are switched off until M14, so this comes after it.
+**Built on 2026-12-31 with the Panic of 1857** (ECONOMIC CRISES at the end of `_economy_banking.txt`; how it works is in `economy_overview.md`, section 5). The economy produces crises from causes, and content can shake it. **The rule is still to feed the economy's own figures, not to add events or ideas beside them.**
 
 ### 10.1 One panic, many ways in
 
-A market's **Financial Stress** from 0 to 100 has four parts. Any one can be the biggest, and none is required:
+A country's weaknesses (`crisis_stress`, 0 to 100) have four parts. The biggest counts in full and the others for about a third, so any one can be enough and none is required:
 
-| Part | Measured by (exists unless marked new) |
+| Part | Measured by |
 |---|---|
-| Speculation | `stock_bubble` above 50 |
-| Weak banks | `bank_status`, capital and credit in the market's banks |
-| Losses | Bank losses over the year (new sum), falling prices of main goods (new) |
-| Money and state | `currency_reserves` below what's needed, suspended gold, `debt_level` |
+| Share prices | The market's `stock_bubble`, by how big the exchange is for its economy, and a mania |
+| Banks | How much of what they can lend is lent. 100 once they've failed |
+| Bad debts | What banks lost over the year, against their capital |
+| Gold and government debt | Reserves below what the currency needs, suspended gold, `debt_level` near bankruptcy |
 
-A stock market crash while banks are weak, or any two parts above their limits for two months, starts a **panic**. It ends when they have been back below their limits for six months, not on a timer.
+A **shock** starts a crisis: a stock market crash, failed banks, weaknesses above 60 (a small chance each month), another country's crisis, or content. **How bad it gets is the shock times the weaknesses.** A sound economy feels about a third of a shock, and under 15 of 100 nothing starts. It goes through panic, depression and recovery, and ends when it has healed, which takes longer while the weaknesses last.
 
-### 10.2 1873 as the test case
+### 10.2 Content: causing one
+
+1. **Build it up.** `economy_mania_start` (railways, land, shares) makes investors borrow and shares rise for some months. Laws, debts, gold and grants to companies do the rest. A strong mania often ends in a crash without any help.
+2. **Shake it.** `economic_crisis_shock` with `shock_temp`: about 30 for a failed harvest or one big bankruptcy, 50 for a lost war or a closed sea, 70 for the Panic of 1857, 100 for 1929. Call it when the cause happens.
+3. **Let the player answer.** The Finance tab and the decisions work in every crisis. Focuses and events help with `economic_crisis_ease`, and laws and ideas with the modifiers `crisis_severity_factor` and `crisis_recovery_modifier`.
+4. **Ask about it** with `has_economic_crisis` and `has_severe_economic_crisis`, never with a date or a flag.
+
+A later start date can begin close to a crisis: see `crises_startup` for what a history can set. `crisis_expected` = 1 on a country keeps it from having a crisis of its own until content's shock sets it back to 0. Use it only near a start date, and make sure the shock always comes.
+
+### 10.3 1873 as the test case
+
+Not built. The old chain is still switched off.
 
 | Historical cause | What content does | If it doesn't happen |
 |---|---|---|
-| French indemnity to Germany | A peace term pays it (section 7.7). Germany's treasury, banks and investment swell | A Germany that unites later or without beating France gets no boom. Other causes remain |
+| French indemnity to Germany | A peace term pays it (section 7.7). Germany's treasury swells, and a mania starts there and in Austria | A Germany that unites later or without beating France gets no boom. Other causes remain |
 | Easy money, then the gold standard | The focus changes the actual monetary law. Today it only changes factory modifiers | Money stays loose, the bubble lasts longer |
-| Railway mania in the US and Austria | Focuses and land grants raise investor confidence and railway capital | Less leverage, smaller crash |
+| Railway mania in the US and Austria | Focuses and land grants start a mania and give railways capital and debt | Less leverage, smaller crash |
 | Suez opens | Lowers shipping costs on the route. Today it changes no trade figure | Older trade patterns last longer |
-| Contagion | See below | |
+| The Vienna exchange, then Jay Cooke's bank | The bubble bursts by itself, or a shock of about 60 when a big railway company fails | The mania fades |
 
 With all of them, a panic in the early 1870s is very likely. With two, it's likely sometime that decade. With none, no panic, and nothing breaks.
 
-### 10.3 Contagion
+**The Great Depression** is the same recipe on a larger scale: a long mania in the biggest economy, thin banks, war debts between governments (which carry a crisis to the lender), and gold laws that keep countries from letting their money go. A severe crisis after 1913 is called the Great Depression, wherever it starts.
 
-Today a crash stays inside its own market. A panic should reach other markets by the links that exist: foreign loans (the write-off path is already built), foreign branches, and trade. The share of each decides how much. New: a shock to `bank_confidence_shock`, which the bank code reads and nothing sets.
+### 10.4 Contagion
 
-### 10.4 Rules for content
+A month after it begins, a crisis reaches other countries, once: at once in the same market, and a month later elsewhere. The share that arrives depends on what their banks lent there, their companies' branches there, trade, and the shared market. Countries that mostly live off their own land hardly notice.
 
-- **May:** change investor confidence, sector capital, monetary and trade laws, treasury and debt, shipping costs.
-- **May not:** set a bubble, a bank status, a crash or a panic, or add a "Panic of 18xx" idea that stands in for the economy.
+### 10.5 Rules for content
+
+- **May:** start a mania, shake the economy when a cause happens, change investor confidence, sector capital, monetary and trade laws, treasury and debt, shipping costs.
+- **May not:** set a bubble, a bank's status or `crisis_severity` directly, or add a "Panic of 18xx" idea that stands in for the economy.
+- **A shock needs a cause.** The Panic of 1857 has a fixed day because it's months after the start date. Later ones don't.
 - **Major economic events must be able to be missed.** Gold rushes, Suez, railway booms and debt crises need a cause and a location, not a day.
 
 ---
@@ -801,7 +815,7 @@ Each step works without the later ones.
 | 6 | **World Tension and the Great War** (8) | Needs 3 to 5 |
 | 7 | **Colonial competition** (9) | Needs 3 and 5 |
 | M | **Military projects** (12) | Can start after step 1, alongside the rest |
-| E | **Economic crises** (10) | After M14 |
+| E | **Economic crises** (10) | Built with M14. 1873 and the Great Depression still need content |
 
 The mockup rule applies: screens for the Great Powers, crises, peace terms and projects need Strat's approval first.
 

@@ -1380,3 +1380,49 @@ default_debt = {
 	remove_debt = yes
 	set_temp_variable = { debt_default_temp = 0 }
 }
+
+# M14: economic crises. Country scope. How they work: ECONOMIC CRISES at the end of _economy_banking.txt. Content that says a crisis has
+# begun should cause it with these, and never with an idea. To ask about one: has_economic_crisis, has_severe_economic_crisis.
+# Laws, ideas and decisions can use the modifiers crisis_severity_factor (how hard shocks hit) and crisis_recovery_modifier
+economic_crisis_shock = {
+    # Something shakes the economy: a bank fails, a harvest or a railway boom ends, a war closes the ports.
+    # Inputs: shock_temp (0-100. 70 is the Panic of 1857), optionally crisis_cause_temp (6 if none, see _economy_banking.txt) and
+    # crisis_quiet_temp = 1 (no event for a player, because yours tells them). Output: crisis_hit_temp (0-100, how bad it gets).
+    # How bad depends on the country's weaknesses (crisis_stress), so a sound economy barely feels it and you don't have to check
+    # anything first. Put it in a hidden_effect. A country with most of its market's economy takes its share prices down with it
+    crisis_stress_update = yes
+    set_temp_variable = { crisis_floor_temp = global.crisis_shock_floor }
+    if = { limit = { NOT = { check_variable = { crisis_cause_temp > 0 } } } set_temp_variable = { crisis_cause_temp = 6 } }
+    crisis_shock_quote = yes
+    crisis_shares_fall = yes
+    crisis_hit = yes
+    set_temp_variable = { crisis_cause_temp = 0 }
+    set_temp_variable = { crisis_quiet_temp = 0 }
+    set_temp_variable = { shock_temp = 0 }
+}
+economic_crisis_ease = {
+    # Input: ease_temp, the points of severity (0-100) it takes off a crisis. Negative makes it worse. Has its own tooltip
+    set_temp_variable = { ease_shown_temp = { value = ease_temp multiply = -1 } }
+    if = {
+        limit = { has_economic_crisis = yes }
+        custom_effect_tooltip = economic_crisis_ease_tt
+        hidden_effect = {
+            set_variable = { crisis_severity = { value = crisis_severity subtract = ease_temp clamp = { min = 0.01 max = 100 } } } # crisis_monthly ends it
+            crisis_effects_update = yes
+        }
+    }
+    else = { custom_effect_tooltip = economic_crisis_ease_none_tt }
+}
+economy_mania_start = {
+    # Investors get carried away (railways, land, shares): they borrow more, and share prices rise far above what companies are
+    # worth. That's what a crisis grows from, and it may well end in one by itself. Inputs: mania_temp (0-100. 60 is America before
+    # 1857), mania_months_temp. A stronger or longer one under way stays. Nothing happens in a crisis. Put it in a hidden_effect
+    if = {
+        limit = { NOT = { check_variable = { crisis_severity > 0 } } }
+        set_variable = { mania_strength = { value = mania_strength max = mania_temp clamp = { min = 0 max = 100 } } }
+        set_variable = { mania_months = { value = mania_months max = mania_months_temp } }
+        crisis_effects_update = yes
+    }
+    set_temp_variable = { mania_temp = 0 }
+    set_temp_variable = { mania_months_temp = 0 }
+}

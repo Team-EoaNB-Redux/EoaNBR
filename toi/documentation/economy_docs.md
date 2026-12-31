@@ -49,6 +49,30 @@ A list of effects that can be used in events, focus tree completion rewards, dec
         <td> State </td>
     </tr>
     <tr>
+        <td> economic_crisis_shock </td>
+        <td> shock_temp <br> crisis_cause_temp (optional) <br> crisis_quiet_temp (optional) </td>
+        <td> <code> hidden_effect = { set_temp_variable = { shock_temp = 60 } economic_crisis_shock = yes } </code> </td>
+        <td> Something shakes the economy. How bad the crisis gets is the shock (0 to 100, 70 is the Panic of 1857) times the country's weaknesses. </td>
+        <td> A sound economy barely feels one, so you don't have to check anything first. <code> crisis_quiet_temp = 1 </code> if your own event tells the player. When to use it: Vision/world_systems_design.md, section 10. </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> economic_crisis_ease </td>
+        <td> ease_temp </td>
+        <td> <code> set_temp_variable = { ease_temp = 5 } economic_crisis_ease = yes </code> </td>
+        <td> Takes points of severity (0 to 100) off a crisis. Negative makes it worse. </td>
+        <td> Has its own tooltip. Does nothing without a crisis. Ask with <code> has_economic_crisis </code> or <code> has_severe_economic_crisis </code>. </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> economy_mania_start </td>
+        <td> mania_temp <br> mania_months_temp </td>
+        <td> <code> hidden_effect = { set_temp_variable = { mania_temp = 60 } set_temp_variable = { mania_months_temp = 18 } economy_mania_start = yes } </code> </td>
+        <td> Investors get carried away: they borrow more, and share prices rise far above what companies are worth. </td>
+        <td> That's what crises grow from. A strong one may end in a crash by itself. Nothing happens during a crisis. </td>
+        <td> Country </td>
+    </tr>
+    <tr>
         <td> slavery_abolish </td>
         <td>  </td>
         <td> <code> slavery_abolish = yes </code> </td>

@@ -1,6 +1,6 @@
 # M14: Startup balance
 
-**Spec:** all of it, as built. **Depends on:** everything before it. **Status:** in progress. Everything in Q232's order but the Panic of 1857 is in the history files (2026-12-31), and the second stage waits for Strat's in-game check.
+**Spec:** all of it, as built. **Depends on:** everything before it. **Status:** built (2026-12-31). The second stage and the Panic of 1857 wait for Strat's in-game check, and the method values for the sheet.
 
 ## Goal
 Rebuild the 1857 map on the finished systems, so world supply and demand start roughly in balance for every good. Then turn debt back on with real starting values. This is the old segment 03, moved to the end.
@@ -9,6 +9,23 @@ Rebuild the 1857 map on the finished systems, so world supply and demand start r
 - [archive/03](../archive/03_startup_balance.md): the strip, the targets, the bankruptcy trace and how to measure.
 - [pm_1857_tuning.md](../pm_1857_tuning.md): the 1857 PM values and wages already in the sheet.
 - [eng_economy.md](../eng_economy.md) and [raj_economy.md](../raj_economy.md): scale and shape for the British Isles and India. They're a guide, not a rule. The targets are comments in the history files, written by `catalogue_1857_targets.py`.
+
+## The Panic of 1857 and economic crises (2026-12-31, Q233-Q241)
+- **The system** is one for every crisis (`economy_overview.md`, section 5; for content `Vision/world_systems_design.md`, section 10). The code is ECONOMIC CRISES in `_economy_banking.txt`.
+- **The USA's weaknesses:** a mania of 60 for four months, a bubble of 65, banks with 0.2 months of GDP as capital, railways owing 40% of what they're worth and other companies 35% (its country history), and households owing 1 to 8 months of income in 11 northern states and Missouri (`starting_household_debt`). They cost it 1 to 3% of GDP by themselves.
+- **The event** `eco_crash.1` gives a shock of 70 on 5 September 1857, between the September and October updates.
+- **Result** (`runs/pan_b` against `runs/pan_n` without a panic, 60 months):
+
+| | Severity | GDP at worst | GDP after 2 years | Unemployed at worst |
+|---|---|---|---|---|
+| USA | 69 | -10.7% (July 1858) | -5% | 9.6% |
+| Britain | 20 | -3% (May 1858) | -1% | 7.1% |
+| France | 18 | -3.4% (July 1858) | -1% | 3.7% |
+| Prussia | 23 | -3.1% (July 1858) | -1% | 2.0% |
+
+- **States:** incomes fall most in New York City and Long Island (-21%), Iowa, Illinois, Indiana and Wisconsin (-16 to -17%), and by 7 to 14% in the South, which loses far fewer jobs. Those were measured with a shock of 80.
+- **Gone:** the ideas `Panic_of_1857_1` to `_4` and `USA_1857Panic0` to `5`, the events `usa_panic.1` to `.6` and `na_b_monthly_economic_panic_report`, and the monthly countdown decision.
+- **Tests:** `test_crisis.py` (7 cases) and `test_m15.py`'s crash case.
 
 ## Second stage (2026-12-31): the USA, India, other colonies, debt, money and companies
 - **The map:** 1,027 states have industries. The USA follows the 1860 census scaled back to 1857, British India `raj_economy.md`'s state targets, and the other colonies researched estimates. South Australia has its copper (Burra and Moonta's field, quality 1.6). Misplaced mines elsewhere moved: Chile's and the Urals' copper up, Mexico's silver, France's and Cornwall's copper down.

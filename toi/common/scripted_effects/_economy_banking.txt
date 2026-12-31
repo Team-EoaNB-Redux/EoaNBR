@@ -89,6 +89,7 @@ money_startup = {
     }
     money_shares_update = yes
     every_country = { bank_init = yes }
+    crises_startup = yes # Debts and other weaknesses from history
     every_state = { pops_update = yes }
     every_country = { update_country_pop_stats = yes national_market_states_update = yes bank_update = yes }
     currency_inputs_update = yes
@@ -98,6 +99,8 @@ money_startup = {
     }
     currency_flows_update = yes
     money_shares_update = yes
+    every_country = { limit = { check_variable = { market_leader = THIS } } currency_reserves_update = yes }
+    every_country = { crisis_stress_update = yes crisis_effects_update = yes }
 }
 
 money_shares_update = {
@@ -180,7 +183,9 @@ money_markets_monthly = {
 bank_init = {
     set_variable = { bank_initialized = 1 }
     set_variable = { central_bank_interest_rate = global.bank_policy_rate }
-    set_variable = { bank_capital = { value = gdp_amount max = 0 multiply = global.bank_initial_capital_months } }
+    set_temp_variable = { bi_months_temp = global.bank_initial_capital_months }
+    if = { limit = { has_variable = starting_bank_capital_months } set_temp_variable = { bi_months_temp = starting_bank_capital_months } } # Set in history
+    set_variable = { bank_capital = { value = gdp_amount max = 0 multiply = bi_months_temp } }
     set_variable = { bank_confidence = { value = modifier@banking_confidence_modifier clamp = { min = 0 max = 100 } } } # bank_monthly keeps it up
     set_variable = { bank_central_bank_loan = 0 }
     set_variable = { bank_interest_received = 0 }
@@ -938,6 +943,7 @@ currency_country_revalue = {
     multiply_variable = { investment_fund_debt = currency_factor }
     multiply_variable = { bank_reserves = currency_factor }
     multiply_variable = { bank_capital = currency_factor }
+    multiply_variable = { bank_losses_year = currency_factor }
     multiply_variable = { bank_central_bank_loan = currency_factor }
     multiply_variable = { bank_interest_received = currency_factor }
     multiply_variable = { bank_dividends = currency_factor }
@@ -1048,6 +1054,444 @@ currency_state_revalue = {
             multiply_variable = { pops_interest_spending@var:currency_pop = currency_factor }
             multiply_variable = { pops_spending_target@var:currency_pop = currency_factor }
             multiply_variable = { pops_unfunded_spending@var:currency_pop = currency_factor }
+        }
+    }
+}
+
+# ECONOMIC CRISES (M14) --------------------------------------------------------------------------------------------------
+# One system for every panic, from 1857 to the Great Depression. An economy builds up weaknesses (crisis_stress), something
+# shakes it (a shock), and how bad it gets is the shock times the weaknesses. Then confidence, credit and share prices fall, and
+# the rest follows from the economy itself: less spending and investment, losses, unemployment, bad debts.
+#
+# Shocks come from a stock market crash (stock_market_crash), failed banks, weaknesses that got too big (crisis_start_look),
+# another country's crisis (crisis_spread), or content.
+#
+# Content uses, all in a country's scope:
+#   economic_crisis_shock, economic_crisis_ease and economy_mania_start, which are in _economy_effects_documentation.txt
+#   Modifiers              crisis_severity_factor (how hard shocks hit), crisis_recovery_modifier (severity it loses a month)
+#   Triggers               has_economic_crisis, has_severe_economic_crisis
+#
+# Country variables: crisis_severity (0-100, 0 = no crisis), crisis_peak, crisis_stage (1 Panic, 2 Depression, 3 Recovery),
+#   crisis_months, crisis_year, crisis_cause (1 shares, 2 banks, 3 bad debts, 4 money and government debt, 5 from abroad, 6 content),
+#   crisis_from (the country it came from, when crisis_cause is 5), crisis_rest (months until the next can start by itself),
+#   crisis_stress and its four parts crisis_stress_shares / _banks / _losses / _money, bank_losses_year, mania_strength, mania_months
+crisis_global_setup = {
+    set_variable = { global.crisis_shock_floor = 0.3 } # Share of a shock that gets through to an economy with no weaknesses at all
+    set_variable = { global.crisis_stress_others = 0.35 } # What the smaller three weaknesses add to the biggest
+    set_variable = { global.crisis_stress_gold = 60 } # The weakness a currency without any of the gold it needs is
+    set_variable = { global.crisis_reach = 2 } # Times the share of its workforce outside farm villages and tribes: how much of its economy lives by money and credit
+    set_variable = { global.crisis_min = 15 } # A shock that comes to less than this starts no crisis
+    set_variable = { global.crisis_end = 5 } # Severity below which it's over
+    set_variable = { global.crisis_heal_min = 0.03 } # Share of its severity a crisis loses each month, however weak the economy
+    set_variable = { global.crisis_heal_calm = 0.09 } # ... and what an economy without weaknesses adds
+    set_variable = { global.crisis_heal_suspended = 0.02 } # ... and what suspending gold payments adds
+    set_variable = { global.crisis_bank_failure = 15 } # Severity it gains once when the banks fail
+    set_variable = { global.crisis_panic_months = 4 } # Months of panic, when credit is at its dearest
+    set_variable = { global.crisis_own_from = 60 } # Weaknesses above which a crisis can start by itself ...
+    set_variable = { global.crisis_own_chance = 0.005 } # ... and the chance a month per point above that
+    set_variable = { global.crisis_rest_months = 36 } # Months after a crisis before another can start by itself
+    # What each point of severity does (the dynamic modifier economic_crisis)
+    set_variable = { global.crisis_investment_loss = 0.5 }
+    set_variable = { global.crisis_consumer_loss = 0.15 }
+    set_variable = { global.crisis_banking_loss = 0.4 }
+    set_variable = { global.crisis_interest_rise = 0.05 } # In the panic. A quarter of it after that
+    set_variable = { global.crisis_stability_loss = 0.001 }
+    set_variable = { global.crisis_local_loss = 0.15 } # Where people owe the most, the share of their work industries cut at 100 (crisis_states_update) ...
+    set_variable = { global.crisis_local_debt = 6 } # ... which is where the classes that borrow owe this many months of income or more
+    # How a crisis reaches other countries: the share of it each tie passes on
+    set_variable = { global.crisis_tie_loans = 1.5 } # Per share of the creditor's bank capital lent there
+    set_variable = { global.crisis_tie_companies = 1 } # Per share of its companies' plants that are branches there
+    set_variable = { global.crisis_tie_trade = 16 } # Per share of GDP it trades, times the other market's share of world trade ...
+    set_variable = { global.crisis_tie_trade_max = 0.5 } # ... at most
+    set_variable = { global.crisis_tie_market = 0.8 } # In the same market, per share of its GDP the other has
+    set_variable = { global.crisis_tie_floor = 0.6 } # Shocks from abroad: the share that gets through to a sound economy
+    # Manias (the dynamic modifier economic_mania)
+    set_variable = { global.mania_investment = 0.2 } # Investor confidence per point
+    set_variable = { global.mania_shares = 0.01 } # How far above their worth investors want share prices, per point (stock_market_monthly)
+    set_variable = { global.mania_stress = 0.4 } # How much a mania itself adds to crisis_stress_shares, per point
+    set_variable = { global.mania_fade = 0.25 } # Share of its strength it loses a month once its months are over
+}
+
+crisis_states_update = {
+    # Country. Idempotent. A crisis is worst where people owe the most: creditors call in what they lent, and shops, farms and
+    # workshops there have to cut back. Sets crisis_local (0-1) on its states, the share of their work industries can't do
+    # (industry_utilisation_calc, and the getter get_industry_utilisation)
+    every_owned_state = {
+        set_variable = { crisis_local = 0 }
+        if = {
+            limit = { check_variable = { PREV.crisis_severity > 0 } check_variable = { pops_workforce > 0 } }
+            set_temp_variable = { cl_debt_temp = 0 }
+            set_temp_variable = { cl_earn_temp = 0 }
+            for_each_loop = {
+                array = global.pops_array
+                value = cl_class
+                if = {
+                    limit = { check_variable = { global.pops_borrows@var:cl_class = 1 } }
+                    add_to_temp_variable = { cl_debt_temp = pops_debt@var:cl_class }
+                    add_to_temp_variable = { cl_earn_temp = pops_earnings@var:cl_class }
+                }
+            }
+            if = {
+                limit = { check_variable = { cl_earn_temp > 0.01 } }
+                set_variable = { crisis_local = { value = cl_debt_temp divide = cl_earn_temp divide = global.crisis_local_debt clamp = { min = 0 max = 1 } multiply = PREV.crisis_severity multiply = 0.01 multiply = global.crisis_local_loss } }
+            }
+        }
+    }
+}
+
+crisis_stress_update = {
+    # Country. Idempotent: how vulnerable it is, from last month's figures. The biggest weakness counts in full, the others less.
+    set_variable = { crisis_stress_shares = { value = mania_strength multiply = global.mania_stress } }
+    set_temp_variable = { cs_gdp_temp = { value = market_leader:money_market_gdp multiply = 12 multiply = global.stock_crash_weight } }
+    if = {
+        limit = { check_variable = { cs_gdp_temp > 0 } check_variable = { market_leader:stock_bubble > 0 } }
+        # An exchange that's small for its market matters less, as in stock_prices_fall
+        add_to_variable = { crisis_stress_shares = { value = market_leader:stock_market_cap divide = cs_gdp_temp min = 1 multiply = market_leader:stock_bubble } }
+    }
+    clamp_variable = { var = crisis_stress_shares min = 0 max = 100 }
+
+    # Banks with more than half of what they can lend in use, up to 100 with nothing left
+    set_variable = { crisis_stress_banks = 0 }
+    if = {
+        limit = { check_variable = { bank_crisis = 1 } }
+        set_variable = { crisis_stress_banks = 100 }
+    }
+    else_if = {
+        limit = { check_variable = { bank_credit_capacity > 0 } }
+        set_variable = { crisis_stress_banks = { value = bank_loans add = bank_credit_committed divide = bank_credit_capacity subtract = 0.5 multiply = 200 clamp = { min = 0 max = 100 } } }
+    }
+
+    # Bad debts: what banks lost in a year, up to 100 at a third of their capital
+    set_variable = { crisis_stress_losses = 0 }
+    if = {
+        limit = { check_variable = { bank_losses_year > 0.01 } }
+        set_variable = { crisis_stress_losses = { value = bank_losses_year divide = { value = bank_capital max = 0 add = bank_losses_year } multiply = 300 min = 100 } }
+    }
+
+    # Money and the state: too little gold behind a currency that needs it, gold payments suspended, or a government near default
+    set_variable = { crisis_stress_money = { value = debt_level subtract = 42 divide = 8 multiply = 100 max = 0 } } # A country goes bankrupt at 50
+    set_temp_variable = { cs_gold_temp = 0 }
+    if = {
+        limit = { check_variable = { market_leader:currency_backing > 0 } }
+        set_temp_variable = { cs_gold_temp = { value = 1 subtract = market_leader:currency_reserve_adequacy multiply = global.crisis_stress_gold max = 0 } }
+    }
+    else_if = {
+        limit = { check_variable = { market_leader:currency_suspended > 0 } }
+        set_temp_variable = { cs_gold_temp = 25 }
+    }
+    if = { limit = { check_variable = { cs_gold_temp > crisis_stress_money } } set_variable = { crisis_stress_money = cs_gold_temp } }
+    clamp_variable = { var = crisis_stress_money min = 0 max = 100 }
+
+    set_temp_variable = { cs_top_temp = { value = crisis_stress_shares max = crisis_stress_banks max = crisis_stress_losses max = crisis_stress_money } }
+    set_variable = { crisis_stress = { value = crisis_stress_shares add = crisis_stress_banks add = crisis_stress_losses add = crisis_stress_money subtract = cs_top_temp multiply = global.crisis_stress_others add = cs_top_temp min = 100 } }
+}
+
+crisis_effects_update = {
+    # Country. Idempotent: what the crisis and the mania do to confidence and credit, for their dynamic modifiers
+    set_variable = { crisis_investment = { value = crisis_severity multiply = global.crisis_investment_loss multiply = -1 } }
+    set_variable = { crisis_consumer = { value = crisis_severity multiply = global.crisis_consumer_loss multiply = -1 } }
+    set_variable = { crisis_banking = { value = crisis_severity multiply = global.crisis_banking_loss multiply = -1 } }
+    set_variable = { crisis_stability = { value = crisis_severity multiply = global.crisis_stability_loss multiply = -1 } }
+    set_variable = { crisis_interest = { value = crisis_severity multiply = global.crisis_interest_rise } }
+    if = { limit = { check_variable = { crisis_stage > 1 } } multiply_variable = { crisis_interest = 0.25 } }
+    set_variable = { mania_confidence = { value = mania_strength multiply = global.mania_investment } }
+    if = {
+        limit = { check_variable = { crisis_severity > 0 } }
+        if = { limit = { NOT = { has_dynamic_modifier = { modifier = economic_crisis } } } add_dynamic_modifier = { modifier = economic_crisis } }
+        crisis_states_update = yes
+    }
+    else_if = {
+        limit = { has_dynamic_modifier = { modifier = economic_crisis } }
+        crisis_states_update = yes
+        remove_dynamic_modifier = { modifier = economic_crisis }
+    }
+    if = {
+        limit = { check_variable = { mania_strength > 0 } }
+        if = { limit = { NOT = { has_dynamic_modifier = { modifier = economic_mania } } } add_dynamic_modifier = { modifier = economic_mania } }
+    }
+    else_if = {
+        limit = { has_dynamic_modifier = { modifier = economic_mania } }
+        remove_dynamic_modifier = { modifier = economic_mania }
+    }
+    force_update_dynamic_modifier = yes
+}
+
+crisis_shock_quote = {
+    # Country, after crisis_stress_update. Inputs: shock_temp (0-100), crisis_floor_temp (0-1). Output: crisis_hit_temp, how severe
+    # a crisis that shock is good for here. Where nearly everyone lives off their own land, there's little credit to lose
+    set_temp_variable = { cq_reach_temp = 0 }
+    if = {
+        limit = { check_variable = { pops_workforce > 0 } }
+        set_temp_variable = { cq_reach_temp = { value = pops_workforce@token:working_class add = pops_workforce@token:middle_class add = pops_workforce@token:upper_class divide = pops_workforce multiply = global.crisis_reach min = 1 } }
+    }
+    set_temp_variable = { crisis_hit_temp = { value = 1 subtract = crisis_floor_temp multiply = crisis_stress divide = 100 add = crisis_floor_temp multiply = shock_temp multiply = cq_reach_temp multiply = { value = 1 add = modifier@crisis_severity_factor max = 0 } clamp = { min = 0 max = 100 } } }
+}
+
+crisis_shares_fall = {
+    # Country, after crisis_shock_quote and before crisis_hit. One with most of its market's economy takes its share prices down with
+    # it, and with them any bubble
+    if = {
+        limit = {
+            NOT = { check_variable = { crisis_hit_temp < global.crisis_min } }
+            check_variable = { market_leader:money_market_gdp > 0 }
+        }
+        set_temp_variable = { cs_share_temp = { value = gdp_amount divide = market_leader:money_market_gdp } }
+        if = {
+            limit = { check_variable = { cs_share_temp > 0.5 } }
+            set_temp_variable = { stock_fall_temp = crisis_hit_temp }
+            var:market_leader = { stock_prices_fall = yes }
+        }
+    }
+}
+
+crisis_hit = {
+    # Country, after crisis_shock_quote. Starts a crisis, or makes the one under way worse. Inputs: crisis_hit_temp, crisis_cause_temp,
+    # crisis_from_temp (a country, for cause 5), crisis_quiet_temp (1: no event for a player)
+    if = {
+        limit = { NOT = { check_variable = { crisis_hit_temp < global.crisis_min } } }
+        set_temp_variable = { crisis_new_temp = 0 }
+        if = {
+            limit = { NOT = { check_variable = { crisis_severity > 0 } } }
+            set_temp_variable = { crisis_new_temp = 1 }
+            set_variable = { crisis_severity = 0 }
+            set_variable = { crisis_peak = 0 }
+            set_variable = { crisis_months = 0 }
+            set_variable = { crisis_banks_failed = 0 }
+            set_variable = { crisis_year = global.year }
+            set_variable = { crisis_cause = crisis_cause_temp }
+            set_variable = { crisis_from = 0 }
+            if = { limit = { check_variable = { crisis_cause_temp = 5 } } set_variable = { crisis_from = crisis_from_temp } }
+            set_variable = { crisis_unreported = 1 } # For the news on Economy -> Global (world_update)
+        }
+        # A second blow adds a quarter of the smaller one
+        set_variable = { crisis_severity = { value = crisis_severity min = crisis_hit_temp multiply = 0.25 add = { value = crisis_severity max = crisis_hit_temp } min = 100 } }
+        if = { limit = { check_variable = { crisis_severity > crisis_peak } } set_variable = { crisis_peak = crisis_severity } }
+        set_variable = { crisis_stage = 1 }
+        set_variable = { crisis_stage_months = 0 }
+        set_variable = { mania_strength = 0 }
+        set_variable = { mania_months = 0 }
+        crisis_effects_update = yes
+        if = {
+            limit = {
+                is_ai = no
+                check_variable = { crisis_new_temp = 1 }
+                NOT = { check_variable = { crisis_quiet_temp = 1 } }
+            }
+            country_event = { id = economy.216 }
+        }
+    }
+}
+
+crisis_start_look = {
+    # Country without a crisis, after crisis_stress_update. Failed banks always start one. Weaknesses above global.crisis_own_from
+    # can in any month, unless content has one coming (crisis_expected) or the last one is too recent
+    set_temp_variable = { shock_temp = 0 }
+    if = {
+        limit = { check_variable = { bank_crisis = 1 } }
+        set_temp_variable = { shock_temp = 60 }
+        set_temp_variable = { crisis_cause_temp = 2 }
+    }
+    else_if = {
+        limit = {
+            check_variable = { crisis_stress > global.crisis_own_from }
+            check_variable = { crisis_rest = 0 }
+        }
+        set_temp_variable = { cs_chance_temp = { value = crisis_stress subtract = global.crisis_own_from multiply = global.crisis_own_chance } }
+        set_temp_variable = { cs_roll_temp = random }
+        if = {
+            limit = { check_variable = { cs_roll_temp < cs_chance_temp } }
+            set_temp_variable = { shock_temp = crisis_stress }
+            set_temp_variable = { crisis_cause_temp = 1 }
+            set_temp_variable = { cs_top_temp = crisis_stress_shares }
+            if = { limit = { check_variable = { crisis_stress_banks > cs_top_temp } } set_temp_variable = { crisis_cause_temp = 2 } set_temp_variable = { cs_top_temp = crisis_stress_banks } }
+            if = { limit = { check_variable = { crisis_stress_losses > cs_top_temp } } set_temp_variable = { crisis_cause_temp = 3 } set_temp_variable = { cs_top_temp = crisis_stress_losses } }
+            if = { limit = { check_variable = { crisis_stress_money > cs_top_temp } } set_temp_variable = { crisis_cause_temp = 4 } }
+        }
+    }
+    if = {
+        limit = { check_variable = { shock_temp > 0 } check_variable = { crisis_expected = 0 } }
+        economic_crisis_shock = yes
+    }
+    set_temp_variable = { shock_temp = 0 }
+    set_temp_variable = { crisis_cause_temp = 0 }
+}
+
+crisis_spread = {
+    # Country, once in each crisis, a month after it began. Every other country gets a shock (crisis_incoming) by its ties here:
+    # what its banks lent here, its companies' branches here, its trade, and sharing a market
+    set_temp_variable = { cp_from = THIS }
+    set_temp_variable = { cp_market = market_leader }
+    set_temp_variable = { cp_trade_temp = 0 }
+    if = {
+        limit = { check_variable = { global.world_trade > 0 } check_variable = { market_leader:money_market_gdp > 0 } }
+        # This country's part of world trade: its market's, by its share of the market's economy
+        set_temp_variable = { cp_trade_temp = { value = market_leader:export_value add = market_leader:import_value multiply = { value = market_leader:exchange_rate max = 0.25 } divide = { value = global.world_trade add = global.world_imports max = 1 } multiply = gdp_amount divide = market_leader:money_market_gdp } }
+    }
+    every_country = {
+        limit = {
+            NOT = { tag = PREV }
+            check_variable = { gdp_amount > 0 }
+        }
+        set_temp_variable = { cp_tie_temp = 0 }
+        if = {
+            limit = { check_variable = { money_lent_k@var:cp_from > 0 } check_variable = { bank_capital > 1 } }
+            add_to_temp_variable = { cp_tie_temp = { value = money_lent_k@var:cp_from multiply = 1000 divide = bank_capital multiply = global.crisis_tie_loans } }
+        }
+        if = {
+            limit = { check_variable = { market_leader = cp_market } check_variable = { money_market_gdp > 0 } }
+            add_to_temp_variable = { cp_tie_temp = { value = cp_from:gdp_amount divide = money_market_gdp multiply = global.crisis_tie_market } }
+        }
+        else_if = {
+            limit = { check_variable = { market_leader = cp_market } check_variable = { cp_market:money_market_gdp > 0 } }
+            add_to_temp_variable = { cp_tie_temp = { value = cp_from:gdp_amount divide = cp_market:money_market_gdp multiply = global.crisis_tie_market } }
+        }
+        else_if = {
+            limit = { check_variable = { market_leader:money_market_gdp > 0 } }
+            add_to_temp_variable = { cp_tie_temp = { value = market_leader:export_value add = market_leader:import_value divide = market_leader:money_market_gdp multiply = cp_trade_temp multiply = global.crisis_tie_trade min = global.crisis_tie_trade_max } }
+        }
+        if = {
+            limit = { check_variable = { companies_assets > 1 } }
+            set_temp_variable = { cp_branch_temp = 0 }
+            for_each_loop = {
+                array = companies
+                value = cp_cid
+                for_each_loop = {
+                    array = global.company_branches@var:cp_cid
+                    value = cp_branch
+                    if = {
+                        limit = { check_variable = { global.company_owner@var:cp_branch = cp_from } }
+                        add_to_temp_variable = { cp_branch_temp = global.company_asset_value@var:cp_branch }
+                    }
+                }
+            }
+            add_to_temp_variable = { cp_tie_temp = { value = cp_branch_temp divide = { value = companies_assets add = cp_branch_temp } multiply = global.crisis_tie_companies } }
+        }
+        clamp_temp_variable = { var = cp_tie_temp min = 0 max = 1 }
+        set_temp_variable = { cp_shock_temp = { value = cp_from:crisis_severity multiply = cp_tie_temp } }
+        if = {
+            limit = {
+                check_variable = { cp_shock_temp > crisis_incoming }
+                NOT = { check_variable = { cp_shock_temp < global.crisis_min } }
+            }
+            set_variable = { crisis_incoming = cp_shock_temp }
+            set_variable = { crisis_incoming_from = cp_from }
+            set_variable = { crisis_incoming_months = 2 }
+            if = { limit = { check_variable = { market_leader = cp_market } } set_variable = { crisis_incoming_months = 1 } } # In the same market it's there at once
+        }
+    }
+}
+
+crises_monthly = {
+    # Global, once a month before the banks open. All countries first, so that what spreads doesn't depend on who comes first
+    every_country = { crisis_monthly = yes }
+    every_country = {
+        limit = { check_variable = { crisis_incoming > 0 } }
+        crisis_arrive = yes
+    }
+}
+
+crisis_monthly = {
+    # Country, from last month's figures
+    set_variable = { bank_losses_year = { value = 11 divide = 12 multiply = bank_losses_year add = bank_defaults } }
+
+    # A mania lasts its months and then fades
+    if = {
+        limit = { check_variable = { mania_months > 0 } }
+        subtract_from_variable = { mania_months = 1 }
+    }
+    else_if = {
+        limit = { check_variable = { mania_strength > 0 } }
+        set_variable = { mania_strength = { value = 1 subtract = global.mania_fade multiply = mania_strength } }
+        if = { limit = { check_variable = { mania_strength < 5 } } set_variable = { mania_strength = 0 } }
+    }
+
+    crisis_stress_update = yes
+    if = { limit = { check_variable = { crisis_rest > 0 } } subtract_from_variable = { crisis_rest = 1 } }
+
+    if = {
+        limit = { check_variable = { crisis_severity > 0 } }
+        add_to_variable = { crisis_months = 1 }
+        add_to_variable = { crisis_stage_months = 1 }
+        if = { # Its banks failed
+            limit = { check_variable = { bank_crisis = 1 } check_variable = { crisis_banks_failed = 0 } }
+            set_variable = { crisis_banks_failed = 1 }
+            set_variable = { crisis_severity = { value = crisis_severity add = global.crisis_bank_failure min = 100 } }
+            if = { limit = { check_variable = { crisis_severity > crisis_peak } } set_variable = { crisis_peak = crisis_severity } }
+        }
+        # Recovery, faster the sounder the economy
+        set_variable = { crisis_heal = { value = 1 subtract = { value = crisis_stress divide = 100 } multiply = global.crisis_heal_calm add = global.crisis_heal_min } }
+        if = { limit = { check_variable = { market_leader:currency_suspended > 0 } } add_to_variable = { crisis_heal = global.crisis_heal_suspended } }
+        set_variable = { crisis_heal = { value = crisis_heal add = modifier@crisis_recovery_modifier clamp = { min = 0.01 max = 0.5 } } }
+        if = {
+            limit = { NOT = { check_variable = { crisis_stage_months < global.crisis_panic_months } } }
+            set_variable = { crisis_severity = { value = 1 subtract = crisis_heal multiply = crisis_severity } }
+            set_variable = { crisis_stage = 2 }
+            set_temp_variable = { cm_half_temp = { value = crisis_peak multiply = 0.5 } }
+            if = { limit = { check_variable = { crisis_severity < cm_half_temp } } set_variable = { crisis_stage = 3 } }
+        }
+        if = { limit = { check_variable = { crisis_months = 1 } } crisis_spread = yes }
+        if = {
+            limit = { check_variable = { crisis_severity < global.crisis_end } }
+            set_variable = { crisis_severity = 0 }
+            set_variable = { crisis_stage = 0 }
+            set_variable = { crisis_rest = global.crisis_rest_months }
+            if = { limit = { is_ai = no } country_event = { id = economy.217 } }
+        }
+    }
+    else = { crisis_start_look = yes }
+
+    crisis_effects_update = yes
+}
+
+crisis_arrive = {
+    # Country with a crisis on its way (crisis_spread): it arrives once its months are over
+    subtract_from_variable = { crisis_incoming_months = 1 }
+    if = {
+        limit = { NOT = { check_variable = { crisis_incoming_months > 0 } } }
+        set_temp_variable = { shock_temp = crisis_incoming }
+        set_temp_variable = { crisis_floor_temp = global.crisis_tie_floor }
+        set_temp_variable = { crisis_cause_temp = 5 }
+        set_temp_variable = { crisis_from_temp = crisis_incoming_from }
+        set_temp_variable = { crisis_quiet_temp = 0 }
+        crisis_shock_quote = yes
+        if = { limit = { check_variable = { crisis_expected = 0 } check_variable = { crisis_hit_temp > crisis_severity } } crisis_shares_fall = yes crisis_hit = yes } # Not twice for the same crisis
+        set_variable = { crisis_incoming = 0 }
+    }
+}
+
+crises_startup = {
+    # Global, in money_startup before the banks open. The weaknesses a country's history gives it, for economies that start close
+    # to a crisis: starting_bank_capital_months (of its GDP, bank_init), starting_industry_debt@<industry> and
+    # starting_company_debt (shares of what the plants are worth), and starting_household_debt (months of income of the classes
+    # that borrow, on a state). mania_strength, mania_months, stock_sentiment and stock_bubble can be set in history directly
+    every_country = {
+        for_each_loop = {
+            array = sectors
+            value = s_token
+            if = {
+                limit = { check_variable = { starting_industry_debt@var:s_token > 0 } }
+                bank_sector_assets_update = yes
+                set_variable = { sector_debt@var:s_token = { value = sector_asset_value@var:s_token multiply = starting_industry_debt@var:s_token } }
+            }
+        }
+        if = {
+            limit = { check_variable = { starting_company_debt > 0 } }
+            for_each_loop = {
+                array = companies
+                value = cid
+                set_variable = { global.company_debt@var:cid = { value = global.company_asset_value@var:cid multiply = starting_company_debt } }
+            }
+        }
+    }
+    every_state = {
+        limit = { check_variable = { starting_household_debt > 0 } }
+        for_each_loop = {
+            array = global.pops_array
+            value = current_pop_token
+            if = {
+                limit = { check_variable = { global.pops_borrows@var:current_pop_token = 1 } }
+                set_variable = { pops_debt@var:current_pop_token = { value = pops_earnings@var:current_pop_token multiply = starting_household_debt } }
+            }
         }
     }
 }

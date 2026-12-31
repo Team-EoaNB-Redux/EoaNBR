@@ -2027,3 +2027,17 @@ First stage: the UK, the USA and Britain's empire. Q209 to Q232, with Strat's an
 - Sectors start at **100% use** instead of 80 to 90%. The lower start was there to stop an early collapse, which the balanced map no longer needs.
 - South Australia gets its copper.
 - The USA, India, the other colonies, debt, money and companies are done in one go. The Panic of 1857 waits for design answers.
+
+**The Panic of 1857 and economic crises (Strat, 2026-12-31):**
+
+- **Q233.** The panic acts on real figures: banks, share prices, investor confidence. The old Panic ideas go, and so do the events that closed random industries.
+- **Q234.** The USA starts with its real weaknesses: indebted railways and western companies, stretched banks, a stock bubble of about 60 to 70.
+- **Q235.** It always comes, but how bad it gets depends on what the player fixed in the months before.
+- **Q236.** It fires on the same date in every game: 5 September 1857, day 117, as before, without the random day.
+- **Q237.** Players answer with the controls that exist (suspending gold, bank bailouts, borrowing), and the old tax relief and bankruptcy protection stay.
+- **Q238.** It spreads by loans to, companies in and trade with the USA, to Britain a month or two later. Nobody gets a fixed idea.
+- **Q239.** US GDP 8 to 10% lower at worst, with recovery during 1859. The Northwest and New York are hit hardest, the South lightly.
+- **Q240.** Wheat prices aren't scripted. Building the rest of the world's economy may fix them.
+- **Q241.** The panic is part of a **generic system** that content can use to cause an economic crisis, above all for 1873 and the Great Depression.
+
+**As built** (numbers are my defaults, constants in `crisis_global_setup`): `economy_overview.md`, section 5, and the recipe for content in `Vision/world_systems_design.md`, section 10. The two decisions are open to every country in a crisis. Buchanan's government seldom takes them, but can. The South's incomes fall about as much as the North's, because cotton sells less abroad, but it loses far fewer jobs.

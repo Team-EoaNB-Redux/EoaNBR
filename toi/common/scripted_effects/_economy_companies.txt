@@ -2122,6 +2122,7 @@
 		set_temp_variable = { sm_conf_temp = 0 }
 		set_temp_variable = { sm_rate_temp = 0 }
 		set_temp_variable = { sm_all_temp = 0 }
+		set_temp_variable = { sm_mania_temp = 0 }
 		for_each_scope_loop = {
 			array = market_countries
 			set_temp_variable = { sm_weight_temp = 0 }
@@ -2174,8 +2175,9 @@
 			}
 			# A country's investors count by what its listed companies are worth
 			add_to_temp_variable = { sm_all_temp = sm_weight_temp }
-			add_to_temp_variable = { sm_conf_temp = { value = modifier@investment_confidence_modifier multiply = sm_weight_temp } }
+			add_to_temp_variable = { sm_conf_temp = { value = crisis_investment multiply = global.stock_crisis_ahead subtract = modifier@investment_confidence_modifier multiply = -1 multiply = sm_weight_temp } }
 			add_to_temp_variable = { sm_rate_temp = { value = bank_interest_rate multiply = sm_weight_temp } }
+			add_to_temp_variable = { sm_mania_temp = { value = mania_strength multiply = sm_weight_temp } }
 		}
 
 		# The index
@@ -2234,6 +2236,7 @@
 						clamp = { min = -0.3 max = 0.2 }
 					}
 					add = { value = sm_quarter_temp multiply = global.stock_momentum_weight }
+					add = { value = sm_mania_temp divide = sm_all_temp multiply = global.mania_shares }
 					add = { value = sm_noise_temp subtract = 0.5 multiply = global.stock_noise }
 				}
 			}
@@ -2269,16 +2272,28 @@
 				limit = {
 					check_variable = { sm_chance_temp > 0 }
 					check_variable = { sm_roll_temp < sm_chance_temp }
+					check_variable = { crisis_expected = 0 } # Content has one coming
 				}
 				stock_market_crash = yes
 			}
 		}
 	}
 
-	# Market leader scope. The bubble bursts: share prices fall below what companies are worth. The whole market loses faith in its
-	# banks for some months, and its investors stay cautious for a year (a spirit), the more so the bigger the bubble was. That takes
-	# an exchange worth global.stock_crash_weight of its market's yearly GDP: a smaller one matters less, and a tiny one falls alone.
-	# Players hear of it when it reaches the economy (economy.201)
+	# Market leader scope. Share prices fall below what companies are worth, and the bubble is gone
+	# Input: stock_fall_temp (0-100), how hard at least. A bigger bubble falls harder
+	stock_prices_fall = {
+		set_variable = { stock_sentiment = { value = stock_bubble max = stock_fall_temp multiply = -0.005 min = stock_sentiment } }
+		if = { # Without a bubble it's a fall, not a crash
+			limit = { check_variable = { stock_bubble > 25 } }
+			set_variable = { stock_last_crash = { value = global.years_passed multiply = 12 add = global.month } }
+		}
+		set_variable = { stock_bubble = 0 }
+	}
+
+	# Market leader scope. The bubble bursts (stock_prices_fall). How hard that hits its countries takes an exchange worth
+	# global.stock_crash_weight of its market's yearly GDP: a smaller one matters less, and a tiny one falls alone. Countries with
+	# enough other weaknesses fall into an economic crisis (crisis_hit, _economy_banking.txt). In the others people lose some faith
+	# in their banks for some months, investors stay cautious for a year (a spirit), and players hear of it (economy.201)
 	# Outputs: stock_crash_severity (0-100, how hard it hits the economy), stock_last_crash (a month index)
 	stock_market_crash = {
 		set_temp_variable = { sx_gdp_temp = 0 }
@@ -2288,15 +2303,29 @@
 		}
 		set_temp_variable = { sx_size_temp = { value = stock_market_cap divide = { value = sx_gdp_temp multiply = 12 multiply = global.stock_crash_weight max = 1 } min = 1 } }
 		set_variable = { stock_crash_severity = { value = stock_bubble multiply = sx_size_temp } }
-		set_variable = { stock_sentiment = { value = stock_bubble multiply = -0.005 } }
-		set_variable = { stock_bubble = 0 }
-		set_variable = { stock_last_crash = { value = global.years_passed multiply = 12 add = global.month } }
 		set_temp_variable = { sx_severity_temp = stock_crash_severity }
 		for_each_scope_loop = {
 			array = market_countries
-			subtract_from_variable = { bank_confidence_panic = { value = sx_severity_temp multiply = global.stock_crash_bank_panic } }
+			crisis_stress_update = yes # Before the bubble is gone
+		}
+		set_temp_variable = { stock_fall_temp = 0 }
+		stock_prices_fall = yes
+		for_each_scope_loop = {
+			array = market_countries
+			set_temp_variable = { shock_temp = sx_severity_temp }
+			set_temp_variable = { crisis_floor_temp = global.crisis_shock_floor }
+			set_temp_variable = { crisis_cause_temp = 1 }
+			set_temp_variable = { crisis_quiet_temp = 0 }
+			crisis_shock_quote = yes
+			crisis_hit = yes
+			set_temp_variable = { shock_temp = 0 }
+			set_temp_variable = { crisis_cause_temp = 0 }
 			if = {
-				limit = { check_variable = { sx_severity_temp > 15 } }
+				limit = { check_variable = { crisis_severity = 0 } }
+				subtract_from_variable = { bank_confidence_panic = { value = sx_severity_temp multiply = global.stock_crash_bank_panic } }
+			}
+			if = {
+				limit = { check_variable = { sx_severity_temp > 15 } check_variable = { crisis_severity = 0 } }
 				remove_ideas = stock_market_slump
 				remove_ideas = stock_market_crash
 				if = {

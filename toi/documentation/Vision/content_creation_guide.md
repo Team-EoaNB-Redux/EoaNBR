@@ -126,7 +126,7 @@ ai_will_do = {
 ### 7. Economy
 
 - Change real things: laws, treasury, investor confidence, sector capital, shipping, through the documented wrappers in `toi/documentation/economy_docs.md`.
-- Don't fake the economy with an idea named after a crisis. Don't set a bubble, a crash or a bank's status.
+- Don't fake the economy with an idea named after a crisis. Don't set a bubble or a bank's status. To cause a crisis, use `economy_mania_start` and `economic_crisis_shock` (`world_systems_design.md`, section 10).
 - A payment between countries leaves one treasury and enters another.
 
 ### 8. Diplomacy and rewards
