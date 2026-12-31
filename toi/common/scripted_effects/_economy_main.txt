@@ -24,7 +24,7 @@ _advance_time = {
 
         create_econ_order_array = yes
         migration_world_update = yes # What each country offers people from abroad, before anyone's turn
-        slave_world_update = yes # What slaves cost overseas, and those sold by countries the economy leaves out
+        slave_world_update = yes # What slaves cost overseas, and what patrols do
         companies_cleanup = yes # Liquidates the companies of countries that no longer exist (M10)
 
         #Reset
@@ -222,11 +222,13 @@ _country_advance_time = {
             divide_temp_variable = { gdp_temp = 100 }
             divide_variable = { gdp_growth = gdp_temp }
         }
-        else = {
+        else_if = {
+            limit = { check_variable = { gdp_amount_array^num_temp > 0 } }
             set_variable = { gdp_growth = gdp_amount }
             multiply_variable = { gdp_growth = 100 }
             divide_variable = { gdp_growth = gdp_amount_array^num_temp }
         }
+        else = { set_variable = { gdp_growth = 100 } } # No GDP yet, as where everyone is Tribal: no growth
         subtract_from_variable = { gdp_growth = 100 }
 
         if = {
@@ -373,7 +375,7 @@ create_econ_order_array = {
 
         if = {
             limit = {
-								is_tribal_tag = no
+                is_non_player_tag = no # Never AFR or UCT. Everyone else takes part, tribal countries too
             }
             add_to_array = { global.econ_order_array = THIS }
         }
@@ -392,6 +394,7 @@ r_weekly_trade = {
         if = {
             limit = {
                 check_variable = { market_leader = THIS }
+                NOT = { market_stays_home = yes }
             }
             set_temp_variable = { ignore_state_market_temp = 1 } # States only change monthly
             set_temp_variable = { skip_members_temp = 1 }
@@ -426,7 +429,16 @@ r_weekly_trade = {
                     NOT = { check_variable = { market_leader = THIS } }
                 }
             }
-            clear_trade = yes
+            if = { # Nothing to clear, most weeks
+                limit = {
+                    OR = {
+                        check_variable = { trade_routes^num > 0 }
+                        NOT = { check_variable = { market_leader = THIS } }
+                        NOT = { market_stays_home = yes }
+                    }
+                }
+                clear_trade = yes
+            }
         }
         else_if = {
             limit = {
@@ -441,6 +453,7 @@ r_weekly_trade = {
         if = {
             limit = {
                 check_variable = { market_leader = THIS }
+                NOT = { market_stays_home = yes }
             }
             trade_update = yes
         }
@@ -775,7 +788,7 @@ pops_class_dies = {
 	subtract_from_variable = { pops_workforce = dt_lost }
 }
 population_elsewhere_yearly = {
-	# Any scope, once a year. The countries the economy leaves out (is_tribal_tag, UCT) still grow, at one flat rate, and assimilate
+	# Any scope, once a year. The countries the economy leaves out (is_non_player_tag: AFR and UCT) still grow, at one flat rate, and assimilate
 	every_country = {
 		limit = {
 			NOT = { is_in_array = { global.econ_order_array = THIS } }
@@ -2071,8 +2084,7 @@ migration_class_joins = {
 }
 slave_world_update = {
 	# Any scope, once a month, after migration_world_update. The slave trade between countries (Q199-Q207, slave_trade_monthly): what
-	# overseas buyers want against what sellers could send sets the price, and sellers only send what's wanted. Countries the
-	# economy leaves out sell too, every global.migration_turns months; nobody counts their money (Q205).
+	# overseas buyers want against what sellers could send sets the price, and sellers only send what's wanted.
 	# Outputs: global.slave_price (what a slave costs a buyer overseas, in base currency), global.slave_wanted (K people a turn),
 	# and global.slave_share, the part of what sellers could send that they send
 	slave_patrol_update = yes
@@ -2084,29 +2096,6 @@ slave_world_update = {
 		add_to_variable = { global.slave_wanted = slave_want_abroad }
 		add_to_temp_variable = { sw_can = slave_can_send }
 	}
-	if = { # How many people live in those other countries
-		limit = {
-			OR = {
-				check_variable = { global.migration_turn = 0 }
-				check_variable = { global.slave_outside < 0 }
-			}
-		}
-		set_variable = { global.slave_outside = 0 }
-		every_country = {
-			limit = {
-				check_variable = { modifier@slave_trade_allowed > 0 }
-				check_variable = { modifier@slave_trade_banned = 0 }
-				NOT = { is_in_array = { global.econ_order_array = THIS } }
-			}
-			every_owned_state = {
-				slavery_allowed_calc = yes
-				if = { limit = { check_variable = { sl_ok = 1 } } add_to_variable = { global.slave_outside = state_population_k } }
-			}
-		}
-	}
-	set_temp_variable = { sw_eager = { value = global.slave_price multiply = global.slave_coast_share divide = global.slave_catch_price min = global.slave_catch_price_max } }
-	set_temp_variable = { sw_rate = { value = global.slave_catch_outside multiply = sw_eager multiply = global.migration_turns divide = 12 } }
-	add_to_temp_variable = { sw_can = { value = global.slave_outside multiply = sw_rate } }
 
 	set_variable = { global.slave_share = 0 }
 	if = {
@@ -2125,66 +2114,6 @@ slave_world_update = {
 				add = 1
 				multiply = global.slave_price
 				clamp = { min = global.slave_price_min max = global.slave_price_max }
-			}
-		}
-	}
-
-	if = { # An eighth of their states sell each time (global.slave_rounds), so that a buyer gets people of a few cultures and not of
-		# a hundred. They take from every culture alike, so only their numbers change
-		limit = {
-			check_variable = { global.migration_turn = 0 }
-			check_variable = { global.slave_share > 0 }
-		}
-		multiply_temp_variable = { sw_rate = global.slave_share }
-		multiply_temp_variable = { sw_rate = 1000 }
-		multiply_temp_variable = { sw_rate = global.slave_rounds }
-		add_to_variable = { global.slave_round = 1 }
-		if = { limit = { NOT = { check_variable = { global.slave_round < global.slave_rounds } } } set_variable = { global.slave_round = 0 } }
-		set_temp_variable = { sw_turn = 0 }
-		every_country = {
-			limit = {
-				check_variable = { modifier@slave_trade_allowed > 0 }
-				check_variable = { modifier@slave_trade_banned = 0 }
-				NOT = { is_in_array = { global.econ_order_array = THIS } }
-			}
-			every_owned_state = {
-				set_temp_variable = { sw_people = 0 }
-				if = {
-					limit = { check_variable = { sw_turn = global.slave_round } }
-					slavery_allowed_calc = yes
-					set_temp_variable = { sw_people = { value = state_population_k multiply = sw_rate multiply = sl_ok } }
-					round_temp_variable = sw_people
-				}
-				add_to_temp_variable = { sw_turn = 1 }
-				if = { limit = { NOT = { check_variable = { sw_turn < global.slave_rounds } } } set_temp_variable = { sw_turn = 0 } }
-				if = {
-					limit = {
-						check_variable = { sw_people > 0 }
-						check_variable = { pops_culture_array^num > 0 }
-					}
-					set_temp_variable = { sw_left = { value = sw_people divide = 1000 } }
-					for_each_loop = {
-						array = pops_culture_array
-						value = sv_c
-						index = sw_i
-						if = {
-							limit = {
-								check_variable = { sw_i > 0 }
-								check_variable = { percentage@var:sv_c > 0.2 }
-							}
-							set_temp_variable = { sv_k = { value = sw_people multiply = percentage@var:sv_c } }
-							round_temp_variable = sv_k
-							set_temp_variable = { sv_k = { value = sv_k divide = 1000 min = sw_left } }
-							subtract_from_temp_variable = { sw_left = sv_k }
-							slave_pool_joins = yes
-						}
-					}
-					set_temp_variable = { sv_c = pops_culture_array^0 }
-					set_temp_variable = { sv_k = sw_left }
-					slave_pool_joins = yes
-					multiply_temp_variable = { sw_people = -1 }
-					add_manpower = sw_people
-				}
 			}
 		}
 	}
@@ -2621,7 +2550,14 @@ slave_trade_turn = {
 			limit = { check_variable = { sv_trade = 1 } }
 			set_temp_variable = { sv_h = { value = global.slave_price multiply = global.slave_coast_share divide = global.slave_catch_price min = global.slave_catch_price_max } }
 			set_variable = { slave_can_send = { value = sv_catch multiply = sv_h subtract = sv_new max = 0 multiply = { value = 1 subtract = slave_search_risk } } } # Traders stay away from ports that are searched
-			set_temp_variable = { sv_out = { value = slave_can_send multiply = global.slave_share } }
+			# It saves its share up and then sends all it can, so that a buyer gets people of a few cultures and not of a hundred
+			if = { limit = { NOT = { has_variable = slave_shipment } } set_variable_to_random = slave_shipment } # Or everyone would send in the same month
+			add_to_variable = { slave_shipment = global.slave_share }
+			if = {
+				limit = { NOT = { check_variable = { slave_shipment < 1 } } }
+				set_temp_variable = { sv_out = slave_can_send }
+				set_variable = { slave_shipment = { value = slave_shipment subtract = 1 min = 1 } }
+			}
 		}
 
 		set_temp_variable = { sv_h = { value = sv_r add = sv_new add = sv_in add = sv_out } }

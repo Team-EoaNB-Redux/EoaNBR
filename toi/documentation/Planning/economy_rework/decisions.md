@@ -1599,7 +1599,7 @@ Defaults taken:
 **Q154. Tribal pops.** A sixth class, first in `global.pops_array`: people "in stasis". They earn nothing, buy nothing, pay nothing, aren't hired, drafted, enslaved, administered or schooled, and only become peasants. Peasants are the only class that can become Tribal. They grow with the population.
 - **The start:** `tribal_share` in the state history, from 1857 estimates by Claude, one per state, for Strat to review (`redux-eco-sim/tools/tribal_share_1857.csv`; `tools/make_tribal_history.py` writes them into the files). Raised on 2026-12-29 after Strat's review, from 68M to 108M people in 835 states: too many Tribal pops, and too much settling, is better than too few.
 - **The icon** is the Bedouin variant everywhere (Strat, 2026-12-29). The Berber, Mongolian and Tibetan ones are in the game as `GFX_eco_class_tribal_<variant>`, unused.
-- **Tribal countries** will join the economy later. AFR and UCT never will: AFR is an optional tag that merges countries to save time, and UCT can't be played.
+- **Tribal countries** will join the economy later (done 2026-12-30, see the end of this file). AFR and UCT never will: AFR is an optional tag that merges countries to save time, and UCT can't be played.
 
 **Q155. Occupied states, and settling.**
 - **An occupied state stays in its owner's economy, cut off:** it works at about half its output, pays no taxes, sends no soldiers, has no bureaucrats and builds nothing. Its projects wait, without bills. The occupier gets nothing for now.
@@ -1887,7 +1887,7 @@ Strat's idea: a slave trade of its own, driven by demand (few hands, much land, 
 - **Q202.** Yes, Tribal pops can be enslaved. Otherwise enslaving your own people is a terrible idea; now it trades future potential for money today.
 - **Q203.** Slaves can take any working-class job, with no limit on the share. But only after the jobs on farms and in mines are filled, and those other jobs don't add to the demand for slaves.
 - **Q204.** Keep the culture of imported slaves, and convert them into the matching marginalized culture, generically if possible. The share of marginalized cultures caps slaves at the start of the game only.
-- **Q205.** Yes, African countries outside the economy lose people now, and the money is ignored until they join.
+- **Q205.** Yes, African countries outside the economy lose people now, and the money is ignored until they join. (They joined on 2026-12-30.)
 - **Q206.** Yes, patrols and one simple demand to end the trade for now.
 - **Q207.** Yes. Bargaining power is a good system, and unions, companies and laws can change it too.
 - **Q208.** Yes, freed slaves become peasants first, and workers when there's no land.
@@ -1916,10 +1916,10 @@ Strat's idea: a slave trade of its own, driven by demand (few hands, much land, 
 - **What a slave is worth** to a state: what one saves on a hired worker's wage, less upkeep, for 48 months. So a state that pays high wages outbids others.
 - **Which states want them:** those with farms and mines short of hands, plantations (cotton, luxuries, rubber) with hired workers, idle farmland, and deposits nobody mines yet. Idle land and deposits only count as far as the state is empty, because elsewhere there are people to hire. Plantations with hired workers were my addition, which Strat approved (2026-12-30): without it, a crowded island like Cuba would never buy anyone. Other industries add nothing (Q203).
 - **How many:** a state buys at most a tenth of what it has use for in a year, and 2% of its population. It sells at most 5% of its slaves in a year, more the less they're worth there. A country spends at most a quarter of its investment pool on a turn.
-- **Enslavement** follows the price. Where someone fetches 12, 0.5% of Tribal pops, 0.1% of free people of Marginalized cultures and 0.2% of everyone in countries outside the economy are enslaved a year. Twice the price is twice as many, and that's the most. Peonage doubles it for free people, and war adds half. Debt has no effect of its own, because peasants don't borrow (Strat agreed, 2026-12-30). Raids add hardship, so others leave.
+- **Enslavement** follows the price. Where someone fetches 12, 0.5% of Tribal pops and 0.1% of free people of Marginalized cultures are enslaved a year. Twice the price is twice as many, and that's the most. Peonage doubles it for free people, and war adds half. Debt has no effect of its own, because peasants don't borrow (Strat agreed, 2026-12-30). Raids add hardship, so others leave.
 - **Overseas** there's one world price. It rises when buyers want more than sellers can send, and nobody is sent without a buyer. 12% die on the way. Sellers get 30% of the price, and the traders, who are the buying country's upper class, keep the rest.
 - **The money** comes out of the investment pool and goes into the upper class's dividends where the slaves came from. The government takes a tenth.
-- **Countries outside the economy** (117 of them, 78 million people) lose people now. An eighth of their states sell each time, so buyers get people of a few cultures and not of a hundred.
+- **Countries outside the economy** lost people too, until they joined it (2026-12-30, end of this file).
 - **Culture:** they keep theirs, and it becomes Marginalized in the country that bought them. Each year 3% take on the culture of the slaves born there, if the country has one (Afro-American, Guianan, Afro-Brazilian, Afro-Caribbean or Pardo). In Arabia nobody converts.
 - **When nobody buys any more,** those still waiting are freed and join the world's migrants.
 - **In the simulator:** in the USA about 22,000 to 27,000 people a year are sold from Virginia, Maryland, Kentucky and Tennessee to Texas, Arkansas and the Deep South, which is about what happened. Trade between countries is nearly nothing on the stripped map: Cuba has no plantations and no spare farmland, so it needs M14.
@@ -1927,9 +1927,9 @@ Strat's idea: a slave trade of its own, driven by demand (few hands, much land, 
 **As built (2026-12-30), step 3: patrols and the demand** (`slave_patrol_update` in `_economy_main.txt`, the Slave Trade decisions in `_generic_decisions.txt`, events economy.210 to 214). The rules follow the design Strat approved (Q206), the numbers are defaults.
 
 - **Patrols:** a country that bans slavery can patrol at three levels, by decision. Each level needs 15 ships and costs 5 a month in base currency. Britain starts at level 2, which comes to about £200,000 a year.
-- **What they do:** each level frees 4% of the people shipped between countries, all patrols together 30% at most. Buyers pay more for those who arrive, so they want fewer. Trade within a country isn't touched.
+- **What they do:** each level frees 10% of the people shipped between countries (Strat, 2026-12-30: my 4% was next to nothing, when these shipments were nearly gone by the 1850s), all patrols together 30% at most. Buyers pay more for those who arrive, so they want fewer. Trade within a country isn't touched.
 - **The freed** settle every three months as peasants in a colony of the country that patrols the most: Sierra Leone for Britain, otherwise its coastal colony in Africa with the most free land. Without one they join the world's migrants.
-- **The demand** costs 50 political power, once per country every three years and once in six months in all. Any country in the economy that trades more than about 400 people a year can be asked. The African countries outside the economy can't be yet.
+- **The demand** costs 50 political power, once per country every three years and once in six months in all. Any country in the economy that trades more than about 400 people a year can be asked. Since the tribal countries joined the economy, that includes the African traders.
 - **Signing** brings a treaty, a national spirit with the modifier `slave_trade_banned`: nobody is enslaved or traded with other countries, but the country keeps its law and its sales at home. It can leave after five years. The treaty lapses when its own law ends the trade.
 - **Refusing** lets the other side search its ships for five years: 15% more are freed for each level of patrols. It ends early with the patrols or with the trade.
 - **The AI:** a small country asked by a great power signs about two times in three, less if it lives off the trade, and more once its ships are searched. After a refusal it searches in two cases out of three. Only great powers with 45 ships, a surplus and a harbor in Africa start patrols on their own.
@@ -1949,3 +1949,13 @@ Strat's idea: a slave trade of its own, driven by demand (few hands, much land, 
 - **Politics:** what slaves earn their owners gives slaveholders influence (`slave_power`, 0 to 100). It strengthens the landowners and stands behind the slavery law and Racial Segregation. Nothing reads it until the politics rework.
 - **In the simulator:** resistance is 0.3 to 0.5 in the American South, highest in South Carolina and Mississippi, and nobody revolts there. Sugar islands and mines with hard labor will be above 0.5 once M14 gives them plantations. Slaves earn their owners about 17% of US GDP at the start.
 - **Left for later:** revolts that win a country of their own (Haiti), and slaves joining an enemy army. These wait for the crisis and war systems.
+
+## Tribal countries join the economy (Strat, 2026-12-30)
+
+Every country now takes part except AFR and UCT, as Strat planned in Q154. The check `is_tribal_tag` is gone, and `is_non_player_tag` (AFR and UCT) took its place.
+
+- **Who joined:** about 160 countries, most of them small: the African states, Native Americans, Siam, Vietnam, Morocco and others with `has_afr_empire_mechanic_system`. That variable still runs their other mechanics.
+- **How they do:** like other poor countries on the stripped map. Prices, GDP and budgets settle the same way as in Nepal or Persia.
+- **Speed:** they doubled the number of markets to 237, and the work of the monthly and weekly ticks rose by 85%. Most of it was comparing each market with every other. A Closed Economy alone in its market can't trade, so the weekly trade tick now skips it, unless a player owns it (`market_stays_home`). No result changes. What's left is 46% more work than before they joined.
+- **The slave trade:** African traders now enslave, sell at home and send people overseas on their own migration turn, and the money goes to their upper class. The rule for countries outside the economy is gone. A country saves up its share of what buyers want and then sends all it can (`slave_shipment`), or each buyer would get people of a hundred cultures.
+- **Demands:** Britain can now ask African countries to end the trade.

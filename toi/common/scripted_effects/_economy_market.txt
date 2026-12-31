@@ -287,6 +287,8 @@
 		# Runs once a month, at the start of the tick, so revenue, wages, pop spending and GDP all use the same prices.
 		# Moves the market price (price@) and the world price (global_market_price@) part of the way toward the targets
 		# the weekly trade tick last set (target_price@, global_market_target_price@). Trade itself works off the targets.
+		set_temp_variable = { mp_home = 0 } # 1: a Closed Economy, which has no weekly trade tick (market_stays_home)
+		if = { limit = { market_stays_home = yes } set_temp_variable = { mp_home = 1 } }
 
 		for_each_loop = {
 			array = global.resource_token_array
@@ -298,6 +300,7 @@
 			set_variable = { price@var:r_type = p_return_temp }
 
 			set_temp_variable = { p_return_temp = global_market_price@var:r_type }
+			if = { limit = { check_variable = { mp_home = 1 } } set_variable = { global_market_target_price@var:r_type = global.market_target_price@var:r_type } }
 			set_temp_variable = { target_temp = global_market_target_price@var:r_type }
 			price_step = yes
 			set_variable = { global_market_price@var:r_type = p_return_temp }
@@ -306,8 +309,11 @@
 		market_prices_update = yes
 	}
 	market_prices_update = {
-        currency_trade_exchange_update = yes
-        currency_trade_prices_update = yes
+        if = { # What foreign goods cost, for trade
+            limit = { check_variable = { mp_home = 0 } }
+            currency_trade_exchange_update = yes
+            currency_trade_prices_update = yes
+        }
 		# Scope: Market Leader
 		# Copies the actual prices to every country in the market and to their states, after they move (and at startup)
 
@@ -681,7 +687,7 @@
 		every_country = {
 			limit = {
 				check_variable = { market_leader = THIS }
-				is_tribal_tag = no
+				is_non_player_tag = no
 			}
 			# Each market counts in its own currency, so its GDP is changed into the base one before they're added up or compared.
 			# There are no exchange rates yet the first time, before money_startup
