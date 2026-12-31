@@ -349,3 +349,220 @@ country_event = {
 		hidden_effect = { set_variable = { petition_company = 0 } }
 	}
 }
+
+# Demands to end the slave trade, from the decision slave_trade_demand (Q206). FROM is the country that demands it
+country_event = {
+	id = economy.210
+	title = economy.210.t
+	desc = economy.210.d
+	picture = GFX_report_event_generic_sailship
+
+	is_triggered_only = yes
+
+	# Sign
+	option = {
+		name = economy.210.o1
+		ai_chance = {
+			base = 10
+			modifier = { factor = 3 is_subject_of = FROM }
+			modifier = { factor = 2 is_in_faction_with = FROM }
+			modifier = { # A great power asks a smaller country
+				factor = 3
+				is_great_power = no
+				FROM = { is_great_power = yes }
+			}
+			modifier = { factor = 0.2 is_great_power = yes }
+			modifier = { factor = 3 check_variable = { slave_search_months > 0 } } # Its ships are searched already
+			modifier = { factor = 0.4 check_variable = { slaves_imported > 0.3 } } # Its plantations live off the trade
+			modifier = { factor = 0.6 check_variable = { slaves_exported > 0.3 } }
+			modifier = { factor = 0.3 has_opinion = { target = FROM value < -50 } }
+		}
+		custom_effect_tooltip = economy.210.o1.tt
+		hidden_effect = {
+			set_temp_variable = { treaty_with = FROM }
+			slave_treaty_sign = yes
+		}
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = slave_trade_treaty_signed }
+			country_event = { id = economy.211 days = 1 }
+		}
+	}
+
+	# Refuse
+	option = {
+		name = economy.210.o2
+		ai_chance = { base = 15 }
+		custom_effect_tooltip = economy.210.o2.tt
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = slave_trade_demand_refused }
+			country_event = { id = economy.212 days = 1 }
+		}
+	}
+}
+
+# It signed
+country_event = {
+	id = economy.211
+	title = economy.211.t
+	desc = economy.211.d
+	picture = GFX_report_event_generic_sailship
+
+	is_triggered_only = yes
+
+	option = {
+		name = economy.211.o1
+		set_temp_variable = { eoanb_prestige_change = 3 }
+		eoanb_change_prestige_score = yes
+	}
+}
+
+# It refused
+country_event = {
+	id = economy.212
+	title = economy.212.t
+	desc = economy.212.d
+	picture = GFX_report_event_generic_sailship
+
+	is_triggered_only = yes
+
+	# Search its ships
+	option = {
+		name = economy.212.o1
+		trigger = { check_variable = { slave_patrol > 0 } }
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0.2 FROM = { is_great_power = yes } }
+			modifier = { factor = 0.3 is_in_faction_with = FROM }
+			modifier = { factor = 0.5 has_war = yes }
+		}
+		custom_effect_tooltip = economy.search.tt
+		hidden_effect = {
+			set_temp_variable = { searched_by = THIS }
+			FROM = { slave_search_start = yes }
+		}
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = slave_trade_ships_searched }
+			country_event = economy.213
+		}
+	}
+
+	# Let it go
+	option = {
+		name = economy.212.o2
+		ai_chance = { base = 10 }
+		custom_effect_tooltip = economy.212.o2.tt
+	}
+}
+
+# To the country whose ships are searched. FROM searches them
+country_event = {
+	id = economy.213
+	title = economy.213.t
+	desc = economy.213.d
+	picture = GFX_report_event_generic_sailship
+
+	is_triggered_only = yes
+
+	option = {
+		name = economy.213.o1
+		custom_effect_tooltip = economy.213.o1.tt
+	}
+}
+
+# It left the treaty (slave_treaty_leave)
+country_event = {
+	id = economy.214
+	title = economy.214.t
+	desc = economy.214.d
+	picture = GFX_report_event_generic_sailship
+
+	is_triggered_only = yes
+
+	# Search its ships
+	option = {
+		name = economy.214.o1
+		trigger = { check_variable = { slave_patrol > 0 } }
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0.2 FROM = { is_great_power = yes } }
+			modifier = { factor = 0.3 is_in_faction_with = FROM }
+			modifier = { factor = 0.5 has_war = yes }
+		}
+		custom_effect_tooltip = economy.search.tt
+		hidden_effect = {
+			set_temp_variable = { searched_by = THIS }
+			FROM = { slave_search_start = yes }
+		}
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = slave_trade_ships_searched }
+			country_event = economy.213
+		}
+	}
+
+	# Let it go
+	option = {
+		name = economy.214.o2
+		ai_chance = { base = 10 }
+		custom_effect_tooltip = economy.214.o2.tt
+	}
+}
+
+# Slaves revolt in slave_revolt_state (slave_revolt_start). It fades by itself, so doing nothing always works
+country_event = {
+	id = economy.215
+	title = economy.215.t
+	desc = economy.215.d
+	picture = GFX_report_event_generic_riot_uproar_unrest
+
+	is_triggered_only = yes
+
+	# Troops
+	option = {
+		name = economy.215.o1
+		trigger = {
+			check_variable = { treasury > slave_revolt_cost }
+			var:slave_revolt_state = {
+				is_owned_by = ROOT
+				check_variable = { slave_revolt > 0 }
+			}
+		}
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0.5 has_war = yes }
+		}
+		custom_effect_tooltip = economy.215.o1.cost
+		var:slave_revolt_state = { slave_revolt_crush = yes }
+		hidden_effect = {
+			set_temp_variable = { x_temp = { value = slave_revolt_cost multiply = -1 } }
+			add_treasury = yes
+		}
+	}
+
+	# Leave it to their owners
+	option = {
+		name = economy.215.o2
+		ai_chance = { base = 30 }
+		custom_effect_tooltip = economy.215.o2.tt
+	}
+
+	# Free them. That needs political power, because their owners won't like it
+	option = {
+		name = economy.215.o3
+		trigger = {
+			has_political_power > 49
+			var:slave_revolt_state = {
+				is_owned_by = ROOT
+				check_variable = { pops_workforce@token:slaves > 0 }
+			}
+		}
+		ai_chance = {
+			base = 3
+			modifier = { factor = 5 check_variable = { slave_revolt_share > 0.6 } } # They're most of the people there
+		}
+		add_political_power = -50
+		var:slave_revolt_state = {
+			state_slavery_end = yes
+			hidden_effect = { set_variable = { slave_revolt = 0 } }
+		}
+	}
+}

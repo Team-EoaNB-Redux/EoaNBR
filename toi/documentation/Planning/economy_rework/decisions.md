@@ -1856,6 +1856,13 @@ Anyone nobody has room for waits in the pool until the next turn. Births and dea
 - **Q197.** Romani and Domari are resilient too, and so are the Druze, by religion.
 - **Q198.** Yes, a group that got newcomers this year isn't trimmed.
 
+**Accepted cultures blend too (Strat, 2026-12-30).** Migration within a country would spread all of its cultures to every state, so Kansas would end up 1% New Yorker for good. Primary and Promoted cultures outside their homeland now join a larger Primary or Promoted culture of the same family in that state. At home they never do, so Manx stay Manx and Yankees stay Yankees in New England. Strat's rule named Promoted cultures. Primary ones are my addition, because the USA's Yankees are Primary.
+
+- **Speed (defaults):** four times the ordinary rate (24% a year for the same group, 14% for the same family), times the larger culture's share of the state. It falls in a line to a twentieth of that at 10% of the state, and stays there above it (Strat: "to a crawl above 10%").
+- **Under 1% of a state,** they join at once, newcomers or not. The year's protection for newcomers is for immigrants, who need it to grow.
+- **The Amish** count as resilient now, or this would have absorbed them.
+- **In the simulator,** Kansas after ten years has no New Yorkers or Appalachians left. Yankees (8%) and Southerners (6%) remain.
+
 **Data fixed (2026-12-29),** in 1857 and 1870: Lebanon (553) is 47% Sunni and 45% Catholic (its Maronites) instead of 92% Sunni, and Hakkari's (1436) 7% Druze are Yazidi.
 
 ## Slavery and the slave trade (Strat, 2026-12-30)
@@ -1867,7 +1874,7 @@ Strat's idea: a slave trade of its own, driven by demand (few hands, much land, 
 | Law | New slaves | Imports and exports | Sales within the country |
 |---|---|---|---|
 | Slave Trade | yes | yes | yes |
-| Colonial Slavery | in non-core states | in non-core states | in non-core states |
+| Colonial Slavery | in non-core states | no (changed 2026-12-30) | in non-core states |
 | Legacy Slavery | born only | no | yes (Q199) |
 | Gradual Emancipation | no, children are born free | no | no |
 | Slavery Banned | everyone is freed at once | no | no |
@@ -1885,7 +1892,7 @@ Strat's idea: a slave trade of its own, driven by demand (few hands, much land, 
 - **Q207.** Yes. Bargaining power is a good system, and unions, companies and laws can change it too.
 - **Q208.** Yes, freed slaves become peasants first, and workers when there's no land.
 
-**Order of work:** 1. slavery inside a country: costs, jobs, land, births and deaths, laws, Free States, bargaining power (built 2026-12-30). 2. Enslavement and the trade, within and between countries. 3. Patrols and the demand. 4. Resistance, education, migration and politics.
+**Order of work:** 1. slavery inside a country: costs, jobs, land, births and deaths, laws, Free States, bargaining power (built 2026-12-30). 2. Enslavement and the trade, within and between countries. 3. Patrols and the demand (built 2026-12-30). 4. Resistance, education, migration and politics (built 2026-12-30).
 
 **As built (2026-12-30), step 1.** The rules are Strat's, the numbers defaults for M14 (`_economy_setup.txt`, `pops_global_var_setup`).
 
@@ -1907,12 +1914,38 @@ Strat's idea: a slave trade of its own, driven by demand (few hands, much land, 
 
 - **When:** every three months, on a country's migration turn.
 - **What a slave is worth** to a state: what one saves on a hired worker's wage, less upkeep, for 48 months. So a state that pays high wages outbids others.
-- **Which states want them:** those with farms and mines short of hands, plantations (cotton, luxuries, rubber) with hired workers, idle farmland, and deposits nobody mines yet. Idle land and deposits only count as far as the state is empty, because elsewhere there are people to hire. Plantations with hired workers are my addition: without it, a crowded island like Cuba would never buy anyone. Other industries add nothing (Q203).
+- **Which states want them:** those with farms and mines short of hands, plantations (cotton, luxuries, rubber) with hired workers, idle farmland, and deposits nobody mines yet. Idle land and deposits only count as far as the state is empty, because elsewhere there are people to hire. Plantations with hired workers were my addition, which Strat approved (2026-12-30): without it, a crowded island like Cuba would never buy anyone. Other industries add nothing (Q203).
 - **How many:** a state buys at most a tenth of what it has use for in a year, and 2% of its population. It sells at most 5% of its slaves in a year, more the less they're worth there. A country spends at most a quarter of its investment pool on a turn.
-- **Enslavement** follows the price. Where someone fetches 12, 0.5% of Tribal pops, 0.1% of free people of Marginalized cultures and 0.2% of everyone in countries outside the economy are enslaved a year. Twice the price is twice as many, and that's the most. Peonage doubles it for free people, and war adds half. Debt has no effect of its own: peasants don't borrow. Raids add hardship, so others leave.
+- **Enslavement** follows the price. Where someone fetches 12, 0.5% of Tribal pops, 0.1% of free people of Marginalized cultures and 0.2% of everyone in countries outside the economy are enslaved a year. Twice the price is twice as many, and that's the most. Peonage doubles it for free people, and war adds half. Debt has no effect of its own, because peasants don't borrow (Strat agreed, 2026-12-30). Raids add hardship, so others leave.
 - **Overseas** there's one world price. It rises when buyers want more than sellers can send, and nobody is sent without a buyer. 12% die on the way. Sellers get 30% of the price, and the traders, who are the buying country's upper class, keep the rest.
 - **The money** comes out of the investment pool and goes into the upper class's dividends where the slaves came from. The government takes a tenth.
 - **Countries outside the economy** (117 of them, 78 million people) lose people now. An eighth of their states sell each time, so buyers get people of a few cultures and not of a hundred.
 - **Culture:** they keep theirs, and it becomes Marginalized in the country that bought them. Each year 3% take on the culture of the slaves born there, if the country has one (Afro-American, Guianan, Afro-Brazilian, Afro-Caribbean or Pardo). In Arabia nobody converts.
 - **When nobody buys any more,** those still waiting are freed and join the world's migrants.
 - **In the simulator:** in the USA about 22,000 to 27,000 people a year are sold from Virginia, Maryland, Kentucky and Tennessee to Texas, Arkansas and the Deep South, which is about what happened. Trade between countries is nearly nothing on the stripped map: Cuba has no plantations and no spare farmland, so it needs M14.
+
+**As built (2026-12-30), step 3: patrols and the demand** (`slave_patrol_update` in `_economy_main.txt`, the Slave Trade decisions in `_generic_decisions.txt`, events economy.210 to 214). The rules follow the design Strat approved (Q206), the numbers are defaults.
+
+- **Patrols:** a country that bans slavery can patrol at three levels, by decision. Each level needs 15 ships and costs 5 a month in base currency. Britain starts at level 2, which comes to about £200,000 a year.
+- **What they do:** each level frees 4% of the people shipped between countries, all patrols together 30% at most. Buyers pay more for those who arrive, so they want fewer. Trade within a country isn't touched.
+- **The freed** settle every three months as peasants in a colony of the country that patrols the most: Sierra Leone for Britain, otherwise its coastal colony in Africa with the most free land. Without one they join the world's migrants.
+- **The demand** costs 50 political power, once per country every three years and once in six months in all. Any country in the economy that trades more than about 400 people a year can be asked. The African countries outside the economy can't be yet.
+- **Signing** brings a treaty, a national spirit with the modifier `slave_trade_banned`: nobody is enslaved or traded with other countries, but the country keeps its law and its sales at home. It can leave after five years. The treaty lapses when its own law ends the trade.
+- **Refusing** lets the other side search its ships for five years: 15% more are freed for each level of patrols. It ends early with the patrols or with the trade.
+- **The AI:** a small country asked by a great power signs about two times in three, less if it lives off the trade, and more once its ships are searched. After a refusal it searches in two cases out of three. Only great powers with 45 ships, a surplus and a harbor in Africa start patrols on their own.
+- **Left for later:** compensation, joint patrols, treaties with African rulers, and refusing as a cause of a crisis or war. These wait for the treaty and crisis systems.
+- **Old content:** the African focus content has ideas of its own about an "ENG blockade" (`AFR_transatlantic_supplier` and others). They aren't connected to this.
+
+**Colonial Slavery changed (Strat, 2026-12-30):** internal trade only, because the trade across the Atlantic had nearly ended by the 1850s. My reading: Spain, Portugal and the Netherlands no longer buy from or sell to other countries, but people in their colonies can still be enslaved and sold between them. That's what sets it apart from Legacy Slavery. New modifier `enslavement_allowed` for that (Slave Trade and Colonial Slavery), while `slave_trade_allowed` now only means trade with other countries (Slave Trade). Cuba was the exception in history: it still imported people illegally until about 1867.
+
+**As built (2026-12-30), step 4: resistance and what slavery does to everyone else** (`slave_resistance_monthly` and what follows it in `_economy_main.txt`, event economy.215). The effects follow the design Strat approved, the numbers are defaults.
+
+- **Resistance** is 0 to 1 in each state. It starts at 0.1 and adds 0.35 times the enslaved share of its workers, 0.3 for hard labor, up to 0.15 for being bought and sold, 0.2 for hardship, 0.1 for a free state next door, 0.05 in a war and 0.2 under enemy occupation. Each level of Public Order Policy above or below the middle one takes or adds an eighth. It moves a tenth of the gap a month.
+- **Slower work:** up to 25% less, from the same inputs. In the USA it's about a tenth. Buyers pay less for slaves who resist.
+- **Escapes:** 0.5% a year times resistance, only to a state next door where nobody can be a slave, in this country or another. Those who get away are free there: peasants while there's land, then working class.
+- **Revolts:** from 0.5 on, more likely the higher it is, one state at a time and at most one in a country every two years. 30% to 80% take part, work falls by as much, 1% of them die a month, and it fades within half a year. The government is asked: troops (money, 1% of the slaves there die, less resistance for a while), leave it to the owners, or free them (50 political power, the state becomes a Free State). AI countries mostly send troops.
+- **Education:** peasants and the working class gain literacy and schooling more slowly, by the enslaved share of the workers. They don't lose any.
+- **Migration:** a state draws up to half as many people, by the same share, on top of its low wages.
+- **Politics:** what slaves earn their owners gives slaveholders influence (`slave_power`, 0 to 100). It strengthens the landowners and stands behind the slavery law and Racial Segregation. Nothing reads it until the politics rework.
+- **In the simulator:** resistance is 0.3 to 0.5 in the American South, highest in South Carolina and Mississippi, and nobody revolts there. Sugar islands and mines with hard labor will be above 0.5 once M14 gives them plantations. Slaves earn their owners about 17% of US GDP at the start.
+- **Left for later:** revolts that win a country of their own (Haiti), and slaves joining an enemy army. These wait for the crisis and war systems.

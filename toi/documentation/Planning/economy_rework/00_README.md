@@ -33,7 +33,7 @@ Each one is a self-contained piece of work for a fresh session. Do them in order
 
 Q52 to Q54 apply across milestones.
 
-**Before M14:** the slavery pass (Q199–Q208, `decisions.md`, 2026-12-30). Slavery inside a country, enslavement and the slave trade are built and simulator-tested. Patrols and social effects follow.
+**Before M14:** the slavery pass (Q199–Q208, `decisions.md`, 2026-12-30). All four steps are built and simulator-tested: slavery inside a country, the slave trade, patrols against it, and resistance with the social effects.
 
 **The reasoning behind the order:**
 - The test bed comes first, so tests aren't spoiled by unrelated bankruptcies.

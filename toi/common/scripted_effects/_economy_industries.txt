@@ -1141,7 +1141,7 @@
 	}
 
 	industry_production_update = {
-		# Needs bu_token and i_size
+		# Needs bu_token, i_size and sl_share (industry_slaves_calc)
 
 		# Core production methods
 		set_temp_variable = { production_method_temp = production_method@var:bu_token }
@@ -1229,6 +1229,15 @@
 			}
 		}
 		multiply_temp_variable = { i_output_modifier = i_literacy_modifier }
+
+		# Slaves who resist make less from the same inputs (slave_resistance_monthly)
+		if = {
+			limit = {
+				check_variable = { sl_share > 0 }
+				check_variable = { slaves_work > 0 }
+			}
+			multiply_temp_variable = { i_output_modifier = { value = slaves_work subtract = 1 multiply = sl_share add = 1 } }
+		}
 
 		# Transport & Shipping Supply
 		if = {
@@ -1320,6 +1329,8 @@
 		#log = "[?bu_token.GetTokenLocalizedKey]"
 
 		cache_register_industry = yes
+		set_temp_variable = { sl_b = bu_token }
+		industry_slaves_calc = yes
 		industry_production_update = yes
 
 		# Finances. A state-industry stores only what the sector accounts, the state GDP and its trailing margin need (revenue@,
@@ -1353,8 +1364,6 @@
 		}
 
 		# Expenses. Wages for the free share of the working class and for the middle class, and food and clothes for slaves (Q200)
-		set_temp_variable = { sl_b = bu_token }
-		industry_slaves_calc = yes
 		set_variable = {
 			expenses_payroll@var:bu_token = {
 				value = 1
@@ -1774,6 +1783,7 @@
 			limit = { check_variable = { slaves_on_land > 0 } }
 			set_temp_variable = { land_slaves_temp = slaves_on_land }
 			set_temp_variable = { land_slaves_yield = { value = slaves_on_land subtract = subsistence_capacity max = 0 multiply = { value = global.subsistence_marginal_yield subtract = 1 } add = slaves_on_land } }
+			if = { limit = { check_variable = { slaves_work > 0 } } multiply_temp_variable = { land_slaves_yield = slaves_work } } # They work slower where they resist
 			set_variable = { subsistence_capacity = { value = subsistence_capacity subtract = slaves_on_land max = 0 } }
 		}
 		set_variable = { peasants_marginal_land = { value = pops_workforce@token:peasants subtract = subsistence_capacity max = 0 } }

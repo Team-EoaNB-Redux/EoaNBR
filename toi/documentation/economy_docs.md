@@ -965,10 +965,26 @@ A list of modifiers that can be used in ideas and dynamic modifiers. Each of the
         <td> Country </td>
     </tr>
     <tr>
+        <td> enslavement_allowed </td>
+        <td> </td>
+        <td> </td>
+        <td> Yes/no. People can be enslaved. Set by Slave Trade and Colonial Slavery. </td>
+        <td> </td>
+        <td> Country </td>
+    </tr>
+    <tr>
         <td> slave_trade_allowed </td>
         <td> </td>
         <td> </td>
-        <td> Yes/no. People can be enslaved, and bought from and sold to other countries. Set by Slave Trade and Colonial Slavery. Without it, slaves are only sold between the country's own states. </td>
+        <td> Yes/no. Slaves can be bought from and sold to other countries. Set by Slave Trade. Without it, slaves are only sold between the country's own states. </td>
+        <td> </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> slave_trade_banned </td>
+        <td> </td>
+        <td> </td>
+        <td> Yes/no. Nobody is enslaved or traded with other countries, whatever the law says. Set by the Slave Trade Treaty: call slave_treaty_sign, not add_ideas. </td>
         <td> </td>
         <td> Country </td>
     </tr>

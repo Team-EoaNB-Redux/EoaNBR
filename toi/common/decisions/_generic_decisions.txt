@@ -1646,3 +1646,164 @@ eoanbr_player_conflict_decision_category = {
 		}
 	}
 }
+
+# Patrols against the slave trade, and demands to end it (slave_patrol_update in _economy_main.txt, events economy.210 to 214)
+eoanb_category_slave_trade = {
+	slave_trade_patrol_expand = {
+		icon = generic_naval
+		visible = {
+			check_variable = { modifier@slavery_banned > 0 }
+			check_variable = { slave_patrol < 3 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = slave_trade_patrol_ships_tt
+				set_temp_variable = { patrol_ships = slave_patrol }
+				add_to_temp_variable = { patrol_ships = 1 }
+				multiply_temp_variable = { patrol_ships = global.slave_patrol_ships }
+				NOT = { check_variable = { num_ships < patrol_ships } }
+			}
+		}
+		fire_only_once = no
+		days_re_enable = 90
+		cost = 25
+		complete_effect = {
+			set_temp_variable = { patrol_change = 1 }
+			slave_patrol_change = yes
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				OR = {
+					has_war = yes
+					is_great_power = no
+					has_navy_size = { size < 45 }
+					check_variable = { slave_patrol > 1 }
+					check_variable = { treasury < 0 }
+					check_variable = { net_budget < 0 }
+					check_variable = { global.slave_traders^num < 1 }
+				}
+			}
+			modifier = { # Little reason to go without a harbor there
+				factor = 0.1
+				NOT = {
+					any_owned_state = {
+						is_on_continent = africa
+						is_coastal = yes
+					}
+				}
+			}
+		}
+	}
+
+	slave_trade_patrol_reduce = {
+		icon = generic_naval
+		visible = { check_variable = { slave_patrol > 0 } }
+		fire_only_once = no
+		days_re_enable = 30
+		cost = 0
+		complete_effect = {
+			set_temp_variable = { patrol_change = -1 }
+			slave_patrol_change = yes
+		}
+		ai_will_do = {
+			base = 0
+			modifier = { # Nobody trades slaves any more
+				add = 1
+				check_variable = { global.slave_traders^num < 1 }
+				check_variable = { global.slave_n < 0.1 }
+			}
+			modifier = { # The ships are needed at home, or it can't pay
+				add = 1
+				NOT = { tag = ENG } # Not Britain
+				OR = {
+					surrender_progress > 0.1
+					AND = {
+						check_variable = { treasury < 0 }
+						check_variable = { net_budget < 0 }
+						check_variable = { slave_patrol > 1 }
+					}
+				}
+			}
+		}
+	}
+
+	slave_trade_demand = {
+		icon = generic_political_discourse
+		target_array = global.slave_traders
+		target_root_trigger = { check_variable = { slave_patrol_now > 0 } }
+		target_trigger = {
+			FROM = {
+				exists = yes
+				NOT = { tag = ROOT }
+				NOT = { has_war_with = ROOT }
+				check_variable = { modifier@slave_trade_allowed > 0 }
+				check_variable = { modifier@slave_trade_banned = 0 }
+			}
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = slave_trade_demand_once_tt
+				NOT = { has_country_flag = slave_trade_demanded }
+			}
+		}
+		fire_only_once = no
+		days_re_enable = 1095
+		cost = 50
+		complete_effect = {
+			set_country_flag = { flag = slave_trade_demanded days = 180 value = 1 }
+			custom_effect_tooltip = slave_trade_demand_effect_tt
+			FROM = { country_event = { id = economy.210 days = 2 } }
+		}
+		ai_will_do = {
+			base = 1
+			modifier = { # The ones that buy the most first
+				factor = 3
+				FROM = { check_variable = { slave_want_abroad > 1 } }
+			}
+			modifier = {
+				factor = 0.2
+				FROM = { is_great_power = yes }
+			}
+			modifier = {
+				factor = 0.3
+				is_in_faction_with = FROM
+			}
+			modifier = {
+				factor = 0
+				has_war = yes
+			}
+		}
+	}
+
+	slave_trade_treaty_leave = {
+		icon = generic_break_treaty
+		visible = { has_idea = slave_trade_treaty }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = slave_trade_treaty_recent_tt
+				NOT = { has_country_flag = slave_trade_treaty_recent }
+			}
+		}
+		fire_only_once = no
+		cost = 50
+		complete_effect = {
+			custom_effect_tooltip = slave_trade_treaty_leave_tt
+			hidden_effect = { slave_treaty_leave = yes }
+		}
+		ai_will_do = {
+			base = 0
+			modifier = { # Nobody is left to hold it to its promise
+				add = 1
+				NOT = {
+					var:slave_treaty_with = {
+						exists = yes
+						check_variable = { slave_patrol > 0 }
+					}
+				}
+				check_variable = { global.slave_patrol < 0.05 }
+			}
+		}
+	}
+}

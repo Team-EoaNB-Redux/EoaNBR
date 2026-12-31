@@ -1244,11 +1244,17 @@ pops_calculate_taxation = {
 		# pops_education@<class>, in %, for the classes of global.educated_classes. Slaves and Tribal pops get none.
 		# Each class has access to as much as the owner's laws and funding give, plus so much per level of its wealth
 		# (education_access_update). It moves toward that by global.education_step points a month plus
-		# global.education_speed of the gap, up or down. Nothing changes in an occupied state
+		# global.education_speed of the gap, up or down. Nothing changes in an occupied state. Where many people are slaves,
+		# peasants and the working class gain more slowly (global.slaves_schools): nobody builds schools for them
 		if = {
 			limit = { check_variable = { occupied = 0 } }
 			set_temp_variable = { ed_floor = { value = global.education_step multiply = -1 } }
 			set_temp_variable = { ed_rest = { value = 1 subtract = global.education_speed } }
+			set_temp_variable = { ed_slow = 1 }
+			if = {
+				limit = { check_variable = { pops_workforce@token:slaves > 0.01 } }
+				set_temp_variable = { ed_slow = { value = pops_workforce@token:slaves divide = pops_workforce multiply = global.slaves_schools multiply = -1 add = 1 max = 0.1 } }
+			}
 			for_each_loop = {
 				array = global.educated_classes
 				value = pop_token
@@ -1257,11 +1263,25 @@ pops_calculate_taxation = {
 					pops_education_targets = yes
 
 					subtract_from_temp_variable = { ed_literacy = pops_literacy@var:pop_token }
-					add_to_variable = { pops_literacy@var:pop_token = { value = ed_literacy multiply = ed_rest min = global.education_step max = ed_floor add = { value = ed_literacy multiply = global.education_speed } } }
 					subtract_from_temp_variable = { ed_schooling = pops_schooling@var:pop_token }
-					add_to_variable = { pops_schooling@var:pop_token = { value = ed_schooling multiply = ed_rest min = global.education_step max = ed_floor add = { value = ed_schooling multiply = global.education_speed } } }
 					subtract_from_temp_variable = { ed_higher = pops_education@var:pop_token }
-					add_to_variable = { pops_education@var:pop_token = { value = ed_higher multiply = ed_rest min = global.education_step max = ed_floor add = { value = ed_higher multiply = global.education_speed } } }
+					if = {
+						limit = {
+							check_variable = { ed_slow < 1 }
+							OR = {
+								check_variable = { pop_token = token:peasants }
+								check_variable = { pop_token = token:working_class }
+							}
+						}
+						set_temp_variable = { ed_top = { value = global.education_step multiply = ed_slow } }
+						if = { limit = { check_variable = { ed_literacy > 0 } } multiply_temp_variable = { ed_literacy = ed_slow } }
+						if = { limit = { check_variable = { ed_schooling > 0 } } multiply_temp_variable = { ed_schooling = ed_slow } }
+						if = { limit = { check_variable = { ed_higher > 0 } } multiply_temp_variable = { ed_higher = ed_slow } }
+					}
+					else = { set_temp_variable = { ed_top = global.education_step } }
+					add_to_variable = { pops_literacy@var:pop_token = { value = ed_literacy multiply = ed_rest min = ed_top max = ed_floor add = { value = ed_literacy multiply = global.education_speed } } }
+					add_to_variable = { pops_schooling@var:pop_token = { value = ed_schooling multiply = ed_rest min = ed_top max = ed_floor add = { value = ed_schooling multiply = global.education_speed } } }
+					add_to_variable = { pops_education@var:pop_token = { value = ed_higher multiply = ed_rest min = ed_top max = ed_floor add = { value = ed_higher multiply = global.education_speed } } }
 				}
 			}
 		}

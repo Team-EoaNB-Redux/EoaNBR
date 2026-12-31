@@ -443,6 +443,49 @@
 			if = { limit = { has_idea = law_gradual_emancipation } remove_ideas = law_gradual_emancipation }
 			if = { limit = { NOT = { has_idea = law_slavery_banned } } add_ideas = law_slavery_banned }
 		}
+		#	State scope. Adds x_temp to the slaves' resistance there (0 to 1), or takes it away. It drifts back to what their lives make it
+		add_slave_resistance = {
+			custom_effect_tooltip = add_slave_resistance_tt
+			set_variable = { slave_resistance = { value = slave_resistance add = x_temp clamp = { min = 0 max = 1 } } }
+			set_temp_variable = { x_temp = 0 }
+		}
+		#	State scope. Slaves revolt there, 30% to 80% of them. It fades within half a year, and the owner is asked what to do (economy.215)
+		slave_revolt_start = {
+			if = {
+				limit = { check_variable = { pops_workforce@token:slaves > 0.01 } }
+				custom_effect_tooltip = slave_revolt_start_tt
+				hidden_effect = {
+					set_variable = { slave_revolt = { value = slave_resistance clamp = { min = 0.3 max = 0.8 } } }
+					set_variable = { hardship = { value = hardship add = 0.1 min = 1 } }
+					set_temp_variable = { rv_here = THIS }
+					set_temp_variable = { rv_people = { value = pops_workforce@token:slaves divide = global.slaves_participation } }
+					set_temp_variable = { rv_most = 0 }
+					if = { limit = { check_variable = { pops > 0 } } set_temp_variable = { rv_most = { value = rv_people divide = pops } } }
+					owner = {
+						set_country_flag = { flag = slave_revolt_recent days = 730 value = 1 }
+						set_variable = { slave_revolt_state = rv_here }
+						set_variable = { slave_revolt_share = rv_most }
+						set_variable = { slave_revolt_cost = { value = rv_people multiply = global.slave_revolt_troops max = 5 divide = { value = market_leader:exchange_rate max = 0.25 } } }
+						country_event = { id = economy.215 days = 1 }
+					}
+				}
+			}
+		}
+		#	State scope. Troops put a slave revolt down: one in a hundred slaves dies, and there's less resistance for a while
+		slave_revolt_crush = {
+			custom_effect_tooltip = slave_revolt_crush_tt
+			hidden_effect = {
+				set_variable = { slave_revolt = 0 }
+				add_to_variable = { slave_revolt_dead = { value = pops_workforce@token:slaves divide = global.slaves_participation multiply = 0.01 } }
+				set_variable = { slave_resistance = { value = slave_resistance subtract = 0.15 max = 0 } }
+				set_variable = { hardship = { value = hardship add = 0.05 min = 1 } }
+			}
+		}
+		#	The slave trade (_economy_main.txt). Country scope:
+		#	slave_patrol_change - patrol_change (temp, 1 or -1): patrols against the trade, 0 to 3. Only does something where slavery is banned
+		#	slave_treaty_sign - treaty_with (temp, a country): it ends its slave trade with other countries, and enslaves nobody
+		#	slave_treaty_leave - the country it promised can search its ships
+		#	slave_search_start - searched_by (temp, a country): that country searches its ships for some years, as long as it patrols
 
 		#	land_quality_temp - 1 is ordinary land. It scales the state's carrying capacity and its farms' output
 		set_land_quality = {
