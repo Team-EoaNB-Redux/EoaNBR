@@ -60,14 +60,19 @@
 			else = {
 				if = { limit = { check_variable = { size_temp = 0 } } set_temp_variable = { size_temp = 1 } }
 
-				if = { limit = { check_variable = { global.building_rgo@var:industry_token > 0 } }
-					NOT = { check_variable = { deposits@var:industry_token < size_temp } }
+				if = { # RGOs need known deposits nobody works or is opening up yet (Q29)
+					limit = { check_variable = { global.building_rgo@var:industry_token > 0 } }
+					set_temp_variable = { deposits_free_temp = known_deposits@var:industry_token }
+					subtract_from_temp_variable = { deposits_free_temp = size@var:industry_token }
+					subtract_from_temp_variable = { deposits_free_temp = construction@var:industry_token }
+					NOT = { check_variable = { deposits_free_temp < size_temp } }
 				}
 				
-				if = {
+				if = { # Farms need their crop to grow here (Q26) and free arable land
 					limit = {
 						check_variable = { global.building_arable_land_use@var:industry_token > 0 }
 					}
+					check_variable = { crop_eligible@var:industry_token = 1 }
 					set_temp_variable = { arable_land_use_temp = global.building_arable_land_use@var:industry_token }
 					multiply_temp_variable = { arable_land_use_temp = size_temp }
 					NOT = { check_variable = { arable_land_use_temp > arable_land_available } }
@@ -85,16 +90,29 @@
 			always = yes
 		}
 		else = {
-			var:controller = { has_tech = var:global.building_tech_unlock@var:industry_token }
+			var:owner = { has_tech = var:global.building_tech_unlock@var:industry_token }
 		}
+	}
+	is_crop_eligible = {
+		# industry_token
+		# State Scope. Whether a farm's crop grows here (Q26, Q63). Industries that don't use arable land always pass
+		if = {
+			limit = { check_variable = { global.building_arable_land_use@var:industry_token > 0 } }
+			check_variable = { crop_eligible@var:industry_token = 1 }
+		}
+	}
+	is_sector = {
+		# bu_token
+		# Whether the industry keeps national accounts (sectors_update). Subsistence farms don't (Q85)
+		NOT = { check_variable = { bu_token = token:subsistence_farm } }
 	}
 	is_valid_pm = {
 		# pm_temp, industry_token
 		# State Scope
 
 		OR = {
-			is_in_array = { controller:building_unlocked_pms@var:industry_token = pm_temp }
-			is_in_array = { controller:building_unlocked_ams@var:industry_token = pm_temp }
+			is_in_array = { owner:building_unlocked_pms@var:industry_token = pm_temp }
+			is_in_array = { owner:building_unlocked_ams@var:industry_token = pm_temp }
 		}
 	}
 	has_free_industry_slots = {
@@ -242,36 +260,6 @@
 		}
 	}
 #
-#INVESTMENT
-	get_io_cost = {
-		# State Scope
-		# industry_token, io_type
-
-		# Output: total_cost_temp (Investment + Construction)
-		set_temp_variable = { total_cost_temp = global.start_construction_cost_multiplier }
-		add_to_temp_variable = { total_cost_temp = 1 }
-		multiply_temp_variable = { total_cost_temp = controller:highest_productivity_cost@var:industry_token }
-	}
-	get_size_count = {
-		# State Scope
-		# industry_token, io_type
-
-		# Output: size_temp
-
-		# Target Spending / Total Cost
-
-		set_temp_variable = { size_temp = controller:investment_fund_target_spending }
-		get_io_cost = yes
-		divide_temp_variable = { size_temp = total_cost_temp }
-		round_temp_variable = size_temp
-
-		set_temp_variable = { size_max_temp = pops_workforce }
-		divide_temp_variable = { size_max_temp = 100.0 }
-		add_to_temp_variable = { size_max_temp = 1.0 }
-		round_temp_variable = size_max_temp
-
-		clamp_temp_variable = { var = size_temp min = 1 max = size_max_temp }
-	}
 #
 return_earliest_production_method = {
 	# building_token
@@ -289,7 +277,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_basic_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_basic_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -302,7 +290,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_advanced_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_advanced_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -315,7 +303,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_industrialized_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_industrialized_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -328,7 +316,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_mechanized_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_mechanized_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -341,7 +329,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_electrified_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_electrified_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -354,7 +342,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_motorized_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_motorized_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -367,7 +355,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_modernized_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_modernized_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -380,7 +368,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_roboticized_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_roboticized_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -393,7 +381,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_computerized_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_computerized_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -406,7 +394,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_digitalized_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_digitalized_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -419,7 +407,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_automatized_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_automatized_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -432,7 +420,7 @@ return_earliest_production_method = {
 				AND = {
 					NOT = { check_variable = { global.building_futurized_tech_unlock@var:building_token = 0 } }
 					set_temp_variable = { tech_temp = global.building_futurized_tech_unlock@var:building_token }
-					controller = { has_tech = var:tech_temp }
+					owner = { has_tech = var:tech_temp }
 				}
 			}
 		}
@@ -444,11 +432,11 @@ is_valid_production_method = {
 	# pm_temp, building_token
 	# State Scope
 
-	set_temp_variable = { latest_pm_temp = controller:latest_production_method@var:building_token }
+	set_temp_variable = { latest_pm_temp = owner:latest_production_method@var:building_token }
 	NOT = { check_variable = { latest_pm_temp = -1 } }
 	check_variable = { pm_temp < latest_pm_temp }
 	
-	set_temp_variable = { earliest_pm_temp = controller:earliest_production_method@var:building_token }
+	set_temp_variable = { earliest_pm_temp = owner:earliest_production_method@var:building_token }
 	NOT = { check_variable = { earliest_pm_temp = -1 } }
 	check_variable = { pm_temp > earliest_pm_temp }
 }
@@ -456,8 +444,8 @@ has_valid_production_method = {
 	# building_token
 	# State Scope
 
-	NOT = { check_variable = { controller:latest_production_method@var:building_token = -1 } }
-	NOT = { check_variable = { controller:earliest_production_method@var:building_token = -1 } }
+	NOT = { check_variable = { owner:latest_production_method@var:building_token = -1 } }
+	NOT = { check_variable = { owner:earliest_production_method@var:building_token = -1 } }
 }
 
 can_trade = {

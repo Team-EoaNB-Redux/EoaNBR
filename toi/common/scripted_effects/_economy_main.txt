@@ -10,15 +10,22 @@
 _advance_time = {
     # Create econ order array 
     random_country = {
+        add_to_variable = { global.month = 1 }
         if = {
             limit = {
                 check_variable = { global.month > 11 }
             }
             set_variable = { global.month = 0 }
             add_to_variable = { global.years_passed = 1 }
+            population_elsewhere_yearly = yes
         }
+        add_to_variable = { global.migration_turn = 1 } # Whose turn it is for migration
+        if = { limit = { NOT = { check_variable = { global.migration_turn < global.migration_turns } } } set_variable = { global.migration_turn = 0 } }
 
         create_econ_order_array = yes
+        migration_world_update = yes # What each country offers people from abroad, before anyone's turn
+        slave_world_update = yes # What slaves cost overseas, and those sold by countries the economy leaves out
+        companies_cleanup = yes # Liquidates the companies of countries that no longer exist (M10)
 
         #Reset
             set_variable = { global.highest_state_gdp = 0 }
@@ -26,12 +33,30 @@ _advance_time = {
         #
     }
 
+    money_markets_monthly = yes
     global_economy_update = yes
+    currency_monthly = yes
+
+    # Prices move toward the targets the weekly trade tick set, before anyone is paid at them
+    for_each_scope_loop = {
+        array = global.markets
+        market_prices_monthly = yes
+        investment_headroom_update = yes # How much more of each good the market can take before its price falls below base (Q147)
+        market_companies_update = yes # Companies' market shares (M16)
+        market_monopolies_update = yes # What monopolies add to prices (M17)
+        stock_market_monthly = yes # The stock exchange: its index, mood and bubble (M15)
+    }
+
+    # Fix rates and reserves before any borrower settles. Close banks after every country has paid.
+    every_country = { bank_monthly = yes }
     for_each_scope_loop = {
         array = global.econ_order_array
-
         _country_advance_time = yes
     }
+    every_country = { bank_close_monthly = yes }
+    currency_flows_update = yes
+    money_shares_update = yes
+    world_update = yes # Economy -> Global: the whole world's figures, once a month
 }
 _country_advance_time = {
 
@@ -56,67 +81,81 @@ _country_advance_time = {
 
     # Budget
     national_debt_update = yes
-    set_temp_variable = { x_temp = net_budget }
+    set_temp_variable = { x_temp = { value = government_primary_balance_due subtract = national_debt_interest } }
     add_treasury = yes
+    bank_foreign_interest_monthly = yes
 
+    government_transfers_monthly = yes
+    government_agency_update = yes
+    set_variable = { tax_average_income = pops_earnings_avg }
     if = { limit = { is_ai = yes } ai_budget = yes }
-    spending_effects_update = yes
+    else = { spending_effects_update = yes }
 
     # Projects
 
     # 1.2 secs (calc: 1.4)
     update_national_production_methods = yes
     r_update_modifiers_country_effects = yes
+    bureaucracy_and_manpower_update = yes # Bureaucratic jobs and active manpower for the states below
+    if = { limit = { check_variable = { migration_turn = global.migration_turn } } migration_monthly = yes } # Who moves between its states, a third of the countries each month
+    if = { limit = { check_variable = { migration_turn = global.migration_turn } } slave_trade_monthly = yes } # Who is enslaved, and slaves bought and sold, on the same turn
+    sectors_monthly = yes # National sectors: target utilisation steps
+    companies_monthly = yes # Companies: lost holdings, HQs, the debt pause, insolvency (M10), and their strategies (M16)
+    investment_prepare = yes # Clears last month's opportunities, pauses sectors over their debt limit, picks the greenfield search (M09)
+    # Infrastructure an AI could pay for itself (ai_infrastructure_look)
+    set_variable = { homes_short_total = homes_short_sum } # Where the Housing budget builds this month (land_and_homes_monthly)
+    set_variable = { homes_short_sum = 0 }
+    set_temp_variable = { ai_road_on = 0 }
+    if = { limit = { is_ai = yes check_variable = { treasury > 0 } check_variable = { net_budget > 0 } } set_temp_variable = { ai_road_on = 1 } }
+    set_temp_variable = { ai_road_load = 0.85 }
+    set_temp_variable = { ai_road_state = 0 }
+    set_temp_variable = { ai_road_busy = 0 }
     #buildings_update_base_latest_vals = yes
-    every_controlled_state = {
+    every_owned_state = {
         r_update_modifiers_state_effects = yes
 
-        bank_reset_month = yes
+        bank_construction_monthly = yes
 
-        on_monthly_industries = yes # Money Accumulation & Factory Construction
+        on_monthly_industries = yes # Construction, retooling & prospecting
+        state_category_monthly = yes # A category upgrade the government pays for
+        state_buildings_monthly = yes # HOI4 buildings the government pays for
+        if = { limit = { check_variable = { ai_road_on = 1 } } ai_infrastructure_look = yes }
+        land_and_homes_monthly = yes # Homes built and worn out, rent, disease, forests (Q163-Q176)
         on_monthly_pops = yes # Pop Finances & Growth
+        if = { limit = { check_variable = { assimilation_month = global.month } } assimilation_yearly = yes } # Once a year, a twelfth of the states each month
 
-        industry_productivity_sort = yes
-        base_wage_calculation = yes
-        on_monthly_industry_ai = yes # Adjusts employment_target
+        base_wage_update = yes # Floating wage: evolves base_wage from labor utilization + inflation (was base_wage_calculation)
+        industries_monthly = yes # Trailing margins, capacity decay
+        if = { limit = { check_variable = { occupied = 0 } } investment_state_opportunities = yes } # This month's investment opportunities, from last month's accounts (M09)
 
         pops_balance = yes
         fix_negative_workforce = yes
 
         ## UPDATING EVERYTHING ##
-        update_base_resource_count = yes
         reload_industries_array = yes
 
         subsist_and_arable_update = yes
 		employment_update = yes
-        govt_building_update = yes
         industries_update_construction_retooling = yes
         industries_update = yes
+        homes_update = yes
         pops_update = yes
-        
+
         set_variable = { prev_gdp_amount = gdp_amount }
     }
+    ai_infrastructure_start = yes
+    national_market_states_update = yes # The goods its industries and pops make and use, which the market reads until next month
 
-    ## INVESTMENT ##
-	io_cleanup_flags = yes
-	io_refresh_list = yes
-	io_update = yes
-	
-    # Companies (MVP)
-    # _monthly accrues last tick's retained earnings to treasuries; _update then recomputes P&L + the dividend
-    # payout/retained from this tick's (freshly updated) building finances, consumed next tick by the pull in
-    # industries_update and by next month's companies_monthly. Same one-tick lag as local dividends.
-    companies_monthly = yes
-    companies_update = yes
-
-	# Investment Fund
-    investment_fund_update = yes
-    investment_funds_monthly = yes
-    investment_opportunities_monthly = yes
-    national_opportunities_monthly = yes # country-level actions (company founding); funds from leftover investment_fund
+    # National sectors and companies: this month's accounts and dividends (companies_update runs inside sectors_update)
+    sectors_update = yes
+    manufacturing_contracts_monthly = yes # HOI4's offmap factories move toward last month's targets (M08)
+    manufacturing_base_update = yes # The Manufacturing Base and its contracts' targets (M08)
 
     ## UPDATING EVERYTHING ##
     update_country_pop_stats = yes
+
+    ## INVESTMENT ##
+    investment_monthly = yes # The pools take in the month's money, pay construction bills, and fund the opportunities (M09)
 
     # 0.2 secs
     market_leader_check = yes
@@ -125,19 +164,22 @@ _country_advance_time = {
             check_variable = { market_leader = THIS }
         }
 		calc_shipping_capacity = yes
+        set_temp_variable = { ignore_state_market_temp = 1 } # Each member's states were added up after its own tick
         market_update = yes
+        market_statistics_update = yes
         market_calc_gdp = yes
     }
 
     # 0.1 secs
+    government_construction_update = yes
     budget_update = yes
-	#bank_update = yes - disable until bank system is done
+    bank_update = yes
     national_debt_update = yes
 
-    # Statistics - 0.2 to 1.2 secs
-    every_controlled_state = {
-        refresh_construction_list = yes
+    government_budget_commit = yes
 
+    # Statistics - 0.2 to 1.2 secs
+    every_owned_state = {
         # nil secs
         add_to_array = {
             array = gdp_amount_array
@@ -159,15 +201,8 @@ _country_advance_time = {
 		}
 		divide_variable = { gdp_average = gdp_amount_array^num }
 
-        # nil secs
-        set_temp_variable = { num_temp = 12 }
-        if = {
-            limit = {
-                check_variable = { gdp_amount_array^num < num_temp }
-            }
-            set_temp_variable = { num_temp = gdp_amount_array^num }
-        }
-        subtract_from_temp_variable = { num_temp = 1 }
+        # Growth over 12 months: the array runs oldest first, with this month last, so 12 months ago is 13 from the end
+        set_temp_variable = { num_temp = { value = gdp_amount_array^num subtract = 13 max = 0 } }
 
         # 0.1 secs
         set_variable = { gdp_growth = gdp_amount }
@@ -189,7 +224,6 @@ _country_advance_time = {
         }
         subtract_from_variable = { gdp_growth = 100 }
 
-        econ_rerender_gdp_graph = yes
         if = {
             limit = {
                 check_variable = { global.month = 0 }
@@ -199,6 +233,8 @@ _country_advance_time = {
     }
 
     #National Statistics - nil secs
+        inflation_yearly_monthly = yes
+
         # GDP
         set_temp_variable = { gdp_amount_temp = gdp_amount }
         divide_temp_variable = { gdp_amount_temp = 1000 }
@@ -221,6 +257,7 @@ _country_advance_time = {
                 }
                 remove_from_array = { array = gdp_amount_quarterly index = 0 }
             }
+            macro_history_quarterly = yes # GDP per head, unemployment, inflation and the Gini, for the same graph
             clear_array = gdp_amount_monthly
         }
 
@@ -229,10 +266,16 @@ _country_advance_time = {
                 check_variable = { global.month = 0 }
                 check_variable = { global.years_passed > 0 }
             }
-            set_temp_variable = { gdp_amount_temp = gdp_amount_quarterly^0 }
-            add_to_temp_variable = { gdp_amount_temp = gdp_amount_quarterly^1 }
-            add_to_temp_variable = { gdp_amount_temp = gdp_amount_quarterly^2 }
-            add_to_temp_variable = { gdp_amount_temp = gdp_amount_quarterly^3 }
+            # The last four quarters (the array starts with 41 seeded quarters of back-history)
+            set_temp_variable = { q_temp = gdp_amount_quarterly^num }
+            subtract_from_temp_variable = { q_temp = 1 }
+            set_temp_variable = { gdp_amount_temp = gdp_amount_quarterly^q_temp }
+            subtract_from_temp_variable = { q_temp = 1 }
+            add_to_temp_variable = { gdp_amount_temp = gdp_amount_quarterly^q_temp }
+            subtract_from_temp_variable = { q_temp = 1 }
+            add_to_temp_variable = { gdp_amount_temp = gdp_amount_quarterly^q_temp }
+            subtract_from_temp_variable = { q_temp = 1 }
+            add_to_temp_variable = { gdp_amount_temp = gdp_amount_quarterly^q_temp }
             add_to_array = {
                 array = gdp_amount_yearly
                 value = gdp_amount_temp
@@ -258,6 +301,7 @@ _country_advance_time = {
 
 	if = {
 		limit = {
+			check_variable = { global.eco_cycle_enabled = 1 }
 			check_variable = { global.years_passed > 0 }
 		}
 		check_economic_cycle = yes
@@ -326,36 +370,7 @@ create_econ_order_array = {
             limit = {
 								is_tribal_tag = no
             }
-            for_each_loop = {
-                array = global.econ_value_array
-                index = ii
-                value = vv
-                break = bb
-
-                if = {
-                    limit = {
-                        check_variable = { vv < industrial_power }
-                    }
-                    add_to_array = {
-                        array = global.econ_value_array
-                        value = industrial_power
-                        index = ii
-                    }
-                    add_to_array = {
-                        array = global.econ_order_array
-                        value = THIS
-                        index = ii
-                    }
-                    set_temp_variable = { bb = 1 }
-                }
-            }
-            if = {
-                limit = {
-                    check_variable = { bb = 0 }
-                }
-                add_to_array = { global.econ_value_array = industrial_power }
-                add_to_array = { global.econ_order_array = THIS }
-            }
+            add_to_array = { global.econ_order_array = THIS }
         }
     }
 }
@@ -373,7 +388,10 @@ r_weekly_trade = {
             limit = {
                 check_variable = { market_leader = THIS }
             }
+            set_temp_variable = { ignore_state_market_temp = 1 } # States only change monthly
+            set_temp_variable = { skip_members_temp = 1 }
             market_update = yes
+            set_temp_variable = { skip_members_temp = 0 }
         }
     }
 
@@ -430,13 +448,34 @@ on_monthly_industries = {
         array = industries
         value = om_building
 
+        set_temp_variable = { om_financer_temp = construction_financier@var:om_building }
         if = {
             limit = {
                 check_variable = { construction@var:om_building > 0 }
+                check_variable = { construction_credit_paused@var:om_building = 0 }
+                OR = { # A sector or company over its borrowing limit pauses what it pays for itself (Q118, Q131)
+                    AND = {
+                        check_variable = { om_financer_temp = 0 }
+                        check_variable = { owner:sector_construction_paused@var:om_building = 0 }
+                    }
+                    check_variable = { om_financer_temp > 10500 }
+                    AND = {
+                        check_variable = { om_financer_temp > 0 }
+                        check_variable = { global.company_construction_paused@var:om_financer_temp = 0 }
+                    }
+                }
             }
             set_temp_variable = { const_speed = construction@var:om_building }
             set_temp_variable = { construction_speed_temp = 1 }
             add_to_temp_variable = { construction_speed_temp = industry_construction_speed_factor }
+            if = { # A company builds faster with its research (M16), so it also pays fewer months of bills
+                limit = {
+                    check_variable = { om_financer_temp > 0 }
+                    NOT = { check_variable = { om_financer_temp > 10500 } }
+                }
+                add_to_temp_variable = { construction_speed_temp = { value = global.company_research_level@var:om_financer_temp multiply = global.company_research_construction } }
+            }
+            if = { limit = { check_variable = { construction_financier@var:om_building = owner } } multiply_temp_variable = { construction_speed_temp = owner:construction_effect } }
             multiply_temp_variable = { const_speed = construction_speed_temp }
 
 			add_to_variable = { construction_progress@var:om_building = const_speed }
@@ -448,59 +487,32 @@ on_monthly_industries = {
 				set_temp_variable = { x_temp = construction@var:om_building }
 				set_temp_variable = { financer_temp = construction_financier@var:om_building }
 				set_temp_variable = { industry_token = om_building }
-				add_x_industry_internal = yes
+				# RGOs are deposit-based: add_rgo_internal (below) handles size/jobs/ET/ownership. Only non-RGOs use add_x.
+				if = {
+					limit = { NOT = { check_variable = { global.building_rgo@var:om_building = 1 } } }
+					set_temp_variable = { skip_update_temp = 1 } # The state loop updates it later this month
+					add_x_industry_internal = yes
+					set_temp_variable = { skip_update_temp = 0 }
+				}
                 if = {
                     limit = {
                         check_variable = { global.building_rgo@var:om_building = 1 }
                     }
-					set_temp_variable = { known_temp = construction@var:om_building }
-					set_temp_variable = { deposit_temp = known_temp }
-					multiply_temp_variable = { known_temp = -1 }
+					# Opens up known deposits: the size grows into them, and the known deposits stay as they are
+					set_temp_variable = { deposit_temp = construction@var:om_building }
+					set_temp_variable = { known_temp = 0 }
+					set_temp_variable = { potential_temp = 0 }
 					set_temp_variable = { r_token = om_building }
-					add_rgo_internal = yes # NOTE: add_x_industry_internal and this should work fine together
+					add_rgo_internal = yes
                 }
-                else_if = {
+                if = { # A company's project is done, and the new size is its holding (M10)
                     limit = {
-                        check_variable = { om_building = token:arms_factory }
+                        check_variable = { om_financer_temp > 0 }
+                        NOT = { check_variable = { om_financer_temp > 10500 } }
                     }
-                    set_temp_variable = { const_amount = construction@var:om_building }
-                    add_building_construction = {
-                        type = arms_factory
-                        level = var:const_amount
-                        instant_build = yes
-                    }
-                }
-                else_if = {
-                    limit = {
-                        check_variable = { om_building = token:industrial_complex }
-                    }
-                    set_temp_variable = { const_amount = construction@var:om_building }
-                    add_building_construction = {
-                        type = industrial_complex
-                        level = var:const_amount
-                        instant_build = yes
-                    }
-                }
-                else_if = {
-                    limit = {
-                        check_variable = { om_building = token:dockyard }
-                    }
-                    set_temp_variable = { const_amount = construction@var:om_building }
-                    add_building_construction = {
-                        type = dockyard
-                        level = var:const_amount
-                        instant_build = yes
-                    }
-                }
-
-                # Clear the financing company's active-build marker so it can start a new project.
-                if = {
-                    limit = {
-                        check_variable = { financer_temp > 0 }
-                        NOT = { check_variable = { financer_temp > 10500 } }
-                    }
-                    set_variable = { global.company_project_state@var:financer_temp = 0 }
-					set_variable = { global.company_project_industry@var:financer_temp = 0 }
+                    set_temp_variable = { company_temp = om_financer_temp }
+                    set_temp_variable = { industry_token = om_building }
+                    company_project_remove = yes
                 }
 
                 set_variable = { construction_financier@var:om_building = 0 }
@@ -510,6 +522,11 @@ on_monthly_industries = {
         if = {
             limit = {
                 NOT = { check_variable = { retooling_pm@var:om_building = 0 } }
+                check_variable = { retooling_credit_paused@var:om_building = 0 }
+                OR = {
+                    NOT = { check_variable = { retooling_financier@var:om_building = 0 } }
+                    check_variable = { owner:sector_construction_paused@var:om_building = 0 }
+                }
             }
             set_temp_variable = { const_speed = 1 }
             add_to_temp_variable = { const_speed = building_retooling_speed_factor }
@@ -530,24 +547,6 @@ on_monthly_industries = {
             }
         }
     }
-    for_each_loop = { # Money Accumulation
-        array = industries
-        value = om_building
-
-        add_to_variable = { money@var:om_building = money_accumulation@var:om_building }
-        if = { #Excess goes to owners
-            limit = {
-                check_variable = { money@var:om_building > money_limit@var:om_building }
-            }
-            set_variable = { money@var:om_building = money_limit@var:om_building }
-        }
-        if = {
-            limit = {
-                check_variable = { money@var:om_building < 0 }
-            }
-            set_variable = { money@var:om_building = 0 }
-        }
-    }
 	for_each_loop = { # Prospecting
 		array = rgos
 		value = r_temp
@@ -555,273 +554,2485 @@ on_monthly_industries = {
 		set_temp_variable = { r_token = r_temp }
 		if = {
 			limit = {
+				check_variable = { occupied = 0 }
 				check_variable = { prospecting@var:r_token = 1 }
 			}
-			set_temp_variable = { roll_temp = random }
-			if = {
-				limit = {
-					check_variable = { roll_temp < major_discovery_chance@var:r_token }
-				}
-				rgo_major_discovery = yes
-			}
-			else = {
-				rgo_discovery = yes
-			}
+			rgo_discovery = yes
 		}
 	}
 }
 on_monthly_pops = {
-    # Finances
+    # Finances. Slaves and Tribal pops have none
 	for_each_loop = {
 		array = global.pops_array
 		value = pop_token
 
-		if = { limit = { check_variable = { pops_workforce@var:pop_token > 0 } }
+		if = {
+			limit = {
+				check_variable = { pops_workforce@var:pop_token > 0 }
+				NOT = { check_variable = { pop_token = token:slaves } }
+				NOT = { check_variable = { pop_token = token:tribal } }
+			}
 
 			set_temp_variable = { current_pop_token = pop_token }
 
-			# Calculates net balance after planned spending
-			pops_financial_surplus_calc = yes
-
-			# Automatic debt repayment
-			pops_debt_monthly_repayment = yes
-
-			# Deposits or Withdraws from Savings depending on Savings Target
-			pops_handle_savings = yes
-
-			if = { limit = { check_variable = { net_money_temp > 0 } } 
-				# Use Surplus to Repay Debt
-				pops_handle_surplus = yes
-			}
-			else_if = { limit = { check_variable = { net_money_temp < 0 } }
-				# Attempts to Borrow the difference. 
-				# Anything not covered will lead to a reduction in spending.
-				pops_handle_deficit = yes
-			}
-
-			# Update SoL based on net position after financial adjustments
-			pops_update_standard_of_living = yes
+			pops_debt_monthly = yes
+			pops_wealth_monthly = yes
 		}
 		else = {
-			set_variable = { pops_sol_progress@var:pop_token = 0 }
+			set_variable = { pops_wealth_progress@var:pop_token = 0 }
 		}
 	}
 
 	# Demographic Changes
-    pops_population_growth = yes
+    population_monthly = yes # Births and deaths
+    pops_population_growth = yes # ... and whatever events and focuses added or took
+    pops_culture_shares_calc = yes
+    pops_slaves_monthly = yes
+    pops_active_manpower_monthly = yes
+    pops_education_monthly = yes
+    pops_qualifications_monthly = yes
 
 	# Structural Pop Changes
     pops_peasant_job_migration = yes
+    pops_tribal_monthly = yes
+    pops_education_update = yes # The averages. pops_balance moves a few more people after this, who can wait for next month
 }
 
-pops_population_growth = {
-	# Adds additional population from between months
-	set_temp_variable = { pop_growth_temp = state_population_k }
-	subtract_from_temp_variable = { pop_growth_temp = pops }
-	multiply_temp_variable = { pop_growth_temp = pops_workforce_participation }
-
-	add_to_variable = { pops_workforce = pop_growth_temp }
+pops_test = {
+	set_temp_variable = { pops_workforce_temp = 0 }
 	for_each_loop = {
 		array = global.pops_array
 		value = pop_token
-		set_temp_variable = { pops_amt_temp = pops_percentage@var:pop_token }
-		multiply_temp_variable = { pops_amt_temp = pop_growth_temp }
-		add_to_variable = { pops_workforce@var:pop_token = pops_amt_temp }
-		add_to_variable = { pops_workforce_balance@var:pop_token = pops_amt_temp }
+
+		add_to_temp_variable = { pops_workforce_temp = pops_workforce@var:pop_token }
+	}
+	log = "Pops Actual/Ideal: [?pops_workforce_temp] | [?pops_workforce]"
+}
+
+population_monthly = {
+	# State scope, once a tick, before pops_population_growth shares the result out among the classes (Q177). HOI4's own growth is off
+	# (POPULATION_YEARLY_GROWTH_BASE). Output, in thousands of people this month: pop_births, pop_deaths_child, pop_deaths_disease,
+	# pop_deaths_old and pop_deaths_famine. Deaths from overcrowding are homes_deaths (homes_disease). Slaves are counted apart
+	# (slaves_births_deaths) and included. Outputs (temp), for pops_population_growth: pm_net_k, all of them, and pm_slaves_net, slaves
+	set_variable = { pop_deaths_famine = 0 }
+	set_temp_variable = { pm_slaves_net = 0 }
+	set_temp_variable = { pm_net_k = 0 }
+	if = {
+		limit = { check_variable = { pops > 0 } }
+		famine_monthly = yes
+
+		set_temp_variable = { pm_free = { value = pops_workforce@token:slaves divide = global.slaves_participation multiply = -1 add = pops max = 0.001 } }
+		set_temp_variable = { pm_literacy = pops_literacy_percentage } # Of free people
+		if = {
+			limit = { check_variable = { pops_workforce@token:slaves > 0 } }
+			set_temp_variable = { pm_literacy = { value = pops_workforce subtract = active_manpower divide = { value = pops_workforce subtract = active_manpower subtract = pops_workforce@token:slaves max = 0.001 } multiply = pops_literacy_percentage min = 100 } }
+		}
+		set_temp_variable = { pm_year = { value = pm_free divide = 12000 } } # x a yearly rate per thousand people = thousands a month
+		set_temp_variable = {
+			pm_comfort = { # Average wealth of free people, 0 to 1. Tribal pops count as poor
+				value = { value = pops@token:tribal multiply = 5 }
+				add = { value = pops@token:peasants multiply = pops_wealth@token:peasants }
+				add = { value = pops@token:working_class multiply = pops_wealth@token:working_class }
+				add = { value = pops@token:middle_class multiply = pops_wealth@token:middle_class }
+				add = { value = pops@token:upper_class multiply = pops_wealth@token:upper_class }
+				divide = pm_free
+				divide = 100
+				min = 1
+			}
+		}
+		set_temp_variable = {
+			pm_deadly = { # Children's deaths and disease, against a poor, illiterate state with no medicine
+				value = pm_literacy
+				multiply = global.deaths_per_literacy
+				add = 1
+				multiply = { value = pm_comfort multiply = global.deaths_per_comfort add = 1 }
+				multiply = { value = global.hunger_wealth subtract = pops_wealth@token:peasants max = 0 multiply = global.deaths_per_hunger add = 1 }
+				multiply = owner:disease_deaths_rate
+				multiply = { value = 1 add = modifier@local_disease_deaths_factor max = 0.1 }
+			}
+		}
+		set_variable = {
+			pop_births = {
+				value = global.births_base
+				add = { value = pm_literacy multiply = global.births_per_literacy }
+				add = { value = pm_comfort multiply = global.births_per_comfort }
+				add = { value = owner:modifier@monthly_population multiply = global.births_per_growth }
+				max = global.births_min
+				multiply = { value = 1 add = modifier@local_birth_rate_factor max = 0 }
+				multiply = pm_year
+			}
+		}
+		set_variable = { pop_deaths_child = { value = global.deaths_child multiply = pm_deadly min = 0.9 multiply = pop_births } }
+		set_variable = { pop_deaths_disease = { value = global.deaths_disease multiply = pm_deadly multiply = pm_year } }
+		set_variable = { pop_deaths_old = { value = global.deaths_old multiply = pm_year } }
+		if = { limit = { check_variable = { pops_workforce@token:slaves > 0 } } slaves_births_deaths = yes }
+
+		set_temp_variable = { pm_net = { value = pop_births subtract = pop_deaths_child subtract = pop_deaths_disease subtract = pop_deaths_old multiply = 1000 } }
+		round_temp_variable = pm_net
+		add_manpower = pm_net
+		set_temp_variable = { pm_net_k = { value = pm_net divide = 1000 } }
+	}
+}
+slaves_births_deaths = {
+	# State scope, inside population_monthly. Slaves have many children, and many of them die (Q199-Q208). Hard labor, on luxury
+	# plantations and in mines (slaves_hard_labor, the share of them who do it), kills by far the most: sugar islands only kept
+	# their numbers by buying people. Under gradual emancipation their children are born free.
+	# Adds to pop_births and pop_deaths_*. Outputs: slaves_hard_labor, slaves_growth (net births, K people a month), pm_slaves_net (temp)
+	set_temp_variable = { sd_hard = 0 }
+	for_each_loop = {
+		array = industries
+		value = sd_b
+		if = {
+			limit = { check_variable = { global.hard_labor@var:sd_b > 0 } }
+			add_to_temp_variable = { sd_hard = working_employed@var:sd_b }
+		}
+	}
+	set_variable = { slaves_hard_labor = { value = sd_hard multiply = slave_share_land divide = pops_workforce@token:slaves min = 1 } }
+	set_temp_variable = { sd_year = { value = pops_workforce@token:slaves divide = global.slaves_participation divide = 12000 } }
+	set_temp_variable = {
+		sd_deadly = {
+			value = slaves_hard_labor
+			multiply = global.deaths_hard_labor
+			add = 1
+			multiply = owner:disease_deaths_rate
+			multiply = { value = 1 add = modifier@local_disease_deaths_factor max = 0.1 }
+		}
+	}
+	set_temp_variable = {
+		sd_births = {
+			value = owner:modifier@monthly_population
+			multiply = global.births_per_growth
+			add = global.births_slaves
+			max = global.births_min
+			multiply = { value = 1 add = modifier@local_birth_rate_factor max = 0 }
+			multiply = sd_year
+		}
+	}
+	set_temp_variable = { sd_child = { value = global.deaths_child multiply = sd_deadly min = 0.9 multiply = sd_births } }
+	set_temp_variable = { sd_disease = { value = global.deaths_disease multiply = sd_deadly multiply = sd_year } }
+	set_temp_variable = { sd_old = { value = global.deaths_old multiply = sd_year } }
+	add_to_variable = { pop_births = sd_births }
+	add_to_variable = { pop_deaths_child = sd_child }
+	add_to_variable = { pop_deaths_disease = sd_disease }
+	add_to_variable = { pop_deaths_old = sd_old }
+	set_temp_variable = { pm_slaves_net = { value = sd_births subtract = sd_child subtract = sd_disease subtract = sd_old } }
+	if = {
+		limit = { check_variable = { owner:modifier@slavery_emancipation > 0 } }
+		set_temp_variable = { pm_slaves_net = { value = sd_disease add = sd_old multiply = -1 } }
+	}
+	set_variable = { slaves_growth = pm_slaves_net }
+}
+famine_monthly = {
+	# State scope. famine, 0 to 1: how bad it is. It starts by itself where peasants are too poor to eat (global.famine_wealth), or from
+	# start_famine, and fades by global.famine_fade a month to what their poverty causes. It kills peasants and workers only
+	if = {
+		limit = {
+			OR = {
+				check_variable = { famine > 0 }
+				check_variable = { pops_wealth@token:peasants < global.famine_wealth }
+			}
+		}
+		set_temp_variable = { fm_poor = 0 }
+		if = {
+			limit = { check_variable = { pops_workforce@token:peasants > 0.35 } } # Handfuls of peasants keep whatever wealth they had
+			set_temp_variable = { fm_poor = { value = global.famine_wealth subtract = pops_wealth@token:peasants divide = global.famine_wealth max = 0 } }
+		}
+		set_variable = { famine = { value = famine subtract = global.famine_fade max = fm_poor min = 1 } }
+		if = {
+			limit = { check_variable = { famine > 0 } }
+			set_temp_variable = { dt_share = { value = famine multiply = global.famine_deaths } }
+			set_temp_variable = { fm_people = { value = pops@token:peasants add = pops@token:working_class multiply = dt_share multiply = 1000 } }
+			round_temp_variable = fm_people
+			set_variable = { pop_deaths_famine = { value = fm_people divide = 1000 } }
+			multiply_temp_variable = { fm_people = -1 }
+			add_manpower = fm_people
+			set_temp_variable = { dt_class = token:peasants }
+			pops_class_dies = yes
+			set_temp_variable = { dt_class = token:working_class }
+			pops_class_dies = yes
+			pops_people_calc = yes
+		}
+	}
+}
+pops_class_dies = {
+	# State scope. Takes the dead out of one class. Left to pops_population_growth, every class would lose its share. The caller takes
+	# the same people from the state (add_manpower) and then sets pops from pops_workforce. Input (temp): dt_class, dt_share
+	set_temp_variable = { dt_lost = { value = pops_workforce@var:dt_class multiply = dt_share } }
+	subtract_from_variable = { pops_workforce@var:dt_class = dt_lost }
+	subtract_from_variable = { pops_workforce_balance@var:dt_class = dt_lost }
+	subtract_from_variable = { pops_workforce = dt_lost }
+}
+population_elsewhere_yearly = {
+	# Any scope, once a year. The countries the economy leaves out (is_tribal_tag, UCT) still grow, at one flat rate, and assimilate
+	every_country = {
+		limit = {
+			NOT = { is_in_array = { global.econ_order_array = THIS } }
+			any_owned_state = { check_variable = { state_population_k > 0 } }
+		}
+		set_temp_variable = { pe_rate = { value = modifier@monthly_population multiply = global.births_per_growth add = global.growth_elsewhere } } # Yearly, per thousand = people per thousand
+		every_owned_state = {
+			set_temp_variable = { pe_people = { value = state_population_k multiply = pe_rate } }
+			round_temp_variable = pe_people
+			add_manpower = pe_people
+			assimilation_yearly = yes
+		}
+	}
+}
+
+assimilation_yearly = {
+	# State scope, once a year (assimilation_month). A Tolerated culture outside its homeland (homeland@<culture>) joins the state's largest
+	# Primary or Promoted culture, as fast as it meets it: its share x that culture's share x a rate that depends on how alike they are.
+	# Marginalized cultures don't, and nobody does in a homeland (Q182, Q190). Tiny groups join it at once, resilient ones
+	# (global.resilient@) only under 100 people, and so do groups that got newcomers this year (culture_newcomers@<culture>, Q198), or
+	# no immigrant group could ever grow past 1%. Where nobody is Primary or Promoted, tiny groups join the largest culture and nobody
+	# else assimilates. Religions don't convert: only a handful of people join the largest one. Outputs: percentage@ and population_k@
+	if = {
+		limit = {
+			check_variable = { global.homelands_ready = 1 } # Not in games started before there were homelands
+			check_variable = { state_population_k > 0 }
+			check_variable = { occupied = 0 }
+		}
+		set_temp_variable = { as_to = 0 }
+		set_temp_variable = { as_to_share = 0 }
+		clear_temp_array = as_list
+		for_each_loop = {
+			array = pops_culture_array
+			value = as_c
+			if = {
+				limit = {
+					OR = {
+						is_in_array = { array = owner:pops_primary_culture_array value = as_c }
+						is_in_array = { array = owner:pops_promoted_culture_array value = as_c }
+					}
+				}
+				if = {
+					limit = { check_variable = { percentage@var:as_c > as_to_share } }
+					set_temp_variable = { as_to_share = percentage@var:as_c }
+					set_temp_variable = { as_to = as_c }
+				}
+			}
+			else_if = {
+				limit = { check_variable = { homeland@var:as_c = 0 } }
+				add_to_temp_array = { as_list = as_c }
+			}
+		}
+		if = {
+			limit = { check_variable = { as_list^num > 0 } }
+			slave_cultures_yearly = yes # People brought here as slaves take on the culture of those born here (Q204)
+			if = { limit = { check_variable = { as_to = 0 } } set_temp_variable = { as_to = pops_culture_array^0 } }
+			set_temp_variable = { as_speed = { value = 1 add = owner:modifier@monthly_assimilation_speed_factor add = modifier@local_monthly_assimilation_speed_factor max = 0 } }
+			for_each_loop = {
+				array = as_list
+				value = as_c
+				if = {
+					limit = { NOT = { check_variable = { as_c = as_to } } }
+					set_temp_variable = { as_gone = 0 }
+					set_temp_variable = { as_people = { value = percentage@var:as_c multiply = state_population_k } }
+					if = {
+						limit = {
+							OR = {
+								check_variable = { as_people < global.culture_trim_people }
+								AND = {
+									check_variable = { percentage@var:as_c < global.culture_trim_share }
+									check_variable = { global.resilient@var:as_c = 0 }
+									check_variable = { culture_newcomers@var:as_c = 0 }
+								}
+							}
+						}
+						set_temp_variable = { as_gone = percentage@var:as_c }
+					}
+					else_if = {
+						limit = {
+							check_variable = { as_to_share > 0 }
+							NOT = { is_in_array = { array = owner:pops_marginalized_culture_array value = as_c } }
+						}
+						set_temp_variable = { as_rate = global.assimilation_rate }
+						if = {
+							limit = { check_variable = { global.group@var:as_c = global.group@var:as_to } }
+							set_temp_variable = { as_rate = global.assimilation_rate_group }
+						}
+						else_if = {
+							limit = { check_variable = { global.family@var:as_c = global.family@var:as_to } }
+							set_temp_variable = { as_rate = global.assimilation_rate_family }
+						}
+						if = { limit = { check_variable = { global.resilient@var:as_c = 1 } } multiply_temp_variable = { as_rate = global.assimilation_resilient } }
+						set_temp_variable = { as_gone = { value = percentage@var:as_c multiply = as_to_share multiply = as_rate multiply = as_speed min = percentage@var:as_c } }
+					}
+					subtract_from_variable = { percentage@var:as_c = as_gone }
+					add_to_variable = { percentage@var:as_to = as_gone }
+				}
+				clear_variable = culture_newcomers@var:as_c
+			}
+			sort_state_culture = yes # Drops the cultures left with nobody
+		}
+
+		set_temp_variable = { as_to = pops_religion_array^0 }
+		clear_temp_array = as_list
+		for_each_loop = {
+			array = pops_religion_array
+			value = as_c
+			set_temp_variable = { as_people = { value = percentage@var:as_c multiply = state_population_k } }
+			if = {
+				limit = {
+					check_variable = { as_people < global.culture_trim_people }
+					check_variable = { global.resilient@var:as_c = 0 }
+					NOT = { check_variable = { as_c = as_to } }
+				}
+				add_to_temp_array = { as_list = as_c }
+			}
+		}
+		for_each_loop = {
+			array = as_list
+			value = as_c
+			add_to_variable = { percentage@var:as_to = percentage@var:as_c }
+			clear_variable = percentage@var:as_c
+			clear_variable = population_k@var:as_c
+			remove_from_array = { array = pops_religion_array value = as_c }
+		}
+		eoanbr_demographic_state_update = yes # How many people each culture and religion has
+	}
+}
+
+migration_monthly = {
+	# Country scope, on its turn (migration_turn), every global.migration_turns months, before its states' month. People move between its
+	# states (Q179-Q188) in two sweeps: every state's leavers go into one pool, by culture, and the pool is shared out by the states' pull.
+	# Some leavers go abroad instead, into the world's pool (global.world_pool@<culture>), and wait there for the turn of a country that
+	# takes them. People from abroad come first, out of what other countries sent, and share the country's pool with its own movers.
+	# Nobody is picked at random, and the state with the strongest pull goes last and takes everyone left, so nobody is lost. The cost follows the number of states.
+	# Slaves, Tribal pops and the upper class don't move. Outputs on each state: migration_pull, migration_push, and pop_arrivals and
+	# pop_leavers, in thousands a month. On the country: immigrants, contract_workers (some of them) and emigrants, in thousands a month,
+	# and what migration_world_update adds up: migration_offer, migration_standard, migration_room, contract_wanted and contract_poor
+	# During the two sweeps, a state's percentage@ holds people (thousands) instead of shares
+	set_temp_variable = { mgr_free = 0 } # 1 if it has a state people can move to
+	if = {
+		limit = { any_owned_state = { check_variable = { pops > 0.5 } check_variable = { occupied = 0 } } }
+		set_temp_variable = { mgr_free = 1 }
+	}
+	set_temp_variable = { mgr_home = 0 } # 1 if people can move within the country
+	if = {
+		limit = {
+			check_variable = { mgr_free = 1 }
+			check_variable = { num_owned_states > 1 }
+		}
+		set_temp_variable = { mgr_home = 1 }
+	}
+	set_temp_variable = { mgr_limit = { value = global.immigration_limit add = modifier@immigration_limit max = 0 } } # A year, as a share of its people
+	set_temp_variable = { mgr_abroad = 0 } # 1 if people can leave the country
+	if = {
+		limit = {
+			NOT = { has_idea = law_closed_borders }
+			check_variable = { global.migration_offer > migration_offer } # Somewhere else wants people
+		}
+		set_temp_variable = { mgr_abroad = 1 }
+	}
+	set_temp_variable = { mgr_deport = 0 }
+	if = {
+		limit = {
+			check_variable = { mgr_abroad = 1 }
+			has_idea = law_deportation
+		}
+		set_temp_variable = { mgr_deport = 1 }
+	}
+	set_temp_variable = { mgr_recruit = 0 } # Contract workers that employers abroad hire here, for a thousand poor peasants
+	if = {
+		limit = {
+			NOT = { has_idea = law_closed_borders }
+			NOT = { has_idea = law_contract_labor }
+			check_variable = { global.contract_wanted > global.contract_n }
+			check_variable = { global.contract_poor > 0 }
+		}
+		set_temp_variable = { mgr_recruit = { value = global.contract_wanted subtract = global.contract_n multiply = 1000 divide = global.contract_poor min = global.contract_recruit_max } }
+	}
+	set_temp_variable = { mgr_moves = 0 }
+	if = {
+		limit = {
+			OR = {
+				check_variable = { mgr_home = 1 }
+				check_variable = { mgr_abroad = 1 }
+				check_variable = { mgr_recruit > 0 }
+				check_variable = { mgr_limit > 0 }
+			}
+		}
+		set_temp_variable = { mgr_moves = 1 }
+	}
+	set_temp_variable = { mgr_year = { value = global.migration_turns divide = 12 } }
+	set_temp_variable = { mgr_c_pull = { value = 1 add = modifier@migration_pull_factor max = 0.01 } }
+	set_temp_variable = { mgr_c_push = { value = 1 add = modifier@migration_push_factor max = 0 } }
+	set_temp_variable = { mgr_help = { value = global.migration_assisted multiply = global.migration_assist } } # Encouraged Immigration pays for the trip
+	set_temp_variable = { mgr_pull_all = 0 }
+	set_temp_variable = { mgr_top_pull = 0 }
+	# The pool: how many people, how many of them middle class, and the schooling and qualifications each group brings
+	set_temp_variable = { mgr_n = 0 }
+	set_temp_variable = { mgr_mid = 0 }
+	set_temp_variable = { mgr_mid_l = 0 }
+	set_temp_variable = { mgr_mid_s = 0 }
+	set_temp_variable = { mgr_mid_e = 0 }
+	set_temp_variable = { mgr_mid_q = 0 }
+	set_temp_variable = { mgr_low_l = 0 }
+	set_temp_variable = { mgr_low_s = 0 }
+	set_temp_variable = { mgr_low_e = 0 }
+	set_temp_variable = { mgr_low_q = 0 }
+	clear_temp_array = mgr_list
+	clear_temp_array = mgr_states
+	clear_temp_array = mgr_cut_off
+	set_temp_variable = { mgr_came = 0 } # From abroad
+	set_temp_variable = { mgr_gone = 0 } # ... and going there
+	set_temp_variable = { mgr_all = 0 }
+	set_temp_variable = { mgr_std_all = 0 }
+	set_temp_variable = { mgr_room = 0 }
+	set_temp_variable = { mgr_poor = 0 }
+	set_temp_variable = { mgr_short = 0 }
+	set_variable = { contract_workers = 0 }
+	if = {
+		limit = {
+			check_variable = { mgr_free = 1 }
+			check_variable = { mgr_limit > 0 }
+		}
+		migration_from_abroad = yes
+	}
+
+	# First sweep: each state's pull and push, and who leaves
+	every_owned_state = {
+		limit = { check_variable = { pops > 0.5 } }
+		migration_state_leave = yes
+	}
+
+	# Second sweep: everyone in the pool goes where the pull is. Occupied states only lose people
+	if = {
+		limit = { check_variable = { mgr_moves = 1 } }
+		set_temp_variable = { mgr_mid_share = 0 }
+		if = {
+			limit = { check_variable = { mgr_mid > 0 } }
+			set_temp_variable = { mgr_mid_share = { value = mgr_mid divide = mgr_n min = 1 } }
+			set_temp_variable = { mgr_h = { value = mgr_mid multiply = global.pops_workforce_participation max = 0.00001 } }
+			divide_temp_variable = { mgr_mid_l = mgr_h }
+			divide_temp_variable = { mgr_mid_s = mgr_h }
+			divide_temp_variable = { mgr_mid_e = mgr_h }
+			divide_temp_variable = { mgr_mid_q = mgr_h }
+		}
+		set_temp_variable = { mgr_h = { value = mgr_n subtract = mgr_mid multiply = global.pops_workforce_participation } }
+		if = {
+			limit = { check_variable = { mgr_h > 0 } }
+			divide_temp_variable = { mgr_low_l = mgr_h }
+			divide_temp_variable = { mgr_low_s = mgr_h }
+			divide_temp_variable = { mgr_low_e = mgr_h }
+			divide_temp_variable = { mgr_low_q = mgr_h }
+		}
+		for_each_loop = {
+			array = mgr_list
+			value = mgr_c
+			set_variable = { global.migration_pool_start@var:mgr_c = global.migration_pool@var:mgr_c }
+		}
+		set_temp_variable = { mgr_next = 0 } # The pool's culture that the next state takes from first
+		set_temp_variable = { mgr_cultures = mgr_list^num }
+		set_temp_variable = { mgr_people = 0 }
+		set_temp_variable = { mgr_to_go = mgr_states^num }
+		for_each_scope_loop = {
+			array = mgr_states
+			migration_state_known = yes
+		}
+		for_each_scope_loop = {
+			array = mgr_cut_off
+			migration_state_arrive = yes
+		}
+		for_each_scope_loop = {
+			array = mgr_states
+			subtract_from_temp_variable = { mgr_to_go = 1 }
+			migration_state_arrive = yes
+		}
+		for_each_loop = {
+			array = mgr_list
+			value = mgr_c
+			clear_variable = global.migration_pool@var:mgr_c
+			clear_variable = global.migration_pool_start@var:mgr_c
+		}
+	}
+	set_variable = { immigrants = { value = mgr_came divide = global.migration_turns } }
+	set_variable = { emigrants = { value = mgr_gone divide = global.migration_turns } }
+
+	# What it offers people abroad until its next turn: its states' pull, and much more where people live better than in the world as a whole
+	set_variable = { migration_people = mgr_all }
+	set_variable = { migration_pull_all = mgr_pull_all } # All its states' pull, for the share each one draws
+	set_variable = { migration_standard = 0 }
+	set_variable = { migration_offer = 0 }
+	set_variable = { migration_room = mgr_room }
+	set_variable = { contract_poor = 0 }
+	set_variable = { contract_wanted = 0 }
+	if = {
+		limit = { check_variable = { mgr_all > 0 } }
+		set_variable = { migration_standard = { value = mgr_std_all divide = { value = mgr_all max = 0.01 } } }
+		if = {
+			limit = { check_variable = { mgr_limit > 0 } }
+			set_temp_variable = { mgr_h = 1 }
+			if = {
+				limit = { check_variable = { global.migration_standard > 0 } }
+				set_temp_variable = { mgr_h = { value = migration_standard divide = global.migration_standard min = global.migration_standard_max } }
+			}
+			set_variable = { migration_offer = { value = mgr_h multiply = mgr_h multiply = mgr_pull_all } }
+		}
+		if = {
+			limit = { has_idea = law_contract_labor }
+			set_variable = { contract_wanted = { value = mgr_all multiply = global.contract_limit multiply = mgr_year min = mgr_short } }
+		}
+		else_if = {
+			limit = { NOT = { has_idea = law_closed_borders } }
+			set_variable = { contract_poor = mgr_poor }
+		}
+	}
+}
+migration_world_update = {
+	# Any scope, once a month. Adds up what the countries offered on their last turns (migration_monthly). Outputs: global.migration_offer,
+	# global.migration_standard (how well people live, by average wealth), global.migration_abroad_standard (the same where movers go),
+	# global.migration_assisted (the share of offers that pay for the trip), global.contract_wanted and global.contract_poor
+	set_variable = { global.migration_offer = 0 }
+	set_variable = { global.migration_assisted = 0 }
+	set_variable = { global.contract_wanted = 0 }
+	set_variable = { global.contract_poor = 0 }
+	set_temp_variable = { mgw_people = 0 }
+	set_temp_variable = { mgw_std = 0 }
+	set_temp_variable = { mgw_offer_std = 0 }
+	for_each_scope_loop = {
+		array = global.econ_order_array
+		add_to_variable = { global.migration_offer = migration_offer }
+		if = { limit = { has_idea = law_encouraged_immigration } add_to_variable = { global.migration_assisted = migration_offer } }
+		add_to_variable = { global.contract_wanted = contract_wanted }
+		add_to_variable = { global.contract_poor = contract_poor }
+		add_to_temp_variable = { mgw_people = { value = migration_people divide = 1000 } }
+		add_to_temp_variable = { mgw_std = { value = migration_people divide = 1000 multiply = migration_standard } }
+		add_to_temp_variable = { mgw_offer_std = { value = migration_offer multiply = migration_standard } }
+	}
+	if = { limit = { check_variable = { mgw_people > 0 } } set_variable = { global.migration_standard = { value = mgw_std divide = mgw_people } } }
+	if = {
+		limit = { check_variable = { global.migration_offer > 0 } }
+		set_variable = { global.migration_abroad_standard = { value = mgw_offer_std divide = global.migration_offer } }
+		set_variable = { global.migration_assisted = { value = global.migration_assisted divide = global.migration_offer } }
+	}
+
+	# Contract workers nobody wants any more go wherever they can
+	if = {
+		limit = { check_variable = { global.contract_n > 0 } check_variable = { global.contract_wanted = 0 } }
+		for_each_loop = {
+			array = global.contract_list
+			value = mgr_c
+			set_temp_variable = { mgr_k = global.contract_pool@var:mgr_c }
+			clear_variable = global.contract_pool@var:mgr_c
+			if = { limit = { check_variable = { mgr_k > 0 } } migration_world_joins = yes }
+		}
+		clear_array = global.contract_list
+		set_variable = { global.contract_n = 0 }
+		add_to_variable = { global.world_low_l = global.contract_l }
+		add_to_variable = { global.world_low_s = global.contract_s }
+		add_to_variable = { global.world_low_e = global.contract_e }
+		add_to_variable = { global.world_low_q = global.contract_q }
+		set_variable = { global.contract_l = 0 }
+		set_variable = { global.contract_s = 0 }
+		set_variable = { global.contract_e = 0 }
+		set_variable = { global.contract_q = 0 }
+	}
+
+	# Drop the cultures that nobody in the world's pool has any more
+	clear_temp_array = mgw_list
+	for_each_loop = {
+		array = global.world_list
+		value = mgr_c
+		if = { limit = { check_variable = { global.world_pool@var:mgr_c > 0 } } add_to_temp_array = { mgw_list = mgr_c } }
+	}
+	clear_array = global.world_list
+	for_each_loop = {
+		array = mgw_list
+		value = mgr_c
+		add_to_array = { global.world_list = mgr_c }
+	}
+}
+migration_world_joins = {
+	# Any scope. mgr_k (K people) of culture mgr_c go into the world's pool. Their class and schooling are the caller's to add
+	if = {
+		limit = {
+			check_variable = { global.world_pool@var:mgr_c = 0 }
+			NOT = { is_in_array = { array = global.world_list value = mgr_c } }
+		}
+		add_to_array = { global.world_list = mgr_c }
+	}
+	add_to_variable = { global.world_pool@var:mgr_c = mgr_k }
+	add_to_variable = { global.world_n = mgr_k }
+}
+migration_country_joins = {
+	# Any scope, inside migration_monthly. mgr_k (K people) of culture mgr_c from abroad go into the country's own pool
+	if = { limit = { check_variable = { global.migration_pool@var:mgr_c = 0 } } add_to_temp_array = { mgr_list = mgr_c } }
+	add_to_variable = { global.migration_pool@var:mgr_c = mgr_k }
+	add_to_temp_variable = { mgr_n = mgr_k }
+	add_to_temp_variable = { mgr_came = mgr_k }
+}
+migration_from_abroad = {
+	# Country scope, inside migration_monthly: its share of the world's pool, by what it offers, as far as its law and its room allow.
+	# More come of the cultures that already live there, and of the ones it accepts. The law can keep some out (Q185)
+	set_temp_variable = { mgr_share = 0 }
+	if = { limit = { check_variable = { global.migration_offer > 0 } } set_temp_variable = { mgr_share = { value = migration_offer divide = global.migration_offer min = 1 } } }
+	set_temp_variable = { mgr_h = { value = global.world_n multiply = mgr_share } }
+	if = {
+		limit = { check_variable = { mgr_h > 0.1 } } # Not worth a look for fewer than 100 people
+		set_temp_variable = { mgr_who = 0 } # 1 keeps Marginalized cultures out, and 2 most Tolerated ones too
+		if = { limit = { OR = { has_idea = law_encouraged_immigration has_idea = law_regulated_migration } } set_temp_variable = { mgr_who = 1 } }
+		else_if = { limit = { has_idea = law_quota_migration } set_temp_variable = { mgr_who = 2 } }
+		clear_temp_array = mgr_wants
+		set_temp_variable = { mgr_want = 0 }
+		set_temp_variable = { mgr_least = { value = 0.0045 divide = global.migration_welcome divide = { value = mgr_share max = 0.0001 } } } # Of a smaller group, fewer than five would come
+		for_each_loop = {
+			array = global.world_list
+			value = mgr_c
+			set_temp_variable = { mgr_f = 1 }
+			if = {
+				limit = {
+					check_variable = { global.world_pool@var:mgr_c < mgr_least }
+					check_variable = { global.world_pool@var:mgr_c > 0.01999 }
+				}
+				set_temp_variable = { mgr_f = 0 }
+			}
+			else_if = { limit = { check_variable = { culture_known@var:mgr_c = 0 } } set_temp_variable = { mgr_f = global.migration_unknown } }
+			if = {
+				limit = {
+					check_variable = { mgr_f > 0 }
+					is_in_array = { array = pops_marginalized_culture_array value = mgr_c }
+				}
+				multiply_temp_variable = { mgr_f = global.migration_unwelcome }
+				if = { limit = { check_variable = { mgr_who > 0 } } set_temp_variable = { mgr_f = 0 } }
+			}
+			else_if = {
+				limit = {
+					check_variable = { mgr_f > 0 }
+					OR = {
+						is_in_array = { array = pops_primary_culture_array value = mgr_c }
+						is_in_array = { array = pops_promoted_culture_array value = mgr_c }
+					}
+				}
+				multiply_temp_variable = { mgr_f = global.migration_welcome }
+			}
+			else_if = {
+				limit = { check_variable = { mgr_who = 2 } }
+				multiply_temp_variable = { mgr_f = global.migration_quota }
+			}
+			set_temp_variable = { mgr_k = { value = global.world_pool@var:mgr_c multiply = mgr_share multiply = mgr_f min = global.world_pool@var:mgr_c } }
+			if = { # The last few of a culture don't wait to be shared out
+				limit = {
+					check_variable = { mgr_k > 0 }
+					check_variable = { global.world_pool@var:mgr_c < 0.02 }
+				}
+				set_temp_variable = { mgr_k = global.world_pool@var:mgr_c }
+			}
+			add_to_temp_array = { mgr_wants = mgr_k }
+			add_to_temp_variable = { mgr_want = mgr_k }
+		}
+		if = {
+			limit = { check_variable = { mgr_want > 0 } }
+			set_temp_variable = { mgr_scale = { value = migration_people multiply = mgr_limit multiply = mgr_year min = migration_room divide = mgr_want min = 1 max = 0 } }
+			for_each_loop = {
+				array = global.world_list
+				value = mgr_c
+				index = mgr_i
+				set_temp_variable = { mgr_k = mgr_wants^mgr_i }
+				set_temp_variable = { mgr_k = { value = mgr_k multiply = mgr_scale multiply = 1000 } }
+				round_temp_variable = mgr_k # Whole people, so that nobody is lost on the way
+				if = {
+					limit = {
+						OR = {
+							check_variable = { mgr_k > 4.5 }
+							AND = {
+								check_variable = { mgr_k > 0.5 }
+								check_variable = { global.world_pool@var:mgr_c < 0.02 }
+							}
+						}
+					}
+					set_temp_variable = { mgr_k = { value = mgr_k divide = 1000 min = global.world_pool@var:mgr_c } }
+					subtract_from_variable = { global.world_pool@var:mgr_c = mgr_k }
+					migration_country_joins = yes
+				}
+			}
+			if = { # They bring their class and schooling, the pool's average
+				limit = { check_variable = { mgr_came > 0 } }
+				set_temp_variable = { mgr_h = { value = mgr_came divide = global.world_n min = 1 } }
+				subtract_from_variable = { global.world_n = mgr_came }
+				set_temp_variable = { mgr_mid = { value = global.world_mid multiply = mgr_h } }
+				set_temp_variable = { mgr_mid_l = { value = global.world_mid_l multiply = mgr_h } }
+				set_temp_variable = { mgr_mid_s = { value = global.world_mid_s multiply = mgr_h } }
+				set_temp_variable = { mgr_mid_e = { value = global.world_mid_e multiply = mgr_h } }
+				set_temp_variable = { mgr_mid_q = { value = global.world_mid_q multiply = mgr_h } }
+				set_temp_variable = { mgr_low_l = { value = global.world_low_l multiply = mgr_h } }
+				set_temp_variable = { mgr_low_s = { value = global.world_low_s multiply = mgr_h } }
+				set_temp_variable = { mgr_low_e = { value = global.world_low_e multiply = mgr_h } }
+				set_temp_variable = { mgr_low_q = { value = global.world_low_q multiply = mgr_h } }
+				subtract_from_variable = { global.world_mid = mgr_mid }
+				subtract_from_variable = { global.world_mid_l = mgr_mid_l }
+				subtract_from_variable = { global.world_mid_s = mgr_mid_s }
+				subtract_from_variable = { global.world_mid_e = mgr_mid_e }
+				subtract_from_variable = { global.world_mid_q = mgr_mid_q }
+				subtract_from_variable = { global.world_low_l = mgr_low_l }
+				subtract_from_variable = { global.world_low_s = mgr_low_s }
+				subtract_from_variable = { global.world_low_e = mgr_low_e }
+				subtract_from_variable = { global.world_low_q = mgr_low_q }
+			}
+		}
+	}
+
+	# Contract workers, hired for its plantations and mines on top of that
+	if = {
+		limit = {
+			check_variable = { contract_wanted > 0 }
+			check_variable = { global.contract_wanted > 0 }
+			check_variable = { global.contract_n > 0 }
+		}
+		set_temp_variable = { mgr_share = { value = contract_wanted divide = global.contract_wanted min = 1 min = { value = contract_wanted divide = { value = global.contract_n max = 0.001 } } } }
+		set_temp_variable = { mgr_before = mgr_came }
+		for_each_loop = {
+			array = global.contract_list
+			value = mgr_c
+			set_temp_variable = { mgr_k = { value = global.contract_pool@var:mgr_c multiply = mgr_share multiply = 1000 } }
+			round_temp_variable = mgr_k
+			set_temp_variable = { mgr_k = { value = mgr_k divide = 1000 min = global.contract_pool@var:mgr_c } }
+			if = {
+				limit = { check_variable = { mgr_k > 0 } }
+				subtract_from_variable = { global.contract_pool@var:mgr_c = mgr_k }
+				migration_country_joins = yes
+			}
+		}
+		set_temp_variable = { mgr_k = { value = mgr_came subtract = mgr_before } }
+		if = {
+			limit = { check_variable = { mgr_k > 0 } }
+			set_temp_variable = { mgr_h = { value = mgr_k divide = global.contract_n min = 1 } }
+			set_variable = { contract_workers = { value = mgr_k divide = global.migration_turns } }
+			subtract_from_variable = { global.contract_n = mgr_k }
+			set_temp_variable = { mgr_k = { value = global.contract_l multiply = mgr_h } }
+			add_to_temp_variable = { mgr_low_l = mgr_k }
+			subtract_from_variable = { global.contract_l = mgr_k }
+			set_temp_variable = { mgr_k = { value = global.contract_s multiply = mgr_h } }
+			add_to_temp_variable = { mgr_low_s = mgr_k }
+			subtract_from_variable = { global.contract_s = mgr_k }
+			set_temp_variable = { mgr_k = { value = global.contract_e multiply = mgr_h } }
+			add_to_temp_variable = { mgr_low_e = mgr_k }
+			subtract_from_variable = { global.contract_e = mgr_k }
+			set_temp_variable = { mgr_k = { value = global.contract_q multiply = mgr_h } }
+			add_to_temp_variable = { mgr_low_q = mgr_k }
+			subtract_from_variable = { global.contract_q = mgr_k }
+		}
+	}
+}
+migration_state_leave = {
+	# State scope, inside migration_monthly: its pull and push, and its leavers into the pool
+	set_variable = { pop_arrivals = 0 }
+	set_variable = { pop_leavers = 0 }
+	if = { limit = { check_variable = { settlement_cost > 0 } } set_variable = { settlement_cost = 0 } }
+	if = { # Hardship fades over the years, and famine brings it back
+		limit = { OR = { check_variable = { hardship > 0 } check_variable = { famine > 0 } } }
+		set_variable = { hardship = { value = famine multiply = global.hardship_famine subtract = global.hardship_fade multiply = mgr_year add = hardship clamp = { min = 0 max = 1 } } }
+	}
+
+	# Pull: room for people (open jobs, land, and the city and countryside that are there already) x wages x homes x modifiers
+	set_variable = { migration_pull = 0 }
+	set_variable = { migration_land_share = 0 } # Of those who aren't middle class, how many come for land
+	if = {
+		limit = { check_variable = { occupied = 0 } }
+		set_temp_variable = { mgr_land = { value = subsistence_capacity subtract = pops_workforce@token:peasants multiply = global.migration_land_pull clamp = { min = 0 max = global.migration_room_max } } }
+		set_temp_variable = {
+			mgr_jobs = {
+				value = pops_workforce_balance@token:working_class
+				add = pops_workforce_balance@token:middle_class
+				multiply = -1
+				clamp = { min = 0 max = global.migration_room_max }
+				add = { value = pops@token:working_class add = pops@token:middle_class multiply = global.migration_city_pull }
+			}
+		}
+		set_temp_variable = { mgr_h = { value = pops_workforce_balance@token:working_class multiply = -1 clamp = { min = 0 max = global.migration_room_max } add = { value = pops@token:working_class multiply = global.migration_city_pull } } }
+		add_to_temp_variable = { # Room for people from abroad (K people): land, and open jobs
+			mgr_room = {
+				value = { value = subsistence_capacity subtract = pops_workforce@token:peasants max = 0 }
+				add = { value = pops_workforce_balance@token:working_class multiply = -1 max = 0 }
+				add = { value = pops_workforce_balance@token:middle_class multiply = -1 max = 0 }
+				divide = global.pops_workforce_participation
+			}
+		}
+		if = { # Contract workers go where plantations and mines are short of hands
+			limit = { owner = { has_idea = law_contract_labor } }
+			migration_contract_need = yes
+			add_to_temp_variable = { mgr_short = { value = mgr_need divide = global.pops_workforce_participation } }
+			set_temp_variable = { mgr_need = { value = mgr_need min = global.migration_room_max multiply = global.contract_pull } }
+			add_to_temp_variable = { mgr_jobs = mgr_need }
+			add_to_temp_variable = { mgr_h = mgr_need }
+		}
+		set_variable = { migration_land_share = 1 } # Nobody comes for jobs where there are none
+		if = {
+			limit = { check_variable = { mgr_h > 0 } }
+			set_variable = { migration_land_share = { value = mgr_land divide = { value = mgr_land add = mgr_h } } }
+		}
+		set_variable = {
+			migration_pull = {
+				value = pops
+				multiply = global.migration_size_pull
+				add = mgr_land
+				add = mgr_jobs
+				multiply = base_wage
+				multiply = { value = 1 subtract = homes_crowding max = 0.1 }
+				multiply = { value = 1 add = modifier@local_migration_pull_factor max = 0.01 }
+				multiply = mgr_c_pull
+				max = 0.001
+			}
+		}
+		if = { limit = { check_variable = { settlement > 0 } } state_settlement_draw = yes }
+		add_to_temp_variable = { mgr_pull_all = migration_pull }
+		if = {
+			limit = { check_variable = { migration_pull > mgr_top_pull } }
+			set_temp_variable = { mgr_top_pull = migration_pull }
+			set_temp_variable = { mgr_top = THIS }
+			add_to_temp_array = { mgr_states = THIS }
+		}
+		else = { # The strongest pull stays last: it takes whoever is left
+			set_temp_variable = { mgr_h = { value = mgr_states^num subtract = 1 } }
+			set_temp_variable = { mgr_states^mgr_h = THIS }
+			add_to_temp_array = { mgr_states = mgr_top }
+		}
+	}
+	else = { add_to_temp_array = { mgr_cut_off = THIS } }
+
+	# Push: 1 is ordinary life. Crowded land, unemployment, crowded homes, hardship and occupation add to it
+	set_variable = {
+		migration_push = {
+			value = peasants_marginal_land
+			divide = { value = pops_workforce@token:peasants max = 0.01 }
+			add = { value = pops_unemployed@token:working_class divide = { value = pops_workforce@token:working_class max = 0.01 } }
+			add = homes_crowding
+			add = { value = occupied multiply = global.migration_push_occupied }
+			add = { value = hardship multiply = global.migration_push_hardship }
+			add = 1
+			multiply = { value = 1 add = modifier@local_migration_push_factor max = 0 }
+			multiply = mgr_c_push
+		}
+	}
+
+	# How well its free people live: their average wealth
+	set_temp_variable = { mgr_std = 1 }
+	set_temp_variable = { mgr_h = { value = pops@token:peasants add = pops@token:working_class add = pops@token:middle_class } }
+	if = {
+		limit = { check_variable = { mgr_h > 0.01 } }
+		set_temp_variable = {
+			mgr_std = {
+				value = { value = pops@token:peasants multiply = pops_wealth@token:peasants }
+				add = { value = pops@token:working_class multiply = pops_wealth@token:working_class }
+				add = { value = pops@token:middle_class multiply = pops_wealth@token:middle_class }
+				divide = mgr_h
+				max = 1
+			}
+		}
+	}
+	add_to_temp_variable = { mgr_all = pops }
+	add_to_temp_variable = { mgr_std_all = { value = mgr_std multiply = pops } }
+
+	if = {
+		limit = { check_variable = { mgr_moves = 1 } }
+		set_variable = { migration_left_workforce = 0 }
+		set_temp_variable = { mgr_away = 0 } # The part of the leavers that goes abroad: more the better people live there, and the harder life is here
+		if = {
+			limit = { check_variable = { mgr_abroad = 1 } }
+			set_temp_variable = { mgr_h = { value = global.migration_abroad_standard divide = mgr_std } }
+			set_temp_variable = { mgr_away = { value = mgr_h multiply = mgr_h multiply = migration_push multiply = global.migration_abroad min = global.migration_abroad_max } }
+		}
+
+		# Who leaves, by class: those who can pay for the trip. Refugees go without money
+		set_temp_variable = { mgr_class = token:middle_class }
+		set_temp_variable = { mgr_drive = migration_push }
+		migration_class_share = yes
+		set_temp_variable = { mgr_o_mid = mgr_share }
+		set_temp_variable = { mgr_class = token:working_class }
+		migration_class_share = yes
+		set_temp_variable = { mgr_o_work = mgr_share }
+		set_temp_variable = { mgr_o_peas = 0 }
+		if = { # Peasants only leave when life is hard
+			limit = { check_variable = { migration_push > global.migration_push_peasants } }
+			set_temp_variable = { mgr_class = token:peasants }
+			set_temp_variable = { mgr_drive = { value = migration_push subtract = global.migration_push_peasants } }
+			migration_class_share = yes
+			set_temp_variable = { mgr_o_peas = mgr_share }
+		}
+		set_temp_variable = {
+			mgr_want = {
+				value = { value = pops_workforce@token:middle_class multiply = mgr_o_mid }
+				add = { value = pops_workforce@token:working_class multiply = mgr_o_work }
+				add = { value = pops_workforce@token:peasants multiply = mgr_o_peas }
+				divide = global.pops_workforce_participation
+			}
+		}
+		if = { limit = { check_variable = { mgr_home = 0 } } multiply_temp_variable = { mgr_want = mgr_away } } # Nowhere to go but abroad
+		if = { limit = { check_variable = { mgr_want < 0.005 } } set_temp_variable = { mgr_want = 0 } }
+
+		# Slaves are in Marginalized cultures and Tribal pops in the ones that aren't accepted, as far as those go: they stay, so fewer of
+		# those cultures are free to leave
+		set_temp_variable = { mgr_f_marg = 1 }
+		set_temp_variable = { mgr_f_other = 1 }
+		set_temp_variable = { mgr_f_accepted = 1 }
+		set_temp_variable = { mgr_bound = { value = pops_workforce@token:slaves add = pops_workforce@token:tribal } }
+		if = {
+			limit = {
+				check_variable = { mgr_bound > 0.1 }
+				OR = {
+					check_variable = { mgr_want > 0 }
+					check_variable = { mgr_deport = 1 }
+				}
+			}
+			pops_culture_shares_calc = yes
+			set_temp_variable = { mgr_h = { value = pops_workforce@token:slaves divide = global.slaves_participation divide = pops } }
+			set_temp_variable = { mgr_free = { value = marginalized_share_temp subtract = mgr_h max = 0 } }
+			if = { limit = { check_variable = { mgr_h > 0 } } set_temp_variable = { mgr_f_marg = { value = mgr_free divide = { value = marginalized_share_temp max = 0.00001 } } } }
+			add_to_temp_variable = { mgr_free = non_accepted_share_temp }
+			set_temp_variable = { mgr_h = { value = pops_workforce@token:tribal divide = global.pops_workforce_participation divide = pops } }
+			if = {
+				limit = { check_variable = { mgr_h > 0 } }
+				if = {
+					limit = { check_variable = { mgr_h < mgr_free } }
+					set_temp_variable = { mgr_f_other = { value = mgr_free subtract = mgr_h divide = mgr_free } }
+				}
+				else = {
+					set_temp_variable = { mgr_f_other = 0 }
+					set_temp_variable = { mgr_h = { value = mgr_h subtract = mgr_free divide = { value = 1 subtract = marginalized_share_temp subtract = non_accepted_share_temp max = 0.00001 } } }
+					set_temp_variable = { mgr_f_accepted = { value = 1 subtract = mgr_h max = 0 } }
+				}
+				multiply_temp_variable = { mgr_f_marg = mgr_f_other }
+			}
+		}
+
+		# By culture, into the pool. percentage@ turns into people here
+		set_temp_variable = { mgr_want_share = { value = mgr_want divide = pops } }
+		set_temp_variable = { mgr_left = 0 } # Leavers ...
+		set_temp_variable = { mgr_left_away = 0 } # ... and those of them who go abroad
+		set_temp_variable = { mgr_sent = 0 } # Deported
+		for_each_loop = {
+			array = pops_religion_array
+			value = mgr_c
+			multiply_variable = { percentage@var:mgr_c = pops }
+		}
+		for_each_loop = {
+			array = pops_culture_array
+			value = mgr_c
+			multiply_variable = { percentage@var:mgr_c = pops }
+			set_variable = { PREV.culture_known@var:mgr_c = 1 } # So more of them come from abroad (migration_from_abroad)
+			if = {
+				limit = {
+					OR = {
+						check_variable = { mgr_want > 0 }
+						check_variable = { mgr_deport = 1 }
+					}
+				}
+				set_temp_variable = { mgr_f = 1 }
+				set_temp_variable = { mgr_kind = 0 }
+				if = {
+					limit = { is_in_array = { array = owner:pops_marginalized_culture_array value = mgr_c } }
+					set_temp_variable = { mgr_f = global.migration_push_marginalized }
+					set_temp_variable = { mgr_kind = 1 }
+				}
+				if = { limit = { check_variable = { homeland@var:mgr_c = 1 } } set_temp_variable = { mgr_f = global.migration_push_homeland } }
+				if = {
+					limit = { check_variable = { mgr_bound > 0.1 } }
+					if = { limit = { check_variable = { mgr_kind = 1 } } multiply_temp_variable = { mgr_f = mgr_f_marg } }
+					else_if = {
+						limit = {
+							OR = {
+								is_in_array = { array = owner:pops_primary_culture_array value = mgr_c }
+								is_in_array = { array = owner:pops_promoted_culture_array value = mgr_c }
+							}
+						}
+						multiply_temp_variable = { mgr_f = mgr_f_accepted }
+					}
+					else = { multiply_temp_variable = { mgr_f = mgr_f_other } }
+				}
+				set_temp_variable = { mgr_stay = { value = percentage@var:mgr_c multiply = mgr_f multiply = mgr_want_share min = percentage@var:mgr_c } }
+				if = {
+					limit = { check_variable = { mgr_stay > 0 } }
+					# Whole people go abroad, and only if there are five or more of a culture
+					set_temp_variable = { mgr_k = { value = mgr_stay multiply = 1000 } }
+					if = { limit = { check_variable = { mgr_home = 1 } } multiply_temp_variable = { mgr_k = mgr_away } }
+					round_temp_variable = mgr_k
+					if = {
+						limit = { check_variable = { mgr_k > 4.5 } }
+						set_temp_variable = { mgr_k = { value = mgr_k divide = 1000 min = percentage@var:mgr_c } }
+						migration_world_joins = yes
+						add_to_temp_variable = { mgr_left_away = mgr_k }
+					}
+					else = { set_temp_variable = { mgr_k = 0 } }
+					set_temp_variable = { mgr_stay = { value = mgr_stay subtract = mgr_k max = 0 } }
+					if = {
+						limit = {
+							check_variable = { mgr_home = 1 }
+							check_variable = { mgr_stay > 0 }
+						}
+						if = { limit = { check_variable = { global.migration_pool@var:mgr_c = 0 } } add_to_temp_array = { mgr_list = mgr_c } }
+						add_to_variable = { global.migration_pool@var:mgr_c = mgr_stay }
+						add_to_temp_variable = { mgr_k = mgr_stay }
+					}
+					if = {
+						limit = { check_variable = { mgr_k > 0 } }
+						add_to_temp_variable = { mgr_left = mgr_k }
+						migration_culture_leaves = yes
+					}
+				}
+				if = { # Deportation: Marginalized people are sent abroad, whether they can pay or not
+					limit = {
+						check_variable = { mgr_deport = 1 }
+						check_variable = { mgr_kind = 1 }
+					}
+					set_temp_variable = { mgr_k = { value = percentage@var:mgr_c multiply = mgr_f_marg multiply = global.deportation_rate multiply = mgr_year multiply = 1000 } }
+					round_temp_variable = mgr_k
+					if = {
+						limit = { check_variable = { mgr_k > 0.5 } }
+						set_temp_variable = { mgr_k = { value = mgr_k divide = 1000 } }
+						migration_world_joins = yes
+						add_to_temp_variable = { mgr_sent = mgr_k }
+						migration_culture_leaves = yes
+					}
+				}
+			}
+		}
+
+		if = { # Out of their classes, as many as left by culture
+			limit = { check_variable = { mgr_left > 0 } }
+			set_temp_variable = { mgr_h = { value = mgr_left divide = mgr_want } }
+			if = { limit = { check_variable = { mgr_home = 0 } } multiply_temp_variable = { mgr_h = mgr_away } }
+			set_temp_variable = { mgr_go = { value = mgr_left_away divide = mgr_left min = 1 } } # The part of them that goes abroad
+			set_temp_variable = { mgr_class = token:middle_class }
+			set_temp_variable = { mgr_wf = { value = pops_workforce@token:middle_class multiply = mgr_o_mid multiply = mgr_h } }
+			migration_class_leaves = yes
+			set_temp_variable = { mgr_class = token:working_class }
+			set_temp_variable = { mgr_wf = { value = pops_workforce@token:working_class multiply = mgr_o_work multiply = mgr_h } }
+			migration_class_leaves = yes
+			if = {
+				limit = { check_variable = { mgr_o_peas > 0 } }
+				set_temp_variable = { mgr_class = token:peasants }
+				set_temp_variable = { mgr_wf = { value = pops_workforce@token:peasants multiply = mgr_o_peas multiply = mgr_h } }
+				migration_class_leaves = yes
+			}
+			add_to_temp_variable = { mgr_n = { value = mgr_left subtract = mgr_left_away } }
+		}
+		if = { # The deported are from every class that moves
+			limit = { check_variable = { mgr_sent > 0 } }
+			set_temp_variable = { mgr_go = 1 }
+			set_temp_variable = { mgr_h = { value = pops_workforce@token:peasants add = pops_workforce@token:working_class add = pops_workforce@token:middle_class max = 0.01 } }
+			set_temp_variable = { mgr_h = { value = mgr_sent multiply = global.pops_workforce_participation divide = mgr_h min = 1 } }
+			set_temp_variable = { mgr_class = token:peasants }
+			set_temp_variable = { mgr_wf = { value = pops_workforce@token:peasants multiply = mgr_h } }
+			migration_class_leaves = yes
+			set_temp_variable = { mgr_class = token:working_class }
+			set_temp_variable = { mgr_wf = { value = pops_workforce@token:working_class multiply = mgr_h } }
+			migration_class_leaves = yes
+			set_temp_variable = { mgr_class = token:middle_class }
+			set_temp_variable = { mgr_wf = { value = pops_workforce@token:middle_class multiply = mgr_h } }
+			migration_class_leaves = yes
+			add_to_temp_variable = { mgr_left = mgr_sent }
+			add_to_temp_variable = { mgr_left_away = mgr_sent }
+		}
+
+		# Employers abroad hire poor peasants for plantations and mines, and pay for the trip (Contract Labor). They're all of the
+		# state's largest culture
+		if = {
+			limit = {
+				check_variable = { pops_wealth@token:peasants < global.contract_wealth }
+				check_variable = { pops_workforce@token:peasants > 1 }
+				check_variable = { occupied = 0 }
+			}
+			add_to_temp_variable = { mgr_poor = pops@token:peasants }
+			if = {
+				limit = { check_variable = { mgr_recruit > 0 } }
+				set_temp_variable = { mgr_c = pops_culture_array^0 }
+				set_temp_variable = { mgr_k = { value = pops@token:peasants multiply = mgr_recruit min = { value = percentage@var:mgr_c multiply = 1000 } min = { value = global.contract_wanted subtract = global.contract_n multiply = 1000 max = 0 } } } # People, and no more than are still wanted
+				round_temp_variable = mgr_k
+				if = {
+					limit = { check_variable = { mgr_k > 0.5 } }
+					set_temp_variable = { mgr_k = { value = mgr_k divide = 1000 } }
+					if = {
+						limit = {
+							check_variable = { global.contract_pool@var:mgr_c = 0 }
+							NOT = { is_in_array = { array = global.contract_list value = mgr_c } }
+						}
+						add_to_array = { global.contract_list = mgr_c }
+					}
+					add_to_variable = { global.contract_pool@var:mgr_c = mgr_k }
+					add_to_variable = { global.contract_n = mgr_k }
+					migration_culture_leaves = yes
+					add_to_temp_variable = { mgr_left = mgr_k }
+					add_to_temp_variable = { mgr_left_away = mgr_k }
+					set_temp_variable = { mgr_class = token:peasants }
+					set_temp_variable = { mgr_go = -1 } # They have a pool of their own
+					set_temp_variable = { mgr_wf = { value = mgr_k multiply = global.pops_workforce_participation } }
+					migration_class_leaves = yes
+					add_to_variable = { global.contract_l = { value = pops_literacy@token:peasants multiply = mgr_wf } }
+					add_to_variable = { global.contract_s = { value = pops_schooling@token:peasants multiply = mgr_wf } }
+					add_to_variable = { global.contract_e = { value = pops_education@token:peasants multiply = mgr_wf } }
+					add_to_variable = { global.contract_q = mgr_q }
+				}
+			}
+		}
+		add_to_temp_variable = { mgr_gone = mgr_left_away }
+		set_variable = { migration_left = mgr_left }
+	}
+}
+state_settlement_quote = {
+	# State scope. Encourage Settlement (Q186): the government pays for the trip of everyone who moves here, and more people come.
+	# Outputs (temp): se_room, how many more people have land or a job here (K people), se_each, what a thousand settlers cost, and
+	#   se_why, why it can't be ordered: 0 it can, 1 occupied, 2 no land and no jobs, 3 nobody can come, 4 hardly anyone lives here
+	#   (people only move to states with more than 500)
+	set_temp_variable = {
+		se_room = {
+			value = { value = subsistence_capacity subtract = pops_workforce@token:peasants max = 0 }
+			add = { value = pops_workforce_balance@token:working_class multiply = -1 max = 0 }
+			add = { value = pops_workforce_balance@token:middle_class multiply = -1 max = 0 }
+			divide = global.pops_workforce_participation
+		}
+	}
+	set_temp_variable = { se_each = { value = global.settlement_wages multiply = base_wage } }
+	set_temp_variable = { se_why = 0 }
+	if = { limit = { NOT = { check_variable = { pops > 0.5 } } } set_temp_variable = { se_why = 4 } }
+	if = {
+		limit = { owner = { check_variable = { num_owned_states < 2 } } }
+		set_temp_variable = { se_limit = { value = global.immigration_limit add = owner:modifier@immigration_limit } }
+		if = { limit = { NOT = { check_variable = { se_limit > 0 } } } set_temp_variable = { se_why = 3 } }
+	}
+	if = { limit = { check_variable = { se_room < global.settlement_room } } set_temp_variable = { se_why = 2 } }
+	if = { limit = { check_variable = { occupied = 1 } } set_temp_variable = { se_why = 1 } }
+}
+state_settlement_order = {
+	# State scope. Starts it, from the owner's next turn (migration_monthly), until it's stopped or the state is full
+	state_settlement_quote = yes
+	if = {
+		limit = { check_variable = { se_why = 0 } }
+		if = { limit = { NOT = { check_variable = { settlement_payer = owner } } } set_variable = { settlement_cost = 0 } }
+		set_variable = { settlement = 1 }
+		set_variable = { settlement_payer = owner }
+	}
+}
+state_settlement_stop = {
+	# State scope. Stops it. People who already came are paid for until the owner's next turn (settlement_cost)
+	set_variable = { settlement = 0 }
+}
+state_settlement_draw = {
+	# State scope, inside migration_state_leave: its order makes its pull stronger, or ends if the state is full or has a new owner
+	state_settlement_quote = yes
+	if = {
+		limit = {
+			check_variable = { se_why = 0 }
+			check_variable = { settlement_payer = owner }
+		}
+		multiply_variable = { migration_pull = { value = 1 add = global.settlement_pull } }
+	}
+	else = { state_settlement_stop = yes }
+}
+migration_culture_leaves = {
+	# State scope, inside migration_monthly. mgr_k (K people) of culture mgr_c leave, with their religion
+	subtract_from_variable = { percentage@var:mgr_c = mgr_k }
+	set_temp_variable = { mgr_r = global.main_religion@var:mgr_c }
+	if = {
+		limit = { NOT = { check_variable = { percentage@var:mgr_r > mgr_k } } }
+		set_temp_variable = { mgr_r = pops_religion_array^0 }
+	}
+	subtract_from_variable = { percentage@var:mgr_r = mgr_k }
+}
+migration_contract_need = {
+	# State scope. Output (temp): mgr_need, how many workers (K) its plantations and mines are short of
+	set_temp_variable = { mgr_need = 0 }
+	if = {
+		limit = {
+			check_variable = { job_fulfillment@token:working_class < 99.9 }
+			check_variable = { job_fulfillment@token:working_class > 1 }
+		}
+		set_temp_variable = { mgr_lack = { value = 100 divide = job_fulfillment@token:working_class subtract = 1 } }
+		for_each_loop = {
+			array = industries
+			value = mgr_b
+			if = {
+				limit = {
+					OR = {
+						AND = {
+							check_variable = { global.building_type@var:mgr_b = 3 }
+							NOT = { check_variable = { mgr_b = token:wood } }
+						}
+						is_in_array = { array = global.contract_plantations value = mgr_b }
+					}
+				}
+				add_to_temp_variable = { mgr_need = { value = working_employed@var:mgr_b multiply = mgr_lack } }
+			}
+		}
+	}
+}
+migration_class_share = {
+	# State scope. The share of a class that leaves this turn. Input (temp): mgr_class, mgr_drive (its push), mgr_year. Output: mgr_share
+	set_temp_variable = { mgr_share = 0 }
+	if = {
+		limit = { check_variable = { pops_workforce@var:mgr_class > 0.01 } }
+		set_temp_variable = {
+			mgr_share = {
+				value = pops_wealth@var:mgr_class
+				subtract = global.migration_wealth@var:mgr_class
+				add = mgr_help
+				divide = global.migration_wealth_range@var:mgr_class
+				max = occupied
+				min = 1
+				multiply = global.migration_rate@var:mgr_class
+				multiply = mgr_drive
+				multiply = mgr_year
+				clamp = { min = 0 max = global.migration_leave_max }
+			}
+		}
+	}
+}
+migration_class_leaves = {
+	# State scope. Takes mgr_wf (K of workforce) of mgr_class out, with their schooling and qualifications, and adds those up for the
+	# country's pool and the world's. Input (temp): mgr_go, the part of them that goes abroad, or -1 to leave the pools to the caller.
+	# Output (temp): mgr_q, their qualifications
+	set_temp_variable = { mgr_wf = { value = mgr_wf min = pops_workforce@var:mgr_class max = 0 } }
+	set_temp_variable = { mgr_q = 0 }
+	if = {
+		limit = { check_variable = { mgr_wf > 0 } }
+		set_temp_variable = { mgr_q = { value = mgr_wf divide = pops_workforce@var:mgr_class multiply = qualifications@var:mgr_class } }
+		subtract_from_variable = { qualifications@var:mgr_class = mgr_q }
+		subtract_from_variable = { pops_workforce@var:mgr_class = mgr_wf }
+		subtract_from_variable = { pops_workforce_balance@var:mgr_class = mgr_wf }
+		add_to_variable = { migration_left_workforce = mgr_wf }
+		if = {
+			limit = { NOT = { check_variable = { mgr_go < 0 } } }
+			set_temp_variable = { mgr_l = { value = pops_literacy@var:mgr_class multiply = mgr_wf } }
+			set_temp_variable = { mgr_s = { value = pops_schooling@var:mgr_class multiply = mgr_wf } }
+			set_temp_variable = { mgr_e = { value = pops_education@var:mgr_class multiply = mgr_wf } }
+			set_temp_variable = { mgr_stay = { value = 1 subtract = mgr_go } }
+			if = {
+				limit = { check_variable = { mgr_class = token:middle_class } }
+				add_to_temp_variable = { mgr_mid = { value = mgr_wf multiply = mgr_stay divide = global.pops_workforce_participation } }
+				add_to_temp_variable = { mgr_mid_l = { value = mgr_l multiply = mgr_stay } }
+				add_to_temp_variable = { mgr_mid_s = { value = mgr_s multiply = mgr_stay } }
+				add_to_temp_variable = { mgr_mid_e = { value = mgr_e multiply = mgr_stay } }
+				add_to_temp_variable = { mgr_mid_q = { value = mgr_q multiply = mgr_stay } }
+				if = {
+					limit = { check_variable = { mgr_go > 0 } }
+					add_to_variable = { global.world_mid = { value = mgr_wf multiply = mgr_go divide = global.pops_workforce_participation } }
+					add_to_variable = { global.world_mid_l = { value = mgr_l multiply = mgr_go } }
+					add_to_variable = { global.world_mid_s = { value = mgr_s multiply = mgr_go } }
+					add_to_variable = { global.world_mid_e = { value = mgr_e multiply = mgr_go } }
+					add_to_variable = { global.world_mid_q = { value = mgr_q multiply = mgr_go } }
+				}
+			}
+			else = {
+				add_to_temp_variable = { mgr_low_l = { value = mgr_l multiply = mgr_stay } }
+				add_to_temp_variable = { mgr_low_s = { value = mgr_s multiply = mgr_stay } }
+				add_to_temp_variable = { mgr_low_e = { value = mgr_e multiply = mgr_stay } }
+				add_to_temp_variable = { mgr_low_q = { value = mgr_q multiply = mgr_stay } }
+				if = {
+					limit = { check_variable = { mgr_go > 0 } }
+					add_to_variable = { global.world_low_l = { value = mgr_l multiply = mgr_go } }
+					add_to_variable = { global.world_low_s = { value = mgr_s multiply = mgr_go } }
+					add_to_variable = { global.world_low_e = { value = mgr_e multiply = mgr_go } }
+					add_to_variable = { global.world_low_q = { value = mgr_q multiply = mgr_go } }
+				}
+			}
+		}
+	}
+}
+migration_state_known = {
+	# State scope, inside migration_monthly, before anyone else arrives: people of the cultures it already has, a little more than its
+	# share of them, and more still in a homeland
+	set_temp_variable = { mgr_got = 0 }
+	set_temp_variable = { mgr_a = { value = migration_pull multiply = mgr_n divide = mgr_pull_all } }
+	if = {
+		limit = { check_variable = { mgr_a > 0 } }
+		set_temp_variable = { mgr_w = { value = migration_pull multiply = global.migration_known divide = mgr_pull_all } }
+		set_temp_variable = { mgr_w_home = { value = migration_pull multiply = global.migration_known_homeland divide = mgr_pull_all } }
+		for_each_loop = {
+			array = pops_culture_array
+			value = mgr_c
+			if = {
+				limit = { check_variable = { global.migration_pool@var:mgr_c > 0 } }
+				set_temp_variable = { mgr_f = mgr_w }
+				if = { limit = { check_variable = { homeland@var:mgr_c = 1 } } set_temp_variable = { mgr_f = mgr_w_home } }
+				set_temp_variable = { mgr_k = { value = global.migration_pool_start@var:mgr_c multiply = mgr_f min = global.migration_pool@var:mgr_c min = { value = mgr_a subtract = mgr_got } max = 0 } }
+				set_temp_variable = { mgr_as = mgr_c }
+				migration_settle = yes
+			}
+		}
+	}
+	set_variable = { migration_known_got = mgr_got }
+}
+migration_state_arrive = {
+	# State scope, inside migration_monthly: the rest of its share of the pool, by pull. The last state (mgr_to_go = 0) takes everyone left.
+	# Then percentage@ turns back into shares of the new population, rounded and not cut off, or small cultures would shrink a little
+	# every turn
+	set_temp_variable = { mgr_got = 0 }
+	if = {
+		limit = { check_variable = { occupied = 0 } }
+		set_temp_variable = { mgr_got = migration_known_got }
+		set_temp_variable = { mgr_a = { value = migration_pull multiply = mgr_n divide = mgr_pull_all } }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { mgr_to_go = 0 }
+					check_variable = { mgr_a > mgr_got }
+				}
+			}
+			# Whichever culture is next in the pool. The last state goes on until it's empty
+			set_temp_variable = { mgr_tries = 0 }
+			while_loop_effect = {
+				limit = {
+					check_variable = { mgr_next < mgr_cultures }
+					OR = {
+						check_variable = { mgr_to_go = 0 }
+						AND = { check_variable = { mgr_got < mgr_a } check_variable = { mgr_tries < 12 } }
+					}
+				}
+				add_to_temp_variable = { mgr_tries = 1 }
+				set_temp_variable = { mgr_c = mgr_list^mgr_next }
+				set_temp_variable = { mgr_k = global.migration_pool@var:mgr_c }
+				if = {
+					limit = { NOT = { check_variable = { mgr_to_go = 0 } } }
+					set_temp_variable = { mgr_k = { value = mgr_k min = { value = mgr_a subtract = mgr_got } } }
+				}
+				if = {
+					limit = { check_variable = { mgr_k > 0 } }
+					set_temp_variable = { mgr_as = mgr_c }
+					if = {
+						limit = { NOT = { is_in_array = { array = pops_culture_array value = mgr_c } } }
+						if = {
+							limit = { NOT = { check_variable = { mgr_k < global.culture_trim_people } } }
+							add_to_array = { pops_culture_array = mgr_c }
+							set_variable = { percentage@var:mgr_c = 0 }
+						}
+						else = { set_temp_variable = { mgr_as = pops_culture_array^0 } } # A handful of people: they'd be trimmed anyway
+					}
+					migration_settle = yes
+				}
+				if = { limit = { check_variable = { global.migration_pool@var:mgr_c < 0.00001 } } add_to_temp_variable = { mgr_next = 1 } }
+			}
+		}
+	}
+
+	if = {
+		limit = { OR = { check_variable = { mgr_got > 0 } check_variable = { migration_left > 0 } check_variable = { mgr_to_go = 0 } } }
+		# HOI4 counts people. The last state settles the rounding, so the country's total only changes by who came from abroad and who went there
+		set_temp_variable = { mgr_change = { value = mgr_got subtract = migration_left multiply = 1000 } }
+		round_temp_variable = mgr_change
+		if = {
+			limit = {
+				check_variable = { mgr_to_go = 0 }
+				check_variable = { occupied = 0 }
+			}
+			set_temp_variable = { mgr_change = { value = mgr_came subtract = mgr_gone multiply = 1000 subtract = mgr_people } }
+			round_temp_variable = mgr_change
+		}
+		add_to_temp_variable = { mgr_people = mgr_change }
+		add_manpower = mgr_change
+		divide_temp_variable = { mgr_change = 1000 }
+		add_to_variable = { pops = mgr_change }
+		set_temp_variable = { mgr_change = { value = mgr_change multiply = global.pops_workforce_participation } }
+		add_to_variable = { pops_workforce = mgr_change }
+
+		# Into their classes: the middle class as it is, and the others for land or for jobs, as the state has them
+		set_temp_variable = { mgr_wf_mid = { value = mgr_got multiply = mgr_mid_share multiply = global.pops_workforce_participation } }
+		set_temp_variable = { mgr_wf_low = { value = mgr_change add = migration_left_workforce subtract = mgr_wf_mid } }
+		set_temp_variable = { mgr_class = token:middle_class }
+		set_temp_variable = { mgr_wf = mgr_wf_mid }
+		set_temp_variable = { mgr_l = mgr_mid_l }
+		set_temp_variable = { mgr_s = mgr_mid_s }
+		set_temp_variable = { mgr_e = mgr_mid_e }
+		set_temp_variable = { mgr_q = mgr_mid_q }
+		migration_class_joins = yes
+		set_temp_variable = { mgr_l = mgr_low_l }
+		set_temp_variable = { mgr_s = mgr_low_s }
+		set_temp_variable = { mgr_e = mgr_low_e }
+		set_temp_variable = { mgr_q = mgr_low_q }
+		set_temp_variable = { mgr_class = token:peasants }
+		set_temp_variable = { mgr_wf = mgr_wf_low } # Below 0 it's rounding, which peasants can take
+		if = { limit = { check_variable = { mgr_wf_low > 0 } } multiply_temp_variable = { mgr_wf = migration_land_share } }
+		subtract_from_temp_variable = { mgr_wf_low = mgr_wf }
+		migration_class_joins = yes
+		set_temp_variable = { mgr_class = token:working_class }
+		set_temp_variable = { mgr_wf = mgr_wf_low }
+		migration_class_joins = yes
+
+		set_variable = { pop_arrivals = { value = mgr_got divide = global.migration_turns } }
+		set_variable = { pop_leavers = { value = migration_left divide = global.migration_turns } }
+		if = { # Encourage Settlement: the government pays for everyone who came, until the next turn
+			limit = { check_variable = { settlement > 0 } }
+			set_variable = { settlement_cost = { value = pop_arrivals multiply = global.settlement_wages multiply = base_wage } }
+		}
+	}
+
+	state_people_to_shares = yes
+}
+migration_settle = {
+	# State scope. mgr_k K people of culture mgr_c settle here, counted as mgr_as, with their religion
+	add_to_temp_variable = { mgr_got = mgr_k }
+	subtract_from_variable = { global.migration_pool@var:mgr_c = mgr_k }
+	add_to_variable = { percentage@var:mgr_as = mgr_k }
+	if = { limit = { NOT = { check_variable = { mgr_k < global.culture_trim_people } } } set_variable = { culture_newcomers@var:mgr_as = 1 } } # So they aren't trimmed this year (assimilation_yearly)
+	set_temp_variable = { mgr_r = global.main_religion@var:mgr_c }
+	if = { limit = { check_variable = { mgr_r = 0 } } set_temp_variable = { mgr_r = pops_religion_array^0 } }
+	else_if = {
+		limit = {
+			check_variable = { percentage@var:mgr_r = 0 }
+			NOT = { is_in_array = { array = pops_religion_array value = mgr_r } }
+		}
+		if = { limit = { check_variable = { mgr_k > global.culture_trim_people } } add_to_array = { pops_religion_array = mgr_r } }
+		else = { set_temp_variable = { mgr_r = pops_religion_array^0 } } # A handful of people: they'd be trimmed anyway
+	}
+	add_to_variable = { percentage@var:mgr_r = mgr_k }
+}
+migration_class_joins = {
+	# State scope. mgr_wf (K of workforce) join mgr_class. Input (temp): mgr_l, mgr_s and mgr_e, their literacy, schooling and higher education,
+	# and mgr_q, qualifications a head
+	if = {
+		limit = { check_variable = { mgr_wf > 0 } }
+		set_temp_variable = { mgr_h = { value = pops_workforce@var:mgr_class max = 0 add = mgr_wf } }
+		set_temp_variable = { mgr_h = { value = mgr_wf divide = mgr_h } } # Newcomers' share of the class
+		add_to_variable = { pops_literacy@var:mgr_class = { value = mgr_l subtract = pops_literacy@var:mgr_class multiply = mgr_h } }
+		add_to_variable = { pops_schooling@var:mgr_class = { value = mgr_s subtract = pops_schooling@var:mgr_class multiply = mgr_h } }
+		add_to_variable = { pops_education@var:mgr_class = { value = mgr_e subtract = pops_education@var:mgr_class multiply = mgr_h } }
+		add_to_variable = { qualifications@var:mgr_class = { value = mgr_wf multiply = mgr_q } }
+	}
+	add_to_variable = { pops_workforce@var:mgr_class = mgr_wf }
+	add_to_variable = { pops_workforce_balance@var:mgr_class = mgr_wf }
+}
+slave_world_update = {
+	# Any scope, once a month, after migration_world_update. The slave trade between countries (Q199-Q207, slave_trade_monthly): what
+	# overseas buyers want against what sellers could send sets the price, and sellers only send what's wanted. Countries the
+	# economy leaves out sell too, every global.migration_turns months; nobody counts their money (Q205).
+	# Outputs: global.slave_price (what a slave costs a buyer overseas, in base currency), global.slave_wanted (K people a turn),
+	# and global.slave_share, the part of what sellers could send that they send
+	set_variable = { global.slave_wanted = 0 }
+	set_temp_variable = { sw_can = 0 }
+	for_each_scope_loop = {
+		array = global.econ_order_array
+		add_to_variable = { global.slave_wanted = slave_want_abroad }
+		add_to_temp_variable = { sw_can = slave_can_send }
+	}
+	if = { # How many people live in those other countries
+		limit = {
+			OR = {
+				check_variable = { global.migration_turn = 0 }
+				check_variable = { global.slave_outside < 0 }
+			}
+		}
+		set_variable = { global.slave_outside = 0 }
+		every_country = {
+			limit = {
+				check_variable = { modifier@slave_trade_allowed > 0 }
+				NOT = { is_in_array = { global.econ_order_array = THIS } }
+			}
+			every_owned_state = {
+				slavery_allowed_calc = yes
+				if = { limit = { check_variable = { sl_ok = 1 } } add_to_variable = { global.slave_outside = state_population_k } }
+			}
+		}
+	}
+	set_temp_variable = { sw_eager = { value = global.slave_price multiply = global.slave_coast_share divide = global.slave_catch_price min = global.slave_catch_price_max } }
+	set_temp_variable = { sw_rate = { value = global.slave_catch_outside multiply = sw_eager multiply = global.migration_turns divide = 12 } }
+	add_to_temp_variable = { sw_can = { value = global.slave_outside multiply = sw_rate } }
+
+	set_variable = { global.slave_share = 0 }
+	if = {
+		limit = { check_variable = { sw_can > 0 } }
+		set_variable = { global.slave_share = { value = global.slave_wanted subtract = global.slave_n divide = sw_can clamp = { min = 0 max = 1 } } }
+	}
+	set_temp_variable = { sw_all = { value = global.slave_wanted add = sw_can } }
+	if = {
+		limit = { check_variable = { sw_all > 0 } }
+		set_variable = {
+			global.slave_price = {
+				value = global.slave_wanted
+				subtract = sw_can
+				divide = sw_all
+				multiply = global.slave_price_speed
+				add = 1
+				multiply = global.slave_price
+				clamp = { min = global.slave_price_min max = global.slave_price_max }
+			}
+		}
+	}
+
+	if = { # An eighth of their states sell each time (global.slave_rounds), so that a buyer gets people of a few cultures and not of
+		# a hundred. They take from every culture alike, so only their numbers change
+		limit = {
+			check_variable = { global.migration_turn = 0 }
+			check_variable = { global.slave_share > 0 }
+		}
+		multiply_temp_variable = { sw_rate = global.slave_share }
+		multiply_temp_variable = { sw_rate = 1000 }
+		multiply_temp_variable = { sw_rate = global.slave_rounds }
+		add_to_variable = { global.slave_round = 1 }
+		if = { limit = { NOT = { check_variable = { global.slave_round < global.slave_rounds } } } set_variable = { global.slave_round = 0 } }
+		set_temp_variable = { sw_turn = 0 }
+		every_country = {
+			limit = {
+				check_variable = { modifier@slave_trade_allowed > 0 }
+				NOT = { is_in_array = { global.econ_order_array = THIS } }
+			}
+			every_owned_state = {
+				set_temp_variable = { sw_people = 0 }
+				if = {
+					limit = { check_variable = { sw_turn = global.slave_round } }
+					slavery_allowed_calc = yes
+					set_temp_variable = { sw_people = { value = state_population_k multiply = sw_rate multiply = sl_ok } }
+					round_temp_variable = sw_people
+				}
+				add_to_temp_variable = { sw_turn = 1 }
+				if = { limit = { NOT = { check_variable = { sw_turn < global.slave_rounds } } } set_temp_variable = { sw_turn = 0 } }
+				if = {
+					limit = {
+						check_variable = { sw_people > 0 }
+						check_variable = { pops_culture_array^num > 0 }
+					}
+					set_temp_variable = { sw_left = { value = sw_people divide = 1000 } }
+					for_each_loop = {
+						array = pops_culture_array
+						value = sv_c
+						index = sw_i
+						if = {
+							limit = {
+								check_variable = { sw_i > 0 }
+								check_variable = { percentage@var:sv_c > 0.2 }
+							}
+							set_temp_variable = { sv_k = { value = sw_people multiply = percentage@var:sv_c } }
+							round_temp_variable = sv_k
+							set_temp_variable = { sv_k = { value = sv_k divide = 1000 min = sw_left } }
+							subtract_from_temp_variable = { sw_left = sv_k }
+							slave_pool_joins = yes
+						}
+					}
+					set_temp_variable = { sv_c = pops_culture_array^0 }
+					set_temp_variable = { sv_k = sw_left }
+					slave_pool_joins = yes
+					multiply_temp_variable = { sw_people = -1 }
+					add_manpower = sw_people
+				}
+			}
+		}
+	}
+
+	# Nobody buys any more: those still waiting are free, and go wherever they can
+	if = {
+		limit = {
+			check_variable = { global.slave_wanted = 0 }
+			check_variable = { global.slave_n > 0 }
+		}
+		for_each_loop = {
+			array = global.slave_list
+			value = mgr_c
+			set_temp_variable = { mgr_k = global.slave_pool@var:mgr_c }
+			clear_variable = global.slave_pool@var:mgr_c
+			if = { limit = { check_variable = { mgr_k > 0 } } migration_world_joins = yes }
+		}
+		clear_array = global.slave_list
+		set_variable = { global.slave_n = 0 }
+	}
+
+	# Drop the cultures nobody in the pool has any more
+	clear_temp_array = sw_list
+	for_each_loop = {
+		array = global.slave_list
+		value = sv_c
+		if = { limit = { check_variable = { global.slave_pool@var:sv_c > 0 } } add_to_temp_array = { sw_list = sv_c } }
+	}
+	clear_array = global.slave_list
+	for_each_loop = {
+		array = sw_list
+		value = sv_c
+		add_to_array = { global.slave_list = sv_c }
+	}
+}
+slave_pool_joins = {
+	# Any scope. sv_k (K people) of culture sv_c wait for a buyer overseas (global.slave_pool@<culture>). No state counts them
+	if = {
+		limit = { check_variable = { sv_k > 0 } }
+		if = {
+			limit = { NOT = { is_in_array = { array = global.slave_list value = sv_c } } }
+			add_to_array = { global.slave_list = sv_c }
+		}
+		add_to_variable = { global.slave_pool@var:sv_c = sv_k }
+		add_to_variable = { global.slave_n = sv_k }
+	}
+}
+slave_trade_monthly = {
+	# Country scope, on its migration turn. The slave trade (Q199-Q208). What moves slaves is what they're worth to a buyer
+	# (slave_state_look), not migration's pull: they go where farms and mines are short of hands and land is empty.
+	# With the modifier slave_trade_allowed, people are enslaved here too, and sold to other countries or bought from them. Without
+	# it, slaves are only sold between the country's own states. Under gradual emancipation or a ban, nobody is sold.
+	# Buyers pay from the investment pool, which would have built farms and mines. The money goes to the upper class where the
+	# slaves came from, less the government's duty. Overseas, traders keep most of the price, and they are the buyers' upper class.
+	# Outputs, all a month: on states slave_income (money), pop_slaves_in, pop_slaves_sold and pop_enslaved (K people); on the
+	# country slaves_imported, slaves_exported, slaves_sold_home, slaves_enslaved (K people) and slave_trade_duty (money).
+	# slave_price is what a slave costs here. For slave_world_update: slave_want_abroad and slave_can_send, K people a turn
+	set_temp_variable = { sv_sales = 0 }
+	set_temp_variable = { sv_trade = 0 }
+	if = {
+		limit = {
+			NOT = { check_variable = { modifier@slavery_banned > 0 } }
+			NOT = { check_variable = { modifier@slavery_emancipation > 0 } }
+		}
+		if = {
+			limit = { check_variable = { modifier@slave_trade_allowed > 0 } }
+			set_temp_variable = { sv_sales = 1 }
+			set_temp_variable = { sv_trade = 1 }
+		}
+		else_if = {
+			limit = { any_owned_state = { check_variable = { pops_workforce@token:slaves > 0.01 } } }
+			set_temp_variable = { sv_sales = 1 }
+		}
+	}
+	if = {
+		limit = {
+			OR = {
+				check_variable = { sv_sales = 1 }
+				check_variable = { slave_traded = 1 }
+			}
+		}
+		set_variable = { slave_traded = sv_sales }
+		set_variable = { slave_price = 0 }
+		set_variable = { slave_want_abroad = 0 }
+		set_variable = { slave_can_send = 0 }
+		set_variable = { slave_trade_duty = 0 }
+		set_variable = { slaves_imported = 0 }
+		set_variable = { slaves_exported = 0 }
+		set_variable = { slaves_sold_home = 0 }
+		set_variable = { slaves_enslaved = 0 }
+		every_owned_state = {
+			set_variable = { slave_income = 0 }
+			set_variable = { pop_slaves_in = 0 }
+			set_variable = { pop_slaves_sold = 0 }
+			set_variable = { pop_enslaved = 0 }
+		}
+	}
+	if = { limit = { check_variable = { sv_sales = 1 } } slave_trade_turn = yes }
+}
+slave_trade_turn = {
+	# Country scope, inside slave_trade_monthly
+	set_temp_variable = { sv_year = { value = global.migration_turns divide = 12 } }
+	set_temp_variable = { sv_worth = { value = global.slave_months multiply = global.slaves_participation } } # From a month's gain on a worker to the price of a person
+	set_temp_variable = { sv_ex = { value = market_leader:exchange_rate max = 0.25 } }
+	set_temp_variable = { sv_landed = { value = global.slave_price divide = sv_ex } } # What a slave from overseas costs here ...
+	set_temp_variable = { sv_coast = { value = sv_landed multiply = global.slave_coast_share } } # ... and what traders pay for one here
+	set_temp_variable = { sv_alive = { value = 1 subtract = global.slave_deaths_voyage } }
+
+	set_temp_variable = { sv_catch_free = global.slave_catch_free }
+	if = { limit = { has_idea = law_peonage } multiply_temp_variable = { sv_catch_free = { value = 1 add = global.slave_catch_peonage } } }
+	set_temp_variable = { sv_catch_war = 1 }
+	if = { limit = { has_war = yes } set_temp_variable = { sv_catch_war = { value = 1 add = global.slave_catch_war } } }
+
+	# What its states would buy, and what for
+	clear_temp_array = sv_states
+	set_temp_variable = { sv_b = 0 }
+	set_temp_variable = { sv_b_worth = 0 }
+	every_owned_state = {
+		limit = {
+			check_variable = { pops > 0.5 }
+			check_variable = { occupied = 0 }
+		}
+		slavery_allowed_calc = yes
+		if = { limit = { check_variable = { sl_ok = 1 } } slave_state_look = yes }
+	}
+	set_temp_variable = { sv_price = 0 }
+	if = {
+		limit = { check_variable = { sv_b > 0 } }
+		set_temp_variable = { sv_price = { value = sv_b_worth divide = sv_b multiply = sv_worth multiply = global.slave_price_home } }
+	}
+	if = { limit = { check_variable = { sv_trade = 1 } } set_temp_variable = { sv_price = { value = sv_price min = sv_landed max = sv_coast } } }
+
+	if = {
+		limit = { check_variable = { sv_price > 0.01 } }
+		set_variable = { slave_price = sv_price }
+
+		# Who buys at that price, and who sells
+		set_temp_variable = { sv_want = 0 }
+		set_temp_variable = { sv_want_landed = 0 }
+		set_temp_variable = { sv_sell = 0 }
+		set_temp_variable = { sv_catch = 0 }
+		clear_temp_array = sv_buyers
+		for_each_scope_loop = {
+			array = sv_states
+			set_temp_variable = { sv_h = { value = slave_value multiply = sv_worth } }
+			if = {
+				limit = {
+					check_variable = { sv_trade = 1 }
+					check_variable = { sv_h > sv_landed }
+				}
+				add_to_temp_variable = { sv_want_landed = { value = sv_h subtract = sv_landed divide = sv_landed multiply = 2 min = 1 multiply = slave_buy } }
+			}
+			if = {
+				limit = {
+					check_variable = { sv_h > sv_price }
+					check_variable = { slave_buy > 0 }
+				}
+				set_variable = { slave_buy = { value = sv_h subtract = sv_price divide = sv_price multiply = 2 min = 1 multiply = slave_buy } }
+				add_to_temp_variable = { sv_want = slave_buy }
+				add_to_temp_array = { sv_buyers = THIS }
+				set_variable = { slave_sell = 0 }
+			}
+			else = {
+				set_variable = { slave_buy = 0 }
+				set_variable = { slave_sell = { value = slave_value_now multiply = sv_worth divide = sv_price multiply = -1 add = 1 max = 0 multiply = slave_sell } }
+				add_to_temp_variable = { sv_sell = slave_sell }
+			}
+			add_to_temp_variable = { sv_catch = slave_catch }
+			add_to_temp_variable = { sv_catch = slave_catch_free }
+		}
+
+		# Its own states' slaves first, then the newly enslaved, then overseas. More are enslaved the more they fetch
+		set_temp_variable = { sv_r = { value = sv_sell min = sv_want } }
+		set_temp_variable = { sv_h = { value = sv_price multiply = sv_ex divide = global.slave_catch_price min = global.slave_catch_price_max } }
+		set_temp_variable = { sv_new = { value = sv_want subtract = sv_r max = 0 } }
+		set_temp_variable = { sv_new = { value = sv_catch multiply = sv_h min = sv_new } }
+		set_temp_variable = { sv_in = { value = sv_want_landed subtract = sv_r subtract = sv_new max = 0 divide = sv_alive } }
+
+		# No more than the investment pool can pay for
+		set_temp_variable = { sv_cost = { value = sv_r add = sv_new multiply = sv_price add = { value = sv_in multiply = sv_alive multiply = sv_landed } } }
+		set_temp_variable = { sv_h = { value = investment_fund max = 0 multiply = global.slave_buy_fund } }
+		if = {
+			limit = { check_variable = { sv_cost > sv_h } }
+			set_temp_variable = { sv_h = { value = sv_h divide = sv_cost } }
+			multiply_temp_variable = { sv_r = sv_h }
+			multiply_temp_variable = { sv_new = sv_h }
+			multiply_temp_variable = { sv_in = sv_h }
+		}
+		set_variable = { slave_want_abroad = sv_in }
+		if = { # Its share of those waiting overseas
+			limit = { check_variable = { global.slave_wanted > sv_in } }
+			set_temp_variable = { sv_in = { value = global.slave_n multiply = sv_in divide = global.slave_wanted min = sv_in } }
+		}
+		else = { set_temp_variable = { sv_in = { value = sv_in min = global.slave_n } } }
+
+		set_temp_variable = { sv_out = 0 }
+		if = {
+			limit = { check_variable = { sv_trade = 1 } }
+			set_temp_variable = { sv_h = { value = global.slave_price multiply = global.slave_coast_share divide = global.slave_catch_price min = global.slave_catch_price_max } }
+			set_variable = { slave_can_send = { value = sv_catch multiply = sv_h subtract = sv_new max = 0 } }
+			set_temp_variable = { sv_out = { value = slave_can_send multiply = global.slave_share } }
+		}
+
+		set_temp_variable = { sv_h = { value = sv_r add = sv_new add = sv_in add = sv_out } }
+		if = { limit = { check_variable = { sv_h > 0.01 } } slave_trade_move = yes }
+	}
+	for_each_scope_loop = {
+		array = sv_states
+		clear_variable = slave_value
+		clear_variable = slave_value_now
+		clear_variable = slave_buy
+		clear_variable = slave_sell
+		clear_variable = slave_catch
+		clear_variable = slave_catch_free
+	}
+}
+slave_state_look = {
+	# State scope, inside slave_trade_turn, where slavery is allowed. What one more slave at work would be worth to a buyer here,
+	# a month (slave_value), what one is worth now (slave_value_now), and in K people a turn: slave_buy, the most it would buy,
+	# slave_sell, the most it would sell, and slave_catch and slave_catch_free, how many Tribal pops and free people of
+	# Marginalized cultures would be enslaved at a price of global.slave_catch_price (Q202).
+	# On a farm or in a mine, a slave saves the wage of a hired worker less upkeep. Demand comes from farms and mines short of hands,
+	# plantations with hired workers, and idle land and mines nobody has opened. The last two count as far as the state is
+	# empty: elsewhere there are people to hire. Other industries don't add to demand (Q203)
+	set_temp_variable = { sv_keep = slaves_upkeep }
+	set_temp_variable = { sv_keep_land = slaves_land_upkeep }
+	if = {
+		limit = { check_variable = { sv_keep = 0 } }
+		set_temp_variable = { sv_i = global.slaves_wealth }
+		set_temp_variable = { sv_h = global.pops_spending_at_wealth^sv_i }
+		set_temp_variable = { sv_keep = { value = sv_h divide = global.slaves_participation } }
+		set_temp_variable = { sv_keep_land = sv_keep }
+	}
+	set_temp_variable = { sv_saves = { value = base_wage multiply = global.wage_multiplier@token:working_class subtract = sv_keep max = 0 } }
+	set_temp_variable = { sv_short = { value = 100 subtract = land_job_fulfillment max = 0 divide = 100 multiply = land_jobs } }
+	for_each_loop = {
+		array = global.contract_plantations
+		value = sv_t
+		add_to_temp_variable = { sv_short = { value = 1 subtract = slave_share_land multiply = working_employed@var:sv_t } }
+	}
+	set_temp_variable = { sv_open = { value = subsistence_capacity subtract = pops_workforce@token:peasants max = 0 } }
+	for_each_loop = {
+		array = rgos
+		value = sv_t
+		if = {
+			limit = {
+				check_variable = { known_deposits@var:sv_t > size@var:sv_t }
+				check_variable = { construction@var:sv_t = 0 }
+				NOT = { check_variable = { sv_t = token:wood } }
+			}
+			add_to_temp_variable = { sv_open = { value = known_deposits@var:sv_t subtract = size@var:sv_t min = global.investment_new_plant_size multiply = owner:investment_level_jobs@var:sv_t } }
+		}
+	}
+	set_temp_variable = { sv_empty = { value = pops_workforce add = sv_open max = 0.01 } }
+	set_temp_variable = { sv_empty = { value = sv_open divide = sv_empty } }
+	set_temp_variable = { sv_use = { value = productivity@token:subsistence_farm subtract = sv_keep_land max = 0 add = { value = sv_saves multiply = sv_empty } } }
+	multiply_temp_variable = { sv_open = sv_empty }
+
+	set_variable = { slave_value = 0 }
+	set_variable = { slave_buy = 0 }
+	set_temp_variable = { sv_need = { value = sv_short add = sv_open } }
+	if = {
+		limit = { check_variable = { sv_need > 0.01 } }
+		set_variable = { slave_value = { value = sv_short multiply = sv_saves add = { value = sv_open multiply = sv_use } divide = sv_need } }
+		set_variable = { slave_buy = { value = sv_need divide = global.slaves_participation multiply = global.slave_buy_rate min = { value = pops multiply = global.slave_buy_max } multiply = sv_year } }
+		add_to_temp_variable = { sv_b = slave_buy }
+		add_to_temp_variable = { sv_b_worth = { value = slave_buy multiply = slave_value } }
+	}
+
+	set_variable = { slave_value_now = 0 }
+	set_variable = { slave_sell = 0 }
+	if = {
+		limit = { check_variable = { pops_workforce@token:slaves > 0.01 } }
+		set_temp_variable = { sv_h = { value = slaves_on_land divide = pops_workforce@token:slaves min = 1 } }
+		set_variable = { slave_value_now = { value = 1 subtract = sv_h multiply = sv_saves multiply = global.slave_job_value add = { value = sv_h multiply = sv_use } } }
+		set_variable = { slave_sell = { value = pops_workforce@token:slaves divide = global.slaves_participation multiply = global.slave_sell_rate multiply = sv_year } }
+	}
+
+	set_variable = { slave_catch = 0 }
+	set_variable = { slave_catch_free = 0 }
+	if = {
+		limit = { check_variable = { sv_trade = 1 } }
+		set_variable = { slave_catch = { value = pops_workforce@token:tribal divide = global.pops_workforce_participation multiply = global.slave_catch_tribal multiply = sv_catch_war multiply = sv_year } }
+		pops_culture_shares_calc = yes
+		set_variable = {
+			slave_catch_free = {
+				value = pops_workforce@token:peasants
+				add = pops_workforce@token:working_class
+				divide = global.pops_workforce_participation
+				multiply = marginalized_share_temp
+				multiply = sv_catch_free
+				multiply = sv_catch_war
+				multiply = sv_year
+			}
+		}
+	}
+	add_to_temp_array = { sv_states = THIS }
+}
+slave_trade_move = {
+	# Country scope, inside slave_trade_turn: takes slaves and the newly enslaved from the states that sell, sends some overseas, brings
+	# others in, and shares them out among the states that buy. During this a state's percentage@ holds people (K) instead of shares
+	clear_temp_array = sv_list # Cultures of those on the move, global.slave_home@<culture>
+	set_temp_variable = { sv_n = 0 }
+	set_temp_variable = { sv_f_sell = 0 }
+	set_temp_variable = { sv_f_catch = 0 }
+	set_temp_variable = { sv_pay = 0 } # What someone newly enslaved fetches
+	if = { limit = { check_variable = { sv_sell > 0 } } set_temp_variable = { sv_f_sell = { value = sv_r divide = sv_sell } } }
+	set_temp_variable = { sv_h = { value = sv_new add = sv_out } }
+	if = {
+		limit = {
+			check_variable = { sv_catch > 0 }
+			check_variable = { sv_h > 0 }
+		}
+		set_temp_variable = { sv_f_catch = { value = sv_h divide = sv_catch } }
+		set_temp_variable = { sv_pay = { value = sv_new multiply = sv_price add = { value = sv_out multiply = sv_coast } divide = sv_h } }
+	}
+	for_each_scope_loop = {
+		array = sv_states
+		slave_state_out = yes
+	}
+
+	# Overseas. With no buyers here, everyone goes
+	set_temp_variable = { sv_part = 0 }
+	set_temp_variable = { sv_h = { value = sv_r add = sv_new add = sv_out } }
+	if = { limit = { check_variable = { sv_h > 0 } } set_temp_variable = { sv_part = { value = sv_out divide = sv_h } } }
+	if = { limit = { check_variable = { sv_buyers^num = 0 } } set_temp_variable = { sv_part = 1 } }
+	if = {
+		limit = {
+			check_variable = { sv_part > 0 }
+			check_variable = { sv_trade = 1 }
+		}
+		set_temp_variable = { sv_sent = 0 }
+		for_each_loop = {
+			array = sv_list
+			value = sv_c
+			set_temp_variable = { sv_k = { value = global.slave_home@var:sv_c multiply = sv_part multiply = 1000 } }
+			round_temp_variable = sv_k
+			set_temp_variable = { sv_k = { value = sv_k divide = 1000 min = global.slave_home@var:sv_c } }
+			subtract_from_variable = { global.slave_home@var:sv_c = sv_k }
+			add_to_temp_variable = { sv_sent = sv_k }
+			slave_pool_joins = yes
+		}
+		subtract_from_temp_variable = { sv_n = sv_sent }
+		set_variable = { slaves_exported = { value = sv_sent divide = global.migration_turns } }
+	}
+	set_temp_variable = { sv_bill = { value = sv_n multiply = sv_price } }
+	set_variable = { slaves_sold_home = { value = sv_n divide = global.migration_turns } }
+
+	# From overseas, those who have waited longest first. Some die on the way
+	set_temp_variable = { sv_landed_n = 0 }
+	set_temp_variable = { sv_margin = 0 }
+	if = {
+		limit = {
+			check_variable = { sv_in > 0.001 }
+			check_variable = { sv_buyers^num > 0 }
+		}
+		set_temp_variable = { sv_left = sv_in }
+		for_each_loop = {
+			array = global.slave_list
+			value = sv_c
+			if = {
+				limit = {
+					check_variable = { sv_left > 0.0005 }
+					check_variable = { global.slave_pool@var:sv_c > 0 }
+				}
+				set_temp_variable = { sv_k = { value = sv_left multiply = 1000 } }
+				round_temp_variable = sv_k
+				set_temp_variable = { sv_k = { value = sv_k divide = 1000 min = global.slave_pool@var:sv_c } }
+				subtract_from_temp_variable = { sv_left = sv_k }
+				subtract_from_variable = { global.slave_pool@var:sv_c = sv_k }
+				subtract_from_variable = { global.slave_n = sv_k }
+				subtract_from_temp_variable = { sv_margin = { value = sv_k multiply = sv_coast } }
+				set_temp_variable = { sv_h = sv_k }
+				set_temp_variable = { sv_k = { value = sv_k multiply = sv_alive multiply = 1000 } }
+				round_temp_variable = sv_k
+				set_temp_variable = { sv_k = { value = sv_k divide = 1000 } }
+				add_to_variable = { global.slave_voyage_deaths = { value = sv_h subtract = sv_k } }
+				add_to_temp_variable = { sv_landed_n = sv_k }
+				slave_home_joins = yes
+			}
+		}
+		add_to_temp_variable = { sv_bill = { value = sv_landed_n multiply = sv_landed } }
+		set_temp_variable = { sv_margin = { value = sv_landed_n multiply = sv_landed add = sv_margin max = 0 } } # What the traders keep
+		set_variable = { slaves_imported = { value = sv_landed_n divide = global.migration_turns } }
+	}
+	subtract_from_variable = { investment_fund = sv_bill }
+
+	# To the buyers, by how many each wants. The last takes everyone left
+	if = {
+		limit = {
+			check_variable = { sv_n > 0 }
+			check_variable = { sv_buyers^num > 0 }
+		}
+		set_temp_variable = { sv_all = sv_n }
+		set_temp_variable = { sv_next = 0 }
+		set_temp_variable = { sv_to_go = sv_buyers^num }
+		for_each_scope_loop = {
+			array = sv_buyers
+			subtract_from_temp_variable = { sv_to_go = 1 }
+			slave_state_in = yes
+		}
+	}
+	for_each_loop = {
+		array = sv_list
+		value = sv_c
+		clear_variable = global.slave_home@var:sv_c
+	}
+	for_each_scope_loop = {
+		array = sv_states
+		if = { limit = { check_variable = { slave_open = 1 } } slave_state_close = yes }
+	}
+}
+slave_home_joins = {
+	# Any scope, inside slave_trade_move. sv_k (K people) of culture sv_c are on their way to a state of this country
+	if = {
+		limit = { check_variable = { sv_k > 0 } }
+		if = { limit = { NOT = { is_in_array = { array = sv_list value = sv_c } } } add_to_temp_array = { sv_list = sv_c } }
+		add_to_variable = { global.slave_home@var:sv_c = sv_k }
+		add_to_temp_variable = { sv_n = sv_k }
+	}
+}
+slave_state_open = {
+	# State scope, inside slave_trade_move. Turns percentage@ into people, once, and finds whose culture its slaves have: outputs
+	# (temp) sv_marg, its largest Marginalized culture, and sv_other, the largest that is neither Primary nor Promoted (0 if none)
+	if = {
+		limit = { NOT = { check_variable = { slave_open = 1 } } }
+		set_variable = { slave_open = 1 }
+		set_variable = { slave_change = 0 }
+		for_each_loop = {
+			array = pops_culture_array
+			value = sv_c
+			multiply_variable = { percentage@var:sv_c = pops }
+		}
+		for_each_loop = {
+			array = pops_religion_array
+			value = sv_c
+			multiply_variable = { percentage@var:sv_c = pops }
+		}
+	}
+	set_temp_variable = { sv_marg = 0 }
+	set_temp_variable = { sv_other = 0 }
+	set_temp_variable = { sv_marg_k = 0 }
+	set_temp_variable = { sv_other_k = 0 }
+	for_each_loop = {
+		array = pops_culture_array
+		value = sv_c
+		if = {
+			limit = {
+				NOT = { is_in_array = { array = owner:pops_primary_culture_array value = sv_c } }
+				NOT = { is_in_array = { array = owner:pops_promoted_culture_array value = sv_c } }
+			}
+			if = {
+				limit = { check_variable = { percentage@var:sv_c > sv_other_k } }
+				set_temp_variable = { sv_other_k = percentage@var:sv_c }
+				set_temp_variable = { sv_other = sv_c }
+			}
+			if = {
+				limit = {
+					check_variable = { percentage@var:sv_c > sv_marg_k }
+					is_in_array = { array = owner:pops_marginalized_culture_array value = sv_c }
+				}
+				set_temp_variable = { sv_marg_k = percentage@var:sv_c }
+				set_temp_variable = { sv_marg = sv_c }
+			}
+		}
+	}
+}
+slave_state_out = {
+	# State scope, inside slave_trade_move: the slaves it sells, and the people enslaved here
+	set_temp_variable = { sv_a = { value = slave_sell multiply = sv_f_sell } }
+	set_temp_variable = { sv_a_tribal = { value = slave_catch multiply = sv_f_catch } }
+	set_temp_variable = { sv_a_free = { value = slave_catch_free multiply = sv_f_catch } }
+	set_temp_variable = { sv_h = { value = sv_a add = sv_a_tribal add = sv_a_free } }
+	if = {
+		limit = { check_variable = { sv_h > 0.0005 } }
+		slave_state_open = yes
+		if = {
+			limit = { check_variable = { sv_a > 0.0005 } }
+			set_temp_variable = { sv_c = sv_marg }
+			if = { limit = { check_variable = { sv_c = 0 } } set_temp_variable = { sv_c = sv_other } }
+			if = { limit = { check_variable = { sv_c = 0 } } set_temp_variable = { sv_c = pops_culture_array^0 } }
+			set_temp_variable = { sv_k = sv_a }
+			slave_people_leave = yes
+			set_temp_variable = { sv_h = { value = sv_k multiply = global.slaves_participation min = pops_workforce@token:slaves } }
+			subtract_from_variable = { pops_workforce@token:slaves = sv_h }
+			subtract_from_variable = { pops_workforce_balance@token:slaves = sv_h }
+			subtract_from_variable = { pops_workforce = sv_h }
+			set_variable = { slaves_on_land = { value = slaves_on_land subtract = sv_h max = 0 } }
+			add_to_variable = { slave_income = { value = sv_k multiply = sv_price } }
+			set_variable = { pop_slaves_sold = { value = sv_k divide = global.migration_turns } }
+		}
+		set_temp_variable = { sv_caught = 0 }
+		if = {
+			limit = { check_variable = { sv_a_tribal > 0.0005 } }
+			set_temp_variable = { sv_c = sv_other }
+			if = { limit = { check_variable = { sv_c = 0 } } set_temp_variable = { sv_c = pops_culture_array^0 } }
+			set_temp_variable = { sv_k = sv_a_tribal }
+			slave_people_leave = yes
+			set_temp_variable = { sv_h = { value = sv_k multiply = global.pops_workforce_participation min = pops_workforce@token:tribal } }
+			subtract_from_variable = { pops_workforce@token:tribal = sv_h }
+			subtract_from_variable = { pops_workforce = sv_h }
+			add_to_temp_variable = { sv_caught = sv_k }
+		}
+		if = {
+			limit = {
+				check_variable = { sv_a_free > 0.0005 }
+				check_variable = { sv_marg > 0 }
+			}
+			set_temp_variable = { sv_c = sv_marg }
+			set_temp_variable = { sv_k = sv_a_free }
+			slave_people_leave = yes
+			add_to_temp_variable = { sv_caught = sv_k }
+			set_temp_variable = { sv_h = { value = sv_k multiply = global.pops_workforce_participation } }
+			subtract_from_variable = { pops_workforce = sv_h }
+			set_temp_variable = { mgr_go = -1 }
+			set_temp_variable = { mgr_class = token:peasants }
+			set_temp_variable = { mgr_wf = { value = pops_workforce@token:peasants add = pops_workforce@token:working_class max = 0.001 } }
+			set_temp_variable = { mgr_wf = { value = pops_workforce@token:peasants divide = mgr_wf multiply = sv_h } }
+			migration_class_leaves = yes
+			set_temp_variable = { mgr_class = token:working_class }
+			set_temp_variable = { mgr_wf = { value = sv_h subtract = mgr_wf } }
+			migration_class_leaves = yes
+		}
+		if = {
+			limit = { check_variable = { sv_caught > 0 } }
+			add_to_variable = { slave_income = { value = sv_caught multiply = sv_pay } }
+			set_variable = { pop_enslaved = { value = sv_caught divide = global.migration_turns } }
+			add_to_variable = { owner:slaves_enslaved = pop_enslaved }
+			set_variable = { hardship = { value = sv_caught divide = { value = pops max = 0.1 } multiply = global.slave_catch_hardship add = hardship clamp = { min = 0 max = 1 } } } # Raids drive others away
+		}
+	}
+}
+slave_people_leave = {
+	# State scope, inside slave_state_out. sv_k K people of culture sv_c leave, with their religion. Output (temp): sv_k, whole people
+	# and no more than there are of the culture. Their class is the caller's
+	set_temp_variable = { sv_k = { value = sv_k min = percentage@var:sv_c multiply = 1000 } }
+	round_temp_variable = sv_k
+	set_temp_variable = { sv_k = { value = sv_k divide = 1000 } }
+	subtract_from_variable = { percentage@var:sv_c = sv_k }
+	set_temp_variable = { sv_rel = global.main_religion@var:sv_c }
+	if = {
+		limit = { NOT = { check_variable = { percentage@var:sv_rel > sv_k } } }
+		set_temp_variable = { sv_rel = pops_religion_array^0 }
+	}
+	subtract_from_variable = { percentage@var:sv_rel = sv_k }
+	subtract_from_variable = { slave_change = sv_k }
+	slave_home_joins = yes
+}
+slave_state_in = {
+	# State scope, inside slave_trade_move: its share of those on the move, from whichever culture is next. They keep their culture,
+	# which counts as Marginalized from now on unless the country already accepts it (Q204)
+	slave_state_open = yes
+	set_temp_variable = { sv_h = { value = slave_buy divide = sv_want } }
+	set_temp_variable = { sv_a = { value = sv_all multiply = sv_h } }
+	add_to_variable = { slave_income = { value = sv_margin multiply = sv_h } }
+	set_temp_variable = { sv_got = 0 }
+	set_temp_variable = { sv_tries = 0 }
+	set_temp_variable = { sv_cultures = sv_list^num }
+	while_loop_effect = {
+		limit = {
+			check_variable = { sv_next < sv_cultures }
+			OR = {
+				check_variable = { sv_to_go = 0 }
+				AND = {
+					check_variable = { sv_got < sv_a }
+					check_variable = { sv_tries < 12 }
+				}
+			}
+		}
+		add_to_temp_variable = { sv_tries = 1 }
+		set_temp_variable = { sv_c = sv_list^sv_next }
+		set_temp_variable = { sv_k = global.slave_home@var:sv_c }
+		if = {
+			limit = { NOT = { check_variable = { sv_to_go = 0 } } }
+			set_temp_variable = { sv_k = { value = sv_a subtract = sv_got multiply = 1000 } }
+			round_temp_variable = sv_k
+			set_temp_variable = { sv_k = { value = sv_k divide = 1000 min = global.slave_home@var:sv_c } }
+			if = { limit = { NOT = { check_variable = { sv_k > 0 } } } set_temp_variable = { sv_tries = 12 } } # Less than one person short
+		}
+		if = {
+			limit = { check_variable = { sv_k > 0 } }
+			subtract_from_variable = { global.slave_home@var:sv_c = sv_k }
+			add_to_temp_variable = { sv_got = sv_k }
+			slave_people_settle = yes
+		}
+		if = { limit = { check_variable = { global.slave_home@var:sv_c < 0.0005 } } add_to_temp_variable = { sv_next = 1 } }
+	}
+	add_to_variable = { slave_change = sv_got }
+	set_temp_variable = { sv_h = { value = sv_got multiply = global.slaves_participation } }
+	add_to_variable = { pops_workforce@token:slaves = sv_h }
+	add_to_variable = { pops_workforce_balance@token:slaves = sv_h }
+	add_to_variable = { pops_workforce = sv_h }
+	add_to_variable = { slaves_on_land = sv_h } # Until this month's employment_update
+	set_variable = { pop_slaves_in = { value = sv_got divide = global.migration_turns } }
+}
+slave_people_settle = {
+	# State scope, inside slave_state_in. sv_k K people of culture sv_c live here now, with their religion
+	set_temp_variable = { sv_as = sv_c }
+	if = {
+		limit = { NOT = { is_in_array = { array = pops_culture_array value = sv_c } } }
+		if = {
+			limit = {
+				OR = {
+					NOT = { check_variable = { sv_k < global.culture_trim_people } }
+					check_variable = { sv_marg = 0 }
+				}
+			}
+			add_to_array = { pops_culture_array = sv_c }
+			set_variable = { percentage@var:sv_c = 0 }
+		}
+		else = { set_temp_variable = { sv_as = sv_marg } } # A handful of people join those already here
+	}
+	add_to_variable = { percentage@var:sv_as = sv_k }
+	set_variable = { culture_newcomers@var:sv_as = 1 } # So they aren't trimmed this year (assimilation_yearly)
+	set_temp_variable = { sv_g = global.group@var:sv_as }
+	if = {
+		limit = {
+			check_variable = { homeland@var:sv_as = 0 }
+			NOT = { is_in_array = { array = global.slave_born_groups value = sv_g } }
+			NOT = { is_in_array = { array = owner:pops_primary_culture_array value = sv_as } }
+			NOT = { is_in_array = { array = owner:pops_promoted_culture_array value = sv_as } }
+		}
+		set_variable = { slave_culture@var:sv_as = 1 } # Their children take on the culture of those born here (slave_cultures_yearly)
+		if = {
+			limit = { NOT = { is_in_array = { array = owner:pops_marginalized_culture_array value = sv_as } } }
+			owner = { add_to_array = { pops_marginalized_culture_array = sv_as } }
+		}
+	}
+	set_temp_variable = { sv_rel = global.main_religion@var:sv_c }
+	if = { limit = { check_variable = { sv_rel = 0 } } set_temp_variable = { sv_rel = pops_religion_array^0 } }
+	else_if = {
+		limit = {
+			check_variable = { percentage@var:sv_rel = 0 }
+			NOT = { is_in_array = { array = pops_religion_array value = sv_rel } }
+		}
+		if = { limit = { check_variable = { sv_k > global.culture_trim_people } } add_to_array = { pops_religion_array = sv_rel } }
+		else = { set_temp_variable = { sv_rel = pops_religion_array^0 } } # A handful of people: they'd be trimmed anyway
+	}
+	add_to_variable = { percentage@var:sv_rel = sv_k }
+}
+slave_state_close = {
+	# State scope, the end of slave_trade_move. HOI4's population follows, shares are shares again, and the money is spread over
+	# the months until the next turn (slave_income, industries_update)
+	set_variable = { slave_open = 0 }
+	set_temp_variable = { sv_h = { value = slave_change multiply = 1000 } }
+	round_temp_variable = sv_h
+	add_manpower = sv_h
+	add_to_variable = { pops = slave_change }
+	clear_variable = slave_change
+	state_people_to_shares = yes
+	set_temp_variable = { sv_h = { value = slave_income multiply = global.slave_duty divide = global.migration_turns } }
+	set_variable = { slave_income = { value = slave_income divide = global.migration_turns subtract = sv_h } }
+	add_to_variable = { owner:slave_trade_duty = sv_h }
+}
+slave_cultures_yearly = {
+	# State scope, inside assimilation_yearly. Each year some of the people brought here as slaves (slave_culture@<culture>), or
+	# their children, take on the culture of those born here: the Marginalized one of its owner's whose group is in
+	# global.slave_born_groups (Afro-American, Afro-Brazilian ...), the largest here. Without one they keep theirs (Q204)
+	set_temp_variable = { as_born = 0 }
+	set_temp_variable = { as_born_share = -1 }
+	set_temp_variable = { as_brought = 0 }
+	for_each_loop = {
+		array = as_list
+		value = as_c
+		if = { limit = { check_variable = { slave_culture@var:as_c = 1 } } set_temp_variable = { as_brought = 1 } }
+	}
+	if = {
+		limit = { check_variable = { as_brought = 1 } }
+		for_each_loop = {
+			array = owner:pops_marginalized_culture_array
+			value = as_c
+			set_temp_variable = { as_g = global.group@var:as_c }
+			if = {
+				limit = {
+					is_in_array = { array = global.slave_born_groups value = as_g }
+					check_variable = { percentage@var:as_c > as_born_share }
+				}
+				set_temp_variable = { as_born_share = percentage@var:as_c }
+				set_temp_variable = { as_born = as_c }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { as_born > 0 } }
+		if = { limit = { NOT = { is_in_array = { array = pops_culture_array value = as_born } } } add_to_array = { pops_culture_array = as_born } }
+		for_each_loop = {
+			array = as_list
+			value = as_c
+			if = {
+				limit = {
+					check_variable = { slave_culture@var:as_c = 1 }
+					NOT = { check_variable = { as_c = as_born } }
+				}
+				set_temp_variable = { as_gone = { value = percentage@var:as_c multiply = global.slave_culture_rate } }
+				set_temp_variable = { as_people = { value = percentage@var:as_c multiply = state_population_k } }
+				if = {
+					limit = { check_variable = { as_people < global.culture_trim_people } }
+					set_temp_variable = { as_gone = percentage@var:as_c }
+					clear_variable = slave_culture@var:as_c
+				}
+				subtract_from_variable = { percentage@var:as_c = as_gone }
+				add_to_variable = { percentage@var:as_born = as_gone }
+			}
+		}
+	}
+}
+state_people_to_shares = {
+	# State scope, after people moved in or out. percentage@ of cultures and religions goes from people (K) back to shares of pops. The
+	# largest takes what's left of the rounding
+	set_temp_variable = { mgr_rest = 1 }
+	for_each_loop = {
+		array = pops_culture_array
+		value = mgr_c
+		set_temp_variable = { mgr_h = { value = percentage@var:mgr_c multiply = 1000 divide = pops multiply = 100 } }
+		round_temp_variable = mgr_h
+		set_variable = { percentage@var:mgr_c = { value = mgr_h divide = 100000 } }
+		subtract_from_temp_variable = { mgr_rest = percentage@var:mgr_c }
+	}
+	set_temp_variable = { mgr_c = pops_culture_array^0 }
+	add_to_variable = { percentage@var:mgr_c = mgr_rest }
+	set_temp_variable = { mgr_rest = 1 }
+	for_each_loop = {
+		array = pops_religion_array
+		value = mgr_c
+		set_temp_variable = { mgr_h = { value = percentage@var:mgr_c multiply = 1000 divide = pops multiply = 100 } }
+		round_temp_variable = mgr_h
+		set_variable = { percentage@var:mgr_c = { value = mgr_h divide = 100000 } }
+		subtract_from_temp_variable = { mgr_rest = percentage@var:mgr_c }
+	}
+	set_temp_variable = { mgr_c = pops_religion_array^0 }
+	add_to_variable = { percentage@var:mgr_c = mgr_rest }
+}
+
+pops_population_growth = {
+	# Adds the population that came or went since the last tick (population_monthly, events, focuses). Slaves have births and deaths of
+	# their own (pm_slaves_net), and everyone else gets what's left, each class in proportion to its share of the free civilian
+	# workforce. What events take, they take from slaves too, but nobody they add is one
+	set_temp_variable = { pop_growth_temp = state_population_k }
+	subtract_from_temp_variable = { pop_growth_temp = pops }
+	if = {
+		limit = { check_variable = { pops_workforce@token:slaves > 0 } }
+		set_temp_variable = { pg_slaves = { value = pops_workforce@token:slaves divide = global.slaves_participation } }
+		set_temp_variable = { pg_other = { value = pop_growth_temp subtract = pm_net_k max = { value = pops multiply = -1 } min = 0 } }
+		set_temp_variable = { pg_slaves = { value = pg_slaves multiply = pg_other divide = { value = pops max = 0.01 } add = pm_slaves_net } }
+		subtract_from_temp_variable = { pop_growth_temp = pg_slaves }
+		set_temp_variable = { pg_slaves = { value = pg_slaves multiply = global.slaves_participation max = { value = pops_workforce@token:slaves multiply = -1 } } }
+		add_to_variable = { pops_workforce@token:slaves = pg_slaves }
+		add_to_variable = { pops_workforce_balance@token:slaves = pg_slaves }
+		add_to_variable = { pops_workforce = pg_slaves }
+	}
+	multiply_temp_variable = { pop_growth_temp = global.pops_workforce_participation }
+
+	if = {
+		limit = { NOT = { check_variable = { pop_growth_temp = 0 } } }
+
+		set_temp_variable = { civilian_workforce_temp = pops_workforce }
+		subtract_from_temp_variable = { civilian_workforce_temp = active_manpower }
+		subtract_from_temp_variable = { civilian_workforce_temp = pops_workforce@token:slaves }
+		add_to_variable = { pops_workforce = pop_growth_temp }
+		if = {
+			limit = { check_variable = { civilian_workforce_temp > 0 } }
+			for_each_loop = {
+				array = global.pops_array
+				value = pop_token
+				if = {
+					limit = { NOT = { check_variable = { pop_token = token:slaves } } }
+					set_temp_variable = { pops_amt_temp = pops_workforce@var:pop_token }
+					multiply_temp_variable = { pops_amt_temp = pop_growth_temp }
+					divide_temp_variable = { pops_amt_temp = civilian_workforce_temp }
+					add_to_variable = { pops_workforce@var:pop_token = pops_amt_temp }
+					add_to_variable = { pops_workforce_balance@var:pop_token = pops_amt_temp }
+					if = { # The middle and upper classes raise their children for the jobs they hold
+						limit = { check_variable = { global.qualifications_need@var:pop_token > 0 } }
+						add_to_variable = { qualifications@var:pop_token = { value = pops_amt_temp multiply = global.qualifications_need@var:pop_token } }
+					}
+				}
+			}
+		}
+		else = {
+			add_to_variable = { pops_workforce@token:peasants = pop_growth_temp }
+		}
 	}
 }
 pops_peasant_job_migration = {
-	# If there's not enough jobs available, then laborers will become peasants
-		# If there aren't enough laborers, nothing happens
-	# If there's not enough workers for the jobs available, then peasants will become laborers
+	# If the working and middle classes together are short of workers, peasants become working class, at a rate limited by arable land.
+	# Educated peasants also come for middle-class jobs that the working class has nobody qualified for (Q158): they pass through
+	# the working class, and pops_balance moves them on
+	# If the working class has too many and wages are low compared with farming, working-class pops go back to the land
 
 	set_temp_variable = { pops_change_temp = arable_land }
 	divide_temp_variable = { pops_change_temp = 10 }
 	set_temp_variable = { base_wage_temp = base_wage }
 	divide_temp_variable = { base_wage_temp = 2 }
 
-	set_temp_variable = { workforce_balance_temp = pops_workforce_balance@token:laborers }
-	add_to_temp_variable = { workforce_balance_temp = pops_workforce_balance@token:workers }
-	add_to_temp_variable = { workforce_balance_temp = pops_workforce_balance@token:professionals }
-	add_to_temp_variable = { workforce_balance_temp = pops_workforce_balance@token:specialists }
-	
+	set_temp_variable = { workforce_balance_temp = pops_workforce_balance@token:working_class }
+	add_to_temp_variable = { workforce_balance_temp = pops_workforce_balance@token:middle_class }
+	set_temp_variable = { q_wanted_temp = { value = pops_workforce_balance@token:middle_class multiply = -1 subtract = qualifications@token:working_class min = qualifications@token:peasants max = 0 } }
+	if = {
+		limit = { check_variable = { q_wanted_temp > 0 } }
+		set_temp_variable = { workforce_balance_temp = { value = q_wanted_temp multiply = -1 min = workforce_balance_temp } }
+	}
+
 	if = {
 		limit = {
 			check_variable = { workforce_balance_temp < 0 }
 			check_variable = { pops_workforce@token:peasants > 0 }
 		}
+		multiply_temp_variable = { workforce_balance_temp = -1 }
+		if = { # Fewer come to a city without homes for them, but some always do (Q167)
+			limit = { check_variable = { homes_crowding > global.homes_crowding_ok } }
+			set_temp_variable = {
+				crowded_out_temp = {
+					value = global.homes_crowding_ok
+					subtract = homes_crowding
+					multiply = global.homes_crowding_slows
+					add = 1
+					max = 0.25
+				}
+			}
+			multiply_temp_variable = { pops_change_temp = crowded_out_temp }
+		}
+		clamp_temp_variable = { var = pops_change_temp min = 0 max = workforce_balance_temp } # No more than the shortfall
 		clamp_temp_variable = { var = pops_change_temp min = 0 max = pops_workforce@token:peasants }
-		subtract_from_variable = { pops_workforce@token:peasants = pops_change_temp }
-		add_to_variable = { pops_workforce@token:laborers = pops_change_temp }
+		set_temp_variable = { mv_from = token:peasants }
+		set_temp_variable = { mv_to = token:working_class }
+		set_temp_variable = { mv_n = pops_change_temp }
+		# The qualified go first where they're wanted; otherwise the movers are an average of the peasants
+		set_temp_variable = { mv_need = -1 }
+		if = {
+			limit = {
+				check_variable = { q_wanted_temp > 0 }
+				check_variable = { pops_change_temp > 0 }
+			}
+			set_temp_variable = {
+				mv_need = {
+					value = q_wanted_temp
+					divide = pops_change_temp
+					min = 1
+					max = { value = qualifications@token:peasants divide = pops_workforce@token:peasants }
+				}
+			}
+		}
+		pops_move_class = yes
+		add_to_variable = { pops_workforce_balance@token:working_class = pops_change_temp }
 	}
 	else_if = {
 		limit = {
-			check_variable = { workforce_balance_temp > 0 }
+			check_variable = { pops_workforce_balance@token:working_class > 0 }
 			check_variable = { base_wage_temp < productivity@token:subsistence_farm }
 			OR = {
 				check_variable = { peasants_marginal_land = 0 }
-				check_variable = { pops_unemployed@token:laborers > 0 }
+				check_variable = { pops_unemployed@token:working_class > 0 }
 			}
 		}
-		clamp_temp_variable = { var = pops_change_temp min = 0 max = workforce_balance_temp }
-		add_to_variable = { pops_workforce@token:peasants = pops_change_temp }
-		subtract_from_variable = { pops_workforce@token:laborers = pops_change_temp }
+		clamp_temp_variable = { var = pops_change_temp min = 0 max = pops_workforce_balance@token:working_class } # Only the working class's own surplus
+		set_temp_variable = { mv_from = token:working_class }
+		set_temp_variable = { mv_to = token:peasants }
+		set_temp_variable = { mv_n = pops_change_temp }
+		set_temp_variable = { mv_need = -1 }
+		pops_move_class = yes
+		subtract_from_variable = { pops_workforce_balance@token:working_class = pops_change_temp }
 	}
 }
 
-pops_financial_surplus_calc = {
-	# current_pop_token
-	# Outputs net_money_temp
-
-	set_temp_variable = { net_money_temp = pops_earnings@var:current_pop_token }
-	subtract_from_temp_variable = { net_money_temp = pops_spending@var:current_pop_token }
+pops_debt_monthly = {
+    # State, current_pop_token. Draw last month's approved spending; pay principal and interest once.
+    if = {
+        limit = { check_variable = { global.pops_borrows@var:current_pop_token = 1 } }
+        set_temp_variable = { p_draw = pops_credit@var:current_pop_token }
+        set_temp_variable = { bank_payment = { value = pops_earnings@var:current_pop_token subtract = pops_investment@var:current_pop_token subtract = pops_spending@var:current_pop_token max = 0 multiply = global.pops_debt_surplus_repayment add = pops_debt_repayment_spending@var:current_pop_token min = pops_debt@var:current_pop_token } }
+        subtract_from_variable = { pops_debt@var:current_pop_token = bank_payment }
+        add_to_variable = { pops_debt@var:current_pop_token = p_draw }
+        set_temp_variable = { p_interest = pops_interest_spending@var:current_pop_token }
+        set_variable = { pops_credit@var:current_pop_token = 0 }
+        owner = {
+            subtract_from_variable = { bank_credit_committed = p_draw }
+            add_to_variable = { bank_loans = p_draw }
+            add_to_variable = { bank_new_lending = p_draw }
+            add_to_variable = { bank_interest_received = p_interest }
+            bank_repay = yes
+        }
+        # An income collapse makes debt beyond two years' income unserviceable (provisional M11 coefficient).
+        set_temp_variable = { p_debt_limit = { value = pops_earnings@var:current_pop_token subtract = pops_income_tax_spending@var:current_pop_token max = 0 multiply = global.bank_pop_debt_months } }
+        if = {
+            limit = { check_variable = { pops_debt@var:current_pop_token > p_debt_limit } }
+            set_temp_variable = { bank_loss = { value = pops_debt@var:current_pop_token subtract = p_debt_limit } }
+            set_variable = { pops_debt@var:current_pop_token = p_debt_limit }
+            owner = { bank_write_off = yes }
+        }
+    }
 }
-pops_debt_monthly_repayment = {
+pops_wealth_monthly = {
 	# current_pop_token
-	
-	# The normal monthly repayment
-	set_temp_variable = { x_temp = pops_debt_repayment_spending@var:current_pop_token }
-	multiply_temp_variable = { x_temp = 0.5 }
+	# Wealth moves toward the level where spending meets the target (Q15, Q16). Progress builds by global.pops_wealth_speed x
+	# (target - spending) / goods spending, and each whole point of it moves wealth one level, from 1 to 200.
+	set_temp_variable = { pops_wealth_progress_temp = pops_spending_target@var:current_pop_token }
+	subtract_from_temp_variable = { pops_wealth_progress_temp = pops_spending@var:current_pop_token }
+    subtract_from_temp_variable = { pops_wealth_progress_temp = pops_unfunded_spending@var:current_pop_token }
+	multiply_temp_variable = { pops_wealth_progress_temp = global.pops_wealth_speed }
+	divide_temp_variable = { pops_wealth_progress_temp = pops_needs_spending@var:current_pop_token }
+	add_to_temp_variable = { pops_wealth_progress_temp = pops_wealth_progress@var:current_pop_token }
 
-	# Make repayment
-	divide_temp_variable = { x_temp = 1000 }
-	set_temp_variable = { target_type = 1 }
-	set_temp_variable = { target_temp = pop_token }
-	#bank_repay_loan_pops = yes  - Disabled until bank system is done
-	
-	# Amount is already accounted for in pops_spending, so no need for additional accounting
-}
-pops_handle_savings = {
-	# current_pop_token
-	# net_money_temp
-	
+	clamp_temp_variable = { var = pops_wealth_progress_temp min = -5 max = 5 }
+
 	if = {
-		limit = { check_variable = { pops_savings@var:current_pop_token > pops_savings_target@var:current_pop_token } }
-		# Remove savings down to target
-		set_temp_variable = { x_temp = pops_savings@var:current_pop_token }
-		subtract_from_temp_variable = { x_temp = pops_savings_target@var:current_pop_token }
-		
-		set_temp_variable = { target_type = 1 }
-		set_temp_variable = { target_temp = current_pop_token }
-		set_temp_variable = { no_update_temp = 1 }
-		bank_withdraw_money = yes
+		limit = { check_variable = { pops_wealth_progress_temp > 0.999 } }
 
-		add_to_temp_variable = { net_money_temp = withdraw_temp }
-	}
-	else = {
-		# Add savings up to target
-		set_temp_variable = { x_temp = pops_savings_target@var:current_pop_token }
-		subtract_from_temp_variable = { x_temp = pops_savings@var:current_pop_token }
-		clamp_temp_variable = { var = x_temp max = net_money_temp min = 0 }
-		subtract_from_temp_variable = { net_money_temp = x_temp }
-		
-		set_temp_variable = { target_type = 1 }
-		set_temp_variable = { target_temp = current_pop_token }
-		set_temp_variable = { no_update_temp = 1 }
-		bank_store_money = yes
-	}
-}
-pops_handle_surplus = {
-	# current_pop_token
-	# net_money_temp
+		set_temp_variable = { wealth_change_temp = pops_wealth_progress_temp }
+		subtract_from_temp_variable = { wealth_change_temp = 0.5 }
+		round_temp_variable = wealth_change_temp  # Get integer part
 
-	# Modified value
-	set_temp_variable = { x_temp = net_money_temp }
-	multiply_temp_variable = { x_temp = 0.5 }
-	
-	# Make repayment
-	divide_temp_variable = { x_temp = 1000 }
-	set_temp_variable = { target_type = 1 }
-	set_temp_variable = { target_temp = current_pop_token }
-	#bank_repay_loan_pops = yes  - Disabled until bank system is done
-	set_temp_variable = { repay_temp_k = 0 }
-
-	# Remove amount repaid to net_money_temp for bookkeeping
-	set_temp_variable = { money_temp = repay_temp_k }
-	multiply_temp_variable = { money_temp = 1000 }
-	subtract_from_temp_variable = { net_money_temp = money_temp }
-}
-pops_handle_deficit = {
-	# current_pop_token
-	# net_money_temp
-
-	# Borrows money depending on the pop's debt spending ratio and debt spending limit
-	# Higher spending ratio compared to limit -> less borrowing 
-	set_temp_variable = { x_temp = net_money_temp }
-	divide_temp_variable = { x_temp = -1000 }
-
-	set_temp_variable = { excess_ratio = pops_debt_spending_ratio@var:current_pop_token }
-	divide_temp_variable = { excess_ratio = pops_debt_spending_limit@var:current_pop_token }
-	if = { limit = { check_variable = { excess_ratio > 4 } }
-		multiply_temp_variable = { x_temp = 0 }
-	}
-	else_if = { limit = { check_variable = { excess_ratio > 2 } }
-		multiply_temp_variable = { x_temp = 0.25 }
-	}
-	else_if = { limit = { check_variable = { excess_ratio > 1 } }
-		multiply_temp_variable = { x_temp = 0.5 }
+		add_to_variable = { pops_wealth@var:current_pop_token = wealth_change_temp }
+		subtract_from_temp_variable = { pops_wealth_progress_temp = wealth_change_temp }
 	}
 
-	# Borrow the money
-	set_temp_variable = { target_type = 1 }
-	set_temp_variable = { target_temp = current_pop_token }
-	set_temp_variable = { no_update_temp = 1 }
-	#bank_loan_money_pops = yes - Disabled until bank system is done
-	set_temp_variable = { borrow_temp_k = 0 }
+	if = {
+		limit = { check_variable = { pops_wealth_progress_temp < -0.999 } }
 
-	# Add the actual borrowed amount back for accounting
-	set_temp_variable = { money_temp = borrow_temp_k }
-	multiply_temp_variable = { money_temp = 1000 }
-	add_to_temp_variable = { net_money_temp = money_temp }
-}
-pops_update_standard_of_living = {
-    # Parameters: current_pop_token, net_money_temp
-    
-    # Calculate Target Change = 3 * (Spending Target - Spending + Net Money) / Goods Spending
-    set_temp_variable = { net_target_temp = pops_spending_target@var:current_pop_token }
-    subtract_from_temp_variable = { net_target_temp = pops_spending@var:current_pop_token }
-    add_to_temp_variable = { net_target_temp = net_money_temp }
-    divide_temp_variable = { net_target_temp = pops_needs_spending@var:current_pop_token }
-    multiply_temp_variable = { net_target_temp = 3 }
-    
-    set_temp_variable = { pops_sol_progress_temp = pops_sol_progress@var:current_pop_token }
-    add_to_temp_variable = { pops_sol_progress_temp = net_target_temp }
-    
-    clamp_temp_variable = { var = pops_sol_progress_temp min = -5 max = 5 }
-    
-    if = {
-        limit = { check_variable = { pops_sol_progress_temp > 0.999 } }
-        
-        set_temp_variable = { sol_change_temp = pops_sol_progress_temp }
-		subtract_from_temp_variable = { sol_change_temp = 0.5 }
-        round_temp_variable = sol_change_temp  # Get integer part
-        
-        add_to_variable = { pops_sol@var:current_pop_token = sol_change_temp }
-        subtract_from_temp_variable = { pops_sol_progress_temp = sol_change_temp }
-    }
-    
-    if = {
-        limit = { check_variable = { pops_sol_progress_temp < -0.999 } }
-        
-        # Calculate how many full points to subtract
-        set_temp_variable = { sol_change_temp = pops_sol_progress_temp }
-		add_to_temp_variable = { sol_change_temp = 0.5 }
-        round_temp_variable = sol_change_temp
-        
-        add_to_variable = { pops_sol@var:current_pop_token = sol_change_temp }
-        subtract_from_temp_variable = { pops_sol_progress_temp = sol_change_temp }
-    }
+		# Calculate how many full points to subtract
+		set_temp_variable = { wealth_change_temp = pops_wealth_progress_temp }
+		add_to_temp_variable = { wealth_change_temp = 0.5 }
+		round_temp_variable = wealth_change_temp
 
-	# if = {
-	# 	limit = { state = 219 }
-	# 	log = "Pop: [?current_pop_token.GetTokenKey] | Spending Target: [?pops_spending_target@var:current_pop_token], Spending: [?pops_spending@var:current_pop_token], Net Money: [?net_money_temp], Needs Spending: [?pops_needs_spending@var:current_pop_token]"
-	# 	log = "SoL Progress Change: [?net_target_temp], New Progress: [?pops_sol_progress_temp]"
-	# 	log = "Pop SoL Changed by [?sol_change_temp] to [?pops_sol@var:current_pop_token]"
-	# }
-    
-    clamp_variable = { var = pops_sol@var:current_pop_token min = 1 max = 200 }
-    
-    set_variable = { pops_sol_progress@var:current_pop_token = pops_sol_progress_temp }
+		add_to_variable = { pops_wealth@var:current_pop_token = wealth_change_temp }
+		subtract_from_temp_variable = { pops_wealth_progress_temp = wealth_change_temp }
+	}
+
+	clamp_variable = { var = pops_wealth@var:current_pop_token min = 1 max = 200 }
+
+	set_variable = { pops_wealth_progress@var:current_pop_token = pops_wealth_progress_temp }
 }
 # Economic Booms/Busts
 check_economic_cycle = {
@@ -830,7 +3041,7 @@ check_economic_cycle = {
 	set_temp_variable = { number_of_growing_states = 0 } # above average
 	set_temp_variable = { number_of_declining_states = 0 } # below average
 	set_temp_variable = { number_of_falling_states = 0 } # >3% below avg
-	every_controlled_state = {
+	every_owned_state = {
 		set_temp_variable = { ratio_temp = gdp_amount }
 		divide_temp_variable = { ratio_temp = gdp_average }
 
@@ -975,7 +3186,7 @@ major_recession_effect = {
 	else_if = {
 		limit = {
 			OR = {
-				has_idea = recesion
+				has_idea = recession
 				has_idea = stagnation
 			}
 		}
@@ -1018,318 +3229,75 @@ major_economic_boom_effect = {
 
 
 # AI
-    ai_budget = {
-        if = {
-            limit = {
-                check_variable = { treasury > 100 }
-                check_variable = { national_debt_k > 0 }
-            }
-            set_temp_variable = { x_temp = treasury }
-            divide_temp_variable = { x_temp = 1000 }
-            repay_debt = yes
-        }
-        
-        if = { # Raise income if in debt or running a deficit
-            limit = {
-				OR = {
-					check_variable = { net_budget < 0 }
-					check_variable = { national_debt_k > 0 }
-				}
-            }
-            if = { # USA loves import tariffs
-                limit = {
-                    tag = USA
-                    check_variable = { import_tariff_percentage < import_tariff_max }
-                }
-                set_variable = { import_tariff_percentage = import_tariff_max }
-                set_variable = { export_tariff_percentage = 20 }
-            }
-            else = {
-                set_variable = { import_tariff_percentage = 20 }
-                set_variable = { export_tariff_percentage = 20 }
-            }
 
-            set_variable = { sales_tax_percentage = sales_tax_max }
-            set_variable = { income_tax_lower_strata_percentage = income_tax_lower_strata_max }
-			set_variable = { income_tax_middle_strata_percentage = income_tax_middle_strata_max }
-			set_variable = { income_tax_upper_strata_percentage = income_tax_upper_strata_max }
-        }
-        else_if = { # AI lowers taxes if no debt and running a surplus AND no war
-            limit = {
-                has_war = no
-                check_variable = { national_debt_k = 0 }
-				set_temp_variable = { debt_amount_temp = 0.02 }
-				multiply_temp_variable = { debt_amount_temp = gdp_amount }
-				check_variable = { net_budget > debt_amount_temp }
-            }
-
-            if = {
-                limit = {
-                    check_variable = { income_tax_upper_strata_percentage > income_tax_upper_strata_min }
-                }
-                set_temp_variable = { percent_change_temp = -5 }
-                change_upper_strata_income_tax = yes
-            }
-            else_if = {
-                limit = {
-                    check_variable = { income_tax_middle_strata_percentage > income_tax_middle_strata_min }
-                }
-                set_temp_variable = { percent_change_temp = -5 }
-                change_middle_strata_income_tax = yes
-            }
-            else_if = {
-                limit = {
-                    check_variable = { income_tax_lower_strata_percentage > income_tax_lower_strata_min }
-                }
-                set_temp_variable = { percent_change_temp = -5 }
-                change_lower_strata_income_tax = yes
-            }
-            else_if = {
-                limit = {
-                    check_variable = { sales_tax_percentage > sales_tax_min }
-                }
-                set_temp_variable = { percent_change_temp = -5 }
-                change_sales_tax = yes
+ai_budget = {
+    # Adjust one step monthly in response to the prior balance; never change laws.
+    # A deficit tightens every line at once, unless it's within global.ai_budget_ease_margin of revenue and the treasury
+    # covers a year of it. A surplus above that margin, with money in the treasury, eases one line a month back towards the
+    # neutral level (2): public services, then taxes, then the rest
+    set_temp_variable = { ai_ease_floor_temp = { value = revenue multiply = global.ai_budget_ease_margin } }
+    set_temp_variable = { ai_hold_floor_temp = { value = ai_ease_floor_temp multiply = -1 } }
+    set_temp_variable = { ai_reserve_temp = { value = net_budget multiply = 12 add = treasury } }
+    if = {
+        limit = {
+            check_variable = { net_budget < 0 }
+            OR = {
+                check_variable = { net_budget < ai_hold_floor_temp }
+                check_variable = { ai_reserve_temp < 0 }
             }
         }
-        if = { # AI always funds its military at war
-            limit = {
-                has_war = yes
-            }
-            set_variable = { military_spending_percentage = 100 }
-        }
-		else_if = { # AI defunds military if losing a lot of money in peacetime
-			limit = {
-				has_war = no
-				set_temp_variable = { money_amount_temp = -0.01 }
-				multiply_temp_variable = { money_amount_temp = gdp_amount }
-				check_variable = { net_budget < money_amount_temp }
-			}
-			set_variable = { military_spending_percentage = 0 }
-		}
-		else_if = { # AI funds military moderately in peacetime if it has money
-			limit = {
-				has_war = no
-				set_temp_variable = { money_amount_temp = 0.01 }
-				multiply_temp_variable = { money_amount_temp = gdp_amount }
-				check_variable = { net_budget > money_amount_temp }
-				check_variable = { military_spending_percentage < 50 }
-			}
-			set_temp_variable = { percent_change_temp = 5 }
-			change_military_spending = yes
-		}
-		else_if = { # AI defunds military moderately in peacetime if high military spending
-			limit = {
-				has_war = no
-				check_variable = { military_spending_percentage > 75 }
-			}
-			set_variable = { military_spending_percentage = 50 }
-		}
-
-
-		if = { # AI reduces procurement spending if not at war and spending too much
-			limit = {
-				check_variable = { procurement_spending_percentage > 50 }
-                check_variable = { net_budget < 0 }
-				has_war = no
-			}
-			if = { # Massive budget shortfall
-				limit = {
-					set_temp_variable = { budget_deficit_temp = net_budget }
-					divide_temp_variable = { budget_deficit_temp = gdp_amount }
-					check_variable = { budget_deficit_temp < -0.02 }
-				}
-				set_variable = { procurement_spending_percentage = 10 }
-			}
-			else_if = { # Moderate budget shortfall
-				limit = {
-					set_temp_variable = { budget_deficit_temp = net_budget }
-					divide_temp_variable = { budget_deficit_temp = gdp_amount }
-					check_variable = { budget_deficit_temp < -0.01 }
-				}
-				set_variable = { procurement_spending_percentage = 25 }
-			}
-			else = {
-				set_variable = { procurement_spending_percentage = 50 }
-			}
-		}
-		else_if = {
-			limit = {
-				has_war = yes
-			}
-			if = { # AI increases procurement spending to max in major wars
-				limit = {
-					check_variable = { procurement_spending_percentage < 100 }
-					has_war = yes
-					enemies_strength_ratio > 0.5
-				}
-				set_variable = { procurement_spending_percentage = 100 }
-			}
-			else_if = { # AI increases procurement spending if at war and not spending enough
-				limit = {
-					check_variable = { procurement_spending_percentage < 50 }
-					has_war = yes
-					enemies_strength_ratio < 0.2
-				}
-				set_variable = { procurement_spending_percentage = 50 }
-			}
-			else_if = { # AI increases procurement spending if at war and not spending enough
-				limit = {
-					check_variable = { procurement_spending_percentage < 75 }
-					has_war = yes
-					enemies_strength_ratio > 0.2
-				}
-				set_variable = { procurement_spending_percentage = 75 }
-			}
-		}
-		else_if = { # AI increases procurement spending if too low and making money
-			limit = {
-				check_variable = { procurement_spending_percentage < 25 }
-                check_variable = { net_budget > 0 }
-			}
-			set_variable = { procurement_spending_percentage = 25 }
-		}
-
-        if = { # AI will fund research if it's rich enough & not in a massive deficit
-            limit = {
-				set_temp_variable = { budget_deficit_temp = net_budget }
-				divide_temp_variable = { budget_deficit_temp = gdp_amount }
-				check_variable = { budget_deficit_temp > -0.02 }
-				OR = {
-                	check_variable = { gdp_per_capita > 4 }
-					AND = {
-						check_variable = { gdp_per_capita > 2 }
-						check_variable = { budget_deficit_temp > 0.02 }
-					}
-				}
-            }
-            set_variable = { research_spending_percentage = 50 }
-        }
-        else_if = {
-            limit = {
-				set_temp_variable = { budget_deficit_temp = net_budget }
-				divide_temp_variable = { budget_deficit_temp = gdp_amount }
-				OR = {
-                	check_variable = { gdp_per_capita > 4 }
-					check_variable = { budget_deficit_temp > -0.02 }
-				}
-				OR = {
-					check_variable = { gdp_per_capita > 2 }
-					check_variable = { budget_deficit_temp > 0.02 }
-				}
-            }
-            set_variable = { research_spending_percentage = 25 }
-        }
-		else_if = {
-			limit = {
-				check_variable = { net_budget < 0 }
-			}
-			set_variable = { research_spending_percentage = 0 }
-		}
-        budget_clamp = yes
-        
-        set_variable = { import_tariff_percentage_actual = import_tariff_percentage }
-        multiply_variable = { import_tariff_percentage_actual = modifier@bureaucratic_efficiency_factor }
-        set_variable = { export_tariff_percentage_actual = export_tariff_percentage }
-        multiply_variable = { export_tariff_percentage_actual = modifier@bureaucratic_efficiency_factor }
-
-        trade_update_value = yes
-        budget_update = yes
+        add_to_variable = { income_tax_level = 1 }
+        add_to_variable = { asset_tax_level = 1 }
+        add_to_variable = { corporate_tax_level = 1 }
+        add_to_variable = { sales_tax_level = 1 }
+        subtract_from_variable = { operations_level = 1 }
+        subtract_from_variable = { procurement_level = 1 }
+        subtract_from_variable = { maintenance_level = 1 }
+        subtract_from_variable = { personnel_level = 1 }
+        subtract_from_variable = { patronage_level = 1 }
+        subtract_from_variable = { intelligence_level = 1 }
+        if = { limit = { check_variable = { administrative_capacity < 0.9 } } add_to_variable = { bureaucracy_level = 1 } }
+        subtract_from_variable = { construction_level = 1 }
+        subtract_from_variable = { order_level = 1 }
+        subtract_from_variable = { education_level = 1 }
+        subtract_from_variable = { healthcare_level = 1 }
+        subtract_from_variable = { welfare_level = 1 }
+        subtract_from_variable = { public_works_level = 1 }
+        subtract_from_variable = { housing_level = 1 }
+        subtract_from_variable = { research_level = 1 }
+        subtract_from_variable = { infrastructure_budget_level = 1 }
+        subtract_from_variable = { industrial_level = 1 }
+        subtract_from_variable = { development_level = 1 }
     }
-    on_monthly_industry_ai = { # Adjusts employment_target
-        set_temp_variable = { icm_temp = controller:modifier@investment_confidence_modifier }
-        if = {
-            limit = {
-                check_variable = { icm_temp < 0 }
-            }
-            set_temp_variable = { icm_temp = 0 }
+    else_if = {
+        limit = {
+            check_variable = { treasury > 0 }
+            check_variable = { ai_ease_floor_temp < net_budget }
         }
-        divide_temp_variable = { icm_temp = 100 }
-        divide_temp_variable = { icm_temp = 4 }
-        add_to_temp_variable = { icm_temp = 0.75 }
-        
-        set_temp_variable = { prod_ubound = base_wage }
-        divide_temp_variable = { prod_ubound = icm_temp } # >100 should decrease it
+        if = { limit = { check_variable = { education_level < 2 } } add_to_variable = { education_level = 1 } }
+        else_if = { limit = { check_variable = { healthcare_level < 2 } } add_to_variable = { healthcare_level = 1 } }
+        else_if = { limit = { check_variable = { welfare_level < 2 } } add_to_variable = { welfare_level = 1 } }
+        else_if = { limit = { check_variable = { public_works_level < 2 } } add_to_variable = { public_works_level = 1 } }
+        else_if = { limit = { check_variable = { modifier@public_housing_allowed > 0 } check_variable = { housing_level < 2 } } add_to_variable = { housing_level = 1 } }
+        else_if = { limit = { check_variable = { income_tax_level > 2 } } subtract_from_variable = { income_tax_level = 1 } }
+        else_if = { limit = { check_variable = { asset_tax_level > 2 } } subtract_from_variable = { asset_tax_level = 1 } }
+        else_if = { limit = { check_variable = { corporate_tax_level > 2 } } subtract_from_variable = { corporate_tax_level = 1 } }
+        else_if = { limit = { check_variable = { sales_tax_level > 2 } } subtract_from_variable = { sales_tax_level = 1 } }
+        else_if = { limit = { check_variable = { maintenance_level < 2 } } add_to_variable = { maintenance_level = 1 } }
+        else_if = { limit = { check_variable = { personnel_level < 2 } } add_to_variable = { personnel_level = 1 } }
+        else_if = { limit = { check_variable = { operations_level < 2 } } add_to_variable = { operations_level = 1 } }
+        else_if = { limit = { check_variable = { procurement_level < 2 } } add_to_variable = { procurement_level = 1 } }
+        else_if = { limit = { check_variable = { construction_level < 2 } } add_to_variable = { construction_level = 1 } }
+        else_if = { limit = { check_variable = { order_level < 2 } } add_to_variable = { order_level = 1 } }
+        else_if = { limit = { check_variable = { research_level < 2 } } add_to_variable = { research_level = 1 } }
+        else_if = { limit = { check_variable = { intelligence_level < 2 } } add_to_variable = { intelligence_level = 1 } }
+        else_if = { limit = { check_variable = { infrastructure_budget_level < 2 } } add_to_variable = { infrastructure_budget_level = 1 } }
+        else_if = { limit = { check_variable = { industrial_level < 2 } } add_to_variable = { industrial_level = 1 } }
+        else_if = { limit = { check_variable = { development_level < 2 } } add_to_variable = { development_level = 1 } }
+        else_if = { limit = { check_variable = { patronage_level < 2 } } add_to_variable = { patronage_level = 1 } }
+    }
+    budget_update = yes
 
-        set_temp_variable = { prod_ubound2 = prod_ubound }
-        multiply_temp_variable = { prod_ubound2 = 1.25 }
+}
 
-        set_temp_variable = { prod_lbound = base_wage }
-        multiply_temp_variable = { prod_lbound = 0.8 }
-        divide_temp_variable = { prod_lbound = icm_temp }  # >100 should decrease it
-
-        for_each_loop = {
-            array = industries
-            value = om_building
-            break = prod_break
-
-            if = {
-                limit = {
-                    OR = {
-                        check_variable = { om_building = token:industrial_complex }
-                        check_variable = { om_building = token:arms_factory }
-                        check_variable = { om_building = token:dockyard }
-                    }
-                }
-				set_variable = { employment_target@var:om_building = 100 }
-            }
-            else_if = {
-                limit = {
-                    OR = {
-                        check_variable = { om_building = token:subsistence_farm }
-                    }
-                }
-            }
-            else_if = {
-                limit = {
-                    check_variable = { productivity@var:om_building > prod_ubound }
-                    NOT = { check_variable = { size@var:om_building = 0 } }
-                }
-                if = {
-                    limit = {
-                        check_variable = { productivity@var:om_building > prod_ubound2 }
-                    }
-                    add_to_variable = { employment_target@var:om_building = 5 }
-                }
-
-                add_to_variable = { employment_target@var:om_building = 5 }
-                if = {
-                    limit = {
-					    check_variable = { employment_target@var:om_building > 100 }
-                    }
-				    set_variable = { employment_target@var:om_building = 100 }
-				}
-			}
-            else_if = {
-                limit = {
-                    check_variable = { productivity@var:om_building < prod_lbound }
-                    NOT = { check_variable = { size@var:om_building = 0 } }
-                }
-
-                if = {
-                    limit = {
-                        check_variable = { productivity@var:om_building > 0.5 }
-                    }
-                    subtract_from_variable = { employment_target@var:om_building = 5 }
-                }
-                else_if = {
-                    limit = {
-                        check_variable = { productivity@var:om_building > 0 }
-                    }
-                    subtract_from_variable = { employment_target@var:om_building = 10 }
-                }
-                else = {
-                    subtract_from_variable = { employment_target@var:om_building = 20 }
-                }
-
-                
-                if = {
-                    limit = {
-                        check_variable = { employment_target@var:om_building < 0 }
-                    }
-                    set_variable = { employment_target@var:om_building = 0 }
-                }
-            }
-        }
-	}
 #

@@ -65,15 +65,15 @@
 
 			if = {
 				limit = {
-					NOT = { is_in_array = { controller:building_unlocked_pms@var:industry_token = production_method_temp } }
+					NOT = { is_in_array = { owner:building_unlocked_pms@var:industry_token = production_method_temp } }
 				}
-				set_temp_variable = { production_method_temp = controller:latest_production_method@var:industry_token }
+				set_temp_variable = { production_method_temp = owner:latest_production_method@var:industry_token }
 			}
 			if = {
 				limit = {
-					NOT = { is_in_array = { controller:building_unlocked_ams@var:industry_token = automation_method_temp } }
+					NOT = { is_in_array = { owner:building_unlocked_ams@var:industry_token = automation_method_temp } }
 				}
-				set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:industry_token }
+				set_temp_variable = { automation_method_temp = owner:latest_automation_method@var:industry_token }
 			}
 			
 			if = {
@@ -84,11 +84,11 @@
 				}
 				hidden_effect = {
 					construct_x_industries_no_update = yes
-					var:controller = {
+					var:owner = {
 						var:market_leader = {
 							market_update = yes
 						}
-						every_controlled_state = {
+						every_owned_state = {
 							industries_update = yes
 							pops_update = yes
 						}
@@ -133,15 +133,15 @@
 
 			if = {
 				limit = {
-					NOT = { is_in_array = { controller:building_unlocked_pms@var:industry_token = production_method_temp } }
+					NOT = { is_in_array = { owner:building_unlocked_pms@var:industry_token = production_method_temp } }
 				}
-				set_temp_variable = { production_method_temp = controller:latest_production_method@var:industry_token }
+				set_temp_variable = { production_method_temp = owner:latest_production_method@var:industry_token }
 			}
 			if = {
 				limit = {
-					NOT = { is_in_array = { controller:building_unlocked_ams@var:industry_token = automation_method_temp } }
+					NOT = { is_in_array = { owner:building_unlocked_ams@var:industry_token = automation_method_temp } }
 				}
-				set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:industry_token }
+				set_temp_variable = { automation_method_temp = owner:latest_automation_method@var:industry_token }
 			}
 
 			if = {
@@ -153,18 +153,16 @@
 				}
 				hidden_effect = {
 					add_x_industry_internal = yes
-					refresh_construction_list = yes
 					reload_industries_array = yes
 
-					add_to_variable = { update_state_econ_window = 1 }
 				}
 				if = {
 					limit = {
 						check_variable = { cost_factor_temp > 0 }
 					}
-					if = {
+					if = { # A government pays (a country; companies have small ids)
 						limit = {
-							check_variable = { financer_temp > 0 }
+							check_variable = { financer_temp > 10500 }
 						}
 						set_temp_variable = { is_government = 1 }
 					}
@@ -174,7 +172,7 @@
 					
 					if = {
 						limit = {
-							check_variable = { financer_temp > 0 }
+							check_variable = { financer_temp > 10500 }
 						}
 						var:financer_temp = {
 							set_temp_variable = { x_temp = total_construction_cost_temp }
@@ -219,10 +217,8 @@
 				employment_update = yes
 				industries_update = yes
 
-				refresh_construction_list = yes
 				reload_industries_array = yes
 
-				add_to_variable = { update_state_econ_window = 1 }
 
 				set_temp_variable = { bu_token = 0 }
 			}
@@ -231,7 +227,8 @@
 			set_temp_variable = { industry_token = 0 }
 		}
 
-		#	Adds deposits to the state - does not decrease known reserves or potential reserves
+		#	Adds worked deposits to the state: the RGO grows by x_temp, and its known deposits by the same, so the known deposits
+		#	nobody works yet and the potential deposits don't change
 		add_x_deposit = {
 			# r_token
 			# x_temp
@@ -250,27 +247,26 @@
 				hidden_effect = {
 					if = {
 						limit = {
-							NOT = { is_in_array = { controller:building_unlocked_pms@var:r_token = production_method_temp } }
+							NOT = { is_in_array = { owner:building_unlocked_pms@var:r_token = production_method_temp } }
 						}
-						set_temp_variable = { production_method_temp = controller:latest_production_method@var:r_token }
+						set_temp_variable = { production_method_temp = owner:latest_production_method@var:r_token }
 					}
 					if = {
 						limit = {
-							NOT = { is_in_array = { controller:building_unlocked_ams@var:r_token = automation_method_temp } }
+							NOT = { is_in_array = { owner:building_unlocked_ams@var:r_token = automation_method_temp } }
 						}
-						set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:r_token }
+						set_temp_variable = { automation_method_temp = owner:latest_automation_method@var:r_token }
 					}
 
 					set_temp_variable = { deposit_temp = x_temp }
+					set_temp_variable = { known_temp = x_temp }
 					add_rgo_internal = yes
+					reload_industries_array = yes # Lists a deposit new to the state, so it works from today
 
 					# Update labor satisfaction (as this may have changed)
 					employment_update = yes
 					industries_update = yes
 
-					reload_industries_array = yes
-
-					add_to_variable = { update_state_econ_window = 1 }
 					set_temp_variable = { bu_token = 0 }
 					set_temp_variable = { deposit_temp = 0 }
 				}
@@ -298,8 +294,10 @@
 				custom_effect_tooltip = remove_x_deposits_tt
 
 				hidden_effect = {
+					# The deposit is gone: the size and the known deposits fall together
 					set_temp_variable = { deposit_temp = x_temp }
 					multiply_temp_variable = { deposit_temp = -1 }
+					set_temp_variable = { known_temp = deposit_temp }
 					add_rgo_internal = yes
 
 					# Update labor satisfaction (as this may have changed)
@@ -308,7 +306,6 @@
 
 					reload_industries_array = yes
 
-					add_to_variable = { update_state_econ_window = 1 }
 					set_temp_variable = { bu_token = 0 }
 					set_temp_variable = { deposit_temp = 0 }
 				}
@@ -317,8 +314,8 @@
 			set_temp_variable = { r_token = 0 }
 		}
 
-		#	Adds known reserves to the state
-		add_known_reserves = {
+		#	Adds known deposits to the state: found, and open to be worked once someone invests
+		add_known_deposits = {
 			# r_token
 			# x_temp
 
@@ -328,24 +325,23 @@
 					is_in_array = { global.rgo_token_array = r_token }
 					check_variable = { x_temp > 0 }
 				}
-				custom_effect_tooltip = add_x_known_reserves_tt
-				set_temp_variable = { production_method_temp = controller:latest_production_method@var:r_token }
-				set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:r_token }
+				custom_effect_tooltip = add_x_known_deposits_tt
+				set_temp_variable = { production_method_temp = owner:latest_production_method@var:r_token }
+				set_temp_variable = { automation_method_temp = owner:latest_automation_method@var:r_token }
 
 				set_temp_variable = { known_temp = x_temp }
 				add_rgo_internal = yes
 
 				reload_industries_array = yes
 
-				add_to_variable = { update_state_econ_window = 1 }
 				set_temp_variable = { bu_token = 0 }
 				set_temp_variable = { known_temp = 0 }
 			}
 			set_temp_variable = { x_temp = 0 }
 			set_temp_variable = { r_token = 0 }
 		}
-		#	Adds potential reserves to the state
-		add_potential_reserves = {
+		#	Adds potential deposits to the state: not found yet, until prospecting finds them
+		add_potential_deposits = {
 			# r_token
 			# x_temp
 
@@ -355,16 +351,15 @@
 					is_in_array = { global.rgo_token_array = r_token }
 					check_variable = { x_temp > 0 }
 				}
-				custom_effect_tooltip = add_x_potential_reserves_tt
-				set_temp_variable = { production_method_temp = controller:latest_production_method@var:r_token }
-				set_temp_variable = { automation_method_temp = controller:latest_automation_method@var:r_token }
+				custom_effect_tooltip = add_x_potential_deposits_tt
+				set_temp_variable = { production_method_temp = owner:latest_production_method@var:r_token }
+				set_temp_variable = { automation_method_temp = owner:latest_automation_method@var:r_token }
 
 				set_temp_variable = { potential_temp = x_temp }
 				add_rgo_internal = yes
 
 				reload_industries_array = yes
 
-				add_to_variable = { update_state_econ_window = 1 }
 				set_temp_variable = { bu_token = 0 }
 				set_temp_variable = { potential_temp = 0 }
 			}
@@ -409,6 +404,99 @@
 				set_variable = { arable_land = 0 }
 			}
 			set_temp_variable = { arable_land_temp = 0 }
+		}
+
+		#	x_temp - how much hardship to add, from 0 to 1, or to take away. At 1 it's as bad as Ireland after the Great Famine, and people
+		#	leave about five times as fast as in ordinary life (migration_monthly). It fades by 0.04 a year
+		add_hardship = {
+			custom_effect_tooltip = add_hardship_tt
+			set_variable = { hardship = { value = hardship add = x_temp clamp = { min = 0 max = 1 } } }
+			set_temp_variable = { x_temp = 0 }
+		}
+
+		#	x_temp - how bad the famine is, from 0 to 1 (0.25 is about as bad as Ireland in the 1840s). It fades by 0.05 a month
+		start_famine = {
+			set_temp_variable = { famine_deaths_temp = { value = x_temp multiply = global.famine_deaths } }
+			custom_effect_tooltip = start_famine_tt
+			set_variable = { famine = { value = famine max = x_temp min = 1 } }
+			set_temp_variable = { x_temp = 0 }
+		}
+
+		#	Frees every slave in the state at once and makes it a Free State, where nobody can be enslaved whatever its country's law
+		#	says. It stays one under another owner
+		state_slavery_end = {
+			custom_effect_tooltip = state_slavery_end_tt
+			set_variable = { free_state = 1 }
+			set_temp_variable = { freed_temp = pops_workforce@token:slaves }
+			hidden_effect = { slaves_free = yes }
+		}
+		#	No longer a Free State: its country's law decides
+		state_slavery_allow = {
+			custom_effect_tooltip = state_slavery_allow_tt
+			set_variable = { free_state = 0 }
+		}
+		#	Country scope. Bans slavery, whatever the law was. Everyone is free at the states' next monthly update
+		slavery_abolish = {
+			if = { limit = { has_idea = law_slave_trade } remove_ideas = law_slave_trade }
+			if = { limit = { has_idea = law_colonial_slavery } remove_ideas = law_colonial_slavery }
+			if = { limit = { has_idea = law_legacy_slavery } remove_ideas = law_legacy_slavery }
+			if = { limit = { has_idea = law_gradual_emancipation } remove_ideas = law_gradual_emancipation }
+			if = { limit = { NOT = { has_idea = law_slavery_banned } } add_ideas = law_slavery_banned }
+		}
+
+		#	land_quality_temp - 1 is ordinary land. It scales the state's carrying capacity and its farms' output
+		set_land_quality = {
+			if = { limit = { check_variable = { land_quality_temp < 0 } }
+				set_temp_variable = { land_quality_temp = 0 }
+			}
+			custom_effect_tooltip = set_land_quality_tt
+
+			set_variable = { land_quality = land_quality_temp }
+			set_temp_variable = { land_quality_temp = 0 }
+		}
+		change_land_quality = {
+			custom_effect_tooltip = change_land_quality_tt
+			add_to_variable = { land_quality = land_quality_temp }
+			if = { limit = { check_variable = { land_quality < 0 } }
+				set_variable = { land_quality = 0 }
+			}
+			set_temp_variable = { land_quality_temp = 0 }
+		}
+
+		#	industry_token - a farm that uses arable land
+		#	crop_eligible_temp - 1 if its crop grows in the state, 0 if it doesn't. Farms can't be built where it doesn't
+		set_crop_eligible = {
+			if = { limit = { check_variable = { crop_eligible_temp = 1 } }
+				custom_effect_tooltip = set_crop_eligible_tt
+			}
+			else = {
+				custom_effect_tooltip = set_crop_ineligible_tt
+			}
+			set_variable = { crop_eligible@var:industry_token = crop_eligible_temp }
+			set_temp_variable = { crop_eligible_temp = 0 }
+		}
+
+		#	r_token - an RGO's good
+		#	deposit_quality_temp - 1 is an ordinary deposit. It scales the RGO's output in the state, from the same inputs
+		set_deposit_quality = {
+			if = { limit = { check_variable = { deposit_quality_temp < 0 } }
+				set_temp_variable = { deposit_quality_temp = 0 }
+			}
+			custom_effect_tooltip = set_deposit_quality_tt
+
+			set_variable = { deposit_quality@var:r_token = deposit_quality_temp }
+			set_temp_variable = { deposit_quality_temp = 0 }
+		}
+		change_deposit_quality = {
+			custom_effect_tooltip = change_deposit_quality_tt
+			if = { limit = { NOT = { has_variable = deposit_quality@var:r_token } }
+				set_variable = { deposit_quality@var:r_token = 1 }
+			}
+			add_to_variable = { deposit_quality@var:r_token = deposit_quality_temp }
+			if = { limit = { check_variable = { deposit_quality@var:r_token < 0 } }
+				set_variable = { deposit_quality@var:r_token = 0 }
+			}
+			set_temp_variable = { deposit_quality_temp = 0 }
 		}
 
 
@@ -655,10 +743,19 @@
 
 				if = {
 					limit = {
+						check_variable = { country_temp = THIS }
 						check_variable = { borrow_temp_k > country_temp:national_bank_amount_left_k }
 						check_variable = { ignore_limits_temp = 0 }
 					}
 					set_temp_variable = { borrow_temp_k = country_temp:national_bank_amount_left_k }
+				}
+				if = {
+					limit = {
+						NOT = { check_variable = { country_temp = THIS } }
+						check_variable = { country_temp:bank_initialized = 1 }
+						check_variable = { ignore_limits_temp = 0 }
+					}
+					set_temp_variable = { borrow_temp_k = { value = borrow_temp_k max = 0 min = { value = country_temp:bank_credit_available divide = 1000 multiply = { value = country_temp:market_leader:exchange_rate max = 0.25 } divide = { value = market_leader:exchange_rate max = 0.25 } } } }
 				}
 				#log = "Borrow Amount: [?borrow_temp_k]K"
 				if = {
@@ -669,6 +766,11 @@
 					set_temp_variable = { borrow_temp = 0 }
 				}
 				else = {
+                    set_temp_variable = { borrow_creditor_k = borrow_temp_k }
+                    if = {
+                        limit = { NOT = { check_variable = { country_temp = THIS } } }
+                        set_temp_variable = { borrow_creditor_k = { value = borrow_temp_k multiply = { value = market_leader:exchange_rate max = 0.25 } divide = { value = country_temp:market_leader:exchange_rate max = 0.25 } } }
+                    }
 					set_temp_variable = { borrow_temp = borrow_temp_k }
 					multiply_temp_variable = { borrow_temp = 1000 }
 					if = {
@@ -676,13 +778,13 @@
 							is_in_array = { array = debt_to_bank_country value = country_temp }
 						}
 						add_to_variable = { debt_to_bank_k@var:country_temp = borrow_temp_k }
-						add_to_variable = { country_temp:money_lent_k@THIS = borrow_temp_k }
+						add_to_variable = { country_temp:money_lent_k@THIS = borrow_creditor_k }
 					}
 					else = {
 						add_to_array = { debt_to_bank_country = country_temp }
 						set_variable = { debt_to_bank_k@var:country_temp = borrow_temp_k }
 						add_to_array = { country_temp:money_lent_country = THIS }
-						set_variable = { country_temp:money_lent_k@THIS = borrow_temp_k }
+						set_variable = { country_temp:money_lent_k@THIS = borrow_creditor_k }
 					}
 					#log = "Debt to Bank K ([THIS.GetName]): [?debt_to_bank_k@var:country_temp]K"
 					#log = "Money Lent K ([?country_temp.GetName]): [?country_temp:money_lent_k@THIS]K"
@@ -692,7 +794,7 @@
 							NOT = { check_variable = { country_temp = THIS } }
 						}
 						var:country_temp = {
-							national_debt_update = yes
+							bank_update = yes
 						}
 					}
 				}
@@ -870,7 +972,7 @@
 					else = {
 						set_temp_variable = { country_temp = debtor_temp }
 					}
-					set_temp_variable = { x_temp = inheritee_temp:debt_to_bank_k@var:debtor_temp }
+                    set_temp_variable = { x_temp = { value = inheritee_temp:debt_to_bank_k@var:debtor_temp multiply = { value = inheritee_temp:market_leader:exchange_rate max = 0.25 } divide = { value = market_leader:exchange_rate max = 0.25 } } }
 					multiply_temp_variable = { x_temp = portion_temp }
 					set_temp_variable = { ignore_limits_temp = 1 }
 					add_debt = yes
@@ -1095,9 +1197,143 @@
 			add_to_variable = { var = investment_fund value = x_temp tooltip = investment_fund_change_positive_tooltip }
 		}
 
+		#	Adds x_temp factories to the Manufacturing Base (M08), in place of building civilian factories, military factories or
+		#	dockyards, which are offmap now and follow the base. x_temp is the factories in use at the default contracted share,
+		#	so the base grows by x_temp / global.manufacturing_contract_share_default x 100 (Q111): +1 factory adds 10 base at 10%.
+		#	The contracts' targets change at once, and HOI4's factories follow at the usual pace (Q116).
+		#	A negative x_temp removes base. Use it in country scope, from a state with owner = { }. Works in country history too
+		add_manufacturing_base = {
+			# x_temp - factories
+			set_temp_variable = { x_base_temp = x_temp } # For the tooltip
+			if = {
+				limit = { check_variable = { global.manufacturing_contract_share_default > 0 } } # Not set yet in history
+				multiply_temp_variable = { x_base_temp = 100 }
+				divide_temp_variable = { x_base_temp = global.manufacturing_contract_share_default }
+			}
+			if = {
+				limit = { check_variable = { x_temp > 0 } }
+				custom_effect_tooltip = add_manufacturing_base_tt
+			}
+			else_if = {
+				limit = { check_variable = { x_temp < 0 } }
+				custom_effect_tooltip = remove_manufacturing_base_tt
+			}
+			hidden_effect = {
+				add_to_variable = { manufacturing_base_bonus = x_temp } # In factories, so it works before the economy starts
+				if = { # The targets change at once, once the economy is running
+					limit = { has_variable = manufacturing_base }
+					manufacturing_base_update = yes
+				}
+			}
+			set_temp_variable = { x_temp = 0 }
+		}
+
 		# proj_create
 		# proj_cancel
 		# proj_clear
 		# proj_complete
 	## Population ## cc_40
 ###
+# M11: banking and currency. Country scope; player UI controls arrive with M13.
+mint_base_money = {
+    # x_temp: requested nominal issuance. Output: minted_temp, actual nominal issuance after law limits.
+    set_temp_variable = { minted_temp = 0 }
+    if = {
+        limit = { check_variable = { modifier@eco_minting_disabled = 0 } check_variable = { market_leader = THIS } check_variable = { x_temp > 0 } check_variable = { price_level > 0 } }
+        currency_policy_update = yes
+        currency_mint_headroom_update = yes
+        set_temp_variable = { minted_temp = { value = x_temp multiply = currency_mint_effectiveness divide = price_level min = mint_headroom multiply = price_level } }
+        add_to_variable = { base_money = minted_temp }
+        add_to_variable = { treasury = { value = minted_temp divide = price_level } }
+        money_shares_update = yes
+    }
+}
+set_minting_level = {
+	# x_temp: 0-4 (global.currency_minting_rates). The market leader mints that share of its coins every month until it changes.
+	if = {
+		limit = { check_variable = { modifier@eco_minting_disabled = 0 } check_variable = { market_leader = THIS } }
+		set_variable = { currency_minting_level = { value = x_temp clamp = { min = 0 max = 4 } } }
+		round_variable = currency_minting_level
+	}
+}
+currency_print_money = {
+	# The panic button. The market leader prints a tenth of its coins at once and its currency loses a tenth of its strength.
+	# Under a gold or silver law this suspends gold payments: for a year its money needs no gold and minting is worth its full
+	# amount, but people lose more trust in the banks, the more gold the law asks for. A pegged currency loses twice the strength.
+	# Not again until those months are over. Output: minted_temp (nominal).
+	set_temp_variable = { minted_temp = 0 }
+	if = {
+		limit = { can_print_money = yes }
+		set_variable = { currency_suspended = 0 }
+		currency_policy_update = yes
+		set_temp_variable = { print_panic_temp = { value = currency_backing multiply = 50 add = 10 } }
+		set_temp_variable = { print_fall_temp = global.currency_print_devaluation }
+		if = { limit = { has_idea = law_pegged_currency } multiply_temp_variable = { print_fall_temp = 2 } }
+		set_temp_variable = { minted_temp = { value = base_money multiply = global.currency_print_share } }
+		add_to_variable = { base_money = minted_temp }
+		add_to_variable = { treasury = { value = minted_temp divide = price_level } }
+		set_variable = { exchange_rate = { value = 1 subtract = print_fall_temp multiply = exchange_rate clamp = { min = 0.25 max = 4 } } }
+		set_variable = { currency_suspended = global.currency_suspension_months }
+		for_each_scope_loop = {
+			array = market_countries
+			subtract_from_variable = { bank_confidence_panic = print_panic_temp }
+		}
+		currency_policy_update = yes
+		money_shares_update = yes
+		currency_foreign_update = yes
+	}
+}
+buy_gold_reserves = {
+	# x_temp: real money, capped by the treasury. The market leader buys gold abroad, which goes into the currency's reserve.
+	# Output: gold_spent_temp.
+	set_temp_variable = { gold_spent_temp = 0 }
+	if = {
+		limit = { check_variable = { market_leader = THIS } check_variable = { price@token:valuables > 0 } }
+		set_temp_variable = { gold_spent_temp = { value = treasury max = 0 min = { value = x_temp max = 0 } } }
+		subtract_from_variable = { treasury = gold_spent_temp }
+		add_to_variable = { currency_reserves = { value = gold_spent_temp divide = price@token:valuables } }
+		currency_policy_update = yes
+		currency_reserves_update = yes
+		money_shares_update = yes
+	}
+}
+set_policy_rate = {
+	# x_temp: annual percent, 0 to 30. Lending rates refresh on the next monthly tick.
+	if = { limit = { check_variable = { modifier@eco_policy_rate_disabled = 0 } } set_variable = { central_bank_interest_rate = { value = x_temp clamp = { min = 0 max = 30 } } } }
+}
+recapitalize_bank = {
+	# x_temp: real money. Limited to positive treasury cash; no circular borrowing from the insolvent bank.
+	set_temp_variable = { recap_temp = { value = x_temp max = 0 min = { value = treasury max = 0 } } }
+	subtract_from_variable = { treasury = recap_temp }
+	add_to_variable = { bank_capital = recap_temp }
+	bank_credit_update = yes
+}
+bail_out_bank = {
+	# recapitalize_bank with what the banks lack: enough capital for every loan they have made, and half as much again. The treasury
+	# pays what it can. Works under an independent central bank too.
+	bank_bailout_update = yes
+	set_temp_variable = { x_temp = bank_bailout_cost }
+	recapitalize_bank = yes
+}
+bank_bailout_update = {
+	set_variable = { bank_bailout_cost = { value = bank_loans add = bank_credit_committed multiply = bank_capital_requirement multiply = global.bank_bailout_margin subtract = bank_capital max = 0 } }
+}
+lend_emergency_liquidity = {
+	# x_temp: real money requested by this country's bank, against performing assets, only while solvent.
+	# Its market's issuer creates base money with no treasury grant. Repayment retires the same money.
+	if = {
+		limit = { check_variable = { bank_capital > 0 } check_variable = { market_leader:price_level > 0 } }
+		set_temp_variable = { liquidity_temp = { value = bank_loans multiply = global.bank_emergency_loan_share subtract = bank_central_bank_loan max = 0 min = { value = x_temp max = 0 } } }
+		add_to_variable = { bank_central_bank_loan = liquidity_temp }
+		add_to_variable = { bank_reserves = liquidity_temp }
+		add_to_variable = { market_leader:base_money = { value = liquidity_temp multiply = market_leader:price_level } }
+		money_shares_update = yes
+		bank_credit_update = yes
+	}
+}
+default_debt = {
+	# x_temp, country_temp: same legacy units and creditor selection as remove_debt. Write-off, not repayment.
+	set_temp_variable = { debt_default_temp = 1 }
+	remove_debt = yes
+	set_temp_variable = { debt_default_temp = 0 }
+}

@@ -7,39 +7,80 @@
 
 #Market Updates
 	join_market = {
+		# Country, x_temp: destination leader (or a member of its market). Leaders bring their whole market.
 		if = {
-			limit = { NOT = { check_variable = { market_leader = x_temp } } }
-			set_variable = { market_leader = x_temp }
-			market_update = yes
+			limit = { country_exists = var:x_temp }
+			set_temp_variable = { jm_new = x_temp }
 			if = {
-				limit = {
-					is_in_array = {
-						array = global.markets
-						value = THIS
+				limit = { NOT = { check_variable = { jm_new = THIS } } }
+				set_temp_variable = { jm_new = jm_new:market_leader }
+			}
+			if = {
+				limit = { NOT = { check_variable = { market_leader = jm_new } } }
+				# Settle earlier automatic membership changes before caching the shares for this move.
+				money_markets_monthly = yes
+                set_temp_variable = { jm_old = market_leader }
+                set_variable = { jm_old:currency_membership_dirty = 1 }
+                set_variable = { jm_new:currency_membership_dirty = 1 }
+				if = {
+					limit = { check_variable = { market_leader = THIS } }
+					every_country = {
+						limit = { check_variable = { market_leader = jm_old } }
+						set_variable = { market_leader = jm_new }
+					}
+					# A whole-market merger transfers the entire stock, avoiding rounding residue in an inactive issuer.
+					if = {
+						limit = { check_variable = { price_level > 0 } check_variable = { jm_new:price_level > 0 } }
+						set_temp_variable = { jm_money = { value = base_money divide = price_level multiply = jm_new:price_level } }
+						add_to_variable = { jm_new:base_money = jm_money }
+						add_to_variable = { jm_new:currency_reserves = currency_reserves }
+						set_variable = { base_money = 0 }
+						set_variable = { currency_reserves = 0 }
+					}
+					every_country = {
+						limit = { check_variable = { currency_market = jm_old } }
+						set_variable = { currency_market = jm_new }
 					}
 				}
-				remove_from_array = {
-					array = global.markets
-					value = THIS
+				else = { set_variable = { market_leader = jm_new } }
+				if = {
+					limit = { check_variable = { jm_new = THIS } }
+                    set_variable = { price_level = { value = currency_price_level max = 0.01 } }
+                    set_variable = { exchange_rate = { value = currency_exchange_rate max = 0.25 } }
+                    set_variable = { currency_erosion = 1 }
 				}
+				var:jm_old = {
+					if = { limit = { check_variable = { market_leader = THIS } } market_setup = yes market_update = yes }
+				}
+				var:jm_new = { market_setup = yes market_update = yes }
+				every_country = { money_transfer_market = yes }
+				global_economy_update = yes
+                currency_membership_update = yes
+				money_shares_update = yes
 			}
 		}
 		custom_effect_tooltip = join_market_tooltip
+	}
+	leave_market = {
+		# Country. Take this member's GDP share of money and physical valuables into its own market.
+		set_temp_variable = { x_temp = THIS }
+		join_market = yes
 	}
 	market_update = { # The master market update script. Adds up all values from every state up to the market leader 
 		# Scope: Market Leader
 		# Make sure current scope is a market leader by doing check_variable = { market_leader = THIS }
 		
 		# The following two inputs allow market_update to run without running more strenuous operations. For performance
-		# ignore_state_market_temp - Does not recalc state markets if non-zero
+		# ignore_state_market_temp - Uses each member's goods totals from its last monthly tick (national_market_states_update)
+		#   instead of adding them up again. The monthly and weekly ticks set it: industries and pops only change once a month
 		# ignore_national_market_temp - Does not recalc state OR national markets if non-zero
 
 		set_temp_variable = { market_leader_temp = THIS }
 
         hidden_effect = {
 
-            # Runs the market_setup command again to ensure that all countries are in your market that SHOULD be
-            market_setup = yes
+            # Ensures that all countries are in your market that SHOULD be
+            market_members_update = yes
 
             for_each_loop = { # Reset to 0
                 array = global.resource_token_array
@@ -56,15 +97,6 @@
                     limit = {
                         check_variable = { ignore_national_market_temp = 0 }
                     }
-                    if = {
-                        limit = {
-                            check_variable = { ignore_state_market_temp = 0 }
-                        }
-                        every_controlled_state = {
-                            state_market_update = yes
-                        }
-                    }
-
                     national_market_update = yes
                 }
 
@@ -124,39 +156,55 @@
 			set_variable = { balance@var:r_type = supply@var:r_type }
 			subtract_from_variable = { balance@var:r_type = demand@var:r_type }
 
-			# Prices
+			# Target price. The actual price (price@) only moves toward it once a month, in market_prices_monthly
 			set_temp_variable = { s_temp = supply@var:r_type }
 			set_temp_variable = { d_temp = demand@var:r_type }
 			get_price = yes
-			set_variable = { price@var:r_type = p_return_temp }
-			
-			set_variable = { price_compared_to_base@var:r_type = price@var:r_type }
-			divide_variable = { price_compared_to_base@var:r_type = global.base_price@var:r_type }
-			subtract_from_variable = { price_compared_to_base@var:r_type = 1 }
+			if = { # Monopolies charge more (market_monopolies_update, M17)
+				limit = { check_variable = { monopoly_price@var:r_type > 0 } }
+				set_temp_variable = { p_return_temp = { value = 1 add = monopoly_price@var:r_type multiply = p_return_temp } }
+			}
+			set_variable = { target_price@var:r_type = p_return_temp }
+			if = { # While the economy is being set up (prices_snap_temp), and for a good with no price yet, the price starts at its target
+				limit = {
+					OR = {
+						check_variable = { prices_snap_temp = 1 }
+						NOT = { check_variable = { price@var:r_type > 0 } }
+					}
+				}
+				set_variable = { price@var:r_type = p_return_temp }
+			}
 		}
-		
+		if = {
+			limit = { check_variable = { prices_snap_temp = 1 } }
+			market_prices_update = yes
+		}
+
+		if = { limit = { check_variable = { skip_members_temp = 0 } }
 		for_each_scope_loop = { # Apply to each country
 			array = market_countries
-
+			if = { limit = { NOT = { check_variable = { market_leader_temp = THIS } } }
+			set_variable = { price_shipping_capacity = market_leader_temp:price_shipping_capacity }
 			for_each_loop = {
 				array = global.resource_token_array
 				value = r_type
 				set_variable = { supply@var:r_type = market_leader_temp:supply@var:r_type }
 				set_variable = { demand@var:r_type = market_leader_temp:demand@var:r_type }
 				set_variable = { balance@var:r_type = market_leader_temp:balance@var:r_type }
+				# The price only moves monthly (market_prices_update copies it then). Copying it here too gives a country that just joined the market its prices within the week
 				set_variable = { price@var:r_type = market_leader_temp:price@var:r_type }
 				set_variable = { price_compared_to_base@var:r_type = market_leader_temp:price_compared_to_base@var:r_type }
-				set_variable = { price_shipping_capacity = market_leader_temp:price_shipping_capacity }
-				
-				every_controlled_state = {
-					set_variable = { price@var:r_type = PREV.price@var:r_type }
-					set_variable = { price_compared_to_base@var:r_type = PREV.price_compared_to_base@var:r_type }
-				}
+			}
 			}
 		}
 
+        # The production screen's resources (resource_trade): a production-screen resource is a tenth of a good
+        # (global.military_resource_scale), and military production only gets the share of them its mobilisation law allows
+        # (military_resource_share, Q109). resource_cost@ is negative: it's a cost the modifier takes away
         for_each_scope_loop = { # Each country gets their own production + trade (multiplied by portion of GDP in market - only if it's imports)
 			array = market_countries
+			if = { limit = { NOT = { check_variable = { market_leader_temp = THIS } } }
+			set_temp_variable = { mobilised_temp = { value = modifier@military_resource_share multiply = global.military_resource_scale multiply = -1 } }
 			for_each_loop = {
 				array = global.resource_token_array
 				value = r_type
@@ -172,32 +220,38 @@
 					add_to_variable = { resource_cost@var:r_type = trade_amount_temp }
 				}
 
-				multiply_variable = { resource_cost@var:r_type = -1 }
+				multiply_variable = { resource_cost@var:r_type = mobilised_temp }
 				round_variable = resource_cost@var:r_type
 			}
+			}
         }
-		for_each_loop = { # Market leader gets a duplicate of all resources in the market
+		set_temp_variable = { mobilised_temp = { value = modifier@military_resource_share multiply = global.military_resource_scale multiply = -1 } }
+		for_each_loop = { # Market leader gets a duplicate of all resources in the market, on top of its own production (Strat 2026-12-21)
 			array = global.resource_token_array
 			value = r_type
 			# Trade
 			set_variable = { resource_cost@var:r_type = local_production@var:r_type }
 			add_to_variable = { resource_cost@var:r_type = production@var:r_type }
 			add_to_variable = { resource_cost@var:r_type = trade@var:r_type }
-			multiply_variable = { resource_cost@var:r_type = -1 }
+			multiply_variable = { resource_cost@var:r_type = mobilised_temp }
 			round_variable = resource_cost@var:r_type
+		}
 		}
 		
 		
+	}
+	market_statistics_update = {
+		# Scope: Market Leader. The market screen's biggest producing and consuming countries for each good. States keep no
+		# per-good totals: each country lists its sectors' biggest states instead (sector_states@, sectors_update).
+		# Monthly and at startup: production and demand only change once a month
+		set_temp_variable = { market_leader_temp = THIS }
+
 		for_each_loop = { # Market Statistics
 			array = global.resource_token_array
 			value = r_type
 
 			clear_array = market_production_countries@var:r_type
 			clear_array = market_consumption_countries@var:r_type
-
-			# Only includes top 5 states
-			clear_array = market_production_states@var:r_type
-			clear_array = market_consumption_states@var:r_type
 			
 			for_each_scope_loop = {
 				array = market_countries
@@ -225,91 +279,132 @@
 					}
 				}
 				if = { limit = { check_variable = { bb = 0 } } add_to_array = { market_leader_temp:market_consumption_countries@var:r_type = THIS } }
+			}
+		}
+	}
+	market_prices_monthly = {
+		# Scope: Market Leader
+		# Runs once a month, at the start of the tick, so revenue, wages, pop spending and GDP all use the same prices.
+		# Moves the market price (price@) and the world price (global_market_price@) part of the way toward the targets
+		# the weekly trade tick last set (target_price@, global_market_target_price@). Trade itself works off the targets.
 
-				# Check the top 5 producing states of each country. Put them in a list.
-				set_temp_variable = { highest_state_temp = production_states@var:r_type^0 }
-				if = { limit = { check_variable = { highest_state_temp:production@var:r_type > market_leader_temp:market_production_states@var:r_type^4 } }
-					for_loop_effect = {
-						end = 5 value = ii break = bbb
-						set_temp_variable = { market_state_temp = production_states@var:r_type^ii }
+		for_each_loop = {
+			array = global.resource_token_array
+			value = r_type
 
-						if = { limit = { check_variable = { ii < production_states@var:r_type^num } }
-							for_each_loop = {
-								array = market_leader_temp:market_production_states@var:r_type
-								index = ii value = vv break = bb
+			set_temp_variable = { p_return_temp = price@var:r_type }
+			set_temp_variable = { target_temp = target_price@var:r_type }
+			price_step = yes
+			set_variable = { price@var:r_type = p_return_temp }
 
-								if = { limit = { check_variable = { vv:production@var:r_type < market_state_temp:production@var:r_type } }
-									add_to_array = { array = market_leader_temp:market_production_states@var:r_type value = market_state_temp index = ii }
-									set_temp_variable = { bb = 1 }
-								}
-							}
-							if = { limit = { check_variable = { bb = 0 } } add_to_array = { market_leader_temp:market_production_states@var:r_type = market_state_temp } }
-							
-							if = { limit = { check_variable = { market_leader_temp:market_production_states@var:r_type^num > 5 } } 
-								remove_from_array = { array = market_leader_temp:market_production_states@var:r_type index = 5 } 
-							}
-						}
-						else = {
-							set_temp_variable = { bbb = 1 }
-						}
-					}
+			set_temp_variable = { p_return_temp = global_market_price@var:r_type }
+			set_temp_variable = { target_temp = global_market_target_price@var:r_type }
+			price_step = yes
+			set_variable = { global_market_price@var:r_type = p_return_temp }
+		}
+
+		market_prices_update = yes
+	}
+	market_prices_update = {
+        currency_trade_exchange_update = yes
+        currency_trade_prices_update = yes
+		# Scope: Market Leader
+		# Copies the actual prices to every country in the market and to their states, after they move (and at startup)
+
+		set_temp_variable = { market_leader_temp = THIS }
+
+		for_each_loop = {
+			array = global.resource_token_array
+			value = r_type
+
+			set_variable = { price_compared_to_base@var:r_type = { value = price@var:r_type divide = global.base_price@var:r_type subtract = 1 } }
+			set_variable = { global_market_price_compared_to_base@var:r_type = { value = trade_world_price@var:r_type divide = global.base_price@var:r_type subtract = 1 } }
+		}
+
+		for_each_scope_loop = {
+			array = market_countries
+
+			for_each_loop = {
+				array = global.resource_token_array
+				value = r_type
+				set_variable = { price@var:r_type = market_leader_temp:price@var:r_type }
+				set_variable = { price_compared_to_base@var:r_type = market_leader_temp:price_compared_to_base@var:r_type }
+			}
+			every_owned_state = {
+				for_each_loop = {
+					array = global.resource_token_array
+					value = r_type
+					set_variable = { price@var:r_type = PREV.price@var:r_type }
+					set_variable = { price_compared_to_base@var:r_type = PREV.price_compared_to_base@var:r_type }
 				}
-				
-				# Check the top 5 consuming states of each country. Put them in a list.
-				set_temp_variable = { highest_state_temp = consumption_states@var:r_type^0 }
-				if = { limit = { check_variable = { highest_state_temp:demand@var:r_type > market_leader_temp:market_consumption_states@var:r_type^4 } }
-					for_loop_effect = {
-						end = 5 value = ii break = bbb
-						set_temp_variable = { market_state_temp = consumption_states@var:r_type^ii }
+			}
+		}
 
-						if = { limit = { check_variable = { ii < consumption_states@var:r_type^num } }
-							for_each_loop = {
-								array = market_leader_temp:market_consumption_states@var:r_type
-								index = ii value = vv break = bb
+		market_cache_update = yes
+	}
+	market_cache_update = {
+		# Scope: Market Leader. Runs from market_prices_update, once the members have the new prices
+		# The market layer of the PM/AM cache (see cache_register_industry): each sector's output value and each method's input and
+		# construction cost, at the market's prices. Worked out once per market for every sector and method a member uses, and
+		# copied to each member that uses it. The leader keeps the market's copy, stamped with the price update it belongs to.
+		add_to_variable = { market_cache_stamp = 1 }
+		set_temp_variable = { market_leader_temp = THIS }
 
-								if = { limit = { check_variable = { vv:demand@var:r_type < market_state_temp:demand@var:r_type } }
-									add_to_array = { array = market_leader_temp:market_consumption_states@var:r_type value = market_state_temp index = ii }
-									set_temp_variable = { bb = 1 }
-								}
-							}
-							if = { limit = { check_variable = { bb = 0 } } add_to_array = { market_leader_temp:market_consumption_states@var:r_type = market_state_temp } }
-							
-							if = { limit = { check_variable = { market_leader_temp:market_consumption_states@var:r_type^num > 5 } } 
-								remove_from_array = { array = market_leader_temp:market_consumption_states@var:r_type index = 5 } 
-							}
-						}
-						else = {
-							set_temp_variable = { bbb = 1 }
-						}
-					}
+		for_each_scope_loop = {
+			array = market_countries
+
+			for_each_loop = {
+				array = sectors
+				value = cache_token
+				if = {
+					limit = { check_variable = { market_leader_temp:market_output_stamp@var:cache_token = market_leader_temp:market_cache_stamp } }
+					set_variable = { market_output_value@var:cache_token = market_leader_temp:market_output_value@var:cache_token }
+				}
+				else = { # Each member has the market's prices, so the first member to need it works it out for the market
+					cache_sector_calc = yes
+					set_variable = { market_leader_temp:market_output_value@var:cache_token = market_output_value@var:cache_token }
+					set_variable = { market_leader_temp:market_output_stamp@var:cache_token = market_leader_temp:market_cache_stamp }
+				}
+			}
+			for_each_loop = {
+				array = methods_in_use
+				value = cache_token
+				if = {
+					limit = { check_variable = { market_leader_temp:method_cost_stamp@var:cache_token = market_leader_temp:market_cache_stamp } }
+					set_variable = { method_input_cost@var:cache_token = market_leader_temp:method_input_cost@var:cache_token }
+					set_variable = { method_construction_cost@var:cache_token = market_leader_temp:method_construction_cost@var:cache_token }
+				}
+				else = {
+					cache_method_calc = yes
+					set_variable = { market_leader_temp:method_input_cost@var:cache_token = method_input_cost@var:cache_token }
+					set_variable = { market_leader_temp:method_construction_cost@var:cache_token = method_construction_cost@var:cache_token }
+					set_variable = { market_leader_temp:method_cost_stamp@var:cache_token = market_leader_temp:market_cache_stamp }
 				}
 			}
 		}
 	}
 	national_market_update = {
-		
+		# The country's goods demand and supply for its market: its industries' and pops' totals (states_need@,
+		# states_production@), plus military demand, which changes daily. ignore_state_market_temp keeps the totals from the
+		# country's last monthly tick. Otherwise they're added up again
+		if = {
+			limit = { check_variable = { ignore_state_market_temp = 0 } }
+			national_market_states_update = yes
+		}
+
 		calculate_military_demand = yes
 
-		for_each_loop = { # Reset to 0
+		for_each_loop = {
 			array = global.resource_token_array
 			value = r_type
-			
-			set_variable = { local_need@var:r_type = military_demand@var:r_type }
-			set_variable = { local_production@var:r_type = 0 }
+
+			set_variable = { local_need@var:r_type = { value = military_demand@var:r_type add = states_need@var:r_type } }
+			set_variable = { local_production@var:r_type = states_production@var:r_type }
 		}
 
-		every_controlled_state = { # Calculate & Add up each state			
-			for_each_loop = { # Add to national scope
-				array = global.resource_token_array
-				value = r_type
-
-				add_to_variable = { PREV.local_need@var:r_type = demand@var:r_type }
-				add_to_variable = { PREV.local_production@var:r_type = production@var:r_type }
-			}
-		}
-		
 		set_temp_variable = { modifier_temp = modifier@military_production_cost_factor }
 		add_to_temp_variable = { modifier_temp = 1 }
+		divide_temp_variable = { modifier_temp = global.military_resource_scale } # A production-screen resource is a tenth of a good
 
 		for_each_loop = { # Military Resources
 			array = global.resource_token_array
@@ -326,102 +421,213 @@
 			add_to_variable = { local_need@var:r_type = amount_temp }
 			#set_variable = { balance@var:r_type = resource@var:r_type }
 		}
-		
+	}
+	national_market_states_update = {
+		# Country scope. The goods its states make and use, for its market: states_production@<good> and states_need@<good>.
+		# No state keeps per-good totals. Industries are added up by sector, and those are turned into goods once per country:
+		#   output@<sector> - the bundles of base production its state-industries made
+		#   sector_pm_scale@<sector>, sector_am_scale@<sector> - the input_scale@ of its state-industries on each PM and AM, in
+		#     arrays parallel to the building's method lists (global.building_production_methods@, building_automation_methods@)
+		#   sector_pm_size@<sector>, sector_am_size@<sector> - the method mix: the sector's size on each PM and AM, in the same
+		#     arrays. Not needed for the goods, but this pass finds each method's place in the lists anyway
+		# Subsistence farms (not a sector) add their goods, and each state its pops' demand (pops_need@<good>, get_pop_needs),
+		# construction and retooling. Runs once a month after the country's states update, and whenever market_update asks
+		# for fresh totals
 		for_each_loop = {
 			array = global.resource_token_array
 			value = r_type
-			clear_array = production_states@var:r_type
-			clear_array = consumption_states@var:r_type
-			if = { limit = { check_variable = { local_production@var:r_type > 0 } }
-				every_controlled_state = {
-					# Add production from this state to production states array, sorted
-					if = { limit = { check_variable = { production@var:r_type > 0 } }
-						for_each_loop = {
-							array = controller:production_states@var:r_type
-							index = ii value = vv break = bb
-							
-							if = { limit = { check_variable = { vv:production@var:r_type < production@var:r_type } }
-								add_to_array = { array = controller:production_states@var:r_type value = THIS index = ii }
-								set_temp_variable = { bb = 1 }
+			set_variable = { states_need@var:r_type = 0 }
+            set_variable = { household_goods@var:r_type = 0 }
+			set_variable = { states_production@var:r_type = 0 }
+		}
+		for_each_loop = {
+			array = sectors
+			value = g_token
+			set_variable = { output@var:g_token = 0 }
+			set_temp_variable = { g_n_temp = global.building_production_methods@var:g_token^num }
+			clear_array = sector_pm_size@var:g_token
+			clear_array = sector_pm_scale@var:g_token
+			resize_array = { array = sector_pm_size@var:g_token value = 0 size = g_n_temp }
+			resize_array = { array = sector_pm_scale@var:g_token value = 0 size = g_n_temp }
+			set_temp_variable = { g_n_temp = global.building_automation_methods@var:g_token^num }
+			clear_array = sector_am_size@var:g_token
+			clear_array = sector_am_scale@var:g_token
+			resize_array = { array = sector_am_size@var:g_token value = 0 size = g_n_temp }
+			resize_array = { array = sector_am_scale@var:g_token value = 0 size = g_n_temp }
+		}
+
+		every_owned_state = {
+			for_each_loop = {
+				array = industries
+				value = g_token
+				if = {
+					limit = {
+						check_variable = { size@var:g_token > 0 } # Railways and ports at size 0 aren't updated, and keep old figures
+						NOT = { check_variable = { g_token = token:subsistence_farm } }
+					}
+					if = {
+						limit = { check_variable = { output@var:g_token > 0 } }
+						add_to_variable = { PREV.output@var:g_token = output@var:g_token }
+					}
+					set_temp_variable = { g_size_temp = size@var:g_token }
+					set_temp_variable = { g_scale_temp = input_scale@var:g_token }
+					set_temp_variable = { g_pm_temp = production_method@var:g_token }
+					set_temp_variable = { g_am_temp = automation_method@var:g_token }
+					PREV = {
+						if = {
+							limit = { check_variable = { sector_pm_size@var:g_token^num > 0 } } # Unregistered: a state taken this month
+							set_temp_variable = { g_break_temp = 0 }
+							for_each_loop = {
+								array = global.building_production_methods@var:g_token
+								index = g_m value = g_method_temp break = g_break_temp
+								if = { limit = { check_variable = { g_method_temp = g_pm_temp } }
+									add_to_variable = { sector_pm_size@var:g_token^g_m = g_size_temp }
+									add_to_variable = { sector_pm_scale@var:g_token^g_m = g_scale_temp }
+									set_temp_variable = { g_break_temp = 1 }
+								}
 							}
 						}
-						if = { limit = { check_variable = { bb = 0 } } add_to_array = { controller:production_states@var:r_type = THIS } }
-					}
-					
-					# Add consumption from this state to consumption states array, sorted
-					if = { limit = { check_variable = { demand@var:r_type > 0 } }
-						for_each_loop = {
-							array = controller:consumption_states@var:r_type
-							index = ii value = vv break = bb
-
-							if = { limit = { check_variable = { vv:demand@var:r_type < demand@var:r_type } }
-								add_to_array = { array = controller:consumption_states@var:r_type value = THIS index = ii }
-								set_temp_variable = { bb = 1 }
+						if = {
+							limit = {
+								NOT = { check_variable = { g_am_temp = 0 } }
+								check_variable = { sector_am_size@var:g_token^num > 0 }
+							}
+							set_temp_variable = { g_break_temp = 0 }
+							for_each_loop = {
+								array = global.building_automation_methods@var:g_token
+								index = g_m value = g_method_temp break = g_break_temp
+								if = { limit = { check_variable = { g_method_temp = g_am_temp } }
+									add_to_variable = { sector_am_size@var:g_token^g_m = g_size_temp }
+									add_to_variable = { sector_am_scale@var:g_token^g_m = g_scale_temp }
+									set_temp_variable = { g_break_temp = 1 }
+								}
 							}
 						}
-						if = { limit = { check_variable = { bb = 0 } } add_to_array = { controller:consumption_states@var:r_type = THIS } }
 					}
 				}
 			}
-		}
-	}
-	state_market_update = {
 
-		for_each_loop = { # Resets values to 0
-			array = global.resource_token_array
-			value = r_type
-			set_variable = { supply@var:r_type = 0 }
-			set_variable = { production@var:r_type = 0 }
-
-			set_variable = { demand@var:r_type = 0 }
-			add_to_variable = { demand@var:r_type = pops_need@var:r_type }
-			set_variable = { demand_input@var:r_type = 0 }
-		}
-
-		for_each_loop = { # Industries - Adding production to supply & inputs to demand
-			array = industries
-			value = b_type
-
-			for_each_loop = { # Output
-				array = global.building_base_production@var:b_type
-				value = br_token
-				index = ii
-
-				add_to_variable = { production@var:br_token = production@var:b_type^ii }
+			# Subsistence farms aren't a sector (Q85), so their goods are added here
+			for_each_loop = {
+				array = global.building_base_production@token:subsistence_farm
+				value = r_type
+				index = g_i
+				set_temp_variable = { g_amount_temp = global.building_base_production_amount@token:subsistence_farm^g_i }
+				multiply_temp_variable = { g_amount_temp = output@token:subsistence_farm }
+				add_to_variable = { PREV.states_production@var:r_type = g_amount_temp }
 			}
-			for_each_loop = { # Input
-				array = input@var:b_type
-				value = br_token
-				index = ii
 
-				add_to_variable = { demand_input@var:br_token = input_amount@var:b_type^ii }
+			for_each_loop = {
+				array = global.pop_needs_resources
+				value = r_type
+				add_to_variable = { PREV.states_need@var:r_type = pops_need@var:r_type }
+                add_to_variable = { PREV.household_goods@var:r_type = pops_need@var:r_type }
 			}
-			if = { # Retooling
-				limit = { NOT = { check_variable = { retooling_pm@var:b_type = 0 } } }
+
+			for_each_loop = { # Construction
+				array = industries_construction_array
+				value = g_token
 				for_each_loop = {
-					array = retooling_resources@var:b_type
-					value = br_token
-					index = ii
-
-					add_to_variable = { demand@var:br_token = retooling_amount@var:b_type^ii }
+					array = construction_resources@var:g_token
+					value = r_type
+					index = g_i
+					add_to_variable = { PREV.states_need@var:r_type = construction_amount@var:g_token^g_i }
 				}
 			}
-			if = { # Construction
-				limit = { NOT = { check_variable = { construction@var:b_type = 0 } } }
+			if = { # A category upgrade (state_category_monthly)
+				limit = { check_variable = { category_upgrade_goods > 0 } }
 				for_each_loop = {
-					array = construction_resources@var:b_type
-					value = br_token
-					index = ii
-
-					add_to_variable = { demand@var:br_token = construction_amount@var:b_type^ii }
+					array = global.category_upgrade_goods
+					value = r_type
+					index = g_i
+					set_temp_variable = { g_amount_temp = global.category_upgrade_goods_amount^g_i }
+					multiply_temp_variable = { g_amount_temp = category_upgrade_goods }
+					add_to_variable = { PREV.states_need@var:r_type = g_amount_temp }
+				}
+			}
+			if = { # HOI4's state buildings (state_buildings_monthly)
+				limit = { check_variable = { state_building_goods > 0 } }
+				for_each_loop = {
+					array = global.category_upgrade_goods
+					value = r_type
+					index = g_i
+					set_temp_variable = { g_amount_temp = global.category_upgrade_goods_amount^g_i }
+					multiply_temp_variable = { g_amount_temp = state_building_goods }
+					add_to_variable = { PREV.states_need@var:r_type = g_amount_temp }
+				}
+			}
+			if = { # Homes (land_and_homes_monthly)
+				limit = { check_variable = { homes_goods > 0 } }
+				for_each_loop = {
+					array = global.homes_goods
+					value = r_type
+					index = g_i
+					set_temp_variable = { g_amount_temp = global.homes_goods_amount^g_i }
+					multiply_temp_variable = { g_amount_temp = homes_goods }
+					add_to_variable = { PREV.states_need@var:r_type = g_amount_temp }
+				}
+				add_to_variable = { PREV.states_need@token:steel = homes_steel }
+			}
+			for_each_loop = { # Retooling
+				array = industries_retooling_array
+				value = g_token
+				for_each_loop = {
+					array = retooling_resources@var:g_token
+					value = r_type
+					index = g_i
+					add_to_variable = { PREV.states_need@var:r_type = retooling_amount@var:g_token^g_i }
 				}
 			}
 		}
-		
-		for_each_loop = { # Adds values together
-			array = global.resource_token_array
-			value = r_type
-			add_to_variable = { demand@var:r_type = demand_input@var:r_type }
+
+		for_each_loop = { # What each sector made and used
+			array = sectors
+			value = g_token
+			if = {
+				limit = { check_variable = { output@var:g_token > 0 } }
+				for_each_loop = {
+					array = global.building_base_production@var:g_token
+					value = r_type
+					index = g_i
+					set_temp_variable = { g_amount_temp = global.building_base_production_amount@var:g_token^g_i }
+					multiply_temp_variable = { g_amount_temp = output@var:g_token }
+					add_to_variable = { states_production@var:r_type = g_amount_temp }
+				}
+			}
+			for_each_loop = {
+				array = sector_pm_scale@var:g_token
+				value = g_scale_temp
+				index = g_m
+				if = {
+					limit = { check_variable = { g_scale_temp > 0 } }
+					set_temp_variable = { g_method_temp = global.building_production_methods@var:g_token^g_m }
+					for_each_loop = {
+						array = global.pm_input@var:g_method_temp
+						value = r_type
+						index = g_i
+						set_temp_variable = { g_amount_temp = global.pm_input_amount@var:g_method_temp^g_i }
+						multiply_temp_variable = { g_amount_temp = g_scale_temp }
+						add_to_variable = { states_need@var:r_type = g_amount_temp }
+					}
+				}
+			}
+			for_each_loop = {
+				array = sector_am_scale@var:g_token
+				value = g_scale_temp
+				index = g_m
+				if = {
+					limit = { check_variable = { g_scale_temp > 0 } }
+					set_temp_variable = { g_method_temp = global.building_automation_methods@var:g_token^g_m }
+					for_each_loop = {
+						array = global.pm_input@var:g_method_temp
+						value = r_type
+						index = g_i
+						set_temp_variable = { g_amount_temp = global.pm_input_amount@var:g_method_temp^g_i }
+						multiply_temp_variable = { g_amount_temp = g_scale_temp }
+						add_to_variable = { states_need@var:r_type = g_amount_temp }
+					}
+				}
+			}
 		}
 	}
 
@@ -477,9 +683,12 @@
 				check_variable = { market_leader = THIS }
 				is_tribal_tag = no
 			}
-			set_temp_variable = { gdp_temp = gdp }
-			divide_temp_variable = { gdp_temp = 1000 }
-			add_to_variable = { global.gdp = gdp_temp }
+			# Each market counts in its own currency, so its GDP is changed into the base one before they're added up or compared.
+			# There are no exchange rates yet the first time, before money_startup
+			set_temp_variable = { gdp_rate = 1 }
+			if = { limit = { check_variable = { exchange_rate > 0 } } set_temp_variable = { gdp_rate = { value = exchange_rate max = 0.25 } } }
+			set_variable = { market_gdp_base = { value = market_gdp multiply = gdp_rate } }
+			add_to_variable = { global.gdp = { value = market_gdp_base divide = 1000 } }
 
 			for_each_loop = {
 				array = global.markets
@@ -489,7 +698,7 @@
 
 				if = {
 					limit = {
-						check_variable = { vv:market_gdp < market_gdp }
+						check_variable = { vv:market_gdp_base < market_gdp_base }
 					}
 					add_to_array = { 
 						array = global.markets 
@@ -519,7 +728,6 @@
 		set_temp_variable = { p_return_temp = global.base_price@var:r_type }
 		if = {
 			limit = {
-				NOT = { check_variable = { r_type = token:valuables } }
 				is_in_array = { global.resource_token_array = r_type }
 				#NOT = { check_variable = { r_type = token:resource_finance } }
 			}
@@ -560,22 +768,77 @@
 				}
 			}
 		}
-		else_if = {
-			limit = {
-				check_variable = { r_type = token:valuables }
+	}
+	price_step = {
+		# Moves a price part of the way toward its target. A wider gap closes a bigger share of itself each month,
+		# and a gap inside the dead band doesn't move the price at all.
+		# The gap is max(target/price, price/target) - 1, so a doubling and a halving count the same.
+		#Input: p_return_temp (actual price), target_temp (target price)
+		#Return: p_return_temp
+		#Any Scope
+
+		if = {
+			limit = { # Both are guarded: a math expression doesn't return 0 when dividing by 0
+				check_variable = { target_temp > 0 }
+				check_variable = { p_return_temp > 0 }
 			}
-			multiply_temp_variable = { p_return_temp = 2 }
+			set_temp_variable = { gap_temp = { value = target_temp divide = p_return_temp max = { value = p_return_temp divide = target_temp } subtract = 1 } }
+			if = {
+				limit = { check_variable = { gap_temp > global.price_dead_band } }
+				add_to_temp_variable = {
+					p_return_temp = {
+						value = target_temp
+						subtract = p_return_temp
+						multiply = {
+							value = gap_temp
+							multiply = global.price_step_slope
+							add = global.price_step_base
+							min = global.price_step_max
+						}
+					}
+				}
+			}
 		}
 	}
 
+	population_transport_supply = {
+		# State scope. Input (temp): pt_level, how much HOI4 infrastructure it has. Output (temp): pt_supply, the transport supply its
+		# people add, and pt_cap, the most it can be. Infrastructure mostly raises that cap (Q103), and each person carries a little more too
+		set_temp_variable = { pt_cap = {
+			value = global.infrastructure_cap_per_level
+			multiply = pt_level
+			add = global.base_infrastructure_cap
+			add = owner:modifier@base_infrastructure_cap_modifier
+			multiply = { value = 1 add = owner:modifier@base_infrastructure_cap_factor }
+		} }
+		set_temp_variable = { pt_supply = {
+			value = global.infrastructure_per_pop_per_level
+			multiply = pt_level
+			add = global.base_infrastructure_per_pop
+			multiply = { value = pops subtract = pops@token:tribal }
+			multiply = { value = 1 add = owner:modifier@base_infrastructure_factor }
+			min = pt_cap
+			max = 0
+		} }
+	}
 	calc_industrial_capacity = {
-		set_variable = { industrial_capacity = global.base_industrial_capacity }
-		set_variable = { industrial_capacity_use = 0 }
+		# State Scope
+		# Transport supply & demand -> Infrastructure Efficiency, and the rate railways & ports get paid.
+		# Runs before this month's industries update, so it works off of last month's demand.
+		# Supply from population follows HOI4's infrastructure, without what's damaged, and road techs. Infrastructure also sets
+		# the most it can be (Q103): roads only carry so much freight
+		set_temp_variable = { pt_level = building_level@infrastructure }
+		subtract_from_temp_variable = { pt_level = damaged_building_level@infrastructure }
+		population_transport_supply = yes
 
-		add_to_variable = { industrial_capacity = modifier@local_industrial_capacity_modifier }
-		#add_to_variable = { industrial_capacity = controller:modifier@industrial_capacity_modifier }
-		add_to_variable = { industrial_capacity_use = modifier@local_industrial_capacity_use_modifier }
-		#add_to_variable = { industrial_capacity_use = controller:modifier@industrial_capacity_use_modifier }
+		set_variable = {
+			industrial_capacity = {
+				value = pt_supply
+				add = { value = global.base_industrial_capacity multiply = { value = 1 add = { value = owner:infrastructure_effect multiply = owner:government_effectiveness } } }
+				add = modifier@local_industrial_capacity_modifier
+			}
+		}
+		set_variable = { industrial_capacity_use = modifier@local_industrial_capacity_use_modifier }
 
 		for_each_loop = {
 			array = industries
@@ -585,77 +848,81 @@
 			add_to_variable = { industrial_capacity = industrial_capacity@var:b_type }
 		}
 
-
-		set_variable = { price_industrial_capacity = global.base_price_industrial_capacity }
+		# Both ratios are guarded: a math expression doesn't return 0 when dividing by 0
 		if = {
 			limit = {
-				check_variable = { industrial_capacity_use > industrial_capacity }
-			}
-			set_variable = { industrial_capacity_service = industrial_capacity }
-			divide_variable = { industrial_capacity_service = industrial_capacity_use }
-			# multiply_variable = { industrial_capacity_service = industrial_capacity }
-			# divide_variable = { industrial_capacity_service = industrial_capacity_use }
-		}
-		else = {
-			set_variable = { industrial_capacity_service = 1 }
-		}
-
-		set_temp_variable = { industrial_capacity_use_temp = industrial_capacity_use }
-		multiply_temp_variable = { industrial_capacity_use_temp = 1.25 }
-		if = {
-			limit = {
-				check_variable = { industrial_capacity_use > industrial_capacity }
+				check_variable = { industrial_capacity_use > 0 }
+				check_variable = { industrial_capacity > 0 }
 			}
 			if = {
-				limit = {
-					check_variable = { industrial_capacity > 0.0 }
-				}
-				set_temp_variable = { grp_multiplier = industrial_capacity_use_temp }
-				divide_temp_variable = { grp_multiplier = industrial_capacity }
-				add_to_temp_variable = { grp_multiplier = 1 }
-				divide_temp_variable = { grp_multiplier = 2 }
-
-				if = {
-					limit = {
-						check_variable = { grp_multiplier > 2.0 }
+				limit = { check_variable = { industrial_capacity < industrial_capacity_use } }
+				set_variable = {
+					infrastructure_efficiency = {
+						value = industrial_capacity
+						divide = industrial_capacity_use
+						max = global.infrastructure_efficiency_floor
 					}
-					set_temp_variable = { grp_multiplier = 2.0 }
 				}
 			}
 			else = {
-				set_temp_variable = { grp_multiplier = 2.0 }
-			}
-
-			multiply_variable = { price_industrial_capacity = grp_multiplier }
-		}
-		else = {
-			if = {
-				limit = {
-					check_variable = { industrial_capacity_use_temp > 0.0 }
-				}
-				set_temp_variable = { grp_sd = industrial_capacity }
-				divide_temp_variable = { grp_sd = industrial_capacity_use_temp }
-
-				set_temp_variable = { grp_multiplier = 3 }
-				subtract_from_temp_variable = { grp_multiplier = grp_sd }
-				divide_temp_variable = { grp_multiplier = 2 }
-
-				if = {
-					limit = {
-						check_variable = { grp_multiplier < 0.25 }
+				set_variable = {
+					infrastructure_efficiency = {
+						value = 1
+						subtract = {
+							value = industrial_capacity_use
+							divide = industrial_capacity
+						}
+						multiply = global.infrastructure_efficiency_bonus
+						add = 1
 					}
-					set_temp_variable = { grp_multiplier = 0.25 }
 				}
 			}
-			else = {
-				set_temp_variable = { grp_multiplier = 0.25 }
+			set_variable = {
+				price_industrial_capacity = {
+					value = industrial_capacity_use
+					divide = industrial_capacity
+					clamp = { min = global.transport_pay_floor max = global.transport_pay_cap }
+					multiply = global.base_price_industrial_capacity
+				}
 			}
+		}
+		else_if = { # No transport supply at all
+			limit = { check_variable = { industrial_capacity_use > 0 } }
+			set_variable = { infrastructure_efficiency = global.infrastructure_efficiency_floor }
+			set_variable = { price_industrial_capacity = { value = global.transport_pay_cap multiply = global.base_price_industrial_capacity } }
+		}
+		else = { # No transport demand at all
+			set_variable = { infrastructure_efficiency = { value = 1 add = global.infrastructure_efficiency_bonus } }
+			set_variable = { price_industrial_capacity = { value = global.transport_pay_floor multiply = global.base_price_industrial_capacity } }
+		}
 
-			multiply_variable = { price_industrial_capacity = grp_multiplier } #P = B * ((3 - S/D) / 2)
+		# Transport is local, so railways don't follow a national target: railway_utilisation, in %, is what they'd have to run
+		# at to carry what the state's other supply doesn't (industry_utilisation_calc)
+		if = {
+			limit = { check_variable = { industrial_capacity@token:railway > 0 } }
+			set_variable = {
+				railway_utilisation = {
+					value = industrial_capacity_use
+					subtract = industrial_capacity
+					add = industrial_capacity@token:railway
+					multiply = production_percentage@token:railway
+					divide = industrial_capacity@token:railway
+					clamp = { min = global.sector_utilisation_min max = 100 }
+				}
+			}
 		}
 	}
 	calc_shipping_capacity = {
-		set_variable = { price_shipping_capacity = 1 }
+		# Market leader. The market's shipping pool: 100, plus convoys, plus every member's ports.
+		# The shipping price follows use (Q104): the latest weekly shipping usage, clamped. Traders pay it per unit of shipping
+		# they use (trade_update), and ports are paid it per unit of capacity (industry_update). Members copy it in market_update
+		set_variable = {
+			price_shipping_capacity = {
+				value = shipping_usage
+				clamp = { min = global.shipping_price_floor max = global.shipping_price_cap }
+				multiply = global.base_price_shipping_capacity
+			}
+		}
 
 		set_variable = { shipping_capacity_convoys = shipping_convoys }
 		multiply_variable = { shipping_capacity_convoys = global.shipping_capacity_per_convoy }
@@ -664,7 +931,8 @@
 		add_to_variable = { shipping_capacity = shipping_capacity_convoys }
 		for_each_scope_loop = { # Add up each country
 			array = market_countries
-			every_controlled_state = {
+			every_owned_state = {
+				limit = { check_variable = { occupied = 0 } } # An occupied port ships nothing for its owner
 				add_to_variable = { PREV.PREV.shipping_capacity = shipping_capacity@port }
 			}
 		}
@@ -928,9 +1196,10 @@
 				add_to_temp_variable = { trade_min_temp = need@var:resource_temp }
 				clamp_temp_variable = { var = trade_min_temp max = 0 }
 
+				set_temp_variable = { world_floor_temp = { value = global.base_price@var:resource_temp multiply = 0.25 } }
 				if = {
-					limit = {
-						check_variable = { global_market_price_compared_to_base@var:resource_temp > -0.75 }
+					limit = { # The target world price is above its floor
+						check_variable = { trade_world_target_price@var:resource_temp > world_floor_temp }
 					}
 					clamp_temp_variable = { var = amount_temp max = trade_max_temp min = trade_min_temp }
 				}
@@ -976,6 +1245,8 @@
 		set_variable = { global.markets_count = global.markets^num }
 		for_each_scope_loop = {
 			array = global.markets
+			set_variable = { market_can_trade = 0 }
+			if = { limit = { can_trade = yes } set_variable = { market_can_trade = 1 } }
 			for_each_loop = {
 				array = global.resource_token_array
 				value = r_type
@@ -1012,11 +1283,7 @@
 			set_temp_variable = { s_temp = global.market_supply@var:r_type }
 			set_temp_variable = { d_temp = global.market_demand@var:r_type }
 			get_price = yes
-			set_variable = { global.market_price@var:r_type = p_return_temp }
-			
-			set_variable = { global.market_price_compared_to_base@var:r_type = global.market_price@var:r_type }
-			divide_variable = { global.market_price_compared_to_base@var:r_type = global.base_price@var:r_type }
-			subtract_from_variable = { global.market_price_compared_to_base@var:r_type = 1 }
+			set_variable = { global.market_target_price@var:r_type = p_return_temp } # Trade uses each market leader's own view of the world (global_market_price@)
 		}
 	}
 
@@ -1041,7 +1308,6 @@
 		local_global_market_update = yes
 		trade_update_quantity = yes
 		trade_update_value = yes
-		local_global_market_calculations = yes
 
 		if = {
 			limit = {
@@ -1167,6 +1433,8 @@
 		}
 	}
 	trade_update_value = {
+        set_variable = { import_value = 0 }
+        set_variable = { export_value = 0 }
 		set_variable = { trade_productivity = 0 } # Average trade productivity
 		set_variable = { trade_jobs = 0 } # Total trade jobs
 		set_variable = { trade_value = 0 } # Total trade value
@@ -1177,6 +1445,15 @@
 			array = global.resource_token_array
 			value = r_type
 
+            # Only fulfilled routes settle externally. The hypothetical minimum route below is AI-only.
+            if = {
+                limit = { check_variable = { trade@var:r_type > 0 } NOT = { check_variable = { offers@var:r_type = 0 } } }
+                add_to_variable = { import_value = { value = trade@var:r_type multiply = trade_world_price@var:r_type } }
+            }
+            else_if = {
+                limit = { check_variable = { trade@var:r_type < 0 } NOT = { check_variable = { offers@var:r_type = 0 } } }
+                add_to_variable = { export_value = { value = trade@var:r_type multiply = -1 multiply = trade_world_price@var:r_type } }
+            }
 			if = { # Normal Trade
 				limit = {
 					NOT = { check_variable = { offers@var:r_type = 0 } }
@@ -1185,7 +1462,7 @@
 			}
 			else_if = { # Importing with 1.1k employees
 				limit = {
-					check_variable = { global_market_price@var:r_type < price@var:r_type }
+					check_variable = { trade_world_target_price@var:r_type < target_price@var:r_type }
 				}
 				set_temp_variable = { trade_temp = global.shipping_amount@var:r_type }
 			}
@@ -1204,10 +1481,10 @@
 				multiply_variable = { trade_value@var:r_type = price@var:r_type }
 
 				set_temp_variable = { temp_value = trade_temp }
-				multiply_temp_variable = { temp_value = global_market_price@var:r_type }
+				multiply_temp_variable = { temp_value = trade_world_price@var:r_type }
 
 				# Tariffs
-				set_variable = { trade_tariffs@var:r_type = import_tariff_percentage_actual }
+				set_variable = { trade_tariffs@var:r_type = import_tariff_percentage_actual@var:r_type }
 				divide_variable = { trade_tariffs@var:r_type = 100 }
 				multiply_variable = { trade_tariffs@var:r_type = trade_value@var:r_type }
 
@@ -1229,14 +1506,14 @@
 				}
 				# Value
 				set_variable = { trade_value@var:r_type = trade_temp }
-				multiply_variable = { trade_value@var:r_type = global_market_price@var:r_type }
+				multiply_variable = { trade_value@var:r_type = trade_world_price@var:r_type }
 				multiply_variable = { trade_value@var:r_type = -1 }
 
 				set_temp_variable = { temp_value = trade_temp }
 				multiply_temp_variable = { temp_value = price@var:r_type }
 
 				# Tariffs
-				set_variable = { trade_tariffs@var:r_type = export_tariff_percentage_actual }
+				set_variable = { trade_tariffs@var:r_type = export_tariff_percentage_actual@var:r_type }
 				divide_variable = { trade_tariffs@var:r_type = -100 }
 				multiply_variable = { trade_tariffs@var:r_type = trade_value@var:r_type }
 
@@ -1259,11 +1536,25 @@
 				set_variable = { trade_profit@var:r_type = 0 }
 			}
 
+			# The money above is at actual prices. The trade AI judges the route at target prices instead,
+			# so trade answers a shortage within the week rather than waiting for the monthly price step
+			if = {
+				limit = { check_variable = { trade_temp > 0 } }
+				set_temp_variable = { trade_ai_profit_temp = { value = import_tariff_percentage_actual@var:r_type divide = -100 add = 1 multiply = target_price@var:r_type subtract = trade_world_target_price@var:r_type multiply = trade_temp subtract = shipping_cost@var:r_type } }
+			}
+			else_if = {
+				limit = { check_variable = { trade_temp < 0 } }
+				set_temp_variable = { trade_ai_profit_temp = { value = export_tariff_percentage_actual@var:r_type divide = -100 add = 1 multiply = trade_world_target_price@var:r_type subtract = target_price@var:r_type multiply = trade_temp multiply = -1 subtract = shipping_cost@var:r_type } }
+			}
+			else = {
+				set_temp_variable = { trade_ai_profit_temp = 0 }
+			}
+
 			if = { # If offers are set to 0, then act as though you have 1.1k employees, and reset all the variables above
 				limit = {
 					check_variable = { offers@var:r_type = 0 }
 				}
-				set_variable = { trade_productivity@var:r_type = trade_profit@var:r_type }
+				set_variable = { trade_productivity@var:r_type = trade_ai_profit_temp }
 				divide_variable = { trade_productivity@var:r_type = 1.01 }
 				
 				set_variable = { trade_value@var:r_type = 0 }
@@ -1282,7 +1573,7 @@
 				}
 				add_to_variable = { trade_jobs@var:r_type = 0.01 }
 
-				set_variable = { trade_productivity@var:r_type = trade_profit@var:r_type }
+				set_variable = { trade_productivity@var:r_type = trade_ai_profit_temp }
 				divide_variable = { trade_productivity@var:r_type = trade_jobs@var:r_type }
 
 				add_to_variable = { trade_jobs = trade_jobs@var:r_type }
@@ -1297,9 +1588,11 @@
 			}
 			divide_variable = { trade_productivity = trade_jobs }
 		}
+        set_variable = { trade_balance = { value = export_value subtract = import_value } }
 	}
 	local_global_market_update = { # Updates global market-related variables for a country
 		# Country Scope
+        clear_array = currency_trade_partners
 		for_each_loop = {
 			array = global.resource_token_array
 			value = r_type
@@ -1310,14 +1603,25 @@
 		}
 		
 		set_temp_variable = { country_temp = THIS }
+		set_temp_variable = { lg_can_trade_temp = 0 }
+		set_temp_variable = { lg_leader_temp = market_leader } # A member trades through its market leader
+		if = { limit = { var:market_leader = { can_trade = yes } } set_temp_variable = { lg_can_trade_temp = 1 } }
+		set_temp_variable = { lg_blocked_temp = 0 }
 		for_each_scope_loop = {
 			array = global.markets
-			# Remove countries you cannot trade with
+			# Remove countries you cannot trade with (can_trade_with, with each side's can_trade worked out once)
 			if = {
 				limit = {
 					NOT = { check_variable = { country_temp = THIS } }
-					can_trade_with = no
+					OR = {
+						check_variable = { lg_can_trade_temp = 0 }
+						check_variable = { market_can_trade = 0 }
+						has_war_with = var:lg_leader_temp
+						var:lg_leader_temp = { is_embargoed_by = PREV }
+						var:lg_leader_temp = { is_embargoing = PREV }
+					}
 				}
+				set_temp_variable = { lg_blocked_temp = 1 }
 				for_each_loop = {
 					array = global.resource_token_array
 					value = r_type
@@ -1337,30 +1641,42 @@
 					}
 				}
 			}
+            else_if = {
+                limit = { NOT = { check_variable = { country_temp = THIS } } }
+                add_to_array = { country_temp:currency_trade_partners = THIS }
+            }
 		}
 
 		local_global_market_calculations = yes
 	}
 	local_global_market_calculations = {
+        currency_trade_exchange_update = yes
 		for_each_loop = {
 			array = global.resource_token_array
 			value = r_type
 			set_variable = { global_market_balance@var:r_type = global_market_supply@var:r_type }
 			subtract_from_variable = { global_market_balance@var:r_type = global_market_demand@var:r_type }
 
+			# Target world price. The actual one (global_market_price@) moves toward it once a month, in market_prices_monthly
+			if = { limit = { check_variable = { lg_blocked_temp = 0 } } set_temp_variable = { p_return_temp = global.market_target_price@var:r_type } }
+			else = {
 			set_temp_variable = { s_temp = global_market_supply@var:r_type }
 			set_temp_variable = { d_temp = global_market_demand@var:r_type }
 			get_price = yes
-			set_variable = { global_market_price@var:r_type = p_return_temp }
-			
-			set_variable = { global_market_price_compared_to_base@var:r_type = global_market_price@var:r_type }
-			divide_variable = { global_market_price_compared_to_base@var:r_type = global.base_price@var:r_type }
-			subtract_from_variable = { global_market_price_compared_to_base@var:r_type = 1 }
-			
-			set_variable = { global_market_price_difference@var:r_type = price@var:r_type }
-			subtract_from_variable = { global_market_price_difference@var:r_type = global_market_price@var:r_type }
-			divide_variable = { global_market_price_difference@var:r_type = price@var:r_type }
+			}
+			set_variable = { global_market_target_price@var:r_type = p_return_temp }
+			if = { # While the economy is being set up (prices_snap_temp), and for a good with no price yet, the price starts at its target
+				limit = {
+					OR = {
+						check_variable = { prices_snap_temp = 1 }
+						NOT = { check_variable = { global_market_price@var:r_type > 0 } }
+					}
+				}
+				set_variable = { global_market_price@var:r_type = p_return_temp }
+				set_variable = { global_market_price_compared_to_base@var:r_type = { value = p_return_temp divide = global.base_price@var:r_type subtract = 1 } }
+			}
 		}
+        currency_trade_prices_update = yes
 	}
 
 	country_update_trade_display = {
@@ -2135,7 +2451,11 @@
 	evaluate_best_trade_quantity = {
 		# resource_temp
 		# outputs trade_quantity_temp
-		
+		# Works off the target world price, like the rest of the trade AI: the volume that brings the market's target price to it
+		# The direction comes from need over production, against the world's demand over supply. Prices can't decide it:
+		# a short market at its price cap ties with a capped world price and would never import. Exchange rates act on the volume,
+		# and decide the direction only when the market and the world are equally short (a weak currency then exports)
+
 		set_temp_variable = { trade_quantity_temp = 0 }
 
 		set_temp_variable = { balance_temp = need@var:resource_temp }
@@ -2158,7 +2478,14 @@
 		else = {
 			set_temp_variable = { global_balance_temp = 2000000 }
 		}
-		
+		if = {
+			limit = {
+				check_variable = { balance_temp = global_balance_temp }
+			}
+			set_temp_variable = { balance_temp = target_price@var:resource_temp }
+			set_temp_variable = { global_balance_temp = trade_world_target_price@var:resource_temp }
+		}
+
 		if = {
 			limit = {
 				check_variable = { balance_temp = global_balance_temp }
@@ -2182,10 +2509,10 @@
 				# Export = S_production * sqrt( (global_price * (1 - tariffs) - prod / shipping_amount - shipping_price * shipping_cost ) / base_price ) - D_consumption
 
 				set_temp_variable = { tariffs_temp = 100 }
-				subtract_from_temp_variable = { tariffs_temp = export_tariff_percentage_actual }
+				subtract_from_temp_variable = { tariffs_temp = export_tariff_percentage_actual@var:resource_temp }
 				divide_temp_variable = { tariffs_temp = 100 }
 
-				set_temp_variable = { sqrt_temp = global_market_price@var:resource_temp }
+				set_temp_variable = { sqrt_temp = trade_world_target_price@var:resource_temp }
 				multiply_temp_variable = { sqrt_temp = tariffs_temp }
 				subtract_from_temp_variable = { sqrt_temp = prod_term }
 				subtract_from_temp_variable = { sqrt_temp = shipping_cost_temp }
@@ -2210,12 +2537,12 @@
 				# Import = D_consumption * sqrt( base_price * (1 - tariffs) / (global_price + prod / shipping_amount + shipping_price * shipping_cost ) ) - S_production
 
 				set_temp_variable = { tariffs_temp = 100 }
-				subtract_from_temp_variable = { tariffs_temp = import_tariff_percentage_actual }
+				subtract_from_temp_variable = { tariffs_temp = import_tariff_percentage_actual@var:resource_temp }
 				divide_temp_variable = { tariffs_temp = 100 }
 
 				set_temp_variable = { sqrt_temp = global.base_price@var:resource_temp }
 				multiply_temp_variable = { sqrt_temp = tariffs_temp }
-				set_temp_variable = { divisor_temp = global_market_price@var:resource_temp }
+				set_temp_variable = { divisor_temp = trade_world_target_price@var:resource_temp }
 				add_to_temp_variable = { divisor_temp = prod_term }
 				add_to_temp_variable = { divisor_temp = shipping_cost_temp }
 				divide_temp_variable = { sqrt_temp = divisor_temp }
@@ -2310,33 +2637,36 @@
 				set_trade = yes
 			}
 
-			if = { # Minimum trade - sets trade to resource consumption (for military production)
+			if = { # Minimum trade - imports whatever military production uses beyond the market's supply, in goods (a production-screen resource is a tenth of one)
 				limit = {
 					check_variable = { trade_ai@var:resource_temp = 0 }
 					NOT = { is_in_array = { global.non_tradeable_resources = resource_temp } }
 				}
 				set_temp_variable = { amount_temp = resource_consumed@var:resource_temp }
-				if = { limit = { check_variable = { resource@var:resource_temp < 0 } } subtract_from_temp_variable = { amount_temp = resource_consumed@var:resource_temp } }
+				if = { limit = { check_variable = { resource@var:resource_temp < 0 } } subtract_from_temp_variable = { amount_temp = resource@var:resource_temp } }
+				divide_temp_variable = { amount_temp = global.military_resource_scale }
 				subtract_from_temp_variable = { amount_temp = supply@var:resource_temp }
 
 				if = {
 					limit = {
 						check_variable = { amount_temp > 0 }
-						check_variable = { amount_temp < offers@var:resource_temp }
 					}
+					add_to_temp_variable = { amount_temp = offers@var:resource_temp } # Supply already counts what it imports now
 					set_temp_variable = { no_update_temp = 1 }
 					set_trade = yes
 				}
 			}
 			
+			# The two minimum trades check the market's own production and need, not supply and demand: those include
+			# last week's trade, so a route the evaluation above had just cut to 0 was only restored every other week
 			if = { # Minimum trade - sets exports to 1 (for 0 demand but any supply)
 				limit = {
 					check_variable = { trade_ai@var:resource_temp = 0 }
 					NOT = { is_in_array = { global.non_tradeable_resources = resource_temp } }
 
 					check_variable = { offers@var:resource_temp = 0 }
-					check_variable = { supply@var:resource_temp > 0 }
-					check_variable = { demand@var:resource_temp = 0 }
+					check_variable = { production@var:resource_temp > 0 }
+					check_variable = { need@var:resource_temp = 0 }
 				}
 				set_temp_variable = { amount_temp = -1 }
 				set_temp_variable = { no_update_temp = 1 }
@@ -2348,8 +2678,8 @@
 					NOT = { is_in_array = { global.non_tradeable_resources = resource_temp } }
 
 					check_variable = { offers@var:resource_temp = 0 }
-					check_variable = { supply@var:resource_temp = 0 }
-					check_variable = { demand@var:resource_temp > 0 }
+					check_variable = { production@var:resource_temp = 0 }
+					check_variable = { need@var:resource_temp > 0 }
 				}
 				set_temp_variable = { amount_temp = 1 }
 				set_temp_variable = { no_update_temp = 1 }
@@ -2365,7 +2695,6 @@
 				limit = {
 					check_variable = { trade_ai@var:resource_temp = 0 }
 				}
-				trade_ai_remove_unproductive_route = yes
 				if = {
 					limit = {
 						check_variable = { offers@var:resource_temp = 0 }
@@ -2377,3 +2706,34 @@
 		}
 	}
 #
+
+# M12. Foreign quotes share one structural exchange-rate weight per eligible market basket.
+currency_trade_exchange_update = {
+    # Reuse the existing eligibility pass. GDP in thousands keeps weighted products small.
+    set_temp_variable = { currency_trade_gdp = 0 }
+    set_temp_variable = { currency_trade_weight = 0 }
+    for_each_scope_loop = {
+        array = currency_trade_partners
+        set_temp_variable = { currency_partner_gdp = { value = money_market_gdp max = 0 divide = 1000 } }
+        add_to_temp_variable = { currency_trade_gdp = currency_partner_gdp }
+        add_to_temp_variable = { currency_trade_weight = { value = currency_partner_gdp multiply = { value = exchange_rate max = 0.25 } } }
+    }
+    if = {
+        limit = { check_variable = { currency_trade_gdp > 0 } }
+        set_variable = { currency_trade_foreign_rate = { value = currency_trade_weight divide = currency_trade_gdp } }
+    }
+    else = { set_variable = { currency_trade_foreign_rate = { value = exchange_rate max = 0.25 } } }
+}
+
+currency_trade_prices_update = {
+    set_temp_variable = { currency_trade_ratio = { value = currency_trade_foreign_rate max = 0.25 divide = { value = exchange_rate max = 0.25 } } }
+    # Before money_startup, all exchange rates are 1 and no GDP weights exist yet.
+    if = { limit = { NOT = { has_variable = currency_trade_foreign_rate } } set_temp_variable = { currency_trade_ratio = 1 } }
+    for_each_loop = {
+        array = global.resource_token_array
+        value = currency_good
+        set_variable = { trade_world_price@var:currency_good = { value = global_market_price@var:currency_good multiply = currency_trade_ratio } }
+        set_variable = { trade_world_target_price@var:currency_good = { value = global_market_target_price@var:currency_good multiply = currency_trade_ratio } }
+        set_variable = { global_market_price_compared_to_base@var:currency_good = { value = trade_world_price@var:currency_good divide = global.base_price@var:currency_good subtract = 1 } }
+    }
+}

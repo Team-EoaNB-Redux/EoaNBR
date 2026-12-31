@@ -33,6 +33,46 @@ A list of effects that can be used in events, focus tree completion rewards, dec
         <td> Country </td>
     </tr>
     <tr>
+        <td> start_famine </td>
+        <td> <code> x_temp = float </code> <br> How bad the famine is, from 0 to 1. 0.25 is about as bad as Ireland in the 1840s. </td>
+        <td> <code> 113 = { set_temp_variable = { x_temp = 0.25 } start_famine = yes } </code> </td>
+        <td> Starts a famine in a state. It kills up to 1% of peasants and workers a month (at 1), and fades by 0.05 a month. </td>
+        <td> Famines also start by themselves where peasants are very poor. </td>
+        <td> State </td>
+    </tr>
+    <tr>
+        <td> add_hardship </td>
+        <td> <code> x_temp = float </code> <br> How much to add, from 0 to 1, or to take away. At 1 it's as bad as Ireland after the Great Famine. </td>
+        <td> <code> 113 = { set_temp_variable = { x_temp = 0.3 } add_hardship = yes } </code> </td>
+        <td> Makes more people leave a state for other states and other countries, peasants included. It fades by 0.04 a year. </td>
+        <td> Famines add to it by themselves. </td>
+        <td> State </td>
+    </tr>
+    <tr>
+        <td> slavery_abolish </td>
+        <td>  </td>
+        <td> <code> slavery_abolish = yes </code> </td>
+        <td> Bans slavery: replaces the country's slavery law with Slavery Banned. </td>
+        <td> Everyone is free at the next monthly update. The old <code> usa_slavery_law </code> idea does nothing in the economy, so call this wherever content ends slavery. </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> state_slavery_end <br> state_slavery_allow </td>
+        <td>  </td>
+        <td> <code> 383 = { state_slavery_end = yes } </code> </td>
+        <td> Makes a state a Free State: its slaves are freed, and nobody can be enslaved there whatever its country's law says. <code> state_slavery_allow </code> undoes it, without enslaving anyone. </td>
+        <td> In history files, set <code> free_state = 1 </code> instead. </td>
+        <td> State </td>
+    </tr>
+    <tr>
+        <td> add_state_homeland <br> remove_state_homeland </td>
+        <td> <code> type_temp = token:culture_x </code> </td>
+        <td> <code> 113 = { set_temp_variable = { type_temp = token:culture_irish } add_state_homeland = yes } </code> </td>
+        <td> Makes a state a homeland of a culture, or stops it being one. A culture never assimilates in its homeland. </td>
+        <td> The starting homelands are in <code>redux-eco-sim/tools/homelands_1857.csv</code>. To check one: <code>check_variable = { homeland@token:culture_irish = 1 }</code> in the state. </td>
+        <td> State </td>
+    </tr>
+    <tr>
         <td> add_treasury </td>
         <td> <code> x_temp = float </code> <br> Amount to add/subtract to treasury. </td>
         <td> <code> set_temp_variable = { x_temp = 500 } <br> add_treasury = yes </code> </td>
@@ -169,19 +209,27 @@ A list of effects that can be used in events, focus tree completion rewards, dec
         <td> Country </td>
     </tr>
     <tr>
-        <td> generate_investment_opportunity </td>
-        <td> </td>
-        <td> <code> generate_investment_opportunity = yes </code> </td>
-        <td> Generates a new investment opportunity. Does not generate a new investment opportunity if already at IO cap. </td>
-        <td> </td>
+        <td> program_start </td>
+        <td> <code> pg_sector = token:industry </code> <br> The industry, or 0 for the whole economy <br> <code> pg_goal = int </code> <br> 1 Jobs, 2 Growth, 3 Cut Imports <br> <code> pg_recipient = int </code> <br> Who owns what's built: 0 private investors, -1 the state, or a company's id <br> <code> pg_payment = float </code> <br> Money a month <br> <code> pg_months = int </code> </td>
+        <td> <code> set_temp_variable = { pg_sector = token:steel_foundry } <br> set_temp_variable = { pg_goal = 1 } <br> set_temp_variable = { pg_recipient = -1 } <br> set_temp_variable = { pg_payment = 50 } <br> set_temp_variable = { pg_months = 36 } <br> program_start = yes <br> budget_update = yes </code> </td>
+        <td> Starts a development program (M18). Gives <code>pg_id</code>, its id, or 0 if it didn't start: all programs together can take <code>global.government_investment_max</code> of GDP, and some laws forbid them. </td>
+        <td> Replaces change_development_fund. </td>
         <td> Country </td>
     </tr>
     <tr>
-        <td> generate_all_investment_opportunities - NOT IMPLEMENTED </td>
-        <td> </td>
-        <td> <code> generate_all_investment_opportunities = yes </code> </td>
-        <td> Generates investment opportunities until cap is reached. Does not generate a new investment opportunity if already at IO cap. </td>
-        <td> </td>
+        <td> program_end </td>
+        <td> <code> pg_id = int </code> <br> The program, from the country's <code>programs</code> array </td>
+        <td> <code> set_temp_variable = { pg_id = programs^0 } <br> program_end = yes <br> budget_update = yes </code> </td>
+        <td> Cancels a development program and refunds what it hasn't spent. </td>
+        <td> It stays on the player's list until program_remove. </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> change_infrastructure_investment </td>
+        <td> <code> percent_change_temp = float </code> <br> Change, in % of GDP </td>
+        <td> <code> set_temp_variable = { percent_change_temp = 1 } <br> change_infrastructure_investment = yes </code> </td>
+        <td> Changes the infrastructure line, a share of GDP a month that builds railways where states are short of transport and ports on the coast while the market is short of shipping, whatever they earn (M09). Between 0 and <code>global.government_investment_max</code>. </td>
+        <td> 0 for everyone until U1. </td>
         <td> Country </td>
     </tr>
     <tr>
@@ -272,6 +320,54 @@ A list of effects that can be used in events, focus tree completion rewards, dec
         <td> Building tokens can be found under common/ideas/_economy_tokens.txt </td>
         <td> State </td>
     </tr>
+    <tr>
+        <td> set_land_quality / change_land_quality </td>
+        <td> <code> land_quality_temp = float </code> <br> The new land quality, or the change to it. 1 is ordinary land. </td>
+        <td> <code> set_temp_variable = { land_quality_temp = 0.1 } <br> change_land_quality = yes </code> </td>
+        <td> Sets or changes the state's land quality. It scales the land's carrying capacity for subsistence and the output of every farm in the state. </td>
+        <td> Never goes below 0. Takes effect at the next monthly tick. </td>
+        <td> State </td>
+    </tr>
+    <tr>
+        <td> set_crop_eligible </td>
+        <td> <code> industry_token = token:farm </code> <br> A farm that uses arable land. <br> <code> crop_eligible_temp = 0/1 </code> <br> 1 if its crop grows in the state, 0 if it doesn't. </td>
+        <td> <code> set_temp_variable = { industry_token = token:cotton_plantation } <br> set_temp_variable = { crop_eligible_temp = 1 } <br> set_crop_eligible = yes </code> </td>
+        <td> Lets a crop grow in the state, or stops it. Farms can't be built where their crop doesn't grow, but existing ones keep running. </td>
+        <td> Crop farms and livestock ranches grow everywhere unless history or this effect forbids them. Rice paddies and the cotton, luxuries and rubber plantations grow only where history or this effect allows them. History sets it with <code> set_variable = { crop_eligible@token:rice_paddy = 1 } </code>. </td>
+        <td> State </td>
+    </tr>
+    <tr>
+        <td> add_x_deposit / remove_x_deposit </td>
+        <td> <code> r_token = token:good </code> <br> An RGO's good: wood, coal, iron, copper, valuables, oil, rubber, aluminum, tungsten, chromium, titanium, silicon, rare_earths, chemicals, food, fiber or luxuries. <br> <code> x_temp = integer </code> <br> Levels to add or remove. </td>
+        <td> <code> set_temp_variable = { r_token = token:coal } <br> set_temp_variable = { x_temp = 5 } <br> add_x_deposit = yes </code> </td>
+        <td> Adds worked levels to the state's RGO, with known deposits to match, or removes them along with their known deposits. Use it where vanilla content would use <code> add_resource </code>, which the economy no longer reads. </td>
+        <td> Free, and at once. The known deposits nobody works and the potential deposits don't change. </td>
+        <td> State </td>
+    </tr>
+    <tr>
+        <td> add_known_deposits / add_potential_deposits </td>
+        <td> <code> r_token = token:good </code> <br> An RGO's good. <br> <code> x_temp = integer </code> <br> Levels to add. </td>
+        <td> <code> set_temp_variable = { r_token = token:oil } <br> set_temp_variable = { x_temp = 10 } <br> add_known_deposits = yes </code> </td>
+        <td> Adds deposits that are found but not worked yet (known), or not found yet (potential). Building the RGO, or prospecting, turns them into the next stage. </td>
+        <td> History sets them with <code> set_variable = { known_deposits@token:coal = 10 } </code> and <code> potential_deposits@token:coal </code>, and the worked size with <code> set_variable = { coal_size = 3 } </code>. Known deposits include the worked ones. </td>
+        <td> State </td>
+    </tr>
+    <tr>
+        <td> set_deposit_quality / change_deposit_quality </td>
+        <td> <code> r_token = token:good </code> <br> An RGO's good. <br> <code> deposit_quality_temp = float </code> <br> The new quality, or the change to it. 1 is an ordinary deposit. </td>
+        <td> <code> set_temp_variable = { r_token = token:iron } <br> set_temp_variable = { deposit_quality_temp = 1.2 } <br> set_deposit_quality = yes </code> </td>
+        <td> Sets or changes the quality of the state's deposit of a good. It scales the RGO's output there, from the same inputs and workers. </td>
+        <td> Never goes below 0. Takes effect at the next monthly tick. History sets it with <code> set_variable = { deposit_quality@token:iron = 1.2 } </code>. </td>
+        <td> State </td>
+    </tr>
+    <tr>
+        <td> add_manufacturing_base </td>
+        <td> <code> x_temp = integer </code> <br> Factories to add, or remove if negative. </td>
+        <td> <code> set_temp_variable = { x_temp = 1 } <br> add_manufacturing_base = yes </code> <br> From a state: <code> owner = { set_temp_variable = { x_temp = 1 } add_manufacturing_base = yes } </code> </td>
+        <td> Use it wherever content would build or remove a civilian factory, military factory or dockyard, which are offmap now and follow the Manufacturing Base (M08). It adds x_temp factories' worth of base at the civilian economy's contracted share: +1 adds 10 base at 10%, which is about one more factory in use. The split decides the factory type. </td>
+        <td> Free. The contracts' targets change at once, and HOI4's factories follow at the usual pace, at least one a month. Works in country history too. Don't use <code> add_building_construction </code>, <code> remove_building </code> or <code> add_offsite_building </code> for factories: HOI4 can't build them on the map, and the Manufacturing Base owns every offmap factory. </td>
+        <td> Country </td>
+    </tr>
 </table>
 
 ## Triggers
@@ -356,14 +452,6 @@ NONE OF THESE ARE IMPLEMENTED
         <td> <code> x_temp = float </code> <br> (Optional) Spending amount. Default is 0. </td>
         <td> <code> set_temp_variable = { x_temp = 1200 } <br> has_investment_spending = yes </code> </td>
         <td> Checks if the investment fund's spending is greater than the given value.</td>
-        <td> </td>
-        <td> Country </td>
-    </tr>
-    <tr>
-        <td> has_attractive_opportunity </td>
-        <td> </td>
-        <td> <code> has_attractive_opportunity = no # Doesn't have an attractive opportunity </code> </td>
-        <td> Checks if the current scope has an investment opportunity with over 200 attractiveness.</td>
         <td> </td>
         <td> Country </td>
     </tr>
@@ -544,10 +632,10 @@ NONE OF THESE ARE IMPLEMENTED
         <td> Country/State </td>
     </tr>
     <tr>
-        <td> has_average_sol </td>
-        <td> <code> x_temp = float </code> <br> (Optional) Standard of Living amount. Default is 0.</td>
-        <td> <code> set_temp_variable = { x_temp = 21.5 } <br> has_average_sol = yes </code> </td>
-        <td> Checks if the current scope's standard of living is higher than the given value.</td>
+        <td> has_average_wealth </td>
+        <td> <code> x_temp = float </code> <br> (Optional) Wealth level. Default is 0.</td>
+        <td> <code> set_temp_variable = { x_temp = 21.5 } <br> has_average_wealth = yes </code> </td>
+        <td> Checks if the current scope's average wealth (called standard of living before M03) is higher than the given value.</td>
         <td> </td>
         <td> Country/State </td>
     </tr>
@@ -560,18 +648,10 @@ NONE OF THESE ARE IMPLEMENTED
         <td> Country/State </td>
     </tr>
     <tr>
-        <td> has_capitalists </td>
-        <td> <code> x_temp = float </code> <br> (Optional) Capitalists amount. Default is 0.</td>
-        <td> <code> set_temp_variable = { x_temp = 2.4 } <br> has_capitalists = yes </code> </td>
-        <td> Checks if the current scope's capitalist amount is more than the given value.</td>
-        <td> </td>
-        <td> Country/State </td>
-    </tr>
-    <tr>
-        <td> has_landowners </td>
-        <td> <code> x_temp = float </code> <br> (Optional) Landowners amount. Default is 0.</td>
-        <td> <code> set_temp_variable = { x_temp = 3.5 } <br> has_landowners = yes </code> </td>
-        <td> Checks if the current scope's aristocrat amount is more than the given value.</td>
+        <td> has_upper_class </td>
+        <td> <code> x_temp = float </code> <br> (Optional) Upper class amount. Default is 0.</td>
+        <td> <code> set_temp_variable = { x_temp = 2.4 } <br> has_upper_class = yes </code> </td>
+        <td> Checks if the current scope's upper class amount is more than the given value.</td>
         <td> </td>
         <td> Country/State </td>
     </tr>
@@ -853,22 +933,94 @@ A list of modifiers that can be used in ideas and dynamic modifiers. Each of the
         <td> Country </td>
     </tr>
     <tr>
-        <td> landowners_investment_contribution_factor </td>
+        <td> upper_class_investment_contribution_factor </td>
         <td> </td>
         <td> </td>
-        <td> </td>
-        <td> </td>
-        <td> Country </td>
-    </tr>
-    <tr>
-        <td> capitalists_investment_contribution_factor </td>
-        <td> </td>
-        <td> </td>
-        <td> </td>
+        <td> Share of the upper class's income that goes into the investment pool. </td>
         <td> </td>
         <td> Country </td>
     </tr>
     <tr>
+        <td> sector_capital_mobility </td>
+        <td> </td>
+        <td> </td>
+        <td> Added to <code>global.sector_capital_mobility_base</code> (0.2): the share of sectors' retained earnings that goes to the general investment pool instead of staying with the sector (M09, spec §13.2). For the financial-system laws. </td>
+        <td> </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> bureaucratic_strain_factor </td>
+        <td> </td>
+        <td> </td>
+        <td> Adds to the bureaucratic jobs the country needs per head. For the bureaucracy law. </td>
+        <td> </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> slavery_banned </td>
+        <td> </td>
+        <td> </td>
+        <td> Yes/no. Frees every slave. Set by the law that bans slavery; without it, slavery is allowed. </td>
+        <td> </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> slave_trade_allowed </td>
+        <td> </td>
+        <td> </td>
+        <td> Yes/no. People can be enslaved, and bought from and sold to other countries. Set by Slave Trade and Colonial Slavery. Without it, slaves are only sold between the country's own states. </td>
+        <td> </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> slavery_colonies_only </td>
+        <td>  </td>
+        <td>  </td>
+        <td> Yes/no. Nobody can be a slave in the country's core states. Set by Colonial Slavery. </td>
+        <td>  </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> slavery_emancipation </td>
+        <td>  </td>
+        <td>  </td>
+        <td> Share of the remaining slaves freed a year, on top of 2% of their number when it began. Their children are born free. Gradual Emancipation has 6%. </td>
+        <td>  </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> labor_bargaining_power </td>
+        <td>  </td>
+        <td>  </td>
+        <td> Adds to workers' bargaining power in every state, which runs from -1 to 1 and falls with the share of workers who are slaves. High: wages rise even while some are out of work. Low: they don't rise even when hands are short. </td>
+        <td> Meant for unions, laws and events. Nothing uses it yet. </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> marginalized_culture_qualifications_factor </td>
+        <td> </td>
+        <td> </td>
+        <td> Adds to the multiplier on qualification gains for marginalised cultures (base -50%). </td>
+        <td> </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> non_accepted_culture_qualifications_factor </td>
+        <td> </td>
+        <td> </td>
+        <td> Adds to the multiplier on qualification gains for cultures that are neither primary nor promoted (base -10%). </td>
+        <td> </td>
+        <td> Country </td>
+    </tr>
+    <tr>
+        <td> peasant_qualifications_factor </td>
+        <td> </td>
+        <td> </td>
+        <td> Adds to the multiplier on peasants' qualification gains. For serfdom (-100%) and estate society (-50%). </td>
+        <td> </td>
+        <td> Country </td>
+    </tr>
+<tr>
         <td> government_investment_efficiency_factor </td>
         <td> </td>
         <td> </td>
@@ -1264,3 +1416,80 @@ A list of modifiers that can be used in ideas and dynamic modifiers. Each of the
 
 ## Variables (Read-Only)
 This is a list of variables that you can use if you want to grab a value from the economy system. Presume that they are read-only because if you change them at all, it could break things.
+## Banking, base money and currency (M11–M12)
+
+These content effects live in `_economy_effects_documentation.txt`. All use country scope. Ordinary money is real 1857 pounds at the economy scale (1,000 = GBP 1M); legacy government debt parameters use 1,000 times that unit.
+
+| Effect | Inputs | Behaviour |
+|---|---|---|
+| `mint_base_money` | `x_temp`: requested positive nominal quantity; output `minted_temp`: actual nominal issuance | Market leader only. Law effectiveness scales the request; commodity backing caps issuance. Adds actual base money and credits treasury with actual / `price_level`. Initial seeding is not minting revenue. |
+| `set_policy_rate` | `x_temp`: annual percent | Clamped to 0-30. Changes the bank's policy rate; its lending rate refreshes next month. |
+| `lend_emergency_liquidity` | `x_temp`: real money | Solvent banks only, capped at 25% of performing loans less assistance already outstanding. The market issuer creates base money and bank reserves, without a treasury grant or extra capital. Assistance pays policy-rate interest and repays from excess liquidity, retiring base money. |
+| `set_minting_level` | `x_temp`: 0-4 | Sets how much the market leader mints: 0, 1, 3, 5 or 10% of its coins a year. Paid monthly through the budget. |
+| `currency_print_money` | None | Market leader only, once every 12 months; check `can_print_money`. Prints 10% of the coins into the treasury, weakens the currency, shakes banking confidence across the market, and suspends the monetary law's gold requirement for 12 months. |
+| `buy_gold_reserves` | `x_temp`: real money; output `gold_spent_temp` | Market leader only, capped by the treasury. Turns treasury cash into physical reserves. |
+| `bail_out_bank` | None | Pays `bank_bailout_cost` (refreshed by `bank_bailout_update`), or what the treasury has, into bank capital. Check `can_bail_out_banks`. |
+| `recapitalize_bank` | `x_temp`: real money | Moves positive treasury cash into bank capital, capped by that cash. It does not borrow from the failed bank. |
+| `default_debt` | `x_temp`: legacy government debt units; `country_temp`: creditor, or 0 for all | Same selection and caps as `remove_debt`, but writes foreign principal off against creditor bank capital. Use for bankruptcy or repudiation. Use `repay_debt` for treasury-funded repayment. |
+| `join_market` | `x_temp`: country tag | Joins the destination's market. A market leader brings its members and full base stock; a member moves its GDP share. Converts base money at the ratio of price levels. Physical valuables move without currency conversion; country banks and their loans remain in place. |
+| `leave_market` | None | Leaves with the country's GDP share of money and physical valuables, preserving the previous price level and exchange rate (including P < 1). Subject membership still follows the overlord's market. |
+
+`reserve_ratio_modifier` is a fraction: 0.2 means a 20% reserve requirement. `bank_capital_requirement_modifier` adds to the default 0.08 capital requirement. `banking_confidence_modifier` sets the reserve target as a percentage of the country's real base-money share. `bank_update`, `bank_borrow` and the other bank internals are not content APIs. M12 supplies monetary-law coefficients; M13 supplies player controls and other financial-law coefficients.
+
+
+M12 debt amounts remain borrower-real legacy `_k` units at the content API. The creditor's `money_lent_k@borrower` is in creditor-real units; it need not equal `debt_to_bank_k@creditor`. `add_debt`, `borrow_money`, repayment/removal, `default_debt` and `inherit_debt` convert using structural exchange rates. Foreign principal erodes with creditor inflation, not borrower inflation. Directly editing just one ledger is unsupported.
+
+`currency_backing_requirement` is an absolute fraction; `currency_mint_effectiveness_factor` adds to 1; `currency_exchange_sensitivity_modifier` adds to 0.25. The market leader's modifiers govern its whole currency. Emergency liquidity keeps its separate M11 collateral cap. `currency_monthly` and its helpers are internals, not content APIs. Market wrappers preserve monetary pressure and do not apply an inflation haircut on joining.
+
+For validation, `effect finance_tests = yes` includes five reversible currency checks; `effect eco_currency_report = yes` reports the current issuer, price level, exchange rate, reserves, trade and foreign ledgers without recomputing them.
+
+
+## M13 government controls
+
+All effects below run in country scope. They enforce law restrictions; none changes a law. Budget changes are forecasts until the monthly financial commitment. Do not call `government_budget_commit` or `government_transfers_monthly` from content.
+
+| Effect | Temp inputs | Behaviour |
+|---|---|---|
+| `set_budget_adjustment` | `line_temp`, `level_temp` | Set a 0–4 adjustment and refresh the forecast. |
+| `set_good_tariff` | `good_temp`, `level_temp`, `export_temp` | A definition good, level 0–4, and 0 import / 1 export. |
+| `toggle_sales_tax_good` | `good_temp` | Toggle exemption for one good. Defaults to all goods taxable. |
+| `toggle_sector_subsidy` | `sector_temp` | Toggle one industry's subsidy eligibility. Laws can prevent payment. |
+| `set_sector_target` | `sector_temp`, `x_temp` | Utilisation 0–100; negative clears the override. Law-restricted. |
+| `set_policy_rate` | `x_temp` | Annual percent 0–30; law-restricted. |
+| `set_reserve_requirement` | `x_temp` | Fraction .01–1; law-restricted, refreshes lending capacity. |
+| `mint_base_money` | `x_temp` | Nominal issuance request; returns `minted_temp`, respecting law/backing limits. |
+
+The Budget tab's buttons set the level variables themselves and call `budget_update`. Content should use `set_budget_adjustment`.
+
+Line ids: 0 income tax, 1 asset tax, 2 corporate tax, 3 sales tax, 4 operations, 5 procurement, 6 maintenance, 7 personnel, 8 patronage, 9 intelligence, 10 bureaucracy, 11 construction, 12 law/order, 13 education, 14 healthcare, 15 welfare, 16 public works, 17 research, 18 infrastructure, 19 sector subsidies, 20 development fund.
+
+The legacy `change_*` budget effects now use the sign of `percent_change_temp` to move one adjustment, with no click PP fee. Legacy general tariff changes move every good one step. For exact settings, use the wrappers above. Endpoint modifier names, units and defaults are documented in the M13 milestone and `budget_clamp`; never infer pounds-per-person from a per-thousand coefficient.
+
+## M17 branches and monopolies
+
+Call these from the country's scope. Companies are ids in the country's `companies` array.
+
+| Effect | Temp inputs | Behaviour |
+|---|---|---|
+| `company_nationalize` | `company_temp` | The government buys a company here. A foreign branch is cut off from its parent, which gets the price unless the countries are at war, and the parent's country gets the `nationalized_our_companies` opinion. |
+| `company_state_buy_out` | `fs_state`, `fs_b` (the industry) | The government buys half of what a state's local owners have of an industry. A state company in that industry takes it over, founded if there's none. Gives `cid`, the company, or 0. |
+| `company_state_downsize` | `fs_state`, `fs_b` | Takes down up to one level of an industry that the government's companies own in a state, with no refund. Gives `fs_down_size`, what it took down. Update the state and the sectors afterwards, like `eco_ui_state_downsize` does. |
+| `state_category_upgrade_start` | state scope | Its controller's government starts paying to move the state up a category, if `state_category_upgrade_check` finds nothing in the way (`uc_why` 0). For a free upgrade right away, use `increase_state_category`. |
+| `state_category_upgrade_stop` | state scope | Stops it. What was paid is lost. |
+| `state_building_start` | state scope; `sb_b`: `token:infrastructure`, `token:air_base`, `token:anti_air_building` or `token:radar_station` | Its controller's government starts paying for a level of it, if `state_building_check` finds nothing in the way (`sb_why` 0). |
+| `state_building_stop` | state scope; `sb_b` | Stops it. What was paid is lost. |
+| `state_building_add` | state scope; `sb_b` | A level of it, free and right away. |
+| `state_homes_order` | state scope | Its owner's government starts paying for public homes there: 5% of what the state needs, over 12 months. `state_homes_order_quote` says what they'd cost (`ho_size`, `ho_cost`, `ho_bill`) and why it can't (`ho_why`). |
+| `state_homes_order_stop` | state scope | Stops it. Finished homes stay. |
+| `state_settlement_order` | state scope | Its owner's government starts paying for everyone who moves there, and twice as many are drawn. `state_settlement_quote` says how many more people have land or a job there (`se_room`, thousands), what a thousand settlers cost (`se_each`) and why it can't (`se_why`). |
+| `state_settlement_stop` | state scope | Stops it. People who already came are paid for until the owner's next turn, up to three months. |
+| `state_land_sell` | state scope | Sells idle farmland, up to a tenth of the state's, to the country's investors. The price goes to the treasury. `state_land_quote` gives `sl_size`, `sl_price` and `sl_why`. |
+| `state_forest_policy_set` | state scope; `x_temp`: 0 automatic, 1 Clear, 2 Keep, 3 Regrow | What happens to the state's forest. Laws can still forbid clearing. |
+| `company_branches_cut_off` | `co_home`: a country, or 0 for all | Every branch here of that country's companies becomes an independent public company. Their parents get nothing. |
+| `company_grant_monopoly` | `company_temp` | Gives a company the monopoly of its primary industry here. Does nothing if another company has it. |
+| `company_revoke_monopoly` | `company_temp` | Ends its monopoly. |
+
+| Modifier | What it does |
+|---|---|
+| `foreign_company_limit` | Added to the share of an industry foreign branches can hold here (0.25). At 1 there's no limit. |
+| `profit_repatriation` | Added to the share of their dividends branches can send home (0.6). |

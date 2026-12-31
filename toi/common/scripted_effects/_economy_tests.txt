@@ -1,0 +1,243 @@
+# Finance / economy unit-test harness (DEBUG ONLY - not part of the monthly tick)
+#
+# HOW TO RUN
+#   Console:        effect finance_tests
+#   Debug decision: "Run Finance Tests" (Developer Debugging Commands category)
+#   Results are written to game.log as [PASS]/[FAIL] lines plus a summary.
+#
+# WHY THIS WORKS
+#   The economy's idempotent calculate_*/_update effects are pure functions of their temp-var
+#   inputs (see [[economy-effect-conventions]]): set inputs -> call -> assert the output. State-
+#   mutating _monthly/loan effects are tested by snapshotting a var, running once, and asserting
+#   the delta. assert_temp compares an actual against an expected within a tolerance (HOI4 math is
+#   fixed-point, so exact equality is unsafe). Pass/fail counters are temp vars, so nothing is
+#   written to the save.
+#
+# ADDING TESTS
+#   Write a test_<thing> effect that logs a label, sets inputs, calls the effect under test, then
+#   sets { assert_expected, assert_actual, assert_tol } and calls assert_temp. Register it in
+#   finance_tests below. Keep tests OUT of _advance_time.
+
+finance_tests = {
+    # COUNTRY SCOPE
+    set_temp_variable = { finance_test_pass = 0 }
+    set_temp_variable = { finance_test_fail = 0 }
+
+    log = "===== FINANCE TESTS: START ====="
+
+    test_bank_credit = yes
+    test_investment_appetite = yes
+    # test_credit_rating = yes      # TODO once credit_rating_update lands
+    # test_borrow_limit = yes       # TODO once borrow_limit_update lands
+    test_currency = yes
+
+    log = "===== FINANCE TESTS: DONE - [?finance_test_pass] passed, [?finance_test_fail] failed ====="
+}
+
+assert_temp = {
+    # Inputs (temp):
+    #   assert_expected - expected value
+    #   assert_actual   - value produced by the effect under test
+    #   assert_tol      - absolute tolerance; <= 0 defaults to 0.01
+    # Mutates (temp): finance_test_pass / finance_test_fail
+
+    if = {
+        limit = { check_variable = { assert_tol < 0.0001 } }
+        set_temp_variable = { assert_tol = 0.01 }
+    }
+
+    # abs(actual - expected)
+    set_temp_variable = { assert_diff = assert_actual }
+    subtract_from_temp_variable = { assert_diff = assert_expected }
+    if = {
+        limit = { check_variable = { assert_diff < 0 } }
+        multiply_temp_variable = { assert_diff = -1 }
+    }
+
+    if = {
+        limit = { check_variable = { assert_diff > assert_tol } }
+        add_to_temp_variable = { finance_test_fail = 1 }
+        log = "  [FAIL] expected [?assert_expected], got [?assert_actual]"
+    }
+    else = {
+        add_to_temp_variable = { finance_test_pass = 1 }
+        log = "  [PASS] [?assert_actual] ~= [?assert_expected]"
+    }
+
+    set_temp_variable = { assert_tol = 0 }
+}
+
+test_bank_credit = {
+    # Reversible stock tests; restore the caller before returning.
+    log = "TEST: bank capacity, lending, repayment, defaults and idempotence"
+    set_temp_variable = { bt_reserves = bank_reserves }
+    set_temp_variable = { bt_capital = bank_capital }
+    set_temp_variable = { bt_loans = bank_loans }
+    set_temp_variable = { bt_credit_committed = bank_credit_committed }
+    set_temp_variable = { bt_defaults = bank_defaults }
+    set_temp_variable = { bt_new_lending = bank_new_lending }
+    set_temp_variable = { bt_repayments = bank_repayments }
+    set_variable = { bank_reserves = 100 }
+    set_variable = { bank_capital = 8 }
+    set_variable = { bank_loans = 0 }
+    set_variable = { bank_credit_committed = 0 }
+    bank_credit_update = yes
+    set_temp_variable = { bt_capacity = bank_credit_capacity }
+    set_temp_variable = { bank_request = 1000 }
+    bank_borrow = yes
+    set_temp_variable = { assert_expected = bt_capacity }
+    set_temp_variable = { assert_actual = bank_borrowed }
+    assert_temp = yes
+
+    set_temp_variable = { assert_expected = 0 }
+    set_temp_variable = { assert_actual = bank_credit_available }
+    assert_temp = yes
+    set_temp_variable = { bank_payment = 20 }
+    bank_repay = yes
+    set_temp_variable = { assert_expected = 20 }
+    set_temp_variable = { assert_actual = bank_credit_available }
+    assert_temp = yes
+    set_temp_variable = { bank_loss = 4 }
+    bank_write_off = yes
+    set_temp_variable = { assert_expected = 4 }
+    set_temp_variable = { assert_actual = bank_capital }
+    assert_temp = yes
+
+    set_temp_variable = { assert_expected = 0 }
+    set_temp_variable = { assert_actual = bank_credit_available }
+    assert_temp = yes
+    bank_credit_update = yes
+    set_temp_variable = { assert_expected = 4 }
+    set_temp_variable = { assert_actual = bank_capital }
+    assert_temp = yes
+    set_temp_variable = { bank_loss = 5 }
+    bank_write_off = yes
+    set_temp_variable = { assert_expected = 1 }
+    set_temp_variable = { assert_actual = bank_crisis }
+    assert_temp = yes
+    set_temp_variable = { bank_request = 100 }
+    bank_borrow = yes
+    set_temp_variable = { assert_expected = 0 }
+    set_temp_variable = { assert_actual = bank_borrowed }
+    assert_temp = yes
+    set_variable = { bank_reserves = bt_reserves }
+    set_variable = { bank_capital = bt_capital }
+    set_variable = { bank_loans = bt_loans }
+    set_variable = { bank_credit_committed = bt_credit_committed }
+    set_variable = { bank_defaults = bt_defaults }
+    set_variable = { bank_new_lending = bt_new_lending }
+    set_variable = { bank_repayments = bt_repayments }
+    bank_credit_update = yes
+}
+
+test_investment_appetite = {
+    # M09: incentives alone set appetite; ROI assigns projects to tiers separately (Q39).
+    log = "TEST: investment appetite from incentives"
+    set_temp_variable = { incentives_temp = 0 }
+    calculate_investment_appetite = yes
+    set_temp_variable = { assert_expected = 0 }
+    set_temp_variable = { assert_actual = investment_appetite_temp }
+    assert_temp = yes
+    set_temp_variable = { incentives_temp = 50 }
+    calculate_investment_appetite = yes
+    set_temp_variable = { assert_expected = 0.6 }
+    set_temp_variable = { assert_actual = investment_appetite_temp }
+    assert_temp = yes
+    set_temp_variable = { incentives_temp = 100 }
+    calculate_investment_appetite = yes
+    set_temp_variable = { assert_expected = 1 }
+    set_temp_variable = { assert_actual = investment_appetite_temp }
+    assert_temp = yes
+    set_temp_variable = { incentives_temp = 150 }
+    calculate_investment_appetite = yes
+    set_temp_variable = { assert_expected = 1.28571 }
+    set_temp_variable = { assert_actual = investment_appetite_temp }
+    assert_temp = yes
+    set_temp_variable = { incentives_temp = 200 }
+    calculate_investment_appetite = yes
+    set_temp_variable = { assert_expected = 1.5 }
+    set_temp_variable = { assert_actual = investment_appetite_temp }
+    assert_temp = yes
+}
+
+test_temp_effect = {
+	every_country = { set_temp_variable = { m11_owned_debt = 0 } every_owned_state = { limit = { check_variable = { owner = PREV } } for_each_loop = { array = global.pops_array value = m11_pop add_to_temp_variable = { m11_owned_debt = pops_debt@var:m11_pop } } } log = "M11OWNER|[THIS.GetTag]|[?bank_loans_pops]|[?m11_owned_debt]" }
+}
+
+test_currency = {
+    # Reversible market calculation probe. No accounts, banks or shared currency clocks advance.
+    log = "TEST: currency equilibrium, inflation and zero GDP"
+    set_temp_variable = { ct_0 = money_market_gdp }
+    set_temp_variable = { ct_1 = currency_bank_money }
+    set_temp_variable = { ct_2 = base_money }
+    set_temp_variable = { ct_3 = price_level }
+    set_temp_variable = { ct_4 = exchange_rate }
+    set_temp_variable = { ct_5 = currency_demand_multiplier }
+    set_temp_variable = { ct_6 = currency_reserves }
+    set_temp_variable = { ct_7 = trade_balance }
+    set_temp_variable = { ct_8 = currency_backing }
+    set_temp_variable = { ct_9 = currency_mint_effectiveness }
+    set_temp_variable = { ct_10 = currency_exchange_sensitivity }
+    set_temp_variable = { ct_11 = currency_unfunded_settlement }
+    set_temp_variable = { ct_12 = currency_reserve_value }
+    set_temp_variable = { ct_13 = currency_real_money }
+    set_temp_variable = { ct_14 = currency_old_price_level }
+    set_temp_variable = { ct_15 = currency_old_exchange_rate }
+    set_temp_variable = { ct_16 = currency_target_ratio }
+    set_temp_variable = { ct_17 = currency_monthly_inflation }
+    set_temp_variable = { ct_18 = currency_erosion }
+    set_temp_variable = { ct_19 = currency_reserve_adequacy }
+    set_temp_variable = { ct_20 = currency_exchange_target }
+    set_temp_variable = { ct_21 = currency_stability_penalty }
+    set_variable = { money_market_gdp = 100 }
+    set_variable = { currency_bank_money = 100 }
+    set_variable = { base_money = 1100 }
+    set_variable = { price_level = 1 }
+    set_variable = { exchange_rate = 1 }
+    set_variable = { currency_demand_multiplier = 12 }
+    set_variable = { currency_reserves = 0 }
+    set_variable = { trade_balance = 0 }
+    currency_market_monthly = yes
+    set_temp_variable = { assert_actual = price_level }
+    set_temp_variable = { assert_expected = 1 }
+    set_temp_variable = { assert_tol = 0.0001 }
+    assert_temp = yes
+    set_variable = { base_money = 1700 }
+    currency_market_monthly = yes
+    set_temp_variable = { assert_actual = price_level }
+    set_temp_variable = { assert_expected = 1.05 }
+    assert_temp = yes
+    set_temp_variable = { assert_actual = currency_erosion }
+    set_temp_variable = { assert_expected = 0.95238 }
+    assert_temp = yes
+    set_variable = { money_market_gdp = 0 }
+    currency_market_monthly = yes
+    set_temp_variable = { assert_actual = price_level }
+    set_temp_variable = { assert_expected = 1.05 }
+    assert_temp = yes
+    set_temp_variable = { assert_actual = currency_monthly_inflation }
+    set_temp_variable = { assert_expected = 0 }
+    assert_temp = yes
+    set_variable = { money_market_gdp = ct_0 }
+    set_variable = { currency_bank_money = ct_1 }
+    set_variable = { base_money = ct_2 }
+    set_variable = { price_level = ct_3 }
+    set_variable = { exchange_rate = ct_4 }
+    set_variable = { currency_demand_multiplier = ct_5 }
+    set_variable = { currency_reserves = ct_6 }
+    set_variable = { trade_balance = ct_7 }
+    set_variable = { currency_backing = ct_8 }
+    set_variable = { currency_mint_effectiveness = ct_9 }
+    set_variable = { currency_exchange_sensitivity = ct_10 }
+    set_variable = { currency_unfunded_settlement = ct_11 }
+    set_variable = { currency_reserve_value = ct_12 }
+    set_variable = { currency_real_money = ct_13 }
+    set_variable = { currency_old_price_level = ct_14 }
+    set_variable = { currency_old_exchange_rate = ct_15 }
+    set_variable = { currency_target_ratio = ct_16 }
+    set_variable = { currency_monthly_inflation = ct_17 }
+    set_variable = { currency_erosion = ct_18 }
+    set_variable = { currency_reserve_adequacy = ct_19 }
+    set_variable = { currency_exchange_target = ct_20 }
+    set_variable = { currency_stability_penalty = ct_21 }
+}

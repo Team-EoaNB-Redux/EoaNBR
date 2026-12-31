@@ -2,7 +2,7 @@
 
 # The setup file for the economy system - All setup related scripts are located here.
 # This includes not only INITIAL setup scripts, for the start of the game, but also setup scripts for tribals westernizing
-# This does NOT include history setup for undiscovered resource deposits, arable land, and others. Those are located in _economy_states_setup_rework.txt
+# State history (industry sizes, deposits, arable land) is read from the state history files, in _init_state
 
 # As a rule, one should be able to reset the economy with every value being the same as before. Note that this will start breaking upon unpausing the game due
 # to resource calculations
@@ -11,30 +11,31 @@
 # the master script specifically for the tribal->eco system switch
 
 _reset = {
+    # Prices snap to their targets while the economy settles, instead of moving gradually (market_prices_monthly)
+    set_temp_variable = { prices_snap_temp = 1 }
+
     # Global Variable Init
     #   Initializes every bit of global data that the economy uses
     global_variables = yes
+    banking_global_setup = yes
 
     # Project Setup (_economy_projects.txt)
     #   Initializes project-related global data
     #proj_setup = yes
-
-    # Initialize State Histories (_economy_states_setup_rework.txt)
-    #set_historical_state_deposits = yes
-    #set_historical_state_buildings = yes
 
     # Initialize Countries
     every_country = {
         _init_country = yes
     }
     
+    # Startup companies (M10, Q139): their records first, so the states' init counts their holdings in history
+    companies_startup_setup = yes
+
     # Initialize States
     every_state = {
         _init_state = yes
     }
-
-    # Initialize global resources
-    _init_resources = yes
+    companies_startup_holdings = yes
 
     # Update Markets
     every_country = {
@@ -67,6 +68,11 @@ _reset = {
         _update_market = yes
     }
 
+    # Sector accounts, so the states' finalization pays their first dividends
+    every_country = {
+        sectors_update = yes
+    }
+
     # State Finalization
     every_state = {
         _state_fin = yes
@@ -74,6 +80,7 @@ _reset = {
 
     # Country Finalization
     every_country = {
+        government_construction_update = yes
         _country_fin = yes
     }
 
@@ -83,13 +90,51 @@ _reset = {
         local_global_market_update = yes
         country_update_trade_display = yes
     }
+
+    for_each_scope_loop = { # Companies' market shares, for the first month's interface (M16)
+        array = global.markets
+        market_companies_update = yes
+    }
+
+    every_country = { government_budget_commit = yes }
+    money_startup = yes
+    set_temp_variable = { prices_snap_temp = 0 }
+
+    # Investment opportunities, for players' first month's interface. The first tick finds its own
+    for_each_scope_loop = {
+        array = global.markets
+        investment_headroom_update = yes
+    }
+    every_country = {
+        limit = { is_ai = no }
+        investment_startup = yes
+    }
+    world_update = yes # The whole world's figures, for Economy -> Global
 }
 _init_country = {
+    government_agency_update = yes
+    budget_clamp = yes
+    education_access_update = yes
     # Country
 
+    # Its turn for migration (migration_monthly): the one with the fewest states
+    set_variable = { migration_turn = 0 }
+    for_each_loop = {
+        array = global.migration_load
+        value = ml_states
+        index = ml
+        set_temp_variable = { ml_least = global.migration_load^migration_turn }
+        if = { limit = { check_variable = { ml_states < ml_least } } set_variable = { migration_turn = ml } }
+    }
+    add_to_variable = { global.migration_load^migration_turn = num_owned_states }
+
     # For certain eco things
-    set_variable = { controller = THIS }
+    set_variable = { exchange_rate = 1 }
     set_variable = { owner = THIS }
+
+    # get_pm_values also runs in country scope, where there's no state infrastructure to read
+    set_variable = { infrastructure_efficiency = 1 }
+    set_variable = { price_industrial_capacity = global.base_price_industrial_capacity }
 
     # Initializes PMs based on tech
     update_all_national_pms = yes
@@ -97,12 +142,18 @@ _init_country = {
     # Adds necessary country-level dynamic modifiers
     add_dynamic_modifier = { modifier = resource_trade }
     add_dynamic_modifier = { modifier = budgetary_spending }
+    add_dynamic_modifier = { modifier = currency_inflation }
+    add_dynamic_modifier = { modifier = overcrowded_housing }
+    homes_country_init = yes
 
     # Updates country-wide eco modifiers
     r_update_modifiers_country_effects = yes
 
     # Initializes subjects as part of your market & sets yourself as market leader & updates your market
     market_setup = yes
+
+    # Bureaucratic jobs and active manpower for the states, which _init_state sets up next
+    bureaucracy_and_manpower_update = yes
 
     # Budget
     set_variable = { sales_tax_percentage = 100 }
@@ -112,6 +163,16 @@ _init_country = {
 	set_variable = { procurement_spending_percentage = 50}
     budget_clamp = yes
 
+    # Manufacturing Base contracts (M08): their split, which only the player changes. A country that's reset keeps it
+    if = {
+        limit = { NOT = { has_variable = manufacturing_split@token:arms_factory } }
+        for_each_loop = {
+            array = global.offmap_factory_types
+            value = f_token
+            set_variable = { manufacturing_split@var:f_token = global.manufacturing_split_start@var:f_token }
+        }
+    }
+
     for_each_loop = {
         array = global.resource_token_array
         value = r_token
@@ -120,6 +181,11 @@ _init_country = {
 }
 _init_state = {
     # State
+
+    # The month its cultures assimilate in (assimilation_yearly), spread over the year
+    set_variable = { assimilation_month = global.assimilation_next }
+    add_to_variable = { global.assimilation_next = 1 }
+    if = { limit = { check_variable = { global.assimilation_next > 11 } } set_variable = { global.assimilation_next = 0 } }
 
     # Pops & Workforce Counts, state-wide pop variables
     state_eco_pops_init = yes
@@ -136,159 +202,23 @@ _init_state = {
     # Sets up initial employment & population workforce scheme
     state_eco_employment_init = yes
 
-    # Calculate Base Wage - will mean that industries have to be updated for proper profit margins
-    industry_productivity_sort = yes
-    base_wage_calculation = yes
+    # Seed the persistent base wage (state/country history or subsistence fallback) - industries updated after for proper margins
+    base_wage_seed = yes
 	industries_update = yes
 	pops_update = yes
 
-    # Standard of Living Setup
-    calculate_standard_of_living = yes
+    # Homes, and the rent on them, from the first incomes
+    homes_init = yes
+    pops_update = yes
+
+    # Starting wealth, and the schooling that goes with it
+    calculate_starting_wealth = yes
+    pops_education_init = yes
 
     # Update Industries & Pops
 	employment_update = yes
     industries_update = yes
     pops_update = yes
-}
-_init_resources = {
-    every_state = {
-        for_each_loop = {
-            array = global.rgo_token_array
-            value = resource_temp
-
-            set_temp_variable = { r_token = resource_temp }
-            if = {
-                limit = {
-                    check_variable = { base_resource@var:r_token > 0 }
-                }
-                set_temp_variable = { resource_value_temp = base_resource@var:r_token }
-                multiply_temp_variable = { resource_value_temp = global.base_price@var:r_token }
-                divide_temp_variable = { resource_value_temp = 4 }
-
-                set_temp_variable = { resource_amount_temp = random }
-                multiply_temp_variable = { resource_amount_temp = 50 }
-                add_to_temp_variable = { resource_amount_temp = 50 }
-                subtract_from_temp_variable = { resource_amount_temp = resource_value_temp }
-                divide_temp_variable = { resource_amount_temp = global.base_price@var:r_token }
-                
-                if = { limit = { check_variable = { resource_amount_temp < 0 } } set_temp_variable = { resource_amount_temp = 0 } }
-                round_temp_variable = resource_amount_temp
-
-                set_temp_variable = { x_temp = resource_amount_temp }
-                add_potential_reserves = yes
-            }
-        }
-
-        # Checks for resource triggers
-        if = {
-            limit = {
-                has_coal_desposits = yes
-            }
-            set_temp_variable = { resource_amount_temp = random }
-            multiply_temp_variable = { resource_amount_temp = 50 }
-            add_to_temp_variable = { resource_amount_temp = 50 }
-            divide_temp_variable = { resource_amount_temp = global.base_price@token:coal }
-            
-            if = { limit = { check_variable = { resource_amount_temp < 0 } } set_temp_variable = { resource_amount_temp = 0 } }
-            round_temp_variable = resource_amount_temp
-
-            set_temp_variable = { r_token = token:coal }
-            set_temp_variable = { x_temp = resource_amount_temp }
-            add_potential_reserves = yes
-        }
-        if = {
-            limit = {
-                has_oil = yes
-            }
-            set_temp_variable = { resource_amount_temp = random }
-            multiply_temp_variable = { resource_amount_temp = 50 }
-            add_to_temp_variable = { resource_amount_temp = 50 }
-            divide_temp_variable = { resource_amount_temp = global.base_price@token:oil }
-			if = {
-				limit = {
-					state = 724
-				}
-				log = "OIL: [?resource_amount_temp]"
-			}
-            
-            if = { limit = { check_variable = { resource_amount_temp < 0 } } set_temp_variable = { resource_amount_temp = 0 } }
-            round_temp_variable = resource_amount_temp
-
-            set_temp_variable = { r_token = token:oil }
-            set_temp_variable = { x_temp = resource_amount_temp }
-            add_potential_reserves = yes
-        }
-        # if = {
-        #     limit = {
-        #         has_aluminum = yes
-        #     }
-        #     set_temp_variable = { resource_amount_temp = random }
-        #     multiply_temp_variable = { resource_amount_temp = 50 }
-        #     add_to_temp_variable = { resource_amount_temp = 50 }
-        #     divide_temp_variable = { resource_amount_temp = global.base_price@token:aluminum }
-            
-        #     if = { limit = { check_variable = { resource_amount_temp < 0 } } set_temp_variable = { resource_amount_temp = 0 } }
-        #     round_temp_variable = resource_amount_temp
-
-        #     set_temp_variable = { r_token = token:aluminum }
-        #     set_temp_variable = { x_temp = resource_amount_temp }
-        #     add_potential_reserves = yes
-        # }
-        if = {
-            limit = {
-                has_tungsten = yes
-            }
-            set_temp_variable = { resource_amount_temp = random }
-            multiply_temp_variable = { resource_amount_temp = 50 }
-            add_to_temp_variable = { resource_amount_temp = 50 }
-            divide_temp_variable = { resource_amount_temp = global.base_price@token:tungsten }
-			if = {
-				limit = {
-					state = 724
-				}
-				log = "TUNGSTEN: [?resource_amount_temp]"
-			}
-            
-            if = { limit = { check_variable = { resource_amount_temp < 0 } } set_temp_variable = { resource_amount_temp = 0 } }
-            round_temp_variable = resource_amount_temp
-
-            set_temp_variable = { r_token = token:tungsten }
-            set_temp_variable = { x_temp = resource_amount_temp }
-            add_potential_reserves = yes
-        }
-        if = {
-            limit = {
-                has_chromium = yes
-            }
-            set_temp_variable = { resource_amount_temp = random }
-            multiply_temp_variable = { resource_amount_temp = 50 }
-            add_to_temp_variable = { resource_amount_temp = 50 }
-            divide_temp_variable = { resource_amount_temp = global.base_price@token:chromium }
-            
-            if = { limit = { check_variable = { resource_amount_temp < 0 } } set_temp_variable = { resource_amount_temp = 0 } }
-            round_temp_variable = resource_amount_temp
-
-            set_temp_variable = { r_token = token:chromium }
-            set_temp_variable = { x_temp = resource_amount_temp }
-            add_potential_reserves = yes
-        }
-        # if = {
-        #     limit = {
-        #         has_titanium = yes
-        #     }
-        #     set_temp_variable = { resource_amount_temp = random }
-        #     multiply_temp_variable = { resource_amount_temp = 50 }
-        #     add_to_temp_variable = { resource_amount_temp = 50 }
-        #     divide_temp_variable = { resource_amount_temp = global.base_price@token:titanium }
-            
-        #     if = { limit = { check_variable = { resource_amount_temp < 0 } } set_temp_variable = { resource_amount_temp = 0 } }
-        #     round_temp_variable = resource_amount_temp
-
-        #     set_temp_variable = { r_token = token:titanium }
-        #     set_temp_variable = { x_temp = resource_amount_temp }
-        #     add_potential_reserves = yes
-        # }
-    }
 }
 _update_market = {
     # Country
@@ -343,63 +273,17 @@ _state_fin = {
 	employment_update = yes
     subsist_and_arable_update = yes
     industries_update = yes
-    industry_productivity_sort = yes
-    base_wage_calculation = yes
-    
-    # Max out cash reserves for all industries
-    for_each_loop = {
-        array = industries
-        value = b_token
+    base_wage_seed = yes
 
-        if = {
-            limit = {
-                check_variable = { profit@var:b_token > 0 }
-            }
-            set_variable = { money@var:b_token = money_limit@var:b_token }
-            set_variable = { dividends@var:b_token = profit@var:b_token }
-        }
-        else = {
-            set_variable = { money@var:b_token = 0 }
-            set_variable = { money_accumulation@var:b_token = profit@var:b_token }
-        }
-    }
-
-	# Max Out Savings for pops & set up debt
+    # Update Pops. They start with no savings, which they don't hold (Q15), and no debt
 	employment_update = yes
-	pops_update = yes
-	set_temp_variable = { bank_conf_temp = controller:modifier@banking_confidence_modifier }
-	divide_temp_variable = { bank_conf_temp = 100 }
-
-	set_temp_variable = { debt_starter_temp = bank_conf_temp }
-	multiply_temp_variable = { debt_starter_temp = bank_conf_temp }
-	add_to_temp_variable = { debt_starter_temp = bank_conf_temp }
-	divide_temp_variable = { debt_starter_temp = 2 }
-
-	set_variable = { bank_lent_to_pops_k = 0 }
-	set_variable = { pops_savings = 0 }
-	for_each_loop = {
-		array = global.pops_array
-        value = pop_token
-		
-		set_variable = { pops_savings@var:pop_token = pops_savings_target@var:pop_token }
-		add_to_variable = { pops_savings = pops_savings_target@var:pop_token }
-		
-		set_temp_variable = { initial_debt_temp = pops_earnings@var:pop_token }
-		multiply_temp_variable = { initial_debt_temp = debt_starter_temp }
-		divide_temp_variable   = { initial_debt_temp = 25 }
-
-		#set_variable = { bank_lent_to_pops_k@var:pop_token = initial_debt_temp } - Disabled until bank system is done
-		#add_to_variable = { bank_lent_to_pops_k = initial_debt_temp }
-	}
-    
-    # Update Pops
+    homes_update = yes
     pops_update = yes
 
     # Graphs & Displays
     gdp_update = yes
     initialize_gdp_graph = yes
     create_pie_chart_pop_type = yes
-	refresh_construction_list = yes
 	
 	# Average GDP over the last 3 years
 	set_variable = { gdp_average = 0 }
@@ -413,11 +297,18 @@ _state_fin = {
 _country_fin = {
     # Country
 
+    sectors_update = yes # The first month's dividends and profit tax
+    manufacturing_base_update = yes
+    set_temp_variable = { mb_snap_temp = 1 }
+    manufacturing_contracts_monthly = yes # HOI4's factories start at their targets
+    set_temp_variable = { mb_snap_temp = 0 }
+
     if = { # Finalize market details
         limit = {
             check_variable = { market_leader = THIS }
         }
         market_update = yes
+        market_statistics_update = yes
         trade_update = yes
         market_calc_gdp = yes
     }
@@ -425,24 +316,14 @@ _country_fin = {
     # Update country pop stats
     update_country_pop_stats = yes
 
-    # Investment Opportunities Setup
+    # Investment (M09): the general pool's income for the budget screen
 	investment_fund_update = yes
-    industries_highest_productivity_update = yes
-    industries_retoolable_update = yes
-	investment_opportunities_cap_calc = yes
-	set_temp_variable = { needed_temp = investment_opportunities_cap }
-	io_add_random = yes
-	sort_io_list = yes
-    io_update = yes
-	investment_funds_monthly = yes
-	investment_opportunities_monthly = yes
-    io_update = yes
     
     # Initializes debt
-	#bank_update = yes - disable until bank system is done
     national_debt_update = yes
     if = {
         limit = {
+            check_variable = { global.eco_debt_enabled = 1 }
             has_variable = starting_debt
         }
         set_temp_variable = { x_temp = starting_debt }
@@ -452,6 +333,7 @@ _country_fin = {
     }
     else_if = {
         limit = {
+            check_variable = { global.eco_debt_enabled = 1 }
             has_variable = starting_debt_gdp
         }
         set_temp_variable = { x_temp = starting_debt_gdp }
@@ -459,17 +341,20 @@ _country_fin = {
         set_temp_variable = { ignore_limits_temp = 1 }
         set_debt_to_gdp = yes
     }
-    for_each_loop = {
-        array = global.countries
-        value = country_temp
-        if = {
-            limit = { check_variable = { starting_debt@var:country_temp > 0 } }
-            set_temp_variable = { x_temp = starting_debt@var:country_temp }
-            set_temp_variable = { ignore_limits_temp = 1 }
-            set_debt = yes
+    if = {
+        limit = { check_variable = { global.eco_debt_enabled = 1 } }
+        for_each_loop = {
+            array = global.countries
+            value = country_temp
+            if = {
+                limit = { check_variable = { starting_debt@var:country_temp > 0 } }
+                set_temp_variable = { x_temp = starting_debt@var:country_temp }
+                set_temp_variable = { ignore_limits_temp = 1 }
+                set_debt = yes
+            }
         }
     }
-    
+
     # Budget
     set_variable = { military_spending_percentage = 100 }
     set_variable = { sales_tax_percentage = 0 }
@@ -523,38 +408,47 @@ _country_fin = {
 }
 
 _country_reset = {
-    
-    _init_country = yes    
+    set_temp_variable = { prices_snap_temp = 1 } # Prices start at their targets, as in _reset
+
+    _init_country = yes
 
     # Initialize States
-    every_controlled_state = {
+    every_owned_state = {
         _init_state = yes
     }
 
     _update_market = yes
 
+    # Neither effect exists. A load error anywhere in a file makes every math expression after it read 0 in-game
     # Update states
-    every_controlled_state = {
-        _update_state = yes
-    }
+    # every_owned_state = {
+    #     _update_state = yes
+    # }
 
-    market_pops_industry_recalc = yes
+    # market_pops_industry_recalc = yes
 
     # Update Market Again
     _update_market = yes
 
+    # Sector accounts, so the states' finalization pays their first dividends
+    sectors_update = yes
+
     # State Finalization
-    every_controlled_state = {
+    every_owned_state = {
         _state_fin = yes
     }
 
     # Country Finalization
     _country_fin = yes
+
+    set_temp_variable = { prices_snap_temp = 0 }
 }
 # Initialize a new country mid-game
 initialize_country = {
 	_init_country = yes
+	set_temp_variable = { prices_snap_temp = 1 } # Prices start at their targets, as in _reset
 	_update_market = yes
+	set_temp_variable = { prices_snap_temp = 0 }
 
     # Update country pop stats
     update_country_pop_stats = yes
@@ -611,19 +505,17 @@ initialize_country = {
     global_variables = {
         set_variable = { global.month = 0 }
         set_variable = { global.years_passed = 0 }
+        set_variable = { global.eco_cycle_enabled = 0 } # Economic booms & busts (check_economic_cycle). Off until the startup balance (M14)
         
         resources_global_var_setup = yes
 
         buildings_global_var_setup = yes
 
         #Investment
-            set_variable = { global.base_landowners_investment_contribution = 0.1 }
-            set_variable = { global.base_capitalists_investment_contribution = 0.25 }
-
-            set_variable = { global.base_investment_opportunities_cap = 2 }     # Base amount of investment opportunities
-            set_variable = { global.capitalists_per_investment_opportunity = 2 }    # How many capitalists are needed to add 1 to the investment opportunity cap
-            set_variable = { global.landowners_per_investment_opportunity = 20 }   # How many landowners are needed to add 1 to the investment opportunity cap
-            set_variable = { global.max_landowners_investment_opportunities = 10 } # The maximum that landowners can contribute to IOs as a base (basically anti-China/India)
+            # Pop investment appetite is damped when the investment fund accumulates undeployed capital (it can't
+            # find opportunities to spend on). Overhang = investment_fund / gdp*tolerance.
+            set_variable = { global.investment_pool_tolerance = 0.25 } # Ratio of monthly GDP at when fund is dampened to floor
+            set_variable = { global.investment_pool_appetite_floor = 0.1 } # Minimum contribution multiplier (pops still trickle in a little)
         #
 
 
@@ -669,14 +561,12 @@ initialize_country = {
             set_variable = { global.base_tax_efficiency = 0.25 }
             set_variable = { global.base_bureaucratic_efficiency = 0.25 }
 
-            set_variable = { global.administration_base_expense = 0.5 } #Percentage (from 0.0 to 100.0) of pop earnings that are needed for basic administration
-            set_variable = { global.administration_population_expense = 100 } #Below this population amount (in thousands), administration becomes more expensive. Should not be 0
-            set_variable = { global.administration_population_expense_modifier = 2 } #Maximum modifier of admin costs when population is 0
 
             set_variable = { global.default_interest_rate = 8.0 } #Percent per year - Default national bank interest rate for loans to pops/corporations
             set_variable = { global.loan_scarcity_rate = 10.0 } #Percent per year - How much interest should be added when you use up all loans you can get
             set_variable = { global.base_international_interest_rate = 2.0 } #The additional rate that entities pay on getting loans from a foreign national bank
             set_variable = { global.loan_scarcity_increase_willingness = 0.25 } #When doing the autoborrow, how much scarcity increase is willing to be tolerated?
+            set_variable = { global.eco_debt_enabled = 0 } # Starting debt, interest on national debt & bankruptcy. Off until the startup balance (M14)
 
             #Credit Ratings & Interest Rates for Each
                 #NOTE - Credit Rating is determined by the system.
@@ -711,33 +601,126 @@ initialize_country = {
     }
     pops_global_var_setup = {
         #Defined Vars Default Values
+            # The six classes (M02, Q8; Tribal since Q154). Slaves and peasants earn no wage: slaves get food and clothes, and peasants live
+            # off subsistence. Tribal pops take no part in the economy: they grow with the population, and settle as peasants
+            # (pops_tribal_monthly)
             clear_array = global.pops_array
+            add_to_array = { global.pops_array = token:tribal }
             add_to_array = { global.pops_array = token:slaves }
             add_to_array = { global.pops_array = token:peasants }
-            add_to_array = { global.pops_array = token:laborers }
-            add_to_array = { global.pops_array = token:workers }
-            add_to_array = { global.pops_array = token:professionals }
-            add_to_array = { global.pops_array = token:specialists }
-            add_to_array = { global.pops_array = token:capitalists }
-            add_to_array = { global.pops_array = token:landowners }
-            add_to_array = { global.pops_array = token:bureaucrats }
-            add_to_array = { global.pops_array = token:soldiers }
+            add_to_array = { global.pops_array = token:working_class }
+            add_to_array = { global.pops_array = token:middle_class }
+            add_to_array = { global.pops_array = token:upper_class }
 
-            set_variable = { global.wage_multiplier@token:slaves = 1 }
-            set_variable = { global.wage_multiplier@token:peasants = 1 }
-            set_variable = { global.wage_multiplier@token:laborers = 2 }
-            set_variable = { global.wage_multiplier@token:workers = 5 }
-            set_variable = { global.wage_multiplier@token:professionals = 10 }
-            set_variable = { global.wage_multiplier@token:specialists = 20 }
-            set_variable = { global.wage_multiplier@token:capitalists = 20 }
-            set_variable = { global.wage_multiplier@token:landowners = 10 }
-            set_variable = { global.wage_multiplier@token:bureaucrats = 8 }
-            set_variable = { global.wage_multiplier@token:soldiers = 4 }
+            # Multiples of the state's base wage (Q9)
+            set_variable = { global.wage_multiplier@token:working_class = 2 }
+            set_variable = { global.wage_multiplier@token:middle_class = 4 }
+            set_variable = { global.wage_multiplier@token:upper_class = 10 } # Senior government jobs in the capital only. Owners live on dividends
+
+            # Floating wages: monthly base_wage evolves via labor utilization (jobs/workforce).
+            set_variable = { global.wage_labor_util_high = 0.99 } # Utilization above this raises wages
+            set_variable = { global.wage_labor_util_low = 0.95 } # Utilization below this lowers wages (95-99 = stable, structural unemployment band)
+            set_variable = { global.wage_labor_gain_up = 0.5 } # Upward responsiveness per unit of utilization above high
+            set_variable = { global.wage_labor_gain_down = 0.1 } # Downward responsiveness (deliberately ~5x stickier than up)
+            set_variable = { global.wage_change_cap = 0.02 } # Clamp monthly wage change to +/-2%
 
             set_variable = { global.pops_workforce_participation = 0.35 }
-            set_variable = { global.pops_literacy_percentage = 100 } #Unlocks Workers
-            set_variable = { global.pops_schooling_percentage = 100 } #Unlocks Professionals
-            set_variable = { global.pops_education_percentage = 100 } #Unlocks Specialists
+
+            # Slavery (Q199-Q208)
+            set_variable = { global.slaves_participation = 0.5 } # Share of slaves who work: women, children and the old as well
+            set_variable = { global.slaves_fewer = { value = 1 divide = global.pops_workforce_participation subtract = { value = 1 divide = global.slaves_participation } } } # So many fewer people to each worker than among free people
+            set_variable = { global.slaves_wealth = 5 } # The wealth level whose food and clothes they get. Peasants live at about 12
+            set_variable = { global.births_slaves = 55 } # Births a year for each thousand
+            set_variable = { global.deaths_hard_labor = 1.5 } # How many more of them, and their children, die where all of them do hard labor
+            set_variable = { global.hard_labor@token:luxuries_plantation = 1 }
+            set_variable = { global.hard_labor@token:rubber_plantation = 1 }
+            set_variable = { global.hard_labor@token:iron = 1 }
+            set_variable = { global.hard_labor@token:coal = 1 }
+            set_variable = { global.hard_labor@token:copper = 1 }
+            set_variable = { global.hard_labor@token:valuables = 1 }
+            set_variable = { global.hard_labor@token:rubber = 1 }
+            set_variable = { global.emancipation_base = 0.02 } # Gradual emancipation frees this share of the original number a year, on top of the law's share of those left
+            # The slave trade (slave_trade_monthly). Rates are a year's, prices in base currency for one person
+            set_variable = { global.slave_price = 40 } # What a slave costs a buyer overseas. It moves with demand (slave_world_update) ...
+            set_variable = { global.slave_price_speed = 0.05 } # ... by up to this share a month,
+            set_variable = { global.slave_price_min = 5 } # ... and stays within these
+            set_variable = { global.slave_price_max = 300 }
+            set_variable = { global.slave_coast_share = 0.3 } # The part of that price sellers overseas get. Traders keep the rest
+            set_variable = { global.slave_deaths_voyage = 0.12 } # The share who die on the way
+            set_variable = { global.slave_months = 48 } # A buyer pays up to this many months of what a slave gains them,
+            set_variable = { global.slave_price_home = 0.75 } # ... and between a country's own states, this share of what the average buyer would
+            set_variable = { global.slave_job_value = 0.5 } # What a slave in a job is worth to a state that needs no more of them, against one it's short of
+            set_variable = { global.slave_buy_rate = 0.1 } # A state buys this share of the slaves it has use for,
+            set_variable = { global.slave_buy_max = 0.02 } # ... no more than this share of its people,
+            set_variable = { global.slave_buy_fund = 0.25 } # ... and the country pays no more than this share of its investment pool on a turn
+            set_variable = { global.slave_sell_rate = 0.05 } # A state sells up to this share of its slaves
+            set_variable = { global.slave_duty = 0.1 } # The government's part of what sellers and traders make
+            set_variable = { global.slave_catch_tribal = 0.005 } # The share of Tribal pops enslaved where someone newly enslaved fetches the price below,
+            set_variable = { global.slave_catch_free = 0.001 } # ... of free people of Marginalized cultures,
+            set_variable = { global.slave_catch_outside = 0.002 } # ... and of everyone in countries the economy leaves out
+            set_variable = { global.slave_rounds = 8 } # ... an eighth of their states at a time
+            set_variable = { global.slave_round = 0 }
+            set_variable = { global.slave_catch_price = 12 } # That price. The share follows it ...
+            set_variable = { global.slave_catch_price_max = 2 } # ... up to this many times
+            set_variable = { global.slave_catch_peonage = 1 } # How many more free people are enslaved under Peonage,
+            set_variable = { global.slave_catch_war = 0.5 } # ... and how many more of everyone in a war
+            set_variable = { global.slave_catch_hardship = 20 } # Hardship from enslaving a state's whole people. At 1 in 1,000 it's 0.02
+            set_variable = { global.slave_culture_rate = 0.03 } # The share of those brought from elsewhere who take on the culture of slaves born there
+            clear_array = global.slave_born_groups # Culture groups of slaves' descendants in the New World
+            add_to_array = { global.slave_born_groups = token:culture_group_niger_congo_colonial }
+            add_to_array = { global.slave_born_groups = token:culture_group_bantu_colonial }
+            clear_array = global.slave_list
+            set_variable = { global.slave_n = 0 } # How many are waiting for a buyer overseas, in thousands
+            set_variable = { global.slave_wanted = 0 }
+            set_variable = { global.slave_share = 0 }
+            set_variable = { global.slave_outside = -1 } # Counted when it's first needed
+            set_variable = { global.slave_voyage_deaths = 0 }
+            set_variable = { global.bargaining_band = 0.1 } # How far bargaining power moves the band in which wages hold steady (base_wage_update)
+            set_variable = { global.bargaining_slaves = 1 } # Bargaining power lost where every worker is enslaved
+
+            # Defaults for states whose owner's history sets none: rough 1857 world levels (Q75). They feed qualification gains
+            set_variable = { global.pops_literacy_percentage = 20 }
+            set_variable = { global.pops_schooling_percentage = 10 }
+            set_variable = { global.pops_education_percentage = 0.5 }
+
+            # The classes that go to school, each with its own literacy, schooling and higher education (Q156)
+            clear_array = global.educated_classes
+            add_to_array = { global.educated_classes = token:peasants }
+            add_to_array = { global.educated_classes = token:working_class }
+            add_to_array = { global.educated_classes = token:middle_class }
+            add_to_array = { global.educated_classes = token:upper_class }
+            set_variable = { global.pops_educated@token:peasants = 1 }
+            set_variable = { global.pops_educated@token:working_class = 1 }
+            set_variable = { global.pops_educated@token:middle_class = 1 }
+            set_variable = { global.pops_educated@token:upper_class = 1 }
+            set_variable = { global.education_step = 0.1 } # Points a class moves toward what it has access to each month (Q157) ...
+            set_variable = { global.education_speed = 0.02 } # ... plus this share of the gap
+            set_variable = { global.education_research_literacy = 0.05 } # Research speed at 100% literacy nationally (Q159)
+            set_variable = { global.education_research_higher = 0.5 } # Research speed at 100% higher education, which is far off
+            set_variable = { global.literacy_output = 0.02 } # What industries make with a fully literate working class (Q159) ...
+            set_variable = { global.literacy_output_advanced = 0.4 } # ... plus this x the middle class's share of their jobs
+
+            # Tribal pops (Q154, Q155, tribal_settle_calc)
+            set_variable = { global.tribal_settle_rate = 0.0006 } # Settling a month, with enough free farmland and nothing else for it: 0.7% a year
+            set_variable = { global.tribal_settle_reach = 3 } # x (1 + this x the government's reach)
+            set_variable = { global.tribal_reach_infrastructure = 10 } # Infrastructure level at which it reaches everyone
+            set_variable = { global.tribal_reach_railways = 3 } # Railway level, likewise
+            set_variable = { global.tribal_revert_reach = 0.1 } # Below this, peasants past what the land holds go Tribal ...
+            set_variable = { global.tribal_revert_rate = 0.001 } # ... at up to this share of them a month
+
+            # Qualifications (Q57, Q158, pops_qualifications_monthly): each class's in each state, in K qualified people
+            set_variable = { global.qualifications_need@token:middle_class = 1 } # Per head
+            set_variable = { global.qualifications_need@token:upper_class = 2 }
+            set_variable = { global.qualifications_gain_scale = 0.001 } # Turns the notepad's gains per K into K qualified per K pops a month
+            set_variable = { global.qualifications_loss_rate = 0.005 } # Share of what a class has to spare lost each month, to deaths and decay
+            set_variable = { global.qualifications_marginalized_factor = -0.5 } # Gains for marginalised cultures before any law (limited equality, Q76)
+            set_variable = { global.qualifications_non_accepted_factor = -0.1 } # Gains for cultures that aren't primary or promoted
+
+            # Bureaucratic jobs (Q13, Q58, bureaucracy_and_manpower_update)
+            set_variable = { global.bureaucrats_per_pop = 0.0015 } # Middle-class jobs per head in a core state. Britain had about 40K civil servants for 28M
+            set_variable = { global.bureaucrats_non_core_weight = 0.5 } # Non-core states need fewer per head
+            set_variable = { global.bureaucrats_upper_share = 0.05 } # Senior jobs in the capital for the upper class, as a share of the rest
+            set_variable = { global.admin_capacity_tax_floor = 0.5 } # Share of tax collected with no bureaucrats, rising to all of it at full capacity (Q78)
 
             set_variable = { global.pops_natural_birth_base_rate = 3.0 } #Per year rate
             set_variable = { global.pops_natural_death_base_rate = 2.0 } #Per year rate
@@ -748,339 +731,499 @@ initialize_country = {
             set_variable = { global.pops_maximum_starvation_death_rate = 25.0 } #Per year rate
 
 			set_variable = { global.peasant_market_interaction = 0.2 } # How much output from subsistence farms is sold in the market. Also determines peasant consumption effect on market demand
+			set_variable = { global.subsistence_marginal_yield = 0.5 } # Peasants past the land's carrying capacity make this share of the yield (Q25)
+			set_variable = { global.subsistence_rent_share = 0.2 } # Landowners' usual rent, as a share of subsistence output (Q27), which land prices go by. The Property Law sets what they get (peasant_rent_share, Q172). Commercial farms pay none
 			set_variable = { global.base_pop_earnings = 0.1 } # Base earnings per pop(k) per month
 
-			set_variable = { global.company_retention_factor = 0.3 } # Fraction of a company's gross dividends retained to its treasury (rest paid to HQ-state capitalists)
-            set_variable = { global.pops_unemployment_bleed = 0.2 } #What % of unemployed pops become laborers each month
-            set_variable = { global.pops_underpaid_start = 0.5 } #What % of a pop's SoL expenditure will they start to be less inclined to be employed
+			# Spending and debt (M03). Pops hold no savings (Q15): they spend toward a target of their income after investment x
+			# consumer confidence, and wealth moves toward the level where spending meets it (pops_wealth_monthly)
+			set_variable = { global.pops_wealth_speed = 6 } # Wealth progress a month per unit of (target - spending) / goods spending. The old SoL step counted that gap twice at confidence 1, so this keeps its speed
+			set_variable = { global.pops_borrows@token:working_class = 1 } # Spending above income becomes debt for these classes (Q59). Peasants and slaves don't borrow
+			set_variable = { global.pops_borrows@token:middle_class = 1 }
+			set_variable = { global.pops_borrows@token:upper_class = 1 }
+			set_variable = { global.pops_debt_repayment_rate = 0.00333 } # Principal repaid each month, as part of spending: 4% a year; M11 charges interest separately
+			set_variable = { global.pops_debt_surplus_repayment = 0.5 } # Share of a surplus that repays debt. The rest disappears (Q15)
+
+            # Land, homes and forests (Q163-Q176, _economy_industries.txt)
+            set_variable = { global.industry_land_use = 0.03 } # Farmland a level of any factory, mine, railway or port stands on
+            set_variable = { global.land_price_years = 20 } # Years of the usual rent that land costs
+            set_variable = { global.land_price_city = 15 } # How much dearer land gets as homes take up farmland: twice the price where they cover 1/15 of it
+            set_variable = { global.land_price_min = 10 }
+            set_variable = { global.land_sale_share = 0.1 } # Share of a state's farmland that one sale of state land takes, if that much lies idle
+            set_variable = { global.homes_per_land = 300 } # Thousands of people whose homes a unit of farmland holds at the lowest density
+            set_variable = { global.homes_density_response = 2 } # How much denser homes are built where land is dear: 1 + this x the land's cost over the building's
+            set_variable = { global.homes_density_max = 8 }
+            set_variable = { global.homes_density_cost = 0.4 } # What each step of density adds to the building's cost
+            set_variable = { global.homes_steel = 0.5 } # Steel for a thousand people's homes per step of density
+            clear_array = global.homes_goods # What a thousand people's homes of ordinary quality take
+            clear_array = global.homes_goods_amount
+            add_to_array = { global.homes_goods = token:services }
+            add_to_array = { global.homes_goods_amount = 1 }
+            add_to_array = { global.homes_goods = token:wood }
+            add_to_array = { global.homes_goods_amount = 3 }
+            add_to_array = { global.homes_goods = token:iron }
+            add_to_array = { global.homes_goods_amount = 0.5 }
+            add_to_array = { global.homes_goods = token:tools }
+            add_to_array = { global.homes_goods_amount = 0.2 }
+            clear_array = global.homes_classes # The classes that need a home
+            add_to_array = { global.homes_classes = token:working_class }
+            add_to_array = { global.homes_classes = token:middle_class }
+            add_to_array = { global.homes_classes = token:upper_class }
+            set_variable = { global.homes_return = 0.07 } # The usual yearly return on homes
+            set_variable = { global.homes_min_roi = 0.04 } # Nobody builds homes for less
+            set_variable = { global.homes_income_share = 0.13 } # Share of a worker's income that new homes are built to be worth in rent
+            set_variable = { global.homes_quality_min = 0.1 } # How much of the usual goods the poorest homes take ...
+            set_variable = { global.homes_quality_max = 5 } # ... and the richest
+            set_variable = { global.homes_rent_max = 0.3 } # Most of a worker's income that rent takes
+            set_variable = { global.homes_rent_speed = 0.1 } # Share of the way rent moves to its target each month
+            set_variable = { global.homes_scarcity = 3 } # Rent rises by this many % for each 1% that homes are short, and falls as much for each 1% that stand empty
+            set_variable = { global.homes_vacancy = 1.03 } # Homes investors build per person who needs one
+            set_variable = { global.homes_build_rate = 0.01 } # Most homes investors build a month, as a share of the people who need one
+            set_variable = { global.homes_decay = 0.001 } # Share of homes that wear out each month
+            set_variable = { global.homes_own_wealth = 15 } # The middle class owns no homes at this wealth ...
+            set_variable = { global.homes_own_per_wealth = 0.02 } # ... and this share more per level above it ...
+            set_variable = { global.homes_own_max = 0.8 } # ... up to this
+            set_variable = { global.homes_middle_size = 2 } # Rent on a middle-class home, against a worker's
+            set_variable = { global.homes_crowding_ok = 0.05 } # Share of city people without room that does no harm
+            set_variable = { global.homes_crowding_slows = 4 } # Beyond that, how much each 1% slows peasants moving to the cities, in %
+            set_variable = { global.homes_crowding_stability = 0.25 } # ... and how much stability each 1% costs, in %, up to 5%
+            set_variable = { global.homes_disease_rate = 0.003 } # ... and the share of city people it kills a month where everyone is without room
+
+        #Births and deaths (population_monthly, Q177). Rates are per thousand people a year
+            set_variable = { global.births_base = 46 } # Births in a poor, illiterate state ...
+            set_variable = { global.births_per_literacy = -0.16 } # ... change by this for each 1% of literacy ...
+            set_variable = { global.births_per_comfort = -18 } # ... and by this at an average wealth of 100 ...
+            set_variable = { global.births_min = 5 } # ... down to this
+            set_variable = { global.births_per_growth = 10 } # What +100% of HOI4's Monthly Population is worth: its own growth was 1% a year
+            set_variable = { global.deaths_child = 0.43 } # Share of children who die young in a poor, illiterate state without medicine ...
+            set_variable = { global.deaths_disease = 9 } # ... and deaths of disease there, outside the overcrowded cities
+            set_variable = { global.deaths_per_literacy = -0.006 } # Both fall by this share for each 1% of literacy ...
+            set_variable = { global.deaths_per_comfort = -0.8 } # ... and by this share at an average wealth of 100
+            set_variable = { global.hunger_wealth = 8 } # Where peasants' wealth is below this, both rise ...
+            set_variable = { global.deaths_per_hunger = 0.07 } # ... by this share for each level
+            set_variable = { global.deaths_old = 10 } # Deaths from everything else
+            set_variable = { global.healthcare_saves = -0.5 } # How much of both a healthcare effect of 1 prevents
+            set_variable = { global.famine_wealth = 4 } # Peasants poorer than this starve
+            set_variable = { global.famine_deaths = 0.01 } # Share of peasants and workers the worst famine kills a month
+            set_variable = { global.famine_fade = 0.05 } # How much a famine eases each month once its cause is gone
+            set_variable = { global.growth_elsewhere = 5 } # Yearly growth in countries the economy leaves out, per thousand
+
+        #Assimilation (assimilation_yearly, Q190). The rates are a year's, where everyone a group meets is of the culture it joins
+            set_variable = { global.assimilation_rate = 0.02 } # Unrelated cultures ...
+            set_variable = { global.assimilation_rate_family = 0.035 } # ... the same family ...
+            set_variable = { global.assimilation_rate_group = 0.06 } # ... and the same group
+            set_variable = { global.assimilation_resilient = 0.1 } # What resilient cultures' rate is multiplied by
+            set_variable = { global.culture_trim_share = 0.01 } # A culture with less than this share of a state joins the largest accepted one ...
+            set_variable = { global.culture_trim_people = 0.1 } # ... and so does any, resilient or not, with fewer thousands of people
+            for_each_loop = { # Who hardly assimilates (Q197)
+                array = global.culture_array
+                value = as_culture
+                if = {
+                    limit = { check_variable = { global.group@var:as_culture = token:culture_group_semetic_jewish } }
+                    set_variable = { global.resilient@var:as_culture = 1 }
+                }
+            }
+            set_variable = { global.resilient@token:culture_romani = 1 }
+            set_variable = { global.resilient@token:culture_domari = 1 }
+            set_variable = { global.resilient@token:religion_druze = 1 }
+            set_variable = { global.resilient@token:religion_jewish = 1 }
+
+        #Migration (migration_monthly, Q179-Q188). Rates are a year's
+            set_variable = { global.migration_turns = 3 } # Months between a country's turns
+            clear_array = global.migration_load # States on each turn, so that every month has as much to do. One for each of migration_turns
+            add_to_array = { global.migration_load = 0 }
+            add_to_array = { global.migration_load = 0 }
+            add_to_array = { global.migration_load = 0 }
+            set_variable = { global.migration_rate@token:middle_class = 0.018 } # The share of a class that can pay for the trip and moves in ordinary life
+            set_variable = { global.migration_rate@token:working_class = 0.01 }
+            set_variable = { global.migration_rate@token:peasants = 0.0084 } # For each point of push above global.migration_push_peasants
+            set_variable = { global.migration_push_peasants = 2 } # Peasants stay below this push
+            set_variable = { global.migration_wealth@token:middle_class = 10 } # Nobody at this wealth can pay for the trip ...
+            set_variable = { global.migration_wealth@token:working_class = 8 }
+            set_variable = { global.migration_wealth@token:peasants = 7 }
+            set_variable = { global.migration_wealth_range@token:middle_class = 30 } # ... and everyone can, this much above it
+            set_variable = { global.migration_wealth_range@token:working_class = 30 }
+            set_variable = { global.migration_wealth_range@token:peasants = 5 }
+            set_variable = { global.migration_leave_max = 0.2 } # At most this share of a class leaves in one turn
+            set_variable = { global.migration_push_occupied = 4 } # Push from an enemy's occupation (ordinary life is 1). Refugees need no money (Q188) ...
+            set_variable = { global.migration_push_hardship = 4 } # ... and from the worst hardship
+            set_variable = { global.migration_push_marginalized = 2 } # How much more people of Marginalized cultures leave
+            set_variable = { global.migration_push_homeland = 0.8 } # ... and people in their homeland
+            set_variable = { global.migration_land_pull = 0.1 } # Points of pull for land for a thousand more peasants; an open job is 1 a thousand
+            set_variable = { global.migration_city_pull = 0.02 } # ... for a thousand workers and middle class who live there already
+            set_variable = { global.migration_size_pull = 0.001 } # ... and for a thousand people of any kind
+            set_variable = { global.migration_room_max = 100 } # Most points for jobs, and most for land
+            set_variable = { global.migration_known = 1.3 } # How much more of its own cultures' movers a state takes than its share ...
+            set_variable = { global.migration_known_homeland = 1.6 } # ... and in their homeland
+            # Abroad. A law's immigration_limit is added to the first: most people a year, as a share of the country's own
+            set_variable = { global.immigration_limit = 0 }
+            set_variable = { global.migration_abroad = 0.15 } # The part of ordinary leavers that goes abroad if people live no better there. It rises with push ...
+            set_variable = { global.migration_abroad_max = 0.9 } # ... up to this
+            set_variable = { global.migration_standard_max = 1.75 } # A country draws people by the square of how much better they live there than in the whole world, up to this
+            set_variable = { global.migration_unknown = 0.25 } # How many come of a culture that doesn't live in the country yet, against one that does,
+            set_variable = { global.migration_welcome = 1.5 } # ... of one the country accepts,
+            set_variable = { global.migration_unwelcome = 0.5 } # ... of a Marginalized one, where the law lets it in,
+            set_variable = { global.migration_quota = 0.25 } # ... and of a Tolerated one under Quota Migration
+            set_variable = { global.migration_assist = 3 } # How much poorer leavers can be if every country pays for the trip (Encouraged Immigration)
+            set_variable = { global.deportation_rate = 0.02 } # The share of Marginalized people sent abroad in a year (Deportation)
+            set_variable = { global.contract_limit = 0.03 } # Most contract workers in a year, as a share of the country's people (Contract Labor)
+            set_variable = { global.contract_wealth = 9 } # Peasants poorer than this sign contracts,
+            set_variable = { global.contract_recruit_max = 10 } # ... at most this many of a thousand in one turn
+            set_variable = { global.contract_pull = 2 } # How much more plantations and mines short of hands draw people under Contract Labor
+            clear_array = global.contract_plantations
+            add_to_array = { global.contract_plantations = token:cotton_plantation }
+            add_to_array = { global.contract_plantations = token:luxuries_plantation }
+            add_to_array = { global.contract_plantations = token:rubber_plantation }
+            set_variable = { global.settlement_pull = 1 } # How much more a state draws people while its owner encourages settlement (state_settlement_order)
+            set_variable = { global.settlement_wages = 12 } # What each settler costs, in months of the state's wage
+            set_variable = { global.settlement_room = 1 } # It ends when fewer people than this (thousands) have land or a job there
+            set_variable = { global.hardship_fade = 0.04 } # How much hardship eases in a year
+            set_variable = { global.hardship_famine = 0.5 } # How much a year of the worst famine adds to it
+            # Ireland after the Great Famine (hardship, 0 to 1)
+            113 = { set_variable = { hardship = 1 } }
+            119 = { set_variable = { hardship = 0.7 } }
+            134 = { set_variable = { hardship = 1 } }
+            135 = { set_variable = { hardship = 1 } }
+
+        #Orders for homes, and forests
+            set_variable = { global.homes_order_share = 0.05 } # Homes the government orders at a time, as a share of the people who need one
+            set_variable = { global.homes_order_months = 12 }
+            set_variable = { global.forest_per_logging = 6 } # Forest a level of logging needs, in units of farmland: about 3,000 square kilometers
+            set_variable = { global.forest_min_logging = 0.5 } # Less forest than this many levels need isn't logged
+            set_variable = { global.forest_clear_yield = 1.5 } # Logging a forest supports while it's being cleared ...
+            set_variable = { global.forest_regrow_yield = 0.75 } # ... and while it's regrown
+            set_variable = { global.forest_clear_rate = 0.0025 } # Share of the forest cleared each month ...
+            set_variable = { global.forest_clear_farmland = 0.002 } # ... as long as that adds at most this share to the farmland
+            set_variable = { global.forest_regrow_rate = 0.005 } # Share of the idle farmland that turns into forest each month
+            set_variable = { global.forest_logging_exit = 0.03 } # Share of its logging a state loses each month that it has more than its forest supports
+
+            set_variable = { global.pops_unemployment_bleed = 0.2 } #What % of unemployed pops become working class each month
+            set_variable = { global.pops_underpaid_start = 0.5 } #What % of a pop's wealth basket's cost will they start to be less inclined to be employed
             set_variable = { global.pops_underpaid_min = 0.3 } #Minimum % of pops willing to be employed
-            
-            set_variable = { global.pops_capitalists_investment_pool_contribution = 0.3 } # Base rate
-            set_variable = { global.pops_landowners_investment_pool_contribution = 0.15 } # Base rate
-        #
+#
 
         #Spending Patterns
-            #Note: Spending is multiplied by e^0.07s (doubles every 10 Standard of Living)
-            set_variable = { global.pops_base_spending = 0.3 } # At 1 SoL. This doubles every 10 SoL.
+            # Each wealth level has a basket of goods (Q17). Its value is multiplied by e^0.07 per level, so it doubles every 10
+            set_variable = { global.pops_base_spending = 0.1 } # At wealth 1. This doubles every 10 levels. Was 0.3, which pinned food at 4x base with every peasant at wealth 1 (M01)
 
             # Food - For living | 1.0
             clear_array = global.pops_spending_weight_val@token:food # How much weight to add
-            clear_array = global.pops_spending_weight_sol@token:food # What SoL to add at
+            clear_array = global.pops_spending_weight_wealth@token:food # What wealth level to add at
             add_to_array = { global.pops_spending_weight_val@token:food = 1.0 }
-            add_to_array = { global.pops_spending_weight_sol@token:food = 0 }
+            add_to_array = { global.pops_spending_weight_wealth@token:food = 0 }
 
             # Luxuries - Wealthy need | 1.0
             clear_array = global.pops_spending_weight_val@token:luxuries
-            clear_array = global.pops_spending_weight_sol@token:luxuries
+            clear_array = global.pops_spending_weight_wealth@token:luxuries
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 21 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 21 }
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 26 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 26 }
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 31 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 31 }
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 36 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 36 }
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 41 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 41 }
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 51 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 51 }
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 61 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 61 }
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 71 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 71 }
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 81 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 81 }
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.15 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 91 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 91 }
             add_to_array = { global.pops_spending_weight_val@token:luxuries = 0.15 }
-            add_to_array = { global.pops_spending_weight_sol@token:luxuries = 100 }
+            add_to_array = { global.pops_spending_weight_wealth@token:luxuries = 100 }
             
             # Wood - For heating & housing | 0.25
             clear_array = global.pops_spending_weight_val@token:wood
-            clear_array = global.pops_spending_weight_sol@token:wood
+            clear_array = global.pops_spending_weight_wealth@token:wood
             add_to_array = { global.pops_spending_weight_val@token:wood = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:wood = 0 }
+            add_to_array = { global.pops_spending_weight_wealth@token:wood = 0 }
             add_to_array = { global.pops_spending_weight_val@token:wood = 0.03 }
-            add_to_array = { global.pops_spending_weight_sol@token:wood = 10 }
+            add_to_array = { global.pops_spending_weight_wealth@token:wood = 10 }
             add_to_array = { global.pops_spending_weight_val@token:wood = 0.03 }
-            add_to_array = { global.pops_spending_weight_sol@token:wood = 15 }
+            add_to_array = { global.pops_spending_weight_wealth@token:wood = 15 }
             add_to_array = { global.pops_spending_weight_val@token:wood = 0.04 }
-            add_to_array = { global.pops_spending_weight_sol@token:wood = 20 }
+            add_to_array = { global.pops_spending_weight_wealth@token:wood = 20 }
             add_to_array = { global.pops_spending_weight_val@token:wood = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:wood = 25 }
+            add_to_array = { global.pops_spending_weight_wealth@token:wood = 25 }
             add_to_array = { global.pops_spending_weight_val@token:wood = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:wood = 30 }
+            add_to_array = { global.pops_spending_weight_wealth@token:wood = 30 }
             add_to_array = { global.pops_spending_weight_val@token:wood = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:wood = 35 }
+            add_to_array = { global.pops_spending_weight_wealth@token:wood = 35 }
             add_to_array = { global.pops_spending_weight_val@token:wood = -0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:wood = 50 }
+            add_to_array = { global.pops_spending_weight_wealth@token:wood = 50 }
             add_to_array = { global.pops_spending_weight_val@token:wood = -0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:wood = 60 }
+            add_to_array = { global.pops_spending_weight_wealth@token:wood = 60 }
             
             # Fiber - For clothing, replaced by textiles | 0
             clear_array = global.pops_spending_weight_val@token:fiber
-            clear_array = global.pops_spending_weight_sol@token:fiber
+            clear_array = global.pops_spending_weight_wealth@token:fiber
             add_to_array = { global.pops_spending_weight_val@token:fiber = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:fiber = 0 }
+            add_to_array = { global.pops_spending_weight_wealth@token:fiber = 0 }
             add_to_array = { global.pops_spending_weight_val@token:fiber = -0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:fiber = 11 }
+            add_to_array = { global.pops_spending_weight_wealth@token:fiber = 11 }
             add_to_array = { global.pops_spending_weight_val@token:fiber = -0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:fiber = 21 }
+            add_to_array = { global.pops_spending_weight_wealth@token:fiber = 21 }
             
             # Coal - For heating, can be replaced by electricity | 1.0
             set_variable = { global.pops_spending_replacement@token:coal = token:electricity }
             set_variable = { global.pops_spending_electrification_reverse@token:coal = 1 }
             clear_array = global.pops_spending_weight_val@token:coal
-            clear_array = global.pops_spending_weight_sol@token:coal
+            clear_array = global.pops_spending_weight_wealth@token:coal
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.03 }
-            add_to_array = { global.pops_spending_weight_sol@token:coal = 24 }
+            add_to_array = { global.pops_spending_weight_wealth@token:coal = 24 }
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.03 }
-            add_to_array = { global.pops_spending_weight_sol@token:coal = 29 }
+            add_to_array = { global.pops_spending_weight_wealth@token:coal = 29 }
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:coal = 34 }
+            add_to_array = { global.pops_spending_weight_wealth@token:coal = 34 }
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:coal = 44 }
+            add_to_array = { global.pops_spending_weight_wealth@token:coal = 44 }
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:coal = 54 }
+            add_to_array = { global.pops_spending_weight_wealth@token:coal = 54 }
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:coal = 64 }
+            add_to_array = { global.pops_spending_weight_wealth@token:coal = 64 }
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:coal = 69 }
+            add_to_array = { global.pops_spending_weight_wealth@token:coal = 69 }
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.15 }
-            add_to_array = { global.pops_spending_weight_sol@token:coal = 79 }
+            add_to_array = { global.pops_spending_weight_wealth@token:coal = 79 }
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:coal = 89 }
+            add_to_array = { global.pops_spending_weight_wealth@token:coal = 89 }
             add_to_array = { global.pops_spending_weight_val@token:coal = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:coal = 99 }
+            add_to_array = { global.pops_spending_weight_wealth@token:coal = 99 }
             
             # Oil - Fuel for vehicles, requires Internal Combustion Engines tech | 0.5
-            set_variable = { global.pops_spending_tech@token:oil = token:tech_internal_combustion_engine } # Converts into Services need if you don't have this tech
+            set_variable = { global.pops_spending_tech@token:oil = token:tech_kerosene } # Converts into Services need if you don't have this tech
             set_variable = { global.pops_spending_replacement@token:oil = token:services }
             clear_array = global.pops_spending_weight_val@token:oil
-            clear_array = global.pops_spending_weight_sol@token:oil
+            clear_array = global.pops_spending_weight_wealth@token:oil
             add_to_array = { global.pops_spending_weight_val@token:oil = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:oil = 56 }
+            add_to_array = { global.pops_spending_weight_wealth@token:oil = 56 }
             add_to_array = { global.pops_spending_weight_val@token:oil = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:oil = 61 }
+            add_to_array = { global.pops_spending_weight_wealth@token:oil = 61 }
             add_to_array = { global.pops_spending_weight_val@token:oil = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:oil = 66 }
+            add_to_array = { global.pops_spending_weight_wealth@token:oil = 66 }
             add_to_array = { global.pops_spending_weight_val@token:oil = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:oil = 71 }
+            add_to_array = { global.pops_spending_weight_wealth@token:oil = 71 }
             add_to_array = { global.pops_spending_weight_val@token:oil = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:oil = 81 }
+            add_to_array = { global.pops_spending_weight_wealth@token:oil = 81 }
             
             # Composites - Technological people wood, requires Plexiglass Tech | 0.5
             set_variable = { global.pops_spending_tech@token:composites = token:tech_fiberglass } # Converts into Wood need if you don't have this tech
             set_variable = { global.pops_spending_replacement@token:composites = token:wood }
             clear_array = global.pops_spending_weight_val@token:composites
-            clear_array = global.pops_spending_weight_sol@token:composites
+            clear_array = global.pops_spending_weight_wealth@token:composites
             add_to_array = { global.pops_spending_weight_val@token:composites = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:composites = 50 }
+            add_to_array = { global.pops_spending_weight_wealth@token:composites = 50 }
             add_to_array = { global.pops_spending_weight_val@token:composites = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:composites = 60 }
+            add_to_array = { global.pops_spending_weight_wealth@token:composites = 60 }
             add_to_array = { global.pops_spending_weight_val@token:composites = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:composites = 70 }
+            add_to_array = { global.pops_spending_weight_wealth@token:composites = 70 }
             add_to_array = { global.pops_spending_weight_val@token:composites = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:composites = 80 }
+            add_to_array = { global.pops_spending_weight_wealth@token:composites = 80 }
             add_to_array = { global.pops_spending_weight_val@token:composites = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:composites = 90 }
+            add_to_array = { global.pops_spending_weight_wealth@token:composites = 90 }
             
             # Consumer Goods - Furniture, Paper, Ceramics, other household items | 1.25
             clear_array = global.pops_spending_weight_val@token:consumer_goods
-            clear_array = global.pops_spending_weight_sol@token:consumer_goods
+            clear_array = global.pops_spending_weight_wealth@token:consumer_goods
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:consumer_goods = 16 }
+            add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 16 }
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:consumer_goods = 21 }
+            add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 21 }
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:consumer_goods = 26 }
+            add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 26 }
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:consumer_goods = 31 }
+            add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 31 }
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:consumer_goods = 36 }
+            add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 36 }
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:consumer_goods = 46 }
+            add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 46 }
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:consumer_goods = 56 }
+            add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 56 }
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:consumer_goods = 66 }
+            add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 66 }
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:consumer_goods = 76 }
+            add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 76 }
             add_to_array = { global.pops_spending_weight_val@token:consumer_goods = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:consumer_goods = 86 }
+            add_to_array = { global.pops_spending_weight_wealth@token:consumer_goods = 86 }
             
             # Textiles - Clothing | 1.0
             clear_array = global.pops_spending_weight_val@token:textiles
-            clear_array = global.pops_spending_weight_sol@token:textiles
+            clear_array = global.pops_spending_weight_wealth@token:textiles
             add_to_array = { global.pops_spending_weight_val@token:textiles = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:textiles = 11 }
+            add_to_array = { global.pops_spending_weight_wealth@token:textiles = 11 }
             add_to_array = { global.pops_spending_weight_val@token:textiles = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:textiles = 21 }
+            add_to_array = { global.pops_spending_weight_wealth@token:textiles = 21 }
             add_to_array = { global.pops_spending_weight_val@token:textiles = 0.15 }
-            add_to_array = { global.pops_spending_weight_sol@token:textiles = 31 }
+            add_to_array = { global.pops_spending_weight_wealth@token:textiles = 31 }
             add_to_array = { global.pops_spending_weight_val@token:textiles = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:textiles = 41 }
+            add_to_array = { global.pops_spending_weight_wealth@token:textiles = 41 }
             add_to_array = { global.pops_spending_weight_val@token:textiles = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:textiles = 51 }
+            add_to_array = { global.pops_spending_weight_wealth@token:textiles = 51 }
             add_to_array = { global.pops_spending_weight_val@token:textiles = 0.25 }
-            add_to_array = { global.pops_spending_weight_sol@token:textiles = 61 }
+            add_to_array = { global.pops_spending_weight_wealth@token:textiles = 61 }
             
             # Vehicles - Cars, Trucks, & Airplanes, requires Internal Combustion Engines tech | 0.5
-            set_variable = { global.pops_spending_tech@token:vehicles = token:tech_internal_combustion_engine } # Converts into Services need if you don't have this tech
+            set_variable = { global.pops_spending_tech@token:vehicles = token:tech_gasoline_automobile } # Converts into Services need if you don't have this tech
             set_variable = { global.pops_spending_replacement@token:vehicles = token:services }
             clear_array = global.pops_spending_weight_val@token:vehicles
-            clear_array = global.pops_spending_weight_sol@token:vehicles
+            clear_array = global.pops_spending_weight_wealth@token:vehicles
             add_to_array = { global.pops_spending_weight_val@token:vehicles = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:vehicles = 56 }
+            add_to_array = { global.pops_spending_weight_wealth@token:vehicles = 56 }
             add_to_array = { global.pops_spending_weight_val@token:vehicles = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:vehicles = 61 }
+            add_to_array = { global.pops_spending_weight_wealth@token:vehicles = 61 }
             add_to_array = { global.pops_spending_weight_val@token:vehicles = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:vehicles = 66 }
+            add_to_array = { global.pops_spending_weight_wealth@token:vehicles = 66 }
             add_to_array = { global.pops_spending_weight_val@token:vehicles = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:vehicles = 71 }
+            add_to_array = { global.pops_spending_weight_wealth@token:vehicles = 71 }
             add_to_array = { global.pops_spending_weight_val@token:vehicles = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:vehicles = 81 }
+            add_to_array = { global.pops_spending_weight_wealth@token:vehicles = 81 }
             
             # Appliances - Washing Machiners, Dryers, Refrigerators, Telephones, Radios, Televisions, requires Telephone | 0.5
             set_variable = { global.pops_spending_tech@token:appliances = token:telephone } # Converts into Consumer Goods need if state isn't electrified/don't have this tech
             set_variable = { global.pops_spending_replacement@token:appliances = token:consumer_goods }
             set_variable = { global.pops_spending_electrification@token:appliances = 1 }
             clear_array = global.pops_spending_weight_val@token:appliances
-            clear_array = global.pops_spending_weight_sol@token:appliances
+            clear_array = global.pops_spending_weight_wealth@token:appliances
             add_to_array = { global.pops_spending_weight_val@token:appliances = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:appliances = 54 }
+            add_to_array = { global.pops_spending_weight_wealth@token:appliances = 54 }
             add_to_array = { global.pops_spending_weight_val@token:appliances = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:appliances = 58 }
+            add_to_array = { global.pops_spending_weight_wealth@token:appliances = 58 }
             add_to_array = { global.pops_spending_weight_val@token:appliances = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:appliances = 64 }
+            add_to_array = { global.pops_spending_weight_wealth@token:appliances = 64 }
             add_to_array = { global.pops_spending_weight_val@token:appliances = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:appliances = 68 }
+            add_to_array = { global.pops_spending_weight_wealth@token:appliances = 68 }
             add_to_array = { global.pops_spending_weight_val@token:appliances = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:appliances = 74 }
+            add_to_array = { global.pops_spending_weight_wealth@token:appliances = 74 }
             add_to_array = { global.pops_spending_weight_val@token:appliances = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:appliances = 84 }
+            add_to_array = { global.pops_spending_weight_wealth@token:appliances = 84 }
             add_to_array = { global.pops_spending_weight_val@token:appliances = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:appliances = 94 }
+            add_to_array = { global.pops_spending_weight_wealth@token:appliances = 94 }
             
             # Computers - Laptops, Desktops, requires Early Computers | 0.5
             set_variable = { global.pops_spending_tech@token:computers = token:early_computers } # Converts into Consumer Goods need if state isn't electrified/don't have this tech
             set_variable = { global.pops_spending_replacement@token:computers = token:consumer_goods }
             set_variable = { global.pops_spending_electrification@token:computers = 1 }
             clear_array = global.pops_spending_weight_val@token:computers
-            clear_array = global.pops_spending_weight_sol@token:computers
+            clear_array = global.pops_spending_weight_wealth@token:computers
             add_to_array = { global.pops_spending_weight_val@token:computers = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:computers = 68 }
+            add_to_array = { global.pops_spending_weight_wealth@token:computers = 68 }
             add_to_array = { global.pops_spending_weight_val@token:computers = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:computers = 74 }
+            add_to_array = { global.pops_spending_weight_wealth@token:computers = 74 }
             add_to_array = { global.pops_spending_weight_val@token:computers = 0.15 }
-            add_to_array = { global.pops_spending_weight_sol@token:computers = 78 }
+            add_to_array = { global.pops_spending_weight_wealth@token:computers = 78 }
             add_to_array = { global.pops_spending_weight_val@token:computers = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:computers = 88 }
+            add_to_array = { global.pops_spending_weight_wealth@token:computers = 88 }
             add_to_array = { global.pops_spending_weight_val@token:computers = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:computers = 98 }
+            add_to_array = { global.pops_spending_weight_wealth@token:computers = 98 }
             
             # Electricity - Power for appliances & computers, etc | 1.0
             set_variable = { global.pops_spending_tech@token:electricity = token:transformer } # Converts into Coal need if state isn't electrified/don't have this tech
             set_variable = { global.pops_spending_replacement@token:electricity = token:coal }
             set_variable = { global.pops_spending_electrification@token:electricity = 1 }
             clear_array = global.pops_spending_weight_val@token:electricity
-            clear_array = global.pops_spending_weight_sol@token:electricity
+            clear_array = global.pops_spending_weight_wealth@token:electricity
             add_to_array = { global.pops_spending_weight_val@token:electricity = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:electricity = 54 }
+            add_to_array = { global.pops_spending_weight_wealth@token:electricity = 54 }
             add_to_array = { global.pops_spending_weight_val@token:electricity = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:electricity = 58 }
+            add_to_array = { global.pops_spending_weight_wealth@token:electricity = 58 }
             add_to_array = { global.pops_spending_weight_val@token:electricity = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:electricity = 64 }
+            add_to_array = { global.pops_spending_weight_wealth@token:electricity = 64 }
             add_to_array = { global.pops_spending_weight_val@token:electricity = 0.15 }
-            add_to_array = { global.pops_spending_weight_sol@token:electricity = 68 }
+            add_to_array = { global.pops_spending_weight_wealth@token:electricity = 68 }
             add_to_array = { global.pops_spending_weight_val@token:electricity = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:electricity = 74 }
+            add_to_array = { global.pops_spending_weight_wealth@token:electricity = 74 }
             add_to_array = { global.pops_spending_weight_val@token:electricity = 0.15 }
-            add_to_array = { global.pops_spending_weight_sol@token:electricity = 78 }
+            add_to_array = { global.pops_spending_weight_wealth@token:electricity = 78 }
             add_to_array = { global.pops_spending_weight_val@token:electricity = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:electricity = 84 }
+            add_to_array = { global.pops_spending_weight_wealth@token:electricity = 84 }
             add_to_array = { global.pops_spending_weight_val@token:electricity = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:electricity = 88 }
+            add_to_array = { global.pops_spending_weight_wealth@token:electricity = 88 }
             add_to_array = { global.pops_spending_weight_val@token:electricity = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:electricity = 94 }
+            add_to_array = { global.pops_spending_weight_wealth@token:electricity = 94 }
             add_to_array = { global.pops_spending_weight_val@token:electricity = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:electricity = 98 }
+            add_to_array = { global.pops_spending_weight_wealth@token:electricity = 98 }
             
             # Services - Transportation, Finance, Healthcare, Real Estate | 4.0
             clear_array = global.pops_spending_weight_val@token:services
-            clear_array = global.pops_spending_weight_sol@token:services
+            clear_array = global.pops_spending_weight_wealth@token:services
             add_to_array = { global.pops_spending_weight_val@token:services = 0.04 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 13 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 13 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.04 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 17 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 17 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.08 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 23 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 23 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 27 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 27 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 33 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 33 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 37 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 37 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.14 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 43 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 43 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 47 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 47 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 53 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 53 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 57 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 57 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.2 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 63 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 63 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.3 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 67 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 67 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.3 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 73 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 73 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.3 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 77 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 77 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.3 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 83 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 83 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.4 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 87 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 87 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.5 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 93 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 93 }
             add_to_array = { global.pops_spending_weight_val@token:services = 0.5 }
-            add_to_array = { global.pops_spending_weight_sol@token:services = 97 }
+            add_to_array = { global.pops_spending_weight_wealth@token:services = 97 }
             
             # Entertainment | 0.75
             clear_array = global.pops_spending_weight_val@token:entertainment
-            clear_array = global.pops_spending_weight_sol@token:entertainment
+            clear_array = global.pops_spending_weight_wealth@token:entertainment
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.03 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 29 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 29 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.03 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 35 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 35 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.03 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 39 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 39 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.03 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 45 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 45 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.03 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 49 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 49 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 55 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 55 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 59 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 59 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 65 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 65 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 69 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 69 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 75 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 75 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 79 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 79 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 85 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 85 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.05 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 89 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 89 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 95 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 95 }
             add_to_array = { global.pops_spending_weight_val@token:entertainment = 0.1 }
-            add_to_array = { global.pops_spending_weight_sol@token:entertainment = 99 }
+            add_to_array = { global.pops_spending_weight_wealth@token:entertainment = 99 }
 
-            # Spending Level at SoL:
+            # Spending at each wealth level:
             # 1:   $0.25 per K, requires approx $0.75 wage at full work hours to maintain
             # 11:  $0.50 per K, requires approx $1.50 wage - Subsistence Farming
             # 21:  $1.00 per K, requires approx $3.00 wage - 1700s
@@ -1109,54 +1252,54 @@ initialize_country = {
                 if = {
                     limit = {
                         check_variable = { global.pops_spending_weight_val@var:r_token^num > 0 }
-                        check_variable = { global.pops_spending_weight_sol@var:r_token^num > 0 }
+                        check_variable = { global.pops_spending_weight_wealth@var:r_token^num > 0 }
                     }
                     add_to_array = { global.pop_needs_resources = r_token }
                 }
             }
             
-            # Precalculating weights & spending for each SoL up to 200 SoL 
+            # Precalculating weights & spending for each wealth level up to 200
             for_each_loop = {
                 array = global.pop_needs_resources
                 value = r_token
 
-                clear_array = global.pops_spending_weight_at_sol@var:r_token
-                clear_array = global.pops_spending_need_at_sol@var:r_token
+                clear_array = global.pops_spending_weight_at_wealth@var:r_token
+                clear_array = global.pops_need_at_wealth@var:r_token
             }
             
             # for_each_loop = {
             #     array = global.pop_needs_resources
             #     value = r_token
 
-            #     add_to_array = { global.pops_spending_weight_at_sol@var:r_token = 0 }
+            #     add_to_array = { global.pops_spending_weight_at_wealth@var:r_token = 0 }
             # }
 
                 
-            clear_array = global.pops_spending_at_sol
-            clear_array = global.pops_spending_weight_at_sol
-            for_loop_effect = { # Pop Spending at SoL
+            clear_array = global.pops_spending_at_wealth
+            clear_array = global.pops_spending_weight_at_wealth
+            for_loop_effect = { # Pop spending at each wealth level
                 start = 0
                 end = 200
                 add = 1
-                value = sol_temp
+                value = wealth_temp
                 break = b
-                add_to_array = { global.pops_spending_at_sol = 0 }
-                add_to_array = { global.pops_spending_weight_at_sol = 0 }
+                add_to_array = { global.pops_spending_at_wealth = 0 }
+                add_to_array = { global.pops_spending_weight_at_wealth = 0 }
                 
-                # Spending is multiplied by e^0.07s (doubles every 10 Standard of Living)
+                # Spending is multiplied by e^0.07 per level (doubles every 10 levels)
                 set_temp_variable = { spending_temp = global.pops_base_spending }
-                set_temp_variable = { sol_dif = sol_temp }
-                subtract_from_temp_variable = { sol_dif = 1 }
-                clamp_temp_variable = { var = sol_dif min = 0 }
+                set_temp_variable = { wealth_dif = wealth_temp }
+                subtract_from_temp_variable = { wealth_dif = 1 }
+                clamp_temp_variable = { var = wealth_dif min = 0 }
                 while_loop_effect = {
                     limit = {
-                        NOT = { check_variable = { sol_dif < 10 } }
+                        NOT = { check_variable = { wealth_dif < 10 } }
                     }
                     multiply_temp_variable = { spending_temp = 2 }
-                    subtract_from_temp_variable = { sol_dif = 10 }
+                    subtract_from_temp_variable = { wealth_dif = 10 }
                 }
 
-                set_temp_variable = { x = sol_dif }
+                set_temp_variable = { x = wealth_dif }
                 multiply_temp_variable = { x = 0.07 } #doubles every 10
 
                 set_temp_variable = { xx = x } # x^2 / 2
@@ -1182,10 +1325,10 @@ initialize_country = {
                 add_to_temp_variable = { taylor_approx = xxxx }
                 add_to_temp_variable = { taylor_approx = xxxxx }
                 multiply_temp_variable = { spending_temp = taylor_approx }
-                set_variable = { global.pops_spending_at_sol^sol_temp = spending_temp }
+                set_variable = { global.pops_spending_at_wealth^wealth_temp = spending_temp }
             }
 
-            for_each_loop = { # Setting weights at SoL
+            for_each_loop = { # Setting weights at each wealth level
                 array = global.pop_needs_resources
                 value = r_token
                 
@@ -1193,38 +1336,38 @@ initialize_country = {
                     start = 0
                     end = 200
                     add = 1
-                    value = sol_temp
+                    value = wealth_temp
                     break = b
 
-                    set_temp_variable = { prev_sol = sol_temp }
-                    subtract_from_temp_variable = { prev_sol = 1 }
-                    clamp_temp_variable = { var = prev_sol min = 0 }
+                    set_temp_variable = { prev_wealth = wealth_temp }
+                    subtract_from_temp_variable = { prev_wealth = 1 }
+                    clamp_temp_variable = { var = prev_wealth min = 0 }
 
-                    add_to_array = { global.pops_spending_weight_at_sol@var:r_token = global.pops_spending_weight_at_sol@var:r_token^prev_sol }
+                    add_to_array = { global.pops_spending_weight_at_wealth@var:r_token = global.pops_spending_weight_at_wealth@var:r_token^prev_wealth }
 
                     
                     for_loop_effect = {
                         start = 0
-                        end =  global.pops_spending_weight_sol@var:r_token^num
+                        end =  global.pops_spending_weight_wealth@var:r_token^num
                         add = 1
                         value = i_temp
                         break = br
 
                         if = {
                             limit = {
-                                check_variable = { global.pops_spending_weight_sol@var:r_token^i_temp = sol_temp }
+                                check_variable = { global.pops_spending_weight_wealth@var:r_token^i_temp = wealth_temp }
                             }
-                            add_to_variable = { global.pops_spending_weight_at_sol@var:r_token^sol_temp = global.pops_spending_weight_val@var:r_token^i_temp }
+                            add_to_variable = { global.pops_spending_weight_at_wealth@var:r_token^wealth_temp = global.pops_spending_weight_val@var:r_token^i_temp }
                             set_temp_variable = { br = 1 }
                         }
                     }
 
-                    add_to_variable = { global.pops_spending_weight_at_sol^sol_temp = global.pops_spending_weight_at_sol@var:r_token^sol_temp }
+                    add_to_variable = { global.pops_spending_weight_at_wealth^wealth_temp = global.pops_spending_weight_at_wealth@var:r_token^wealth_temp }
 
                 }
             }
 
-            for_each_loop = { # Need at SoL
+            for_each_loop = { # Need at each wealth level
                 array = global.pop_needs_resources
                 value = r_token
                 
@@ -1232,16 +1375,16 @@ initialize_country = {
                     start = 0
                     end = 200
                     add = 1
-                    value = sol_temp
+                    value = wealth_temp
                     break = b
 
-                    # Need at SoL
-                    set_temp_variable = { spending_per_weight = global.pops_spending_at_sol^sol_temp }
-                    divide_temp_variable = { spending_per_weight = global.pops_spending_weight_at_sol^sol_temp }
+                    # Need at this wealth level
+                    set_temp_variable = { spending_per_weight = global.pops_spending_at_wealth^wealth_temp }
+                    divide_temp_variable = { spending_per_weight = global.pops_spending_weight_at_wealth^wealth_temp }
 
-                    add_to_array = { global.pops_spending_need_at_sol@var:r_token = global.pops_spending_weight_at_sol@var:r_token^sol_temp }
-                    multiply_variable = { global.pops_spending_need_at_sol@var:r_token^sol_temp = spending_per_weight }
-                    divide_variable = { global.pops_spending_need_at_sol@var:r_token^sol_temp = global.base_price@var:r_token }
+                    add_to_array = { global.pops_need_at_wealth@var:r_token = global.pops_spending_weight_at_wealth@var:r_token^wealth_temp }
+                    multiply_variable = { global.pops_need_at_wealth@var:r_token^wealth_temp = spending_per_weight }
+                    divide_variable = { global.pops_need_at_wealth@var:r_token^wealth_temp = global.base_price@var:r_token }
                 }
             }
                 
@@ -1249,48 +1392,302 @@ initialize_country = {
             #     start = 1 
             #     end = 102
             #     add = 10
-            #     value = sol_temp
+            #     value = wealth_temp
             #     break = b
-            #     set_temp_variable = { spending_per_weight = global.pops_spending_at_sol^sol_temp }
-            #     divide_temp_variable = { spending_per_weight = global.pops_spending_weight_at_sol^sol_temp }
+            #     set_temp_variable = { spending_per_weight = global.pops_spending_at_wealth^wealth_temp }
+            #     divide_temp_variable = { spending_per_weight = global.pops_spending_weight_at_wealth^wealth_temp }
             #     # Weight
-            #     # log = "[?sol_temp]: [?global.pops_spending_weight_at_sol^sol_temp] with $[?global.pops_spending_at_sol^sol_temp] spending with $[?spending_per_weight]/w"
-            #     # log = "         Fd [?global.pops_spending_weight_at_sol@token:food^sol_temp] | Lx [?global.pops_spending_weight_at_sol@token:luxuries^sol_temp] | Wd [?global.pops_spending_weight_at_sol@token:wood^sol_temp]"
-            #     # log = "         Fb [?global.pops_spending_weight_at_sol@token:fiber^sol_temp] | Cl [?global.pops_spending_weight_at_sol@token:coal^sol_temp] | Ol [?global.pops_spending_weight_at_sol@token:oil^sol_temp]"
-            #     # log = "         Ct [?global.pops_spending_weight_at_sol@token:composites^sol_temp] | Cg [?global.pops_spending_weight_at_sol@token:consumer_goods^sol_temp] | Tx [?global.pops_spending_weight_at_sol@token:textiles^sol_temp]"
-            #     # log = "         Vh [?global.pops_spending_weight_at_sol@token:vehicles^sol_temp] | Ap [?global.pops_spending_weight_at_sol@token:appliances^sol_temp] | Cr [?global.pops_spending_weight_at_sol@token:computers^sol_temp]"
-            #     # log = "         El [?global.pops_spending_weight_at_sol@token:electricity^sol_temp] | Sv [?global.pops_spending_weight_at_sol@token:services^sol_temp] | En [?global.pops_spending_weight_at_sol@token:entertainment^sol_temp]"
+            #     # log = "[?wealth_temp]: [?global.pops_spending_weight_at_wealth^wealth_temp] with $[?global.pops_spending_at_wealth^wealth_temp] spending with $[?spending_per_weight]/w"
+            #     # log = "         Fd [?global.pops_spending_weight_at_wealth@token:food^wealth_temp] | Lx [?global.pops_spending_weight_at_wealth@token:luxuries^wealth_temp] | Wd [?global.pops_spending_weight_at_wealth@token:wood^wealth_temp]"
+            #     # log = "         Fb [?global.pops_spending_weight_at_wealth@token:fiber^wealth_temp] | Cl [?global.pops_spending_weight_at_wealth@token:coal^wealth_temp] | Ol [?global.pops_spending_weight_at_wealth@token:oil^wealth_temp]"
+            #     # log = "         Ct [?global.pops_spending_weight_at_wealth@token:composites^wealth_temp] | Cg [?global.pops_spending_weight_at_wealth@token:consumer_goods^wealth_temp] | Tx [?global.pops_spending_weight_at_wealth@token:textiles^wealth_temp]"
+            #     # log = "         Vh [?global.pops_spending_weight_at_wealth@token:vehicles^wealth_temp] | Ap [?global.pops_spending_weight_at_wealth@token:appliances^wealth_temp] | Cr [?global.pops_spending_weight_at_wealth@token:computers^wealth_temp]"
+            #     # log = "         El [?global.pops_spending_weight_at_wealth@token:electricity^wealth_temp] | Sv [?global.pops_spending_weight_at_wealth@token:services^wealth_temp] | En [?global.pops_spending_weight_at_wealth@token:entertainment^wealth_temp]"
                 
             #     # Need
-            #     # log = "[?sol_temp]: [?global.pops_spending_weight_at_sol^sol_temp] with $[?global.pops_spending_at_sol^sol_temp] spending with $[?spending_per_weight]/w"
-            #     # log = "         Fd [?global.pops_spending_need_at_sol@token:food^sol_temp] | Lx [?global.pops_spending_need_at_sol@token:luxuries^sol_temp] | Wd [?global.pops_spending_need_at_sol@token:wood^sol_temp]"
-            #     # log = "         Fb [?global.pops_spending_need_at_sol@token:fiber^sol_temp] | Cl [?global.pops_spending_need_at_sol@token:coal^sol_temp] | Ol [?global.pops_spending_need_at_sol@token:oil^sol_temp]"
-            #     # log = "         Ct [?global.pops_spending_need_at_sol@token:composites^sol_temp] | Cg [?global.pops_spending_need_at_sol@token:consumer_goods^sol_temp] | Tx [?global.pops_spending_need_at_sol@token:textiles^sol_temp]"
-            #     # log = "         Vh [?global.pops_spending_need_at_sol@token:vehicles^sol_temp] | Ap [?global.pops_spending_need_at_sol@token:appliances^sol_temp] | Cr [?global.pops_spending_need_at_sol@token:computers^sol_temp]"
-            #     # log = "         El [?global.pops_spending_need_at_sol@token:electricity^sol_temp] | Sv [?global.pops_spending_need_at_sol@token:services^sol_temp] | En [?global.pops_spending_need_at_sol@token:entertainment^sol_temp]"
+            #     # log = "[?wealth_temp]: [?global.pops_spending_weight_at_wealth^wealth_temp] with $[?global.pops_spending_at_wealth^wealth_temp] spending with $[?spending_per_weight]/w"
+            #     # log = "         Fd [?global.pops_need_at_wealth@token:food^wealth_temp] | Lx [?global.pops_need_at_wealth@token:luxuries^wealth_temp] | Wd [?global.pops_need_at_wealth@token:wood^wealth_temp]"
+            #     # log = "         Fb [?global.pops_need_at_wealth@token:fiber^wealth_temp] | Cl [?global.pops_need_at_wealth@token:coal^wealth_temp] | Ol [?global.pops_need_at_wealth@token:oil^wealth_temp]"
+            #     # log = "         Ct [?global.pops_need_at_wealth@token:composites^wealth_temp] | Cg [?global.pops_need_at_wealth@token:consumer_goods^wealth_temp] | Tx [?global.pops_need_at_wealth@token:textiles^wealth_temp]"
+            #     # log = "         Vh [?global.pops_need_at_wealth@token:vehicles^wealth_temp] | Ap [?global.pops_need_at_wealth@token:appliances^wealth_temp] | Cr [?global.pops_need_at_wealth@token:computers^wealth_temp]"
+            #     # log = "         El [?global.pops_need_at_wealth@token:electricity^wealth_temp] | Sv [?global.pops_need_at_wealth@token:services^wealth_temp] | En [?global.pops_need_at_wealth@token:entertainment^wealth_temp]"
             # }
         #
     }
     buildings_global_var_setup = {
-        set_variable = { global.building_money_limit = 1 } #Money limit for an building for its output times the base price of the outputted resource
+        state_category_setup = yes # State category upgrades (_economy_industries.txt)
+        state_building_setup = yes # HOI4's state buildings (_economy_industries.txt)
         set_variable = { global.base_wage_factor = 0.8 } #What percentage of profits go to pops
         set_variable = { global.minimum_base_wage = 0.01 } #Minimum base wage (not average) for an building
         set_variable = { global.buildings_economy_of_scale_factor = 0.01 } #What bonus gets added to throughput for each size building in a state
         set_variable = { global.buildings_economy_of_scale_max = 20 } # Maximum economy of scale bonus
-        set_variable = { global.base_industrial_capacity = 5 } #Base amount of IC that each state gets
+        set_variable = { global.base_industrial_capacity = 5 } #Base amount of transport supply that each state gets
+        set_variable = { global.base_infrastructure_per_pop = 0.0038 } # Extra base transport supply per K pops with no HOI4 infrastructure, scaled by the base_infrastructure_factor modifier
+        set_variable = { global.infrastructure_per_pop_per_level = 0.0005 } # What each undamaged level of it adds to that. About 0.0055 in all at 3.3 levels, what the average person has in 1857
+        set_variable = { global.base_infrastructure_cap = 10 } # Most transport supply a state with no HOI4 infrastructure gets from its population, after roads (Q103)
+        set_variable = { global.infrastructure_cap_per_level = 9 } # What each undamaged level of it adds to that: 40 at 3.3 levels. Then come base_infrastructure_cap_modifier and base_infrastructure_cap_factor
+        set_variable = { global.port_transport_share = 0.23 } # Share of a port's shipping that also counts as state transport supply
+        set_variable = { global.infrastructure_efficiency_floor = 0.25 } # Lowest Infrastructure Efficiency a transport shortage can cause
+        set_variable = { global.infrastructure_efficiency_bonus = 0.2 } # Highest bonus a transport surplus approaches (half of it at double the needed supply)
+        set_variable = { global.transport_pay_floor = 0.25 } # Lowest rate paid to railways & ports, as a multiple of the base price
+        set_variable = { global.transport_pay_cap = 2 } # Highest rate paid to railways & ports, as a multiple of the base price
+        set_variable = { global.shipping_price_floor = 0.25 } # Lowest shipping price, as a multiple of the base price. The price is the market's shipping usage (Q104)
+        set_variable = { global.shipping_price_cap = 2 } # Highest shipping price, as a multiple of the base price
+        set_variable = { global.maintenance_rate = 0.0025 } # Monthly upkeep as a share of an industry's construction cost at base prices
+        set_variable = { global.sector_retained_share = 0.3 } # Share of a sector's after-tax profit kept as its capital, x investment appetite (incentives, Q39). The rest is dividends
+        # Target utilisation (Q20, sectors_monthly): the share of a sector's jobs on offer, in %
+        set_variable = { global.sector_utilisation_start = 80 } # Where every sector starts
+        set_variable = { global.sector_utilisation_min = 10 }
+        set_variable = { global.sector_utilisation_rise_margin = 0.1 } # It rises while the national margin is above this, and falls while it's negative
+        set_variable = { global.sector_utilisation_gain = 50 } # Points a month per unit of margin beyond those, plus 1
+        set_variable = { global.sector_utilisation_step_max = 5 } # Most points it moves a month
+        # Occupied states (Q155): what they make compared with their usual, and the share of their usual jobs that gives it
+        set_variable = { global.occupied_output = 0.5 }
+        set_variable = { global.occupied_employment = 0.42 } # Fewer workers each make a little more (production_percentage@)
+        set_variable = { global.local_utilisation_gain = 50 } # Points a state-industry shifts per unit by which its trailing margin beats the national margin (industry_utilisation_calc)
+        set_variable = { global.local_utilisation_shift = 5 } # Most points it shifts either way
+        set_variable = { global.industry_margin_weight = 0.2 } # How far each month moves a state-industry's trailing margin toward the month's (industries_monthly)
+        # Capacity decay (Q23, Q87, industries_monthly)
+        set_variable = { global.industry_decay_margin = -0.05 } # Trailing margin below which a building shrinks
+        set_variable = { global.industry_decay_rate = 0.01 } # Share of its size it loses a month, every owner alike (Q134)
+        set_variable = { global.industry_decay_floor = 0.1 } # Size below which it closes
+        # Investment (M09, §13, _economy_investment.txt)
+        set_variable = { global.investment_target_utilisation = 80 } # A sector expands while its target utilisation is above this, toward the capacity it wants (Q120)
+        set_variable = { global.investment_min_project = 0.1 } # Smallest expansion worth starting, in levels, and the lowest a sector's minimum for a partly funded one falls to (Q126)
+        set_variable = { global.investment_min_project_start = 1 } # A sector's minimum for a partly funded project, in levels, in the month after its last start (Q126)
+        set_variable = { global.investment_min_project_step = 0.1 } # How much that minimum falls each month the sector starts nothing
+        set_variable = { global.investment_new_plant_size = 1 } # Levels in a sector's first plant in a state (Q120), and in an infrastructure project
+        set_variable = { global.investment_upgrade_check_chance = 0.25 } # Chance a month that a plant behind its sector's newest PM or AM prices the upgrade
+        set_variable = { global.investment_employed_share = 0.03 } # Share of the employed counted as free labour, with the unemployed and peasants (Q119)
+        clear_array = global.investment_tier_roi # The lowest ROI of each tier, a year's profit over a level's full cost: Exceptional, Good, Fair, Marginal (§13.4)
+        add_to_array = { global.investment_tier_roi = 0.2 }
+        add_to_array = { global.investment_tier_roi = 0.1 }
+        add_to_array = { global.investment_tier_roi = 0.05 }
+        add_to_array = { global.investment_tier_roi = -0.05 }
+        clear_array = global.investment_lists # The opportunity lists: the four tiers, infrastructure, then foreign companies' (M17)
+        add_to_array = { global.investment_lists = 1 }
+        add_to_array = { global.investment_lists = 2 }
+        add_to_array = { global.investment_lists = 3 }
+        add_to_array = { global.investment_lists = 4 }
+        add_to_array = { global.investment_lists = 5 }
+        add_to_array = { global.investment_lists = 6 }
+        set_variable = { global.sector_capital_mobility_base = 0.2 } # Share of retained earnings that goes to the general pool, before the sector_capital_mobility modifier (§13.2)
+        set_variable = { global.sector_debt_limit = 0.5 } # Most debt a sector runs up for construction, as a share of its plants' value, built and being built (Q118)
+        set_variable = { global.investment_search_base = 2 } # Sectors a country looks for new states for each month (§13.5) ...
+        set_variable = { global.investment_search_per_state = 0.05 } # ... plus this per owned state ...
+        set_variable = { global.investment_search_max = 6 } # ... up to this
+        set_variable = { global.investment_transport_benefit = 1 } # Share of what a state's industries would gain from a railway that investors count as its return (investment_transport_benefit)
+        set_variable = { global.investment_new_sector_min_pool = 2000 } # The general pool a country needs before it looks at sectors new to it
+        set_variable = { global.ai_budget_ease_margin = 0.1 } # Surplus, as a share of revenue, above which an AI country eases its taxes and spending cuts (ai_budget)
+        set_variable = { global.government_investment_max = 5 } # Most of GDP, in %, all development programs together can take (program_start, M18)
+
+        # Companies (M10, _economy_companies.txt)
+        set_variable = { global.company_throughput_bonus = 0.1 } # A private or public company's throughput bonus in its primary industry, on its own slice (Q130)
+        set_variable = { global.company_found_min_size = 2 } # Levels of generic size a plant needs to seed a company (Q137)
+        set_variable = { global.company_found_share = 0.5 } # Share of the seed's generic size the new company takes (Q137)
+        set_variable = { global.company_found_growth = 1.2 } # A seed's ROI is divided by this for each company the country has, so founding slows as companies multiply (Q137, Q151)
+        set_variable = { global.company_found_industry_penalty = 0.5 } # A seed's ROI is multiplied by this for each company the country already has in its industry (Q144)
+        set_variable = { global.company_insolvency_limit = 1 } # A company is insolvent when its debt is above this x its asset value. Its construction pauses at global.sector_debt_limit (Q131, Q140)
+        set_variable = { global.company_bailout_cooldown = 60 } # Months before a bailed-out company can be bailed out again (Q141)
+        set_variable = { global.company_buyout_share = 0.5 } # Share of a plant's local owners the government buys out to found a state company
+        clear_array = global.company_grant_rates # A month's grant to one company, as a share of its asset value, by level (company_set_grant)
+        add_to_array = { global.company_grant_rates = 0 }
+        add_to_array = { global.company_grant_rates = 0.001 }
+        add_to_array = { global.company_grant_rates = 0.002 }
+        add_to_array = { global.company_grant_rates = 0.004 }
+        add_to_array = { global.company_grant_rates = 0.008 }
+
+        # Shares and the stock exchange (M15)
+        # A company's value is its equity x (1 + these x its margin, its revenue growth on a year ago, both trailing, and its research level)
+        set_variable = { global.company_value_margin = 0.5 }
+        set_variable = { global.company_value_growth = 0.5 }
+        set_variable = { global.company_value_research = 0.2 }
+        set_variable = { global.company_stake_step = 0.1 } # Share of a company the government buys or sells at a time
+        set_variable = { global.company_listing_age = 36 } # Months before a company goes public ...
+        set_variable = { global.company_listing_value = 1000 } # ... the value it needs ...
+        set_variable = { global.company_listing_margin = 0.08 } # ... its trailing margin ...
+        set_variable = { global.company_listing_share = 0.2 } # ... and what it raises then, as a share of its value
+        set_variable = { global.company_issue_wait = 12 } # Months between a public company's share sales
+        set_variable = { global.company_issue_share = 0.1 } # Most a share sale raises, as a share of its value
+        set_variable = { global.company_issue_fund_share = 0.5 } # Share of the investment fund investors put into one share sale at most
+        set_variable = { global.company_buyback_share = 0.5 } # Share of its surplus a company spends on its own shares
+        set_variable = { global.company_buyback_max = 0.2 } # Most of its shares it holds itself, against the shares others have
+        set_variable = { global.company_bailout_stake = 0.8 } # Most of a company the government gets for bailing it out
+        set_variable = { global.company_reorg_wait = 60 } # Months from the start of a reorganization until the company can have another
+        set_variable = { global.company_reorg_debt = 0.4 } # Debt a company leaves a reorganization with at most, as a share of its plants' value
+        set_variable = { global.company_creditor_sale_months = 24 } # Months the banks take to sell the shares they got for the rest
+        set_variable = { global.company_reputation_fade = 0.95 } # What's left each month of the hit to its value, once it's out
+        set_variable = { global.company_sell_margin = -0.02 } # Trailing margin below which an optimizing company sells a plant
+        set_variable = { global.company_sell_price = 0.8 } # What local owners pay for it, as a share of its value
+
+        # A market's mood (stock_sentiment) moves this share of the way each month toward confidence above 100 x its weight, plus
+        # the base rate's distance under normal x its weight, plus the last quarter's gain x its weight, plus some noise
+        set_variable = { global.stock_sentiment_speed = 0.15 }
+        set_variable = { global.stock_confidence_weight = 0.02 }
+        set_variable = { global.stock_rate_normal = 6 }
+        set_variable = { global.stock_rate_weight = 0.05 }
+        set_variable = { global.stock_momentum_weight = 1 }
+        set_variable = { global.stock_noise = 0.3 }
+        set_variable = { global.stock_volatility_weight = 0.2 } # How far each month moves the usual size of a month's move
+        set_variable = { global.stock_bubble_sentiment = 100 } # Bubble risk per unit prices stand above what companies are worth ...
+        set_variable = { global.stock_bubble_growth = 50 } # ... and per unit they rose this year ...
+        set_variable = { global.stock_bubble_growth_from = 0.15 } # ... beyond this
+        set_variable = { global.stock_bubble_danger = 50 } # Bubble risk above which it can burst ...
+        set_variable = { global.stock_crash_chance = 0.002 } # ... and the chance a month per point above that
+        set_variable = { global.stock_crash_bank_panic = 0.25 } # Banking confidence a crash costs per point of bubble risk
+        set_variable = { global.stock_crash_weight = 0.05 } # What an exchange must be worth, against its market's yearly GDP, for a crash to hit the economy in full
+
+        # Behaviors (M16), by number: 0 unused, 1 rapid growth, 2 monopolization, 3 expansion, 4 optimization, 5 crisis management
+        clear_array = global.company_behavior_retained # What it keeps of its profit, against global.sector_retained_share (all of it in a crisis)
+        add_to_array = { global.company_behavior_retained = 0 }
+        add_to_array = { global.company_behavior_retained = 2.5 }
+        add_to_array = { global.company_behavior_retained = 2 }
+        add_to_array = { global.company_behavior_retained = 1.3 }
+        add_to_array = { global.company_behavior_retained = 0.8 }
+        add_to_array = { global.company_behavior_retained = 1 }
+        clear_array = global.company_behavior_research # Share of its after-tax profit it spends on research
+        add_to_array = { global.company_behavior_research = 0 }
+        add_to_array = { global.company_behavior_research = 0.12 }
+        add_to_array = { global.company_behavior_research = 0.04 }
+        add_to_array = { global.company_behavior_research = 0.06 }
+        add_to_array = { global.company_behavior_research = 0.08 }
+        add_to_array = { global.company_behavior_research = 0 }
+        clear_array = global.company_behavior_tiers # The worst opportunities it goes for: 4 all of them, 1 only Exceptional, 0 none
+        add_to_array = { global.company_behavior_tiers = 0 }
+        add_to_array = { global.company_behavior_tiers = 4 }
+        add_to_array = { global.company_behavior_tiers = 2 }
+        add_to_array = { global.company_behavior_tiers = 3 }
+        add_to_array = { global.company_behavior_tiers = 1 }
+        add_to_array = { global.company_behavior_tiers = 0 }
+        clear_array = global.company_behavior_cash # How much of its bills it wants in hand before it builds, against other investors
+        add_to_array = { global.company_behavior_cash = 1 }
+        add_to_array = { global.company_behavior_cash = 0.25 }
+        add_to_array = { global.company_behavior_cash = 1 }
+        add_to_array = { global.company_behavior_cash = 0.75 }
+        add_to_array = { global.company_behavior_cash = 1 }
+        add_to_array = { global.company_behavior_cash = 1 }
+        clear_array = global.company_behavior_reserve # The savings it keeps back from dividends, against global.capital_reserve_share
+        add_to_array = { global.company_behavior_reserve = 1 }
+        add_to_array = { global.company_behavior_reserve = 2 }
+        add_to_array = { global.company_behavior_reserve = 5 }
+        add_to_array = { global.company_behavior_reserve = 1 }
+        add_to_array = { global.company_behavior_reserve = 1 }
+        add_to_array = { global.company_behavior_reserve = 1 }
+        set_variable = { global.company_behavior_stay = 12 } # Months it sticks to one
+        set_variable = { global.company_monopoly_share = 0.15 } # Share of its market it needs before it goes for monopoly
+        # Complacency, points a month
+        set_variable = { global.company_complacency_share = 1.5 } # Per unit of market share above 10%
+        set_variable = { global.company_complacency_state = 0.5 } # When the government owns all of it
+        set_variable = { global.company_complacency_decay = 0.2 } # What it loses anyway
+        # What full complacency takes away
+        set_variable = { global.company_complacency_focus = 0.5 } # Of its primary industry's bonus
+        set_variable = { global.company_complacency_payout = 0.5 } # Of what it keeps of its profit ...
+        set_variable = { global.company_complacency_payout_public = 0.8 } # ... and of what a public company keeps
+        # Integration
+        set_variable = { global.company_scale_bonus = 0.1 } # Throughput bonus in an industry it has all of in its market
+        set_variable = { global.company_supply_bonus = 0.15 } # Input savings in a department whose inputs its others all make
+        set_variable = { global.company_departments_max = 4 } # Most departments it opens. Mergers can bring more
+        set_variable = { global.company_department_market = 0.2 } # Share of its market it needs to open one
+        set_variable = { global.company_department_cost = 0.05 } # What one costs, as a share of its plants' value
+        set_variable = { global.company_department_wait = 24 } # Months between two
+        set_variable = { global.company_related_share = 0.15 } # What an industry must supply of what another buys to count as its supplier
+        # Research
+        set_variable = { global.company_research_throughput = 0.1 } # Most research adds to throughput ...
+        set_variable = { global.company_research_output = 0.1 } # ... to output ...
+        set_variable = { global.company_research_input = 0.1 } # ... takes off inputs ...
+        set_variable = { global.company_research_construction = 0.3 } # ... and adds to construction speed
+        set_variable = { global.company_knowledge_half = 0.2 } # Know-how, against its plants' value, that gives half of that
+        set_variable = { global.company_knowledge_decay = 0.01 } # Share of it lost a month
+        set_variable = { global.company_soe_research = 0.5 } # How well a state-owned company's research works
+        set_variable = { global.company_breakthrough_cost = 0.002 } # Research a company's first breakthrough takes, as a share of its country's yearly GDP, and as much again more for each after it ...
+        set_variable = { global.company_breakthrough_cost_min = 500 } # ... and at least this
+        # Mergers
+        set_variable = { global.company_share_limit = 0.5 } # Most of an industry in its market a company can buy its way to, before laws
+        set_variable = { global.company_takeover_premium = 0.3 } # What a buyer pays over its target's value, twice that when the target doesn't agree
+        set_variable = { global.company_takeover_debt = 0.8 } # How much of its debt limit a takeover may use
+        set_variable = { global.company_plant_premium = 0.1 } # What it pays local owners over a plant's value
+        set_variable = { global.company_deal_wait = 24 } # Months between two mergers
+
+        # Foreign branches (M17). Foreign investment laws move the first two (foreign_company_limit, profit_repatriation)
+        set_variable = { global.company_foreign_limit = 0.25 } # Most of an industry in a country foreign companies can build or buy their way to
+        set_variable = { global.company_repatriation_share = 0.6 } # Share of a branch's dividends it can send its parent. The rest stays with its own upper class
+        set_variable = { global.company_foreign_min_industry = 8 } # Levels an industry counts as having for that limit, at least, so foreigners can open one where there's none
+        set_variable = { global.company_branch_age = 24 } # Months before a company looks abroad ...
+        set_variable = { global.company_branch_margin = 0.05 } # ... the trailing margin it needs ...
+        set_variable = { global.company_branch_wait = 12 } # ... the months it waits after opening a branch ...
+        set_variable = { global.company_branch_look = 4 } # ... and after finding nothing, up to twice that
+        set_variable = { global.company_branch_asks = 4 } # Months in a row it asks countries for a place to build before giving up
+        set_variable = { global.company_branches_max = 8 } # Most branches it opens
+        set_variable = { global.company_branch_min_build = 0.5 } # Levels it must be able to pay for to build abroad
+        set_variable = { global.company_branch_send = 0.5 } # Most of its spare money it sends a branch in a month
+        set_variable = { global.company_branch_trapped = 0.5 } # What a branch is worth to its parent if it can send nothing home, against one that can send it all
+
+        # Monopolies (M17)
+        set_variable = { global.company_monopoly_price = 0.25 } # What a holder that makes all of a good in its market adds to its price
+        set_variable = { global.company_monopoly_royalty = 0.05 } # Share of its revenue in the industry it pays the treasury
+        set_variable = { global.company_complacency_monopoly = 0.5 } # Complacency it gains a month
+
+        # Lobbying (M17), in points of influence (0-100)
+        clear_array = global.company_behavior_lobbying # Share of its after-tax profit it spends on it, by behavior
+        add_to_array = { global.company_behavior_lobbying = 0 }
+        add_to_array = { global.company_behavior_lobbying = 0.01 }
+        add_to_array = { global.company_behavior_lobbying = 0.04 }
+        add_to_array = { global.company_behavior_lobbying = 0.015 }
+        add_to_array = { global.company_behavior_lobbying = 0.01 }
+        add_to_array = { global.company_behavior_lobbying = 0 }
+        set_variable = { global.company_lobby_decay = 0.03 } # Share of what it has built up that it loses a month
+        set_variable = { global.company_lobby_half = 0.01 } # What it takes for 50 influence, as a share of its country's monthly GDP
+        set_variable = { global.company_lobby_strength = 0.01 } # Strength its interest group gets per point
+        set_variable = { global.company_petition_influence = 35 } # Influence it needs to ask for a monopoly ...
+        set_variable = { global.company_petition_share = 0.15 } # ... the share of its market it needs, unless it's set on monopoly ...
+        set_variable = { global.company_petition_chance = 0.05 } # ... its chance a month to ask then ...
+        set_variable = { global.company_petition_wait = 60 } # ... and the months before it asks again
+
+        # Market headroom and surplus capital (Q147-Q150)
+        set_variable = { global.capital_reserve_share = 0.1 } # Share of its plants' value a company or a sector's generic owner keeps, beyond its bills to come. The rest is paid out as dividends. It rises when investor confidence is low
+        set_variable = { global.investment_headroom_unlimited = 1000 } # Levels a sector that makes no goods (railways, ports) can build, as far as its market goes
+
+        # Investor confidence (investment_confidence_calc)
+        set_variable = { global.investment_confidence_normal = 100 } # Investors neither borrow nor save
+        set_variable = { global.investment_confidence_borrow_range = 20 } # Points above normal at which they borrow all their limits allow
+        set_variable = { global.investment_confidence_save_range = 50 } # Points below normal at which they're at their most cautious:
+        set_variable = { global.investment_confidence_save_max = 0.9 } # ... the share of their money they hold back each month ...
+        set_variable = { global.investment_confidence_repay_max = 1 } # ... the share of the general pool's income that repays its debt (global.bank_pool_repayment_share at normal) ...
+        set_variable = { global.investment_confidence_reserve_max = 0.3 } # ... and the reserve they keep back from dividends (global.capital_reserve_share at normal)
+
+        # Infrastructure dependence by global.building_type (0 = no type set: RGOs of factory goods)
+        clear_array = global.infrastructure_dependence_by_type
+        add_to_array = { global.infrastructure_dependence_by_type = 1 }
+        add_to_array = { global.infrastructure_dependence_by_type = 0 } # Govt
+        add_to_array = { global.infrastructure_dependence_by_type = 0 } # Transport
+        add_to_array = { global.infrastructure_dependence_by_type = 0.6 } # Resource
+        add_to_array = { global.infrastructure_dependence_by_type = 0.3 } # Farming
+        add_to_array = { global.infrastructure_dependence_by_type = 1 } # Factories
+        add_to_array = { global.infrastructure_dependence_by_type = 0.5 } # Urban
         set_variable = { global.start_construction_cost_multiplier = 0.25 } #Multiplier on total cost on how much you need to put down to start construction
 
-        set_variable = { global.base_govt_building_productivity = 1.5 } # Base productivity of Mil/Civ/Dockyards
-        set_variable = { global.additional_base_industrial_complex_building_productivity = 1.5 } # Base productivity of Mil/Civ/Dockyards
+
+        # Manufacturing Base (M08): the size of a country's manufacturing industries, plus content's bonuses (manufacturing_base_update)
+        set_variable = { global.manufacturing_contract_cost = 100 } # Monthly cost of each contracted factory (Q113)
+        set_variable = { global.manufacturing_contract_share_default = 10 } # Civilian Economy's contracted share, %: content's factory bonuses count at it (Q111). The laws set each country's (Q114)
+        # How fast HOI4's factories move to the contracts' targets (manufacturing_contracts_monthly, Q115): the % of the gap a
+        # factory type closes each month when it grows, and when it shrinks. Every move is at least one factory
+        set_variable = { global.manufacturing_growth_rate@token:industrial_complex = 10 }
+        set_variable = { global.manufacturing_growth_rate@token:arms_factory = 10 }
+        set_variable = { global.manufacturing_growth_rate@token:dockyard = 4 }
+        set_variable = { global.manufacturing_decline_rate = 25 }
+        # HOI4's factory types, which follow the contracts as offmap buildings, and the % of the contracted factories each gets (Q107)
+        clear_array = global.offmap_factory_types
+        add_to_array = { global.offmap_factory_types = token:industrial_complex }
+        add_to_array = { global.offmap_factory_types = token:arms_factory }
+        add_to_array = { global.offmap_factory_types = token:dockyard }
+        set_variable = { global.manufacturing_split_start@token:industrial_complex = 20 }
+        set_variable = { global.manufacturing_split_start@token:arms_factory = 50 }
+        set_variable = { global.manufacturing_split_start@token:dockyard = 30 }
 
         # Define Buildings
-        define_infrastructure = yes
         define_railway = yes
         define_port = yes
-
-        define_arms_factory = yes
-        define_industrial_complex = yes
-        define_dockyard = yes
         
         define_steel_foundry = yes
         define_mechanical_works = yes
@@ -1343,261 +1740,11 @@ initialize_country = {
         define_titanium_rgo = yes
         define_silicon_rgo = yes
         define_rare_earths_rgo = yes
-        
-        define_steel_rgo = yes
-        define_tools_rgo = yes
-        define_machinery_rgo = yes
         define_chemicals_rgo = yes
-        define_plastics_rgo = yes
-        define_composites_rgo = yes
-        define_electronics_rgo = yes
-        define_portable_power_rgo = yes
-        
-        define_consumer_goods_rgo = yes
-        define_textiles_rgo = yes
-        define_vehicles_rgo = yes
-        define_appliances_rgo = yes
-        define_computers_rgo = yes
-        define_electricity_rgo = yes
-        define_services_rgo = yes
-        define_entertainment_rgo = yes
         
         # Define PMs
-        define_pm_industrial_complex = yes
-        define_pm_arms_factory = yes
-        define_pm_dockyard = yes
-
-        define_pm_dirt_paths = yes
-        define_pm_gravel_roads = yes
-        define_pm_paved_streets = yes
-        define_pm_highways = yes
-        define_pm_motorways = yes
-
-        define_pm_steam_locomotives = yes
-        define_pm_diesel_locomotives = yes
-        define_pm_electric_locomotives = yes
-        define_pm_high_speed_rail = yes
-        define_pm_maglev_rail = yes
-        
-        define_pm_no_automation = yes
-        define_pm_semaphores = yes
-        define_pm_color_light_signals = yes
-        define_pm_rail_computerization = yes
-        define_pm_rail_automation = yes
-
-        define_pm_anchorage = yes
-        define_pm_cargo_port = yes
-        define_pm_industrial_port = yes
-        define_pm_container_port = yes
-        define_pm_smart_port = yes
-
-        define_pm_simple_forestry = yes
-        define_pm_saw_mills = yes
-        define_pm_chainsaws = yes
-        define_pm_precision_forestry = yes
-
-        define_pm_muscle_power = yes
-        define_pm_river_power = yes
-        define_pm_steam_power = yes
-        define_pm_diesel_power = yes
-        define_pm_electrical_power = yes
-        define_pm_logging_machines = yes
-
-        define_pm_basic_extraction = yes
-        define_pm_shaft_mining = yes
-        define_pm_blasting = yes
-        define_pm_drilling = yes
-        define_pm_excavation = yes
-        define_pm_precision_mining = yes
-        define_pm_mantle_extraction = yes
-
-        define_pm_hand_picks_and_tools = yes
-        define_pm_steam_pump = yes
-        define_pm_conveyor_belts = yes
-        define_pm_mine_electrification = yes
-        define_pm_mine_computerization = yes
-        define_pm_autonomous_mining = yes
-        
-        define_pm_basic_oil_production = yes
-        define_pm_crude_oil_distillation = yes
-        define_pm_cracking = yes
-        define_pm_catalytic_cracking = yes
-        
-        define_pm_basic_oil_extraction = yes
-        define_pm_oil_drilling = yes
-        define_pm_steam_powered_derricks = yes
-        define_pm_diesel_powered_derricks = yes
-        define_pm_smart_drilling = yes
-
-        define_pm_subsistence_farming = yes
-        
-        define_pm_basic_planting = yes
-        define_pm_intensive_agriculture = yes
-        define_pm_chemical_fertilizers = yes
-        define_pm_precision_agriculture = yes
-
-        define_pm_manual_farming = yes
-        define_pm_farm_equipment = yes
-        define_pm_automatic_irrigation = yes
-        define_pm_plantation_machinery = yes
-        define_pm_automated_agriculture = yes
-        
-        define_pm_traction_engine = yes
-        define_pm_tractors = yes
-        define_pm_agricultural_machines = yes
-        
-        define_pm_animal_husbandry = yes
-        define_pm_slaughterhouses = yes
-        define_pm_factory_farms = yes
-        define_pm_lab_grown_meat = yes
-
-        define_pm_open_field = yes
-        define_pm_ranching = yes
-        define_pm_barbed_wire = yes
-        define_pm_milking_machines = yes
-        
-        define_pm_manual_sewing = yes
-        define_pm_spinning_machines = yes
-        define_pm_sewing_machines = yes
-        define_pm_electric_sewing_machines = yes
-        define_pm_laser_printers = yes
-        define_pm_3d_printed_textiles = yes
-        
-        define_pm_primitive_steelmaking = yes
-        define_pm_blister_steel_process = yes
-        define_pm_hot_blast_process = yes
-        define_pm_bessemer_process = yes
-        define_pm_electric_arc_process = yes
-        define_pm_oxygen_converter_process = yes
-        define_pm_energy_optimizing_process = yes
-        define_pm_hydrogen_steel_process = yes
-
-        define_pm_machine_tools = yes
-        define_pm_specialized_machinery = yes
-        define_pm_modern_machinery = yes
-        define_pm_machining_robots = yes
-        define_pm_assembly_robots = yes
-        define_pm_smart_robots = yes
-        define_pm_mobile_robots = yes
-        define_pm_intelligent_robots = yes
-        
-        define_pm_crude_tools = yes
-        define_pm_iron_tools = yes
-        define_pm_steel_tools = yes
-        define_pm_power_tools = yes
-        define_pm_cordless_tools = yes
-        define_pm_smart_tools = yes
-
-        define_pm_lightbulbs = yes
-        define_pm_vacuum_tubes = yes
-        define_pm_transistors = yes
-        define_pm_integrated_circuits = yes
-        
-        define_pm_lead_acid_battery = yes
-        define_pm_nickel_cadmium_battery = yes
-        define_pm_alkaline_battery = yes
-        define_pm_lithium_ion_battery = yes
-        define_pm_portable_generators = yes
-        
-        define_pm_basic_consumer_goods = yes
-        define_pm_luxury_goods = yes
-        define_pm_mechanical_goods = yes
-        define_pm_plasticware = yes
-        define_pm_modern_goods = yes
-        
-        define_pm_telephones = yes
-        define_pm_radios = yes
-        define_pm_television = yes
-        define_pm_mobile_phones = yes
-        define_pm_haptics = yes
-        
-        define_pm_automobiles = yes
-        define_pm_propeller_aircraft = yes
-        define_pm_jet_aircraft = yes
-        define_pm_hybrid_cars = yes
-        define_pm_electric_cars = yes
-        
-        define_pm_electro_mechanical_computers = yes
-        define_pm_electronic_computers = yes
-        define_pm_supercomputers = yes
-        define_pm_quantum_computers = yes
-        
-        define_pm_polymer_synthesis = yes
-        define_pm_polyethylene_synthesis = yes
-        define_pm_polypropylene_synthesis = yes
-        define_pm_electroactive_polymer_synthesis = yes
-        define_pm_bioplastic_synthesis = yes
-        
-        define_pm_nylon = yes
-        define_pm_polyester = yes
-        define_pm_carbon_fiber = yes
-        define_pm_smart_fabric = yes
-        
-        define_pm_methyl_isoprene = yes
-        define_pm_neoprene = yes
-        define_pm_silicone = yes
-        define_pm_thermoplastic_elastomers = yes
-        
-        define_pm_lead_chamber_process = yes
-        define_pm_leblanc_process = yes
-        define_pm_ammonia_soda_process = yes
-        define_pm_brine_electrolysis = yes
-        define_pm_haber_bosch_process = yes
-        define_pm_petrochemicals = yes
-        
-        define_pm_fiberglass = yes
-        define_pm_nanomaterials = yes
-        define_pm_smart_materials = yes
-        
-        define_pm_coal_liquefaction = yes
-        
-        define_pm_hydroelectric_dam = yes
-        define_pm_coal_fired_plant = yes
-        define_pm_steam_turbine_plant = yes
-        define_pm_oil_fired_plant = yes
-        define_pm_fission_reactor_plant = yes
-        define_pm_fusion_reactor_plant = yes
-        
-        define_pm_steam_engine = yes
-        define_pm_industrial_machinery = yes
-        define_pm_industrial_electrification = yes
-        define_pm_assembly_lines = yes
-        define_pm_robots = yes
-        define_pm_data_servers = yes
-        define_pm_artificial_intelligence = yes
-        define_pm_mass_automation = yes
-        
-        define_pm_wooden_buildings = yes
-        define_pm_brick_buildings = yes
-        define_pm_iron_frame_buildings = yes
-        define_pm_steel_frame_buildings = yes
-        define_pm_high_rise_buildings = yes
-        define_pm_skyscrapers = yes
-        define_pm_megatall_skyscrapers = yes
-        define_pm_starscrapers = yes
-        
-        define_pm_gas_streetlights = yes
-        define_pm_public_transit = yes
-        define_pm_urban_electrification = yes
-        define_pm_subways = yes
-        define_pm_airports = yes
-        define_pm_integrated_transit_network = yes
-        define_pm_smart_city = yes
-        
-        define_pm_live_theater = yes
-        define_pm_exhibits = yes
-        define_pm_photography = yes
-        define_pm_movies = yes
-        define_pm_sports = yes
-        define_pm_video_games = yes
-        define_pm_virtual_reality = yes
-        
-        define_pm_newspapers = yes
-        define_pm_electrification = yes
-        define_pm_radio_broadcasting = yes
-        define_pm_television_broadcasting = yes
-        define_pm_internet_broadcasting = yes
-        define_pm_ai_generated_media = yes
+        define_all_production_methods = yes
+        define_all_building_methods = yes
 
         # Initialize special_token_array, building_token_array, industry_token_array
         clear_array = global.special_token_array
@@ -1605,13 +1752,8 @@ initialize_country = {
         clear_array = global.industry_token_array
         clear_array = global.private_building_token_array # All expandable industries that private individuals can own
         add_to_array = { global.special_token_array = token:subsistence_farm }
-        add_to_array = { global.special_token_array = token:infrastructure }
         add_to_array = { global.special_token_array = token:railway }
         add_to_array = { global.special_token_array = token:port }
-
-        add_to_array = { global.special_token_array = token:arms_factory }
-        add_to_array = { global.special_token_array = token:industrial_complex }
-        add_to_array = { global.special_token_array = token:dockyard }
         
         add_to_array = { global.building_token_array = token:steel_foundry }
         add_to_array = { global.building_token_array = token:mechanical_works }
@@ -1650,22 +1792,10 @@ initialize_country = {
 			if = {
 				limit = {
 					NOT = { check_variable = { global.building_unexpandable@var:b_token = 1 } }
-					NOT = { check_variable = { global.building_government_control@var:b_token = 1 } }
 				}
             	add_to_array = { global.private_building_token_array = b_token }
 			}
 
-            # Base Output Value
-            set_variable = { global.building_base_output_value@var:b_token = 0 }
-            for_each_loop = {
-                array = global.building_base_production@var:b_token
-                value = r_token
-                index = i_temp
-                    
-                set_temp_variable = { base_output_val_temp = global.building_base_production_amount@var:b_token^i_temp }
-                multiply_temp_variable = { base_output_val_temp = global.base_price@var:r_token }
-                add_to_variable = { global.building_base_output_value@var:b_token = base_output_val_temp }
-            }
         }
         for_each_loop = {
             array = global.special_token_array
@@ -1674,27 +1804,11 @@ initialize_country = {
 			if = {
 				limit = {
 					NOT = { check_variable = { global.building_unexpandable@var:b_token = 1 } }
-					NOT = { check_variable = { global.building_government_control@var:b_token = 1 } }
 				}
             	add_to_array = { global.private_building_token_array = b_token }
 			}
 
-            # Base Output Value
-            set_variable = { global.building_base_output_value@var:b_token = 0 }
-            for_each_loop = {
-                array = global.building_base_production@var:b_token
-                value = r_token
-                index = i_temp
-                    
-                set_temp_variable = { base_output_val_temp = global.building_base_production_amount@var:b_token^i_temp }
-                multiply_temp_variable = { base_output_val_temp = global.base_price@var:r_token }
-                add_to_variable = { global.building_base_output_value@var:b_token = base_output_val_temp }
-            }
         }
-        set_variable = { global.building_base_output_value@token:industrial_complex = 10 }
-        set_variable = { global.building_base_output_value@token:arms_factory = 10 }
-        set_variable = { global.building_base_output_value@token:dockyard = 10 }
-
         # Initialize rgo_token_array
         clear_array = global.rgo_token_array
         for_each_loop = {
@@ -1710,95 +1824,64 @@ initialize_country = {
 
                 # Base Production
                 clear_array = global.building_base_production@var:r_token
-                clear_array = global.building_base_production_amount@var:r_token
                 add_to_array = { global.building_base_production@var:r_token = r_token }
-                add_to_array = { global.building_base_production_amount@var:r_token = 1 }
-
-                # Base Output Value
-                set_variable = { global.building_base_output_value@var:r_token = global.base_price@var:r_token }
             }
         }
-		
-		# Tech Categories
-		clear_array = global.pm_token_array_govt
-		clear_array = global.pm_token_array_transport
-		clear_array = global.pm_token_array_resource
-		clear_array = global.pm_token_array_agriculture
-		clear_array = global.pm_token_array_factory
-		clear_array = global.pm_token_array_urban
+
+        # The sectors a country can open with outside money (investment_prepare): its buildings and RGOs. Railways and ports
+        # are looked at separately there
+        clear_array = global.investment_new_sector_tokens
+        for_each_loop = {
+            array = global.building_token_array
+            value = b_token
+            add_to_array = { global.investment_new_sector_tokens = b_token }
+        }
+        for_each_loop = {
+            array = global.rgo_token_array
+            value = b_token
+            add_to_array = { global.investment_new_sector_tokens = b_token }
+        }
 
         # Initialize pm_token_array
         clear_array = global.pm_token_array
         add_to_array = { global.pm_token_array = token:pm_subsistence_farming }
-        add_to_array = { global.pm_token_array = token:pm_industrial_complex }
-        add_to_array = { global.pm_token_array = token:pm_arms_factory }
-        add_to_array = { global.pm_token_array = token:pm_dockyard }
         for_each_loop = {
             array = global.industry_token_array
             value = ind_token
 			
-			if = {
-				limit = {
-					is_in_array = { global.building_token_array = ind_token }
-				}
-				set_variable = { global.industry_owner@var:ind_token = token:capitalists }
-			}
-			else_if = {
-				limit = {
-					check_variable = { ind_token = token:railway }
-				}
-				set_variable = { global.industry_owner@var:ind_token = token:capitalists }
-			}
-			else = {
-				set_variable = { global.industry_owner@var:ind_token = token:landowners }
-			}
-            
-			set_temp_variable = { industry_type_temp = global.building_type@var:ind_token }
-            for_each_loop = {
+			for_each_loop = {
                 array = global.building_production_methods@var:ind_token
                 value = pm_token
 
                 if = { limit = { NOT = { is_in_array = { global.pm_token_array = pm_token } } } add_to_array = { global.pm_token_array = pm_token } }
-                if = { limit = { check_variable = { industry_type_temp = 1 } NOT = { is_in_array = { global.pm_token_array_govt = pm_token } } } add_to_array = { global.pm_token_array_govt = pm_token } }
-                else_if = { limit = { check_variable = { industry_type_temp = 2 } NOT = { is_in_array = { global.pm_token_array_transport = pm_token } } } add_to_array = { global.pm_token_array_transport = pm_token } }
-                else_if = { limit = { check_variable = { industry_type_temp = 3 } NOT = { is_in_array = { global.pm_token_array_resource = pm_token } } } add_to_array = { global.pm_token_array_resource = pm_token } }
-                else_if = { limit = { check_variable = { industry_type_temp = 4 } NOT = { is_in_array = { global.pm_token_array_agriculture = pm_token } } } add_to_array = { global.pm_token_array_agriculture = pm_token } }
-                else_if = { limit = { check_variable = { industry_type_temp = 5 } NOT = { is_in_array = { global.pm_token_array_factory = pm_token } } } add_to_array = { global.pm_token_array_factory = pm_token } }
-                else_if = { limit = { check_variable = { industry_type_temp = 6 } NOT = { is_in_array = { global.pm_token_array_urban = pm_token } } } add_to_array = { global.pm_token_array_urban = pm_token } }
             }
             for_each_loop = {
                 array = global.building_automation_methods@var:ind_token
                 value = pm_token
 
                 if = { limit = { NOT = { is_in_array = { global.pm_token_array = pm_token } } } add_to_array = { global.pm_token_array = pm_token } }
-                if = { limit = { check_variable = { industry_type_temp = 1 } NOT = { is_in_array = { global.pm_token_array_govt = pm_token } } } add_to_array = { global.pm_token_array_govt = pm_token } }
-                else_if = { limit = { check_variable = { industry_type_temp = 2 } NOT = { is_in_array = { global.pm_token_array_transport = pm_token } } } add_to_array = { global.pm_token_array_transport = pm_token } }
-                else_if = { limit = { check_variable = { industry_type_temp = 3 } NOT = { is_in_array = { global.pm_token_array_resource = pm_token } } } add_to_array = { global.pm_token_array_resource = pm_token } }
-                else_if = { limit = { check_variable = { industry_type_temp = 4 } NOT = { is_in_array = { global.pm_token_array_agriculture = pm_token } } } add_to_array = { global.pm_token_array_agriculture = pm_token } }
-                else_if = { limit = { check_variable = { industry_type_temp = 5 } NOT = { is_in_array = { global.pm_token_array_factory = pm_token } } } add_to_array = { global.pm_token_array_factory = pm_token } }
-                else_if = { limit = { check_variable = { industry_type_temp = 6 } NOT = { is_in_array = { global.pm_token_array_urban = pm_token } } } add_to_array = { global.pm_token_array_urban = pm_token } }
-            }
-        }
-        
-        for_each_loop = { # Loop through PM token array to set locations of resources in list
-            array = global.pm_token_array
-            value = pm_token
-            
-            clear_array = global.pm_input_location@var:pm_token
-            for_each_loop = { # Add inputs
-                array = global.resource_token_array
-                value = r_token
-                index = pm_resource_i
-                add_to_array = { global.pm_input_location@var:pm_token = -1 }
             }
 
+            # How much Infrastructure Efficiency affects this industry
+            set_temp_variable = { industry_type_temp = global.building_type@var:ind_token }
+            set_variable = { global.building_infrastructure_dependence@var:ind_token = global.infrastructure_dependence_by_type^industry_type_temp }
+        }
+        set_variable = { global.building_infrastructure_dependence@token:subsistence_farm = 0 }
+
+        # What a method cost to build at base prices, per K of base workforce. Maintenance is based off of this
+        for_each_loop = {
+            array = global.pm_token_array
+            value = pm_token
+
+            set_variable = { global.pm_construction_value@var:pm_token = 0 }
             for_each_loop = {
-                array = global.pm_input@var:pm_token
+                array = global.pm_construction_input@var:pm_token
                 value = input_token
                 index = pm_input_i
 
-                set_temp_variable = { r_token_loc = global.resource_id@var:input_token }
-                set_variable = { global.pm_input_location@var:pm_token^r_token_loc = pm_input_i }
+                set_temp_variable = { input_value_temp = global.pm_construction_input_amount@var:pm_token^pm_input_i }
+                multiply_temp_variable = { input_value_temp = global.base_price@var:input_token }
+                add_to_variable = { global.pm_construction_value@var:pm_token = input_value_temp }
             }
         }
 
@@ -1941,44 +2024,64 @@ initialize_country = {
         
         # Raw material costs are based off of per 200 pounds (in 1900s dollars)
         # Note, price comparison between 1900 and 1930 are about a factor of 2, and between 1930 and today are a factor of 18
-        set_variable = { global.base_price@token:food = 2.5 } # Wheat: 1 bushel = 60 pounds, $1.40 per bushel (1929), $49 cents (1931), $46.7 per ton
-        set_variable = { global.base_price@token:luxuries = 4.0 } # Sugarcane: 7c/pound, $140 per ton (1919)
-        set_variable = { global.base_price@token:wood = 1.0 } # $19.6 per thousand board feet, 2.1 million thousand board feet sold, 400K cut, $15.9 per ton
-        set_variable = { global.base_price@token:fiber = 4.0 } # Cotton: 9.9 cents per pound, $198 per ton
-        set_variable = { global.base_price@token:iron = 2.0 } # $4.50 per short ton of iron ore (1930), $19.19 per ton of Pig Iron
-        set_variable = { global.base_price@token:coal = 2.0 } # Bitumous Coal: $1.78 per short ton, Anthracite Coal: ~$10 per short ton in 1930s dollars
-        set_variable = { global.base_price@token:copper = 6.0 } # 13.2 cents per pound, $264 per ton
-        set_variable = { global.base_price@token:valuables = 25 } # Gold: $23 per ounce (1930), Silver: $1 per ounce (1930), $552,000 per ton, $276 per pound
+        set_variable = { global.base_price@token:food = 2 }
+        set_variable = { global.base_price@token:luxuries = 6 }
+        set_variable = { global.base_price@token:wood = 2 }
+        set_variable = { global.base_price@token:fiber = 3 }
+        set_variable = { global.base_price@token:iron = 3 }
+        set_variable = { global.base_price@token:coal = 2 }
+        set_variable = { global.base_price@token:copper = 4 }
+        set_variable = { global.base_price@token:valuables = 25 }
 
-        set_variable = { global.base_price@token:oil = 2.0 } # $1.27 a barrel in 1929, 65 cents in 1931, 300 pounds per barrel, $8.47 per ton
-        set_variable = { global.base_price@token:rubber = 4.0 } # 20 cents a pound (1929), 11.9 cents a pound (1930), $400/$238 per ton
-        set_variable = { global.base_price@token:aluminum = 5.0 } # 23 cents a pound (1930), $460 per ton
-        set_variable = { global.base_price@token:tungsten = 10.0 } # $1,851 per short ton (1930)
-        set_variable = { global.base_price@token:chromium = 10.0 } # Chromium: $2,040 per short ton, Manganese: $261 per short ton.
-        set_variable = { global.base_price@token:titanium = 10.0 } # $10,000 per short ton (Today), $500 per ton (1930s dollars)
-        set_variable = { global.base_price@token:silicon = 20.0 } # $34,224 per short ton (Today), $1,901 per ton (1930s dollars)
-        set_variable = { global.base_price@token:rare_earths = 25.0 } # Cobalt: $1.29 per pound (1937), $2580 per ton
+        set_variable = { global.base_price@token:oil = 12 }
+        set_variable = { global.base_price@token:rubber = 14 }
+        set_variable = { global.base_price@token:aluminum = 45 }
+        set_variable = { global.base_price@token:tungsten = 28 }
+        set_variable = { global.base_price@token:chromium = 22 }
+        set_variable = { global.base_price@token:titanium = 55 }
+        set_variable = { global.base_price@token:silicon = 20 }
+        set_variable = { global.base_price@token:rare_earths = 60 }
 
-        set_variable = { global.base_price@token:steel = 5.0 } # $2.06 per 100 pounds in 1900, $40 per ton, $80 per ton in 1930
-        set_variable = { global.base_price@token:tools = 10.0 }
-        set_variable = { global.base_price@token:machinery = 25.0 } # Going price for new locomotives in 1900 was ~$20-40 per pound. $60,000 per ton ... probably not a good price XD
-        set_variable = { global.base_price@token:chemicals = 2.0 } # Sulfuric Acid: $150 per tonne in 1998 dollars, $165 per ton, $8.25 per ton in 1900 dollars. Fertilizer - ~$500/t today, $13/t in 1900 dollars
-        set_variable = { global.base_price@token:plastics = 4.0 } # $1,285 per ton in 2021, $35.69 per ton in 1900
-        set_variable = { global.base_price@token:composites = 5.0 } # Fiberglass: $7,565 per ton in 2023, $210.1 per ton in 1900
-        set_variable = { global.base_price@token:electronics = 5.0 }
-        set_variable = { global.base_price@token:portable_power = 10.0 }
+        set_variable = { global.base_price@token:steel = 8 }
+        set_variable = { global.base_price@token:tools = 6 }
+        set_variable = { global.base_price@token:machinery = 20 }
+        set_variable = { global.base_price@token:chemicals = 9 }
+        set_variable = { global.base_price@token:plastics = 30 }
+        set_variable = { global.base_price@token:composites = 40 }
+        set_variable = { global.base_price@token:electronics = 15 }
+        set_variable = { global.base_price@token:portable_power = 20 }
 
-        set_variable = { global.base_price@token:consumer_goods = 8.0 }
-        set_variable = { global.base_price@token:textiles = 8.0 }
-        set_variable = { global.base_price@token:vehicles = 20.0 } # Modern car price ~$40k, weight is 2 tons, so about $500 per ton in 1900
-        set_variable = { global.base_price@token:appliances = 10.0 }
-        set_variable = { global.base_price@token:computers = 25.0 }
-        set_variable = { global.base_price@token:electricity = 5 } # Per MWh
-        set_variable = { global.base_price@token:services = 5.0 }
-        set_variable = { global.base_price@token:entertainment = 5.0 }
+        set_variable = { global.base_price@token:consumer_goods = 5 }
+        set_variable = { global.base_price@token:textiles = 4 }
+        set_variable = { global.base_price@token:vehicles = 50 }
+        set_variable = { global.base_price@token:appliances = 40 }
+        set_variable = { global.base_price@token:computers = 80 }
+        set_variable = { global.base_price@token:electricity = 20 }
+        set_variable = { global.base_price@token:services = 2 }
+        set_variable = { global.base_price@token:entertainment = 5 }
 
-        set_variable = { global.base_price_industrial_capacity = 5 }
-        set_variable = { global.base_price_shipping_capacity = 1 }
+        set_variable = { global.base_price_industrial_capacity = 1 }
+        set_variable = { global.base_price_shipping_capacity = 2 } # Ports only broke even near twice the old base of 1, so they shrank, shipping ran short and exports were throttled
+
+        # Gradual prices. Supply & demand set a target price (get_price), and each month the actual price closes part of the
+        # gap to it (price_step): base + slope x gap, at most max. Gap = max(target/price, price/target) - 1
+        set_variable = { global.price_dead_band = 0.02 }  # Gaps below this don't move the price
+        set_variable = { global.price_step_base = 0.3 }   # Share of the gap closed in a month, for a small gap
+        set_variable = { global.price_step_slope = 0.2 }  # Extra share closed per 100% of gap
+        set_variable = { global.price_step_max = 0.7 }    # Most of the gap closed in one month
+
+        # The production screen's resources are a tenth of a good each (M08): the economy's supply reaches it x this, times the
+        # mobilisation law's share (military_resource_share, Q109), and what military production uses counts as / this
+        set_variable = { global.military_resource_scale = 10 }
+
+        # Prospecting (update_prospecting, Q99). A find moves this share of a deposit's potential into known deposits
+        set_variable = { global.prospecting_find_min = 0.1 }          # Normal find, times prospecting ability
+        set_variable = { global.prospecting_find_max = 0.3 }
+        set_variable = { global.prospecting_major_find_min = 0.5 }    # Major find
+        set_variable = { global.prospecting_major_find_max = 1 }
+        set_variable = { global.prospecting_major_chance = 0.25 }     # Chance of a major find, times prospecting ability, less the share found
+        set_variable = { global.prospecting_major_chance_fall = 0.4 } # ...and less this for each earlier major find
+        set_variable = { global.prospecting_base_cost = 1000 }        # Cost of a search, rising up to 10x as more of the deposit is found
 
         # In Units per 1K employees                                             # Value per 1k employees. Higher this is, the more lucrative it is to trade
         set_variable = { global.shipping_amount@token:food = 50 }               # 125
@@ -2059,7 +2162,6 @@ initialize_country = {
         clear_array = global.non_tradeable_resources
         add_to_array = { global.non_tradeable_resources = token:services }
         add_to_array = { global.non_tradeable_resources = token:electricity }
-        add_to_array = { global.non_tradeable_resources = token:valuables }
         add_to_array = { global.non_tradeable_resources = token:entertainment }
     }
 #
@@ -2126,29 +2228,50 @@ initialize_country = {
         }
     }
     state_eco_arable_land_init = {
-        if = { # If state doesn't have arable land set, set it to a portion of pops_workforce
+        # Arable land, land quality and crop eligibility come from history (M05)
+        if = { # Until every state's history sets arable land, it falls back to a share of the workforce (Q24). /15 keeps world
+            # subsistence output where it was before half returns past carrying capacity (Q93)
             limit = {
                 NOT = { has_variable = arable_land }
             }
             set_variable = { arable_land = pops_workforce }
-            divide_variable = { arable_land = 20 }
+            divide_variable = { arable_land = 15 }
             round_variable = arable_land
             add_to_variable = { arable_land = 1 }
+        }
+        if = {
+            limit = { NOT = { has_variable = land_quality } }
+            set_variable = { land_quality = 1 }
+        }
+
+        # History sets crop_eligible@<farm> = 1 where an uncommon crop grows, or 0 where a common one can't (Q63)
+        for_each_loop = {
+            array = global.building_token_array
+            value = crop_token
+            if = {
+                limit = {
+                    check_variable = { global.building_common_crop@var:crop_token = 1 }
+                    NOT = { has_variable = crop_eligible@var:crop_token }
+                }
+                set_variable = { crop_eligible@var:crop_token = 1 }
+            }
         }
 
         # Updates arable land.
         set_variable = { arable_land_use = 0 }
         set_variable = { arable_land_available = arable_land }
+
+        # Forest, from history (forest_land), and the logging it supports, in place of wood deposits (Q169)
+        set_variable = { potential_deposits@token:wood = 0 }
+        set_variable = { forest_policy_now = 2 }
+        forest_deposits_update = yes
     }
     state_eco_building_init = {
         # Sets initial building sizes & pms
 
         # Infrastructure
-        set_variable = { size@token:infrastructure = pops }
-        divide_variable = { size@token:infrastructure = 100 }
-        round_variable = size@token:infrastructure
-        add_to_variable = { size@token:infrastructure = 1 }
         set_variable = { price_industrial_capacity = global.base_price_industrial_capacity }
+        set_variable = { infrastructure_efficiency = 1 }
         
         # Industries
         for_each_loop = {
@@ -2167,6 +2290,27 @@ initialize_country = {
                 INDUSTRY = "[?industry_token.GetTokenKey]"
             }
 
+            # RGOs (M06): history sets the worked size (<rgo>_size, Q68), known_deposits@ (found, worked or not),
+            # potential_deposits@ (not found yet) and deposit_quality@. Known deposits are at least the size, and quality is
+            # 1 unless history sets it
+            if = {
+                limit = { check_variable = { global.building_rgo@var:industry_token > 0 } }
+                if = {
+                    limit = { check_variable = { known_deposits@var:industry_token < size@var:industry_token } }
+                    set_variable = { known_deposits@var:industry_token = size@var:industry_token }
+                }
+                if = {
+                    limit = {
+                        OR = {
+                            check_variable = { known_deposits@var:industry_token > 0 }
+                            check_variable = { potential_deposits@var:industry_token > 0 }
+                        }
+                        NOT = { has_variable = deposit_quality@var:industry_token }
+                    }
+                    set_variable = { deposit_quality@var:industry_token = 1 }
+                }
+            }
+
             if = {
                 limit = {
                     has_variable = starting_pm@var:industry_token
@@ -2180,24 +2324,30 @@ initialize_country = {
                 set_variable = { automation_method@var:industry_token = starting_am@var:industry_token }
             }
 
-            if = { # Set PM & AM to country's starting pm
-                limit = { check_variable = { size@var:industry_token > 0 } }
+            if = { # Set PM & AM to country's starting pm. An RGO gets them once it has a deposit, worked or not
+                limit = {
+                    OR = {
+                        check_variable = { size@var:industry_token > 0 }
+                        check_variable = { known_deposits@var:industry_token > 0 }
+                        check_variable = { potential_deposits@var:industry_token > 0 }
+                    }
+                }
                 if = {
                     limit = { NOT = { has_variable = starting_pm@var:industry_token } }
                     if = {
                         limit = {
-                            NOT = { is_core_of = var:controller }
-                            has_variable = controller:non_core_starting_pm@var:industry_token
+                            NOT = { is_core_of = var:owner }
+                            has_variable = owner:non_core_starting_pm@var:industry_token
                         }
-                        set_variable = { production_method@var:industry_token = controller:non_core_starting_pm@var:industry_token }
+                        set_variable = { production_method@var:industry_token = owner:non_core_starting_pm@var:industry_token }
                     }
                     else_if = {
                         limit = {
-                            has_variable = controller:starting_pm@var:industry_token
+                            has_variable = owner:starting_pm@var:industry_token
                         }
-                        set_variable = { production_method@var:industry_token = controller:starting_pm@var:industry_token }
+                        set_variable = { production_method@var:industry_token = owner:starting_pm@var:industry_token }
                     }
-                    else = { set_variable = { production_method@var:industry_token = controller:latest_production_method@var:industry_token } }
+                    else = { set_variable = { production_method@var:industry_token = owner:latest_production_method@var:industry_token } }
                 }
                 
                 if = {
@@ -2205,77 +2355,22 @@ initialize_country = {
 
                     if = {
                         limit = {
-                            NOT = { is_core_of = var:controller }
-                            has_variable = controller:non_core_starting_am@var:industry_token
+                            NOT = { is_core_of = var:owner }
+                            has_variable = owner:non_core_starting_am@var:industry_token
                         }
-                        set_variable = { automation_method@var:industry_token = controller:non_core_starting_am@var:industry_token }
+                        set_variable = { automation_method@var:industry_token = owner:non_core_starting_am@var:industry_token }
                     }
                     else_if = {
                         limit = {
-                            has_variable = controller:starting_am@var:industry_token
+                            has_variable = owner:starting_am@var:industry_token
                         }
-                        set_variable = { automation_method@var:industry_token = controller:starting_am@var:industry_token }
+                        set_variable = { automation_method@var:industry_token = owner:starting_am@var:industry_token }
                     }
-                    else = { set_variable = { automation_method@var:industry_token = controller:latest_automation_method@var:industry_token } }
+                    else = { set_variable = { automation_method@var:industry_token = owner:latest_automation_method@var:industry_token } }
                 }
             }
         }
         
-        # RGOs
-        for_each_loop = {
-            array = global.resource_token_array
-            value = r_token
-            set_variable = { resource_cost@var:r_token = 0 }
-            set_variable = { resource_additional_production@var:r_token = 0 }
-        }
-        update_base_resource_count = yes
-
-        for_each_loop = {
-            array = global.rgo_token_array
-            value = rgo_token
-            if = { 
-                limit = { check_variable = { resource@var:rgo_token > 0 } }
-                set_variable = { size@var:rgo_token = base_resource@var:rgo_token }
-
-                # Set PM & AM to country's starting pm
-                if = {
-                    limit = { NOT = { has_variable = starting_pm@var:industry_token } }
-                    if = {
-                        limit = {
-                            NOT = { is_core_of = var:controller }
-                            has_variable = controller:non_core_starting_pm@var:rgo_token
-                        }
-                        set_variable = { production_method@var:rgo_token = controller:non_core_starting_pm@var:rgo_token }
-                    }
-                    else_if = {
-                        limit = {
-                            has_variable = controller:starting_pm@var:rgo_token
-                        }
-                        set_variable = { production_method@var:rgo_token = controller:starting_pm@var:rgo_token }
-                    }
-                    else = { set_variable = { production_method@var:rgo_token = controller:latest_production_method@var:rgo_token } }
-                }
-                
-                if = {
-                    limit = { NOT = { has_variable = starting_am@var:industry_token } }
-                    if = {
-                        limit = {
-                            NOT = { is_core_of = var:controller }
-                            has_variable = controller:non_core_starting_am@var:rgo_token
-                        }
-                        set_variable = { automation_method@var:rgo_token = controller:non_core_starting_am@var:rgo_token }
-                    }
-                    else_if = {
-                        limit = {
-                            has_variable = controller:starting_am@var:rgo_token
-                        }
-                        set_variable = { automation_method@var:rgo_token = controller:starting_am@var:rgo_token }
-                    }
-                    else = { set_variable = { automation_method@var:rgo_token = controller:latest_automation_method@var:rgo_token } }
-                }
-            }
-        }
-
         # Special
 			# Subsistence Farms
 			set_variable = { production_method@token:subsistence_farm = token:pm_subsistence_farming }
@@ -2286,36 +2381,36 @@ initialize_country = {
                 limit = { NOT = { has_variable = starting_pm@token:railway } }
                 if = {
                     limit = {
-                        NOT = { is_core_of = var:controller }
-                        has_variable = controller:non_core_starting_pm@token:railway
+                        NOT = { is_core_of = var:owner }
+                        has_variable = owner:non_core_starting_pm@token:railway
                     }
-                    set_variable = { production_method@token:railway = controller:non_core_starting_pm@token:railway }
+                    set_variable = { production_method@token:railway = owner:non_core_starting_pm@token:railway }
                 }
                 else_if = {
                     limit = {
-                        has_variable = controller:starting_pm@token:railway
+                        has_variable = owner:starting_pm@token:railway
                     }
-                    set_variable = { production_method@token:railway = controller:starting_pm@token:railway }
+                    set_variable = { production_method@token:railway = owner:starting_pm@token:railway }
                 }
-                else = { set_variable = { production_method@token:railway = controller:latest_production_method@token:railway } }
+                else = { set_variable = { production_method@token:railway = owner:latest_production_method@token:railway } }
             }
             
             if = {
                 limit = { NOT = { has_variable = starting_am@token:railway } }
                 if = {
                     limit = {
-                        NOT = { is_core_of = var:controller }
-                        has_variable = controller:non_core_starting_am@token:railway
+                        NOT = { is_core_of = var:owner }
+                        has_variable = owner:non_core_starting_am@token:railway
                     }
-                    set_variable = { automation_method@token:railway = controller:non_core_starting_am@token:railway }
+                    set_variable = { automation_method@token:railway = owner:non_core_starting_am@token:railway }
                 }
                 else_if = {
                     limit = {
-                        has_variable = controller:starting_am@token:railway
+                        has_variable = owner:starting_am@token:railway
                     }
-                    set_variable = { automation_method@token:railway = controller:starting_am@token:railway }
+                    set_variable = { automation_method@token:railway = owner:starting_am@token:railway }
                 }
-                else = { set_variable = { automation_method@token:railway = controller:latest_automation_method@token:railway } }
+                else = { set_variable = { automation_method@token:railway = owner:latest_automation_method@token:railway } }
             }
             
             # Port
@@ -2323,52 +2418,37 @@ initialize_country = {
                 limit = { NOT = { has_variable = starting_pm@token:port } }
                 if = {
                     limit = {
-                        NOT = { is_core_of = var:controller }
-                        has_variable = controller:non_core_starting_pm@token:port
+                        NOT = { is_core_of = var:owner }
+                        has_variable = owner:non_core_starting_pm@token:port
                     }
-                    set_variable = { production_method@token:port = controller:non_core_starting_pm@token:port }
+                    set_variable = { production_method@token:port = owner:non_core_starting_pm@token:port }
                 }
                 else_if = {
                     limit = {
-                        has_variable = controller:starting_pm@token:port
+                        has_variable = owner:starting_pm@token:port
                     }
-                    set_variable = { production_method@token:port = controller:starting_pm@token:port }
+                    set_variable = { production_method@token:port = owner:starting_pm@token:port }
                 }
-                else = { set_variable = { production_method@token:port = controller:latest_production_method@token:port } }
+                else = { set_variable = { production_method@token:port = owner:latest_production_method@token:port } }
             }
             
             if = {
                 limit = { NOT = { has_variable = starting_am@token:port } }
                 if = {
                     limit = {
-                        NOT = { is_core_of = var:controller }
-                        has_variable = controller:non_core_starting_am@token:port
+                        NOT = { is_core_of = var:owner }
+                        has_variable = owner:non_core_starting_am@token:port
                     }
-                    set_variable = { automation_method@token:port = controller:non_core_starting_am@token:port }
+                    set_variable = { automation_method@token:port = owner:non_core_starting_am@token:port }
                 }
                 else_if = {
                     limit = {
-                        has_variable = controller:starting_am@token:port
+                        has_variable = owner:starting_am@token:port
                     }
-                    set_variable = { automation_method@token:port = controller:starting_am@token:port }
+                    set_variable = { automation_method@token:port = owner:starting_am@token:port }
                 }
-                else = { set_variable = { automation_method@token:port = controller:latest_automation_method@token:port } }
+                else = { set_variable = { automation_method@token:port = owner:latest_automation_method@token:port } }
             }
-
-            # Military Factory
-            set_variable = { size@token:arms_factory = arms_factory_level }
-            if = { limit = { has_variable = arms_factory_pm } set_variable = { production_method@token:arms_factory = arms_factory_pm } }
-            else = { set_variable = { production_method@token:arms_factory = controller:latest_production_method@token:arms_factory } }
-
-            # Civilian Factory
-            set_variable = { size@token:industrial_complex = industrial_complex_level }
-            if = { limit = { has_variable = industrial_complex_pm } set_variable = { production_method@token:industrial_complex = industrial_complex_pm } }
-            else = { set_variable = { production_method@token:industrial_complex = controller:latest_production_method@token:industrial_complex } }
-
-            # Naval Dockyard
-            set_variable = { size@token:dockyard = building_level@dockyard }
-            if = { limit = { has_variable = dockyard_pm } set_variable = { production_method@token:dockyard = dockyard_pm } }
-            else = { set_variable = { production_method@token:dockyard = controller:latest_production_method@token:dockyard } }
         #
 
         # Update visual buildings array
@@ -2380,53 +2460,65 @@ initialize_country = {
         industries_update = yes
     }
     state_eco_employment_init = {
-        # Add up all the jobs
-        for_each_loop = {
-            array = industries
-            value = emp_ind_token
-            set_variable = { employment_target@var:emp_ind_token = 80 }
-        }
-        employment_update = yes
-        
-        # Take chunks out of workforce value until it reaches 0
+        # Everyone starts as a peasant. History's slaves and the state's share of active manpower come out first
         set_variable = { pops_workforce@token:peasants = pops_workforce }
 
-        clear_temp_array = temp_pops_array
-        add_to_temp_array = { temp_pops_array = token:capitalists }
-        add_to_temp_array = { temp_pops_array = token:landowners }
-        add_to_temp_array = { temp_pops_array = token:specialists }
-        add_to_temp_array = { temp_pops_array = token:professionals }
-        add_to_temp_array = { temp_pops_array = token:workers }
-        add_to_temp_array = { temp_pops_array = token:laborers }
-
-        subtract_from_variable = { pops_jobs@token:landowners = owner_jobs@token:subsistence_farm }
-        for_each_loop = {
-            array = temp_pops_array
-            value = pop_token
-
-            if = {
-                limit = {
-                    check_variable = { pops_jobs@var:pop_token > pops_workforce@token:peasants }
-                }
-                set_variable = { pops_workforce@var:pop_token = pops_workforce@token:peasants }
-                set_variable = { pops_workforce@token:peasants = 0 }
-			}
-            else = {
-                set_variable = { pops_workforce@var:pop_token = pops_jobs@var:pop_token }
-                subtract_from_variable = { pops_workforce@token:peasants = pops_workforce@var:pop_token }
-            }
+        if = { # History sets tribal_share, a share of the workforce (Q154)
+            limit = { has_variable = tribal_share }
+            set_variable = { pops_workforce@token:tribal = { value = tribal_share clamp = { min = 0 max = 1 } multiply = pops_workforce } }
+            subtract_from_variable = { pops_workforce@token:peasants = pops_workforce@token:tribal }
+            set_variable = { pops@token:tribal = { value = pops_workforce@token:tribal divide = global.pops_workforce_participation } }
         }
-        add_to_variable = { pops_jobs@token:landowners = owner_jobs@token:subsistence_farm }
 
-        # Subs Farm Landowners
-        set_temp_variable = { landowners_jobs_temp = pops_workforce@token:peasants }
-        multiply_temp_variable = { landowners_jobs_temp = 0.02 }
-        add_to_variable = { pops_workforce@token:landowners = landowners_jobs_temp }
-        subtract_from_variable = { pops_workforce@token:peasants = landowners_jobs_temp }
+        # History sets slave_share, a share of the state's people. At the start, no more of them than its marginalised cultures (Q73, Q204)
+        slavery_allowed_calc = yes
+        if = {
+            limit = {
+                has_variable = slave_share
+                check_variable = { sl_ok = 1 }
+            }
+            pops_culture_shares_calc = yes
+            set_temp_variable = { slave_free_temp = { value = slave_share min = marginalized_share_temp multiply = pops multiply = global.pops_workforce_participation min = pops_workforce@token:peasants max = 0 } } # Workers they'd be if they were free
+            set_variable = { pops_workforce@token:slaves = { value = slave_free_temp multiply = global.slaves_participation divide = global.pops_workforce_participation } }
+            subtract_from_variable = { pops_workforce@token:peasants = slave_free_temp }
+            add_to_variable = { pops_workforce = { value = pops_workforce@token:slaves subtract = slave_free_temp } }
+        }
+
+        set_variable = { active_manpower = 0 }
+        pops_active_manpower_monthly = yes
+
+        employment_update = yes
+
+        # Each class fills its jobs from the peasants, top down. Slaves already hold the working-class jobs they can fill.
+        # Landowners come last, because their jobs follow the peasants (Q84)
+        set_variable = { pops_workforce@token:upper_class = { value = pops_jobs@token:upper_class subtract = owner_jobs@token:subsistence_farm max = 0 min = pops_workforce@token:peasants } }
+        subtract_from_variable = { pops_workforce@token:peasants = pops_workforce@token:upper_class }
+        set_variable = { pops_workforce@token:middle_class = { value = pops_jobs@token:middle_class min = pops_workforce@token:peasants } }
+        subtract_from_variable = { pops_workforce@token:peasants = pops_workforce@token:middle_class }
+        set_variable = { pops_workforce@token:working_class = { value = pops_jobs@token:working_class min = pops_workforce@token:peasants } }
+        subtract_from_variable = { pops_workforce@token:peasants = pops_workforce@token:working_class }
+
+        # Landowners, out of the peasants who are left. Owner jobs are a share of the peasants, so take owners x peasants /
+        # (peasants + owners): the peasants who remain then need exactly that many
+        subsist_and_arable_update = yes
+        if = {
+            limit = { check_variable = { pops_workforce@token:peasants > 0 } }
+            set_temp_variable = {
+                landowners_temp = {
+                    value = pops_workforce@token:peasants
+                    add = slaves_on_land
+                    multiply = owner_jobs@token:subsistence_farm
+                    divide = { value = pops_workforce@token:peasants add = slaves_on_land add = owner_jobs@token:subsistence_farm }
+                    min = pops_workforce@token:peasants
+                }
+            }
+            add_to_variable = { pops_workforce@token:upper_class = landowners_temp }
+            subtract_from_variable = { pops_workforce@token:peasants = landowners_temp }
+        }
 
         # Updates Subsistence Farms
         subsist_and_arable_update = yes
-        
+
         # Updates Jobs Fulfillment
         employment_update = yes
 
@@ -2436,6 +2528,14 @@ initialize_country = {
         # Updates Pop Finances
         pops_update = yes
 
+        # The middle and upper classes start with the qualifications their people need, so moving up needs new ones from the
+        # start (Q57, Q158)
+        for_each_loop = {
+            array = global.educated_classes
+            value = pop_token
+            set_variable = { qualifications@var:pop_token = { value = pops_workforce@var:pop_token multiply = global.qualifications_need@var:pop_token } }
+        }
+
         # TODO - Adjust starting employment based on profitability
         # for_each_loop = {
         #     array = industries
@@ -2443,18 +2543,20 @@ initialize_country = {
         #     set_variable = { employment_target@var:emp_ind_token = employment_percentage@var:emp_ind_token }
         # }
     }
-    calculate_standard_of_living = {
+    calculate_starting_wealth = {
+        # Each class starts 15% below the first wealth level whose basket, at base prices, costs more than it earns per head after rent
         for_each_loop = {
             array = global.pops_array
             value = pop_token
 
             set_temp_variable = { earnings_temp = pops_earnings@var:pop_token }
+            subtract_from_temp_variable = { earnings_temp = homes_rent_paid@var:pop_token }
             divide_temp_variable = { earnings_temp = pops@var:pop_token }
 			# log = "Pop: [?pop_token.GetTokenKey]"
 			# log = "Earnings Temp: [?earnings_temp]"
             for_each_loop = {
-                array = global.pops_spending_at_sol
-                index = sol_temp
+                array = global.pops_spending_at_wealth
+                index = wealth_temp
                 value = col_temp
                 break = b
 
@@ -2462,47 +2564,17 @@ initialize_country = {
                     limit = {
                         check_variable = { earnings_temp < col_temp }
                     }
-					# log = "Cost of Living Temp: [?col_temp] at [?sol_temp]"
-                    set_variable = { pops_sol@var:pop_token = sol_temp }
-					divide_variable = { pops_sol@var:pop_token = 1.15 }
-					round_variable = pops_sol@var:pop_token
+					# log = "Cost of Living Temp: [?col_temp] at [?wealth_temp]"
+                    set_variable = { pops_wealth@var:pop_token = wealth_temp }
+					divide_variable = { pops_wealth@var:pop_token = 1.15 }
+					round_variable = pops_wealth@var:pop_token
                     set_temp_variable = { b = 1 }
                 }
             }
-            clamp_variable = { var = pops_sol@var:pop_token min = 1 max = 200 }
+            clamp_variable = { var = pops_wealth@var:pop_token min = 1 max = 200 }
         }
 
         pops_update = yes
-    }
-    readjust_standard_of_living = {
-        pops_update = yes
-
-        for_each_loop = {
-            array = global.pops_array
-            value = pop_token
-
-			set_temp_variable = { pops_spending_half = pops_spending@var:pop_token }
-			divide_temp_variable = { pops_spending_half = 2 }
-			set_temp_variable = { pops_earnings_half = pops_earnings@var:pop_token }
-			divide_temp_variable = { pops_earnings_half = 2 }
-
-            if = {
-                limit = { check_variable = { pops_earnings@var:pop_token < pops_spending_half } }
-                subtract_from_variable = { pops_sol@var:pop_token = 5 }
-            }
-            else_if = {
-                limit = { check_variable = { pops_earnings@var:pop_token < pops_spending@var:pop_token } }
-                subtract_from_variable = { pops_sol@var:pop_token = 2 }
-            }
-            else_if = { 
-                limit = { check_variable = { pops_earnings_half > pops_spending@var:pop_token } } 
-                add_to_variable = { pops_sol@var:pop_token = 5 } 
-            }
-            else_if = { 
-                limit = { check_variable = { pops_earnings@var:pop_token > pops_spending@var:pop_token } } 
-                add_to_variable = { pops_sol@var:pop_token = 2 } 
-            }
-        }
     }
 #
 
@@ -2513,7 +2585,7 @@ initialize_country = {
 
     country_eco_setup = {
         # For certain eco things
-        set_variable = { controller = THIS }
+        if = { limit = { NOT = { has_variable = exchange_rate } } set_variable = { exchange_rate = 1 } }
         set_variable = { owner = THIS }
 
         # Initializes PMs based on tech
@@ -2522,6 +2594,9 @@ initialize_country = {
         # Adds necessary country-level dynamic modifiers
         add_dynamic_modifier = { modifier = resource_trade }
         add_dynamic_modifier = { modifier = budgetary_spending }
+        add_dynamic_modifier = { modifier = currency_inflation }
+        add_dynamic_modifier = { modifier = overcrowded_housing }
+        homes_country_init = yes
 
         # Budget
         if = { limit = { NOT = { has_variable = sales_tax_percentage } } set_variable = { sales_tax_percentage = 50 } }
@@ -2533,7 +2608,7 @@ initialize_country = {
 
         # Calculates GDP
         set_variable = { gdp_amount = 0 }
-        every_controlled_state = {
+        every_owned_state = {
             gdp_update = yes
 
             add_to_variable = { PREV.gdp_amount = gdp_amount }
@@ -2554,9 +2629,6 @@ initialize_country = {
 
         # Calculates building vals based on latest available
         #buildings_update_base_latest_vals = yes 
-
-        # Initializes IO cap (requires pop stats), IO generation (requires GDP)
-        investment_opportunities_cap_calc = yes
 
         budget_update = yes
         national_debt_update = yes
@@ -2614,5 +2686,49 @@ initialize_country = {
             
             set_variable = { selected_market = country_temp }
         }
+	}
+	market_members_update = {
+        # Market leader scope. Goes through its own members again: drops those that left or no longer exist, and adds its
+        # members' new subjects. Countries that choose a market themselves join its list in join_market or market_leader_check,
+        # so only market_setup has to look through every country in the world
+        if = {
+            limit = {
+                is_subject = no
+                check_variable = { market_leader = THIS }
+            }
+            set_temp_variable = { country_temp = THIS }
+            clear_temp_array = members_temp
+            for_each_loop = {
+                array = market_countries
+                value = member_temp
+                add_to_temp_array = { members_temp = member_temp }
+            }
+            clear_array = market_countries
+            for_each_loop = {
+                array = members_temp
+                value = member_temp
+                var:member_temp = {
+                    if = {
+                        limit = {
+                            exists = yes
+                            is_subject = no
+                            check_variable = { market_leader = country_temp }
+                        }
+                        market_member_add = yes
+                        every_subject_country = {
+                            every_subject_country = { market_member_add = yes }
+                            market_member_add = yes
+                        }
+                    }
+                }
+            }
+        }
+	}
+	market_member_add = {
+        # Country scope. Input: country_temp, its market leader
+        set_variable = { market_capital = country_temp:capital }
+        set_variable = { selected_market = country_temp }
+        add_to_array = { country_temp:market_countries = THIS }
+        set_variable = { market_leader = country_temp }
 	}
 #
