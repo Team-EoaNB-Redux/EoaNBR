@@ -1,3 +1,1175 @@
+# INTEREST GROUPS (build step 1) -----------------------------------------------
+	# The numbers of every interest group, for display only: nothing else in the game reads them yet. The design and every formula are in
+	# documentation/internal_politics_docs.md ("How the values are calculated" and "Numbers behind the formulas"). The views, traits and
+	# appeals come from _internal_politics_ig_data.txt. This part stays at the top of the file, because a load error above it would turn
+	# its math expressions into 0.
+	#
+	# Runs once a month after the economy (_eoanbr_eco.txt) and once at the start of a game (_eoanbr_systems_on_actions.txt), where
+	# every value begins at its target. A country without the new laws has no groups.
+	#
+	# Country variables. Everything counts from 0 to 100
+	#   ig_active                              the groups it has (array)
+	#   ig_popularity@<group>, ig_popularity_target@   people who follow it, in % of everyone but slaves and soldiers
+	#   ig_strength@<group>                    its part of all power, in %
+	#   ig_position@<group>                    its part of all institutional position, in % (institutional groups only)
+	#   ig_approval@<group>, ig_approval_target@       what it thinks of the government
+	#   ig_view_average@<group>                its average view of the laws it cares about, -4 to 4 and a little more with traits
+	#   ig_living@<group>                      its followers' living conditions, -20 to 20
+	#   ig_amenability@<group>                 how willing it is to work with the player
+	#   ig_militancy@<group>, ig_militancy_target@
+	#   ig_traits@<group>                      its traits (array). Change them only with ig_add_trait and ig_remove_trait
+	#   pops_consciousness@<class>, pops_consciousness_target@         for the four classes in global.ig_classes
+	#   political_rigidity, political_rigidity_target
+	#   political_quiet_months                 months since the last shock
+	#   political_legitimacy_group_target      where legitimacy will head once build step 4 uses it. Only shown
+	#   ig_minority_share, ig_religious_share, ig_separatist_share, ig_famine      0 to 1, looked up every three months
+	# Global: ig_climate@<group> (0.5 to 2, 1 = ordinary), ig_turn (whose turn it is for the three-monthly part)
+	#
+	# Temps start with igt_ and last for the whole month's run: igt_start (1 = go straight to the targets), igt_views (1 = work the views
+	# out again), and the laws igt_gov, igt_dop, igt_faith_law, igt_speech
+
+	ig_constants_setup = {
+		# From government_constants_setup, after ig_data_setup
+		clear_array = global.ig_law_categories
+		for_each_loop = {
+			array = global.politics_law_categories_array
+			value = igt_c
+			add_to_array = { global.ig_law_categories = igt_c }
+		}
+		for_each_loop = {
+			array = global.foreign_affairs_law_categories_array
+			value = igt_c
+			add_to_array = { global.ig_law_categories = igt_c }
+		}
+		for_each_loop = {
+			array = global.economy_law_categories_array
+			value = igt_c
+			add_to_array = { global.ig_law_categories = igt_c }
+		}
+		for_each_loop = {
+			array = global.regulations_law_categories_array
+			value = igt_c
+			add_to_array = { global.ig_law_categories = igt_c }
+		}
+		for_each_loop = {
+			array = global.civil_services_law_categories_array
+			value = igt_c
+			add_to_array = { global.ig_law_categories = igt_c }
+		}
+		for_each_loop = {
+			array = global.humanities_law_categories_array
+			value = igt_c
+			add_to_array = { global.ig_law_categories = igt_c }
+		}
+
+		# Groups whose attraction grows with unemployment, and with falling wealth
+		for_each_loop = {
+			array = global.ig_array
+			value = igt_g
+			set_variable = { global.ig_strikers@var:igt_g = 0 }
+			set_variable = { global.ig_desperate@var:igt_g = 0 }
+			if = { limit = { check_variable = { global.ig_climate@var:igt_g = 0 } } set_variable = { global.ig_climate@var:igt_g = 1 } }
+		}
+		set_variable = { global.ig_strikers@token:ig_laborists = 1 }
+		set_variable = { global.ig_strikers@token:ig_anarchists = 1 }
+		set_variable = { global.ig_strikers@token:ig_communists = 1 }
+		set_variable = { global.ig_strikers@token:ig_vanguard_socialists = 1 }
+		set_variable = { global.ig_strikers@token:ig_collectivist_socialists = 1 }
+		set_variable = { global.ig_desperate@token:ig_anarchists = 1 }
+		set_variable = { global.ig_desperate@token:ig_communists = 1 }
+		set_variable = { global.ig_desperate@token:ig_chauvinists = 1 }
+		set_variable = { global.ig_desperate@token:ig_fascists = 1 }
+		set_variable = { global.ig_desperate@token:ig_vanguard_socialists = 1 }
+		set_variable = { global.ig_desperate@token:ig_collectivist_socialists = 1 }
+
+		# Peoples split between several countries, who may want to unite. Every culture group of a people gets the same token
+		set_variable = { global.ig_people@token:culture_group_germanic_high = token:culture_group_germanic_high }
+		set_variable = { global.ig_people@token:culture_group_germanic_low = token:culture_group_germanic_high }
+		set_variable = { global.ig_people@token:culture_group_romance_italian = token:culture_group_romance_italian }
+	}
+
+	ig_world_monthly = {
+		# Any scope, before the countries' ig_monthly
+		add_to_variable = { global.ig_turn = 1 }
+		if = { limit = { check_variable = { global.ig_turn > 2 } } set_variable = { global.ig_turn = 0 } }
+
+		for_each_loop = { # The climate goes back to 1
+			array = global.ig_array
+			value = igt_g
+			set_variable = { global.ig_climate@var:igt_g = { value = 1 subtract = global.ig_climate@var:igt_g multiply = 0.02 add = global.ig_climate@var:igt_g } }
+		}
+
+		# How many independent countries each split people has
+		set_variable = { global.ig_people_countries@token:culture_group_germanic_high = 0 }
+		set_variable = { global.ig_people_countries@token:culture_group_romance_italian = 0 }
+		every_country = {
+			limit = {
+				is_subject = no
+				check_variable = { pops_primary_culture_array^num > 0 }
+			}
+			ig_people_look = yes
+			if = { limit = { NOT = { check_variable = { igt_people = 0 } } } add_to_variable = { global.ig_people_countries@var:igt_people = 1 } }
+		}
+	}
+	ig_people_look = {
+		# Country scope. Output: igt_people (temp), the split people its first primary culture belongs to, 0 = none
+		set_temp_variable = { igt_people = pops_primary_culture_array^0 }
+		set_temp_variable = { igt_people = global.group@var:igt_people }
+		set_temp_variable = { igt_people = global.ig_people@var:igt_people }
+	}
+
+	ig_monthly = {
+		# Country scope, once a month
+		if = {
+			limit = {
+				NOT = { check_variable = { current_law@token:governance_principles_tokens = 0 } }
+				NOT = { check_variable = { current_law@token:distribution_of_power_tokens = 0 } }
+				check_variable = { pops > 0 }
+			}
+			set_temp_variable = { igt_start = 0 }
+			set_temp_variable = { igt_views = 0 }
+			set_temp_variable = { igt_look = 0 }
+			if = {
+				limit = { check_variable = { ig_started = 0 } }
+				set_temp_variable = { igt_start = 1 }
+				set_variable = { ig_started = 1 }
+				set_variable = { political_quiet_months = 96 } # Quiet since 1849
+				set_variable = { global.ig_turn_next = { value = global.ig_turn_next add = 1 } }
+				if = { limit = { check_variable = { global.ig_turn_next > 2 } } set_variable = { global.ig_turn_next = 0 } }
+				set_variable = { ig_turn = global.ig_turn_next }
+			}
+
+			for_each_loop = { # A law changed
+				array = global.ig_law_categories
+				value = igt_c
+				if = {
+					limit = { NOT = { check_variable = { ig_law_seen@var:igt_c = current_law@var:igt_c } } }
+					set_variable = { ig_law_seen@var:igt_c = current_law@var:igt_c }
+					set_temp_variable = { igt_views = 1 }
+				}
+			}
+			set_temp_variable = { igt_gov = current_law@token:governance_principles_tokens }
+			set_temp_variable = { igt_dop = current_law@token:distribution_of_power_tokens }
+			set_temp_variable = { igt_faith_law = current_law@token:religious_acceptance_tokens }
+			set_temp_variable = { igt_speech = current_law@token:speech_tokens }
+
+			if = {
+				limit = { OR = { check_variable = { ig_turn = global.ig_turn } check_variable = { igt_views = 1 } } }
+				ig_context_update = yes
+				ig_religion_traits_update = yes
+				ig_groups_update = yes
+			}
+			if = {
+				limit = { check_variable = { ig_traits_changed = 1 } }
+				set_temp_variable = { igt_views = 1 }
+				set_variable = { ig_traits_changed = 0 }
+			}
+			if = { limit = { check_variable = { igt_views = 1 } } ig_views_update = yes }
+
+			ig_modifiers_look = yes
+			ig_rigidity_monthly = yes
+			ig_consciousness_monthly = yes
+			ig_popularity_monthly = yes
+			ig_strength_update = yes
+			ig_opinions_monthly = yes
+		}
+		else_if = { # It lost its laws
+			limit = { check_variable = { ig_active^num > 0 } }
+			clear_array = ig_active
+			set_variable = { ig_started = 0 }
+		}
+	}
+
+	ig_context_update = {
+		# Country scope. What the contextual groups depend on, and how bad famine is. Slaves and Tribal pops are taken out of the minorities
+		set_temp_variable = { igt_all = 0 }
+		set_temp_variable = { igt_cultures = 0 }
+		set_temp_variable = { igt_faiths = 0 }
+		set_temp_variable = { igt_majority = 0 }
+		set_temp_variable = { igt_famine = 0 }
+		every_owned_state = {
+			limit = { check_variable = { pops > 0 } }
+			add_to_temp_variable = { igt_all = pops }
+			if = { limit = { check_variable = { famine > 0 } } add_to_temp_variable = { igt_famine = { value = pops multiply = famine } } }
+			if = {
+				limit = { check_variable = { PREV.pops_marginalized_culture_array^num > 0 } }
+				for_each_loop = {
+					array = pops_culture_array
+					value = igt_c
+					index = igt_i
+					if = {
+						limit = { is_in_array = { array = PREV.pops_marginalized_culture_array value = igt_c } }
+						add_to_temp_variable = { igt_cultures = { value = pops multiply = percentage@var:igt_c } }
+						if = {
+							limit = {
+								check_variable = { igt_i = 0 }
+								check_variable = { percentage@var:igt_c > 0.5 }
+							}
+							add_to_temp_variable = { igt_majority = { value = pops subtract = pops@token:slaves subtract = pops@token:tribal max = 0 } }
+						}
+					}
+				}
+			}
+			if = {
+				limit = { check_variable = { PREV.pops_marginalized_religion_array^num > 0 } }
+				for_each_loop = {
+					array = pops_religion_array
+					value = igt_c
+					if = {
+						limit = { is_in_array = { array = PREV.pops_marginalized_religion_array value = igt_c } }
+						add_to_temp_variable = { igt_faiths = { value = pops multiply = percentage@var:igt_c } }
+					}
+				}
+			}
+		}
+		set_variable = { ig_minority_share = 0 }
+		set_variable = { ig_religious_share = 0 }
+		set_variable = { ig_separatist_share = 0 }
+		set_variable = { ig_famine = 0 }
+		if = {
+			limit = { check_variable = { igt_all > 0 } }
+			set_temp_variable = { igt_unfree = { value = pops@token:slaves add = pops@token:tribal divide = pops } }
+			set_variable = { ig_minority_share = { value = igt_cultures divide = igt_all subtract = igt_unfree max = 0 } }
+			set_variable = { ig_religious_share = { value = igt_faiths divide = igt_all subtract = igt_unfree max = 0 } }
+			set_variable = { ig_separatist_share = { value = igt_majority divide = igt_all } }
+			set_variable = { ig_famine = { value = igt_famine divide = igt_all } }
+		}
+	}
+
+	ig_religion_traits_update = {
+		# Country scope. The Clergy and Moralists get the trait of the country's first primary religion, and lose the last one's
+		set_temp_variable = { igt_faith = 0 }
+		if = { limit = { check_variable = { pops_primary_religion_array^num > 0 } } set_temp_variable = { igt_faith = pops_primary_religion_array^0 } }
+		if = {
+			limit = { NOT = { check_variable = { ig_faith = igt_faith } } }
+			if = {
+				limit = { NOT = { check_variable = { ig_faith = 0 } } }
+				set_temp_variable = { ig_temp = token:ig_clergy }
+				set_temp_variable = { trait_temp = global.religion_trait_clergy@var:ig_faith }
+				ig_remove_trait = yes
+				set_temp_variable = { ig_temp = token:ig_moralists }
+				set_temp_variable = { trait_temp = global.religion_trait_moralists@var:ig_faith }
+				ig_remove_trait = yes
+			}
+			set_variable = { ig_faith = igt_faith }
+			if = {
+				limit = { NOT = { check_variable = { igt_faith = 0 } } }
+				set_temp_variable = { ig_temp = token:ig_clergy }
+				set_temp_variable = { trait_temp = global.religion_trait_clergy@var:igt_faith }
+				ig_add_trait = yes
+				set_temp_variable = { ig_temp = token:ig_moralists }
+				set_temp_variable = { trait_temp = global.religion_trait_moralists@var:igt_faith }
+				ig_add_trait = yes
+			}
+		}
+	}
+
+	ig_groups_update = {
+		# Country scope. Which groups the country has: those it has the tech for, and the contextual ones while their context lasts.
+		# Chiefdoms, countries without Divine Right and very small ones have the short list instead: Tribalists or Monarchists, Clergy, Army and
+		# Ruralists. A new group starts with no followers, and the followers of one that goes return to the others
+		# Outputs: ig_active, ig_short_list (1 = it has the short list), igt_views = 1 if a group came or went
+		set_temp_variable = { igt_open@token:ig_monarchists = modifier@ig_monarchists_unlocked }
+		set_temp_variable = { igt_open@token:ig_landowners = modifier@ig_landowners_unlocked }
+		set_temp_variable = { igt_open@token:ig_bureaucrats = modifier@ig_bureaucrats_unlocked }
+		set_temp_variable = { igt_open@token:ig_intelligentsia = modifier@ig_intelligentsia_unlocked }
+		set_temp_variable = { igt_open@token:ig_tribalists = modifier@ig_tribalists_unlocked }
+		set_temp_variable = { igt_open@token:ig_clergy = modifier@ig_clergy_unlocked }
+		set_temp_variable = { igt_open@token:ig_army = modifier@ig_army_unlocked }
+		set_temp_variable = { igt_open@token:ig_navy = modifier@ig_navy_unlocked }
+		set_temp_variable = { igt_open@token:ig_securocrats = modifier@ig_securocrats_unlocked }
+		set_temp_variable = { igt_open@token:ig_capitalists = modifier@ig_capitalists_unlocked }
+		set_temp_variable = { igt_open@token:ig_entrepreneurs = modifier@ig_entrepreneurs_unlocked }
+		set_temp_variable = { igt_open@token:ig_laborists = modifier@ig_laborists_unlocked }
+		set_temp_variable = { igt_open@token:ig_urbanists = modifier@ig_urbanists_unlocked }
+		set_temp_variable = { igt_open@token:ig_ruralists = modifier@ig_ruralists_unlocked }
+		set_temp_variable = { igt_open@token:ig_moralists = modifier@ig_moralists_unlocked }
+		set_temp_variable = { igt_open@token:ig_patriots = modifier@ig_patriots_unlocked }
+		set_temp_variable = { igt_open@token:ig_agrarians = modifier@ig_agrarians_unlocked }
+		set_temp_variable = { igt_open@token:ig_anarchists = modifier@ig_anarchists_unlocked }
+		set_temp_variable = { igt_open@token:ig_environmentalists = modifier@ig_environmentalists_unlocked }
+		set_temp_variable = { igt_open@token:ig_communists = modifier@ig_communists_unlocked }
+		set_temp_variable = { igt_open@token:ig_vanguard_socialists = modifier@ig_vanguard_socialists_unlocked }
+		set_temp_variable = { igt_open@token:ig_collectivist_socialists = modifier@ig_collectivist_socialists_unlocked }
+		set_temp_variable = { igt_open@token:ig_egalitarians = modifier@ig_egalitarians_unlocked }
+		set_temp_variable = { igt_open@token:ig_solidarists = modifier@ig_solidarists_unlocked }
+		set_temp_variable = { igt_open@token:ig_liberals = modifier@ig_liberals_unlocked }
+		set_temp_variable = { igt_open@token:ig_conservatives = modifier@ig_conservatives_unlocked }
+		set_temp_variable = { igt_open@token:ig_reactionaries = modifier@ig_reactionaries_unlocked }
+		set_temp_variable = { igt_open@token:ig_chauvinists = modifier@ig_chauvinists_unlocked }
+		set_temp_variable = { igt_open@token:ig_fascists = modifier@ig_fascists_unlocked }
+		set_temp_variable = { igt_open@token:ig_independence = modifier@ig_independence_unlocked }
+		set_temp_variable = { igt_open@token:ig_cultural_minorities = modifier@ig_cultural_minorities_unlocked }
+		set_temp_variable = { igt_open@token:ig_religious_minorities = modifier@ig_religious_minorities_unlocked }
+		set_temp_variable = { igt_open@token:ig_separatists = modifier@ig_separatists_unlocked }
+		set_temp_variable = { igt_open@token:ig_supernationalists = modifier@ig_supernationalists_unlocked }
+		set_temp_variable = { igt_open@token:ig_foreign_interests = modifier@ig_foreign_interests_unlocked }
+		set_temp_variable = { igt_small = 100 } # Thousands of people. It needs a few more to leave the short list than to stay off it
+		if = { limit = { check_variable = { ig_short_list = 0 } check_variable = { igt_start = 0 } } set_temp_variable = { igt_small = 80 } }
+		set_variable = { ig_short_list = 0 }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { igt_gov = token:law_chiefdom }
+					NOT = { has_tech = tech_divine_right }
+					check_variable = { pops < igt_small }
+				}
+			}
+			set_variable = { ig_short_list = 1 }
+		}
+		set_temp_variable = { igt_tribal = { value = pops@token:tribal divide = pops } }
+
+		clear_temp_array = igt_list
+		for_each_loop = {
+			array = global.ig_array
+			value = igt_g
+			set_temp_variable = { igt_on = 0 }
+			set_temp_variable = { igt_had = 0 }
+			if = { limit = { is_in_array = { array = ig_active value = igt_g } } set_temp_variable = { igt_had = 1 } }
+
+			if = {
+				limit = { check_variable = { igt_g = token:ig_tribalists } }
+				if = {
+					limit = {
+						check_variable = { igt_tribal > 0.001 }
+						OR = {
+							check_variable = { ig_short_list = 0 }
+							check_variable = { igt_tribal > 0.5 }
+						}
+					}
+					set_temp_variable = { igt_on = 1 }
+				}
+			}
+			else_if = {
+				limit = { check_variable = { ig_short_list = 1 } }
+				if = {
+					limit = {
+						OR = {
+							check_variable = { igt_g = token:ig_clergy }
+							check_variable = { igt_g = token:ig_army }
+							check_variable = { igt_g = token:ig_ruralists }
+							AND = {
+								check_variable = { igt_g = token:ig_monarchists }
+								NOT = { check_variable = { igt_tribal > 0.5 } }
+							}
+						}
+					}
+					set_temp_variable = { igt_on = 1 }
+				}
+			}
+			else_if = { # Foreign companies are enough
+				limit = { check_variable = { igt_g = token:ig_foreign_interests } }
+				if = {
+					limit = {
+						OR = {
+							check_variable = { companies_foreign_num > 0 }
+							check_variable = { current_law@token:foreign_direct_investment_tokens = token:law_foreign_concessions }
+						}
+					}
+					set_temp_variable = { igt_on = 1 }
+				}
+			}
+			else_if = {
+				limit = {
+					OR = {
+						check_variable = { global.ig_tech_unlock@var:igt_g = 0 }
+						has_tech = var:global.ig_tech_unlock@var:igt_g
+						check_variable = { igt_open@var:igt_g = 1 }
+						AND = { # Left the short list, and keeps the groups it had there
+							check_variable = { igt_had = 1 }
+							OR = {
+								check_variable = { igt_g = token:ig_clergy }
+								check_variable = { igt_g = token:ig_army }
+								check_variable = { igt_g = token:ig_ruralists }
+								check_variable = { igt_g = token:ig_monarchists }
+							}
+						}
+					}
+				}
+				set_temp_variable = { igt_on = 1 }
+				# The other contextual groups. A minority goes at 4%, so that it doesn't come and go around 5%
+				set_temp_variable = { igt_least = { value = 0.05 subtract = { value = igt_had multiply = 0.01 } } }
+				if = {
+					limit = {
+						OR = {
+							AND = { check_variable = { igt_g = token:ig_independence } is_subject = no }
+							AND = { check_variable = { igt_g = token:ig_cultural_minorities } check_variable = { ig_minority_share < igt_least } }
+							AND = { check_variable = { igt_g = token:ig_religious_minorities } check_variable = { ig_religious_share < igt_least } }
+							AND = { check_variable = { igt_g = token:ig_separatists } NOT = { check_variable = { ig_separatist_share > 0 } } }
+						}
+					}
+					set_temp_variable = { igt_on = 0 }
+				}
+				else_if = {
+					limit = { check_variable = { igt_g = token:ig_supernationalists } }
+					set_temp_variable = { igt_people = 0 }
+					if = { limit = { check_variable = { pops_primary_culture_array^num > 0 } } ig_people_look = yes }
+					if = {
+						limit = {
+							OR = {
+								check_variable = { igt_people = 0 }
+								check_variable = { global.ig_people_countries@var:igt_people < 2 }
+							}
+						}
+						set_temp_variable = { igt_on = 0 }
+					}
+				}
+			}
+
+			if = { limit = { check_variable = { igt_on = 1 } } add_to_temp_array = { igt_list = igt_g } }
+			if = {
+				limit = { NOT = { check_variable = { igt_on = igt_had } } }
+				set_temp_variable = { igt_views = 1 }
+				if = {
+					limit = { check_variable = { igt_on = 1 } }
+					set_temp_variable = { igt_new@var:igt_g = 1 }
+					set_variable = { ig_popularity@var:igt_g = 0 }
+					set_variable = { ig_amenability@var:igt_g = 50 }
+				}
+				else = {
+					clear_variable = ig_popularity@var:igt_g
+					clear_variable = ig_popularity_target@var:igt_g
+					clear_variable = ig_strength@var:igt_g
+					clear_variable = ig_position@var:igt_g
+					clear_variable = ig_approval@var:igt_g
+					clear_variable = ig_approval_target@var:igt_g
+					clear_variable = ig_view_average@var:igt_g
+					clear_variable = ig_living@var:igt_g
+					clear_variable = ig_amenability@var:igt_g
+					clear_variable = ig_militancy@var:igt_g
+					clear_variable = ig_militancy_target@var:igt_g
+				}
+			}
+		}
+		clear_array = ig_active
+		for_each_loop = {
+			array = igt_list
+			value = igt_g
+			add_to_array = { ig_active = igt_g }
+		}
+	}
+
+	ig_views_update = {
+		# Country scope. Each group's average view of the laws it cares about, traits included (ig_view_average@). A trait's view is added to
+		# the group's own, and a category only the trait cares about counts too
+		for_each_loop = {
+			array = ig_active
+			value = igt_g
+			set_temp_variable = { igt_slot = global.ig_slot@var:igt_g }
+			add_to_temp_variable = { igt_mark = 1 } # Never the same twice in a run, because temps outlive their country
+			set_temp_variable = { igt_sum = 0 }
+			set_temp_variable = { igt_n = 0 }
+			for_each_loop = {
+				array = global.ig_categories@var:igt_g
+				value = igt_c
+				set_temp_variable = { igt_law = current_law@var:igt_c }
+				if = {
+					limit = { NOT = { check_variable = { igt_law = 0 } } }
+					add_to_temp_variable = { igt_sum = global.ig_view@var:igt_law^igt_slot }
+					add_to_temp_variable = { igt_n = 1 }
+				}
+			}
+			for_each_loop = {
+				array = ig_traits@var:igt_g
+				value = igt_t
+				multiply_temp_variable = { igt_sum = global.trait_factor@var:igt_t }
+			}
+			for_each_loop = {
+				array = ig_traits@var:igt_g
+				value = igt_t
+				set_temp_variable = { igt_trait_slot = global.trait_slot@var:igt_t }
+				for_each_loop = {
+					array = global.trait_categories@var:igt_t
+					value = igt_c
+					set_temp_variable = { igt_law = current_law@var:igt_c }
+					if = {
+						limit = { NOT = { check_variable = { igt_law = 0 } } }
+						add_to_temp_variable = { igt_sum = global.trait_view@var:igt_law^igt_trait_slot }
+						if = { # Not counted yet for this group
+							limit = {
+								check_variable = { global.ig_cares@var:igt_c^igt_slot = 0 }
+								NOT = { check_variable = { igt_counted@var:igt_c = igt_mark } }
+							}
+							set_temp_variable = { igt_counted@var:igt_c = igt_mark }
+							add_to_temp_variable = { igt_n = 1 }
+						}
+					}
+				}
+			}
+			set_variable = { ig_view_average@var:igt_g = 0 }
+			if = { limit = { check_variable = { igt_n > 0 } } set_variable = { ig_view_average@var:igt_g = { value = igt_sum divide = igt_n } } }
+		}
+	}
+
+	ig_modifiers_look = {
+		# Country scope. Each group's modifiers from laws, spirits and the economy, as temps: igt_attraction@ (added to 1), igt_points_extra@
+		# (points of position), igt_power@ (added to 1), igt_amenable@ and igt_militant@ (added to where they head)
+		set_temp_variable = { igt_attraction@token:ig_monarchists = modifier@ig_monarchists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_monarchists = modifier@ig_monarchists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_monarchists = modifier@ig_monarchists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_monarchists = modifier@ig_monarchists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_monarchists = modifier@ig_monarchists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_landowners = modifier@ig_landowners_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_landowners = modifier@ig_landowners_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_landowners = modifier@ig_landowners_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_landowners = modifier@ig_landowners_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_landowners = modifier@ig_landowners_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_bureaucrats = modifier@ig_bureaucrats_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_bureaucrats = modifier@ig_bureaucrats_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_bureaucrats = modifier@ig_bureaucrats_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_bureaucrats = modifier@ig_bureaucrats_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_bureaucrats = modifier@ig_bureaucrats_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_intelligentsia = modifier@ig_intelligentsia_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_intelligentsia = modifier@ig_intelligentsia_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_intelligentsia = modifier@ig_intelligentsia_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_intelligentsia = modifier@ig_intelligentsia_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_intelligentsia = modifier@ig_intelligentsia_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_tribalists = modifier@ig_tribalists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_tribalists = modifier@ig_tribalists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_tribalists = modifier@ig_tribalists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_tribalists = modifier@ig_tribalists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_tribalists = modifier@ig_tribalists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_clergy = modifier@ig_clergy_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_clergy = modifier@ig_clergy_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_clergy = modifier@ig_clergy_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_clergy = modifier@ig_clergy_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_clergy = modifier@ig_clergy_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_army = modifier@ig_army_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_army = modifier@ig_army_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_army = modifier@ig_army_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_army = modifier@ig_army_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_army = modifier@ig_army_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_navy = modifier@ig_navy_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_navy = modifier@ig_navy_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_navy = modifier@ig_navy_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_navy = modifier@ig_navy_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_navy = modifier@ig_navy_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_securocrats = modifier@ig_securocrats_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_securocrats = modifier@ig_securocrats_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_securocrats = modifier@ig_securocrats_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_securocrats = modifier@ig_securocrats_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_securocrats = modifier@ig_securocrats_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_capitalists = modifier@ig_capitalists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_capitalists = modifier@ig_capitalists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_capitalists = modifier@ig_capitalists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_capitalists = modifier@ig_capitalists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_capitalists = modifier@ig_capitalists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_entrepreneurs = modifier@ig_entrepreneurs_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_entrepreneurs = modifier@ig_entrepreneurs_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_entrepreneurs = modifier@ig_entrepreneurs_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_entrepreneurs = modifier@ig_entrepreneurs_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_entrepreneurs = modifier@ig_entrepreneurs_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_laborists = modifier@ig_laborists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_laborists = modifier@ig_laborists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_laborists = modifier@ig_laborists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_laborists = modifier@ig_laborists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_laborists = modifier@ig_laborists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_urbanists = modifier@ig_urbanists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_urbanists = modifier@ig_urbanists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_urbanists = modifier@ig_urbanists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_urbanists = modifier@ig_urbanists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_urbanists = modifier@ig_urbanists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_ruralists = modifier@ig_ruralists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_ruralists = modifier@ig_ruralists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_ruralists = modifier@ig_ruralists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_ruralists = modifier@ig_ruralists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_ruralists = modifier@ig_ruralists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_moralists = modifier@ig_moralists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_moralists = modifier@ig_moralists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_moralists = modifier@ig_moralists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_moralists = modifier@ig_moralists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_moralists = modifier@ig_moralists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_patriots = modifier@ig_patriots_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_patriots = modifier@ig_patriots_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_patriots = modifier@ig_patriots_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_patriots = modifier@ig_patriots_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_patriots = modifier@ig_patriots_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_agrarians = modifier@ig_agrarians_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_agrarians = modifier@ig_agrarians_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_agrarians = modifier@ig_agrarians_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_agrarians = modifier@ig_agrarians_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_agrarians = modifier@ig_agrarians_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_anarchists = modifier@ig_anarchists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_anarchists = modifier@ig_anarchists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_anarchists = modifier@ig_anarchists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_anarchists = modifier@ig_anarchists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_anarchists = modifier@ig_anarchists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_environmentalists = modifier@ig_environmentalists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_environmentalists = modifier@ig_environmentalists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_environmentalists = modifier@ig_environmentalists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_environmentalists = modifier@ig_environmentalists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_environmentalists = modifier@ig_environmentalists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_communists = modifier@ig_communists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_communists = modifier@ig_communists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_communists = modifier@ig_communists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_communists = modifier@ig_communists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_communists = modifier@ig_communists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_vanguard_socialists = modifier@ig_vanguard_socialists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_vanguard_socialists = modifier@ig_vanguard_socialists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_vanguard_socialists = modifier@ig_vanguard_socialists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_vanguard_socialists = modifier@ig_vanguard_socialists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_vanguard_socialists = modifier@ig_vanguard_socialists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_collectivist_socialists = modifier@ig_collectivist_socialists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_collectivist_socialists = modifier@ig_collectivist_socialists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_collectivist_socialists = modifier@ig_collectivist_socialists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_collectivist_socialists = modifier@ig_collectivist_socialists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_collectivist_socialists = modifier@ig_collectivist_socialists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_egalitarians = modifier@ig_egalitarians_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_egalitarians = modifier@ig_egalitarians_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_egalitarians = modifier@ig_egalitarians_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_egalitarians = modifier@ig_egalitarians_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_egalitarians = modifier@ig_egalitarians_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_solidarists = modifier@ig_solidarists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_solidarists = modifier@ig_solidarists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_solidarists = modifier@ig_solidarists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_solidarists = modifier@ig_solidarists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_solidarists = modifier@ig_solidarists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_liberals = modifier@ig_liberals_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_liberals = modifier@ig_liberals_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_liberals = modifier@ig_liberals_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_liberals = modifier@ig_liberals_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_liberals = modifier@ig_liberals_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_conservatives = modifier@ig_conservatives_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_conservatives = modifier@ig_conservatives_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_conservatives = modifier@ig_conservatives_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_conservatives = modifier@ig_conservatives_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_conservatives = modifier@ig_conservatives_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_reactionaries = modifier@ig_reactionaries_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_reactionaries = modifier@ig_reactionaries_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_reactionaries = modifier@ig_reactionaries_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_reactionaries = modifier@ig_reactionaries_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_reactionaries = modifier@ig_reactionaries_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_chauvinists = modifier@ig_chauvinists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_chauvinists = modifier@ig_chauvinists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_chauvinists = modifier@ig_chauvinists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_chauvinists = modifier@ig_chauvinists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_chauvinists = modifier@ig_chauvinists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_fascists = modifier@ig_fascists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_fascists = modifier@ig_fascists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_fascists = modifier@ig_fascists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_fascists = modifier@ig_fascists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_fascists = modifier@ig_fascists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_independence = modifier@ig_independence_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_independence = modifier@ig_independence_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_independence = modifier@ig_independence_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_independence = modifier@ig_independence_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_independence = modifier@ig_independence_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_cultural_minorities = modifier@ig_cultural_minorities_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_cultural_minorities = modifier@ig_cultural_minorities_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_cultural_minorities = modifier@ig_cultural_minorities_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_cultural_minorities = modifier@ig_cultural_minorities_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_cultural_minorities = modifier@ig_cultural_minorities_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_religious_minorities = modifier@ig_religious_minorities_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_religious_minorities = modifier@ig_religious_minorities_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_religious_minorities = modifier@ig_religious_minorities_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_religious_minorities = modifier@ig_religious_minorities_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_religious_minorities = modifier@ig_religious_minorities_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_separatists = modifier@ig_separatists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_separatists = modifier@ig_separatists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_separatists = modifier@ig_separatists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_separatists = modifier@ig_separatists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_separatists = modifier@ig_separatists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_supernationalists = modifier@ig_supernationalists_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_supernationalists = modifier@ig_supernationalists_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_supernationalists = modifier@ig_supernationalists_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_supernationalists = modifier@ig_supernationalists_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_supernationalists = modifier@ig_supernationalists_militancy_modifier }
+		set_temp_variable = { igt_attraction@token:ig_foreign_interests = modifier@ig_foreign_interests_attractiveness_factor }
+		set_temp_variable = { igt_points_extra@token:ig_foreign_interests = modifier@ig_foreign_interests_strength_modifier }
+		set_temp_variable = { igt_power@token:ig_foreign_interests = modifier@ig_foreign_interests_strength_factor }
+		set_temp_variable = { igt_amenable@token:ig_foreign_interests = modifier@ig_foreign_interests_amenability_modifier }
+		set_temp_variable = { igt_militant@token:ig_foreign_interests = modifier@ig_foreign_interests_militancy_modifier }
+	}
+
+	ig_rigidity_monthly = {
+		# Country scope. Rigidity's target, and up to 0.25 a month toward it
+		if = { limit = { check_variable = { political_quiet_months < 120 } } add_to_variable = { political_quiet_months = 1 } }
+		if = { # Shocks the economy tells of. The others call political_shock
+			limit = { has_idea = edc_bankrupt }
+			if = {
+				limit = { check_variable = { ig_seen_default = 0 } check_variable = { igt_start = 0 } }
+				set_temp_variable = { x_temp = 10 }
+				political_shock = yes
+			}
+			set_variable = { ig_seen_default = 1 }
+		}
+		else = { set_variable = { ig_seen_default = 0 } }
+		if = {
+			limit = { check_variable = { bank_crisis = 1 } }
+			if = {
+				limit = { check_variable = { ig_seen_bank_crisis = 0 } check_variable = { igt_start = 0 } }
+				set_temp_variable = { x_temp = 5 }
+				political_shock = yes
+			}
+			set_variable = { ig_seen_bank_crisis = 1 }
+		}
+		else = { set_variable = { ig_seen_bank_crisis = 0 } }
+
+		set_temp_variable = { igt_law_points = 0 }
+		if = {
+			limit = { OR = { check_variable = { igt_gov = token:law_chiefdom } check_variable = { igt_gov = token:law_theocracy } } }
+			set_temp_variable = { igt_law_points = 10 }
+		}
+		else_if = {
+			limit = {
+				NOT = { check_variable = { igt_gov = token:law_republic } }
+				NOT = { check_variable = { igt_gov = token:law_social_monarchy } }
+			}
+			set_temp_variable = { igt_law_points = 5 }
+		}
+		if = {
+			limit = { OR = { check_variable = { igt_dop = token:law_single_party_state } check_variable = { igt_dop = token:law_autocracy } } }
+			add_to_temp_variable = { igt_law_points = 10 }
+		}
+		else_if = {
+			limit = { OR = { check_variable = { igt_dop = token:law_oligarchy } check_variable = { igt_dop = token:law_technocracy } check_variable = { igt_dop = token:law_landed_voting } } }
+			add_to_temp_variable = { igt_law_points = 5 }
+		}
+		else_if = { limit = { check_variable = { igt_dop = token:law_universal_suffrage } } add_to_temp_variable = { igt_law_points = -5 } }
+		else_if = { limit = { check_variable = { igt_dop = token:law_direct_democracy } } add_to_temp_variable = { igt_law_points = -10 } }
+		else_if = { limit = { check_variable = { igt_dop = token:law_anarchy } } add_to_temp_variable = { igt_law_points = -20 } }
+
+		set_temp_variable = { igt_quiet = { value = political_quiet_months divide = 12 min = 10 } }
+		set_variable = {
+			political_rigidity_target = {
+				value = political_legitimacy
+				multiply = 0.3
+				add = 20
+				add = { value = administrative_capacity multiply = 10 }
+				add = igt_law_points
+				add = igt_quiet
+				add = modifier@political_rigidity_modifier
+				clamp = { min = 0 max = 100 }
+			}
+		}
+		if = { limit = { check_variable = { igt_start = 1 } } set_variable = { political_rigidity = political_rigidity_target } }
+		else = { set_variable = { political_rigidity = { value = political_rigidity_target subtract = political_rigidity clamp = { min = -0.25 max = 0.25 } add = political_rigidity } } }
+		set_variable = { political_rigidity_x_position = { value = political_rigidity multiply = 2.55 add = 10 } } # Its bar on the Overview screen
+	}
+
+	ig_consciousness_monthly = {
+		# Country scope. How many people of each class hold political views of their own, and up to 0.25 a month toward the target
+		set_temp_variable = { igt_common = 0 }
+		if = { limit = { check_variable = { igt_speech = token:law_outlawed_dissent } } set_temp_variable = { igt_common = -15 } }
+		else_if = { limit = { check_variable = { igt_speech = token:law_censorship } } set_temp_variable = { igt_common = -8 } }
+		else_if = { limit = { check_variable = { igt_speech = token:law_socially_regulated } } set_temp_variable = { igt_common = -5 } }
+		else_if = { limit = { check_variable = { igt_speech = token:law_right_of_assembly } } set_temp_variable = { igt_common = 5 } }
+		else_if = { limit = { check_variable = { igt_speech = token:law_protected_speech } } set_temp_variable = { igt_common = 10 } }
+		for_each_loop = { # 1 for each ideological group. The contextual ones aren't in this array
+			array = global.ig_ideological_array
+			value = igt_g
+			if = { limit = { is_in_array = { array = ig_active value = igt_g } } add_to_temp_variable = { igt_common = 1 } }
+		}
+		set_temp_variable = { igt_unequal = 0 }
+		if = {
+			limit = { check_variable = { political_rigidity < 60 } }
+			if = { limit = { check_variable = { income_gini = 0 } } income_gini_update = yes } # Otherwise the economy works it out each quarter
+			set_temp_variable = { igt_unequal = { value = income_gini subtract = 0.4 multiply = 25 clamp = { min = 0 max = 10 } } }
+		}
+		for_each_loop = {
+			array = global.ig_classes
+			value = igt_c
+			set_temp_variable = { igt_base = 35 }
+			if = { limit = { check_variable = { igt_c = token:peasants } } set_temp_variable = { igt_base = { value = 5 add = igt_unequal } } }
+			else_if = { limit = { check_variable = { igt_c = token:working_class } } set_temp_variable = { igt_base = { value = 20 add = igt_unequal } } }
+			set_variable = {
+				pops_consciousness_target@var:igt_c = {
+					value = pops_literacy@var:igt_c
+					multiply = 0.3
+					add = { value = pops_schooling@var:igt_c multiply = 0.1 }
+					add = igt_base
+					add = igt_common
+					clamp = { min = 0 max = 100 }
+				}
+			}
+			if = {
+				limit = { OR = { check_variable = { igt_start = 1 } check_variable = { pops@var:igt_c < 0.1 } } }
+				set_variable = { pops_consciousness@var:igt_c = pops_consciousness_target@var:igt_c }
+			}
+			else = {
+				set_variable = { pops_consciousness@var:igt_c = { value = pops_consciousness_target@var:igt_c subtract = pops_consciousness@var:igt_c clamp = { min = -0.25 max = 0.25 } add = pops_consciousness@var:igt_c } }
+			}
+		}
+	}
+
+	ig_popularity_monthly = {
+		# Country scope. Splits each class between institutional and ideological groups, then by attraction inside each half, and moves
+		# popularity 2% to 8% of the way there. Outputs besides popularity: ig_living@, and igt_want@ and igt_voice@ (temp), the followers
+		# a group should have and their voice, for ig_strength_update
+		for_each_loop = {
+			array = ig_active
+			value = igt_g
+			set_temp_variable = { igt_want@var:igt_g = 0 }
+			set_temp_variable = { igt_voice@var:igt_g = 0 }
+			set_temp_variable = { igt_lives@var:igt_g = 0 }
+			set_temp_variable = { igt_situation@var:igt_g = { value = 1 add = igt_attraction@var:igt_g max = 0 multiply = global.ig_climate@var:igt_g } }
+		}
+		# Situation
+		if = {
+			limit = { NOT = { OR = { check_variable = { igt_gov = token:law_monarchy } check_variable = { igt_gov = token:law_social_monarchy } } } }
+			multiply_temp_variable = { igt_situation@token:ig_monarchists = 0.2 }
+		}
+		if = { limit = { check_variable = { igt_faith_law = token:law_state_religion } } multiply_temp_variable = { igt_situation@token:ig_clergy = 1.2 } }
+		else_if = { limit = { check_variable = { igt_faith_law = token:law_secularism } } multiply_temp_variable = { igt_situation@token:ig_clergy = 0.8 } }
+		else_if = { limit = { check_variable = { igt_faith_law = token:law_state_atheism } } multiply_temp_variable = { igt_situation@token:ig_clergy = 0.5 } }
+		if = {
+			limit = { has_war = yes }
+			multiply_temp_variable = { igt_situation@token:ig_army = 1.5 }
+			multiply_temp_variable = { igt_situation@token:ig_patriots = 1.5 }
+			multiply_temp_variable = { igt_situation@token:ig_chauvinists = 1.5 }
+		}
+		if = {
+			limit = { has_country_flag = political_lost_war }
+			multiply_temp_variable = { igt_situation@token:ig_reactionaries = 1.5 }
+			multiply_temp_variable = { igt_situation@token:ig_communists = 1.5 }
+			multiply_temp_variable = { igt_situation@token:ig_chauvinists = 1.5 }
+			multiply_temp_variable = { igt_situation@token:ig_fascists = 1.5 }
+			multiply_temp_variable = { igt_situation@token:ig_monarchists = 0.7 }
+		}
+		# The contextual groups appeal to every class alike
+		set_temp_variable = { igt_appeal@token:ig_cultural_minorities = { value = ig_minority_share multiply = 20 } }
+		set_temp_variable = { igt_appeal@token:ig_religious_minorities = { value = ig_religious_share multiply = 20 } }
+		set_temp_variable = { igt_appeal@token:ig_separatists = { value = ig_separatist_share multiply = 20 } }
+		set_temp_variable = { igt_appeal@token:ig_supernationalists = 3 }
+		set_temp_variable = { igt_appeal@token:ig_independence = 3 }
+
+		set_temp_variable = { igt_people = pops@token:tribal }
+		for_each_loop = {
+			array = global.ig_classes
+			value = igt_c
+			add_to_temp_variable = { igt_people = pops@var:igt_c }
+		}
+		if = { limit = { NOT = { check_variable = { igt_people > 0 } } } set_temp_variable = { igt_people = 1 } }
+		set_temp_variable = { igt_hold = { value = political_rigidity multiply = -0.0075 add = 1 } }
+		set_temp_variable = { igt_hardship = { value = ig_famine multiply = 10 add = { value = homes_crowding multiply = 5 } } }
+
+		for_each_loop = {
+			array = global.ig_classes
+			value = igt_c
+			index = igt_k
+			# Its living conditions. The trail follows wealth about a year behind
+			if = {
+				limit = { OR = { check_variable = { igt_start = 1 } NOT = { check_variable = { ig_wealth_trail@var:igt_c > 0 } } } }
+				set_variable = { ig_wealth_trail@var:igt_c = pops_wealth@var:igt_c }
+			}
+			set_temp_variable = { igt_richer = 0 }
+			if = { limit = { check_variable = { ig_wealth_trail@var:igt_c > 0 } } set_temp_variable = { igt_richer = { value = pops_wealth@var:igt_c divide = ig_wealth_trail@var:igt_c subtract = 1 } } }
+			set_variable = { ig_wealth_trail@var:igt_c = { value = pops_wealth@var:igt_c subtract = ig_wealth_trail@var:igt_c divide = 12 add = ig_wealth_trail@var:igt_c } }
+
+			set_temp_variable = { igt_share = { value = pops@var:igt_c divide = igt_people } }
+			if = {
+				limit = { check_variable = { igt_share > 0.00001 } }
+				set_temp_variable = { igt_jobless = 0 }
+				if = { limit = { check_variable = { pops_workforce@var:igt_c > 0 } } set_temp_variable = { igt_jobless = { value = pops_unemployed@var:igt_c divide = pops_workforce@var:igt_c max = 0 } } }
+				set_temp_variable = {
+					igt_life = {
+						value = igt_richer
+						multiply = 50
+						clamp = { min = -10 max = 10 }
+						subtract = { value = igt_jobless subtract = 0.05 multiply = 50 clamp = { min = 0 max = 10 } }
+						subtract = igt_hardship
+						clamp = { min = -20 max = 20 }
+					}
+				}
+				set_temp_variable = { igt_strike = { value = igt_jobless multiply = 3 add = 1 min = 2 } }
+				set_temp_variable = { igt_despair = 1 }
+				if = { limit = { check_variable = { igt_richer < -0.01 } } set_temp_variable = { igt_despair = 1.25 } }
+				set_temp_variable = { igt_vote = global.ig_votes@var:igt_dop^igt_k }
+				set_temp_variable = { igt_vote = { value = igt_vote multiply = 0.75 add = 0.25 } } # Without the vote, a quarter of the voice
+
+				# How strongly each group attracts it
+				set_temp_variable = { igt_sum_inst = 0 }
+				set_temp_variable = { igt_sum_ideo = 0 }
+				for_each_loop = {
+					array = ig_active
+					value = igt_g
+					set_temp_variable = { igt_slot = global.ig_slot@var:igt_g }
+					set_temp_variable = { igt_a = global.ig_appeal@var:igt_c^igt_slot }
+					add_to_temp_variable = { igt_a = igt_appeal@var:igt_g }
+					if = {
+						limit = { check_variable = { igt_a > 0 } }
+						multiply_temp_variable = { igt_a = igt_situation@var:igt_g }
+						if = { limit = { check_variable = { global.ig_strikers@var:igt_g = 1 } } multiply_temp_variable = { igt_a = igt_strike } }
+						if = { limit = { check_variable = { global.ig_desperate@var:igt_g = 1 } } multiply_temp_variable = { igt_a = igt_despair } }
+						if = { limit = { check_variable = { global.ig_type@var:igt_g = token:ig_type_ideological } } add_to_temp_variable = { igt_sum_ideo = igt_a } }
+						else = { add_to_temp_variable = { igt_sum_inst = igt_a } }
+					}
+					set_temp_variable = { igt_pull@var:igt_g = igt_a }
+				}
+				# The two halves. With nobody to follow in one, everyone is in the other
+				set_temp_variable = { igt_ideo = { value = pops_consciousness@var:igt_c divide = 100 multiply = igt_hold } }
+				if = { limit = { NOT = { check_variable = { igt_sum_ideo > 0 } } } set_temp_variable = { igt_ideo = 0 } }
+				else_if = { limit = { NOT = { check_variable = { igt_sum_inst > 0 } } } set_temp_variable = { igt_ideo = 1 } }
+				set_temp_variable = { igt_per_ideo = 0 }
+				set_temp_variable = { igt_per_inst = 0 }
+				if = { limit = { check_variable = { igt_sum_ideo > 0 } } set_temp_variable = { igt_per_ideo = { value = igt_share multiply = 100 multiply = igt_ideo divide = igt_sum_ideo } } }
+				if = { limit = { check_variable = { igt_sum_inst > 0 } } set_temp_variable = { igt_per_inst = { value = 1 subtract = igt_ideo multiply = igt_share multiply = 100 divide = igt_sum_inst } } }
+				for_each_loop = {
+					array = ig_active
+					value = igt_g
+					if = {
+						limit = { check_variable = { igt_pull@var:igt_g > 0 } }
+						set_temp_variable = { igt_x = igt_pull@var:igt_g }
+						if = { limit = { check_variable = { global.ig_type@var:igt_g = token:ig_type_ideological } } multiply_temp_variable = { igt_x = igt_per_ideo } }
+						else = { multiply_temp_variable = { igt_x = igt_per_inst } }
+						add_to_temp_variable = { igt_want@var:igt_g = igt_x }
+						add_to_temp_variable = { igt_voice@var:igt_g = { value = igt_x multiply = igt_vote } }
+						add_to_temp_variable = { igt_lives@var:igt_g = { value = igt_x multiply = igt_life } }
+					}
+				}
+			}
+		}
+		if = { # Every Tribal pop follows the Tribalists, and none can vote
+			limit = { is_in_array = { array = ig_active value = token:ig_tribalists } }
+			set_temp_variable = { igt_x = { value = pops@token:tribal divide = igt_people multiply = 100 } }
+			set_temp_variable = { igt_want@token:ig_tribalists = igt_x }
+			set_temp_variable = { igt_voice@token:ig_tribalists = { value = igt_x multiply = 0.25 } }
+			set_temp_variable = { igt_lives@token:ig_tribalists = { value = igt_x multiply = igt_hardship multiply = -1 } }
+		}
+
+		set_temp_variable = { igt_step = { value = political_rigidity multiply = -0.0006 add = 0.08 } }
+		if = { limit = { check_variable = { igt_start = 1 } } set_temp_variable = { igt_step = 1 } }
+		set_temp_variable = { igt_sum = 0 }
+		for_each_loop = {
+			array = ig_active
+			value = igt_g
+			set_variable = { ig_popularity_target@var:igt_g = igt_want@var:igt_g }
+			set_variable = { ig_popularity@var:igt_g = { value = igt_want@var:igt_g subtract = ig_popularity@var:igt_g multiply = igt_step add = ig_popularity@var:igt_g max = 0 } }
+			add_to_temp_variable = { igt_sum = ig_popularity@var:igt_g }
+			set_variable = { ig_living@var:igt_g = 0 }
+			if = { limit = { check_variable = { igt_want@var:igt_g > 0 } } set_variable = { ig_living@var:igt_g = { value = igt_lives@var:igt_g divide = igt_want@var:igt_g } } }
+		}
+		if = { # The followers of a group that went return to the others
+			limit = { check_variable = { igt_sum > 0 } }
+			for_each_loop = {
+				array = ig_active
+				value = igt_g
+				set_variable = { ig_popularity@var:igt_g = { value = ig_popularity@var:igt_g divide = igt_sum multiply = 100 } }
+			}
+		}
+	}
+
+	ig_strength_update = {
+		# Country scope. Strength is part institutional position and part the voice of its followers, by Distribution of Power and rigidity.
+		# The modifiers of laws come on top, and everything is scaled back to 100%. Runs after ig_popularity_monthly, for its temps
+		# Points of position. The shares are of the whole population
+		set_temp_variable = { igt_farm = { value = pops@token:peasants add = pops@token:slaves divide = pops } }
+		set_temp_variable = { igt_middle = { value = pops@token:middle_class divide = pops } }
+		set_temp_variable = { igt_town = { value = pops@token:working_class add = pops@token:middle_class divide = pops } }
+
+		set_temp_variable = { igt_x = { value = igt_farm multiply = 25 add = 10 } }
+		set_temp_variable = { igt_law = current_law@token:social_mobility_tokens }
+		if = { limit = { OR = { check_variable = { igt_law = token:law_serfdom } check_variable = { igt_law = token:law_caste_system } } } multiply_temp_variable = { igt_x = 1.3 } }
+		else_if = { limit = { check_variable = { igt_law = token:law_estate_society } } multiply_temp_variable = { igt_x = 1.15 } }
+		set_temp_variable = { igt_points@token:ig_landowners = igt_x }
+
+		set_temp_variable = { igt_points@token:ig_capitalists = { value = igt_town multiply = 35 } }
+		set_temp_variable = { igt_points@token:ig_entrepreneurs = { value = igt_middle multiply = 40 } }
+		set_temp_variable = { igt_points@token:ig_urbanists = { value = igt_town multiply = 10 } }
+		set_temp_variable = { igt_points@token:ig_ruralists = { value = pops@token:peasants divide = pops multiply = 8 } }
+		set_temp_variable = { igt_points@token:ig_tribalists = { value = pops@token:tribal divide = pops multiply = 30 } }
+		set_temp_variable = { igt_points@token:ig_monarchists = { value = political_legitimacy divide = 4 } }
+		set_temp_variable = { igt_points@token:ig_intelligentsia = { value = pops_literacy_percentage divide = 10 } }
+		set_temp_variable = { igt_points@token:ig_bureaucrats = { value = bureaucrats_employed divide = pops multiply = 5000 multiply = administrative_capacity } }
+
+		set_temp_variable = { igt_x = { value = pops@token:working_class divide = pops multiply = 25 } }
+		set_temp_variable = { igt_law = current_law@token:labor_associations_tokens }
+		if = { limit = { check_variable = { igt_law = token:law_combination_acts } } multiply_temp_variable = { igt_x = 0.2 } }
+		else_if = { limit = { check_variable = { igt_law = token:law_guild_system } } multiply_temp_variable = { igt_x = 0.4 } }
+		else_if = { limit = { check_variable = { igt_law = token:law_anti_strike_laws } } multiply_temp_variable = { igt_x = 0.5 } }
+		else_if = { limit = { check_variable = { igt_law = token:law_corporatized_unions } } multiply_temp_variable = { igt_x = 0.8 } }
+		else_if = { limit = { OR = { check_variable = { igt_law = token:law_union_protections } check_variable = { igt_law = token:law_factory_councils } } } multiply_temp_variable = { igt_x = 1.5 } }
+		set_temp_variable = { igt_points@token:ig_laborists = igt_x }
+
+		set_temp_variable = { igt_points@token:ig_army = { value = active_manpower_k divide = pops multiply = 1000 } }
+		set_temp_variable = { igt_points@token:ig_navy = 0 }
+		if = {
+			limit = { check_variable = { spending > 0 } }
+			set_temp_variable = { igt_points@token:ig_army = { value = military_army_spending divide = spending multiply = 10 add = igt_points@token:ig_army } }
+			set_temp_variable = { igt_points@token:ig_navy = { value = military_navy_spending divide = spending multiply = 15 } }
+		}
+
+		set_temp_variable = { igt_x = 0 }
+		if = { limit = { check_variable = { igt_faith_law = token:law_state_religion } } set_temp_variable = { igt_x = 20 } }
+		else_if = { limit = { check_variable = { igt_faith_law = token:law_freedom_of_conscience } } set_temp_variable = { igt_x = 12 } }
+		else_if = { limit = { check_variable = { igt_faith_law = token:law_separation_of_church_and_state } } set_temp_variable = { igt_x = 6 } }
+		else_if = { limit = { check_variable = { igt_faith_law = token:law_secularism } } set_temp_variable = { igt_x = 3 } }
+		if = { limit = { check_variable = { current_law@token:education_system_tokens = token:law_religious_schools } } add_to_temp_variable = { igt_x = 5 } }
+		if = { limit = { check_variable = { current_law@token:judicial_composition_tokens = token:law_religious_law } } add_to_temp_variable = { igt_x = 5 } }
+		set_temp_variable = { igt_points@token:ig_clergy = igt_x }
+
+		set_temp_variable = { igt_x = 2 }
+		set_temp_variable = { igt_law = current_law@token:internal_security_tokens }
+		if = { limit = { check_variable = { igt_law = token:law_police_state } } set_temp_variable = { igt_x = 10 } }
+		else_if = { limit = { check_variable = { igt_law = token:law_secret_police } } set_temp_variable = { igt_x = 7 } }
+		else_if = { limit = { check_variable = { igt_law = token:law_domestic_intelligence } } set_temp_variable = { igt_x = 5 } }
+		set_temp_variable = { igt_points@token:ig_securocrats = igt_x }
+
+		if = {
+			limit = { is_in_array = { array = ig_active value = token:ig_foreign_interests } }
+			set_temp_variable = { igt_x = 0 }
+			if = { limit = { check_variable = { current_law@token:foreign_direct_investment_tokens = token:law_foreign_concessions } } set_temp_variable = { igt_x = 10 } }
+			set_temp_variable = { igt_assets = 0 }
+			set_temp_variable = { igt_theirs = 0 }
+			for_each_loop = {
+				array = sectors
+				value = igt_c
+				if = {
+					limit = { check_variable = { sector_size@var:igt_c > 0 } }
+					add_to_temp_variable = { igt_assets = sector_asset_value@var:igt_c }
+					add_to_temp_variable = { igt_theirs = { value = sector_foreign_size@var:igt_c divide = sector_size@var:igt_c min = 1 multiply = sector_asset_value@var:igt_c } }
+				}
+			}
+			if = { limit = { check_variable = { igt_assets > 0 } } add_to_temp_variable = { igt_x = { value = igt_theirs divide = igt_assets multiply = 60 } } }
+			set_temp_variable = { igt_points@token:ig_foreign_interests = igt_x }
+		}
+
+		set_temp_variable = { igt_sum = 0 }
+		set_temp_variable = { igt_voices = 0 }
+		for_each_loop = {
+			array = ig_active
+			value = igt_g
+			# Voice: its followers, by how much their vote counts
+			if = {
+				limit = { check_variable = { igt_want@var:igt_g > 0 } }
+				set_temp_variable = { igt_voice@var:igt_g = { value = igt_voice@var:igt_g divide = igt_want@var:igt_g multiply = ig_popularity@var:igt_g } }
+			}
+			else = { set_temp_variable = { igt_voice@var:igt_g = { value = ig_popularity@var:igt_g multiply = 0.25 } } }
+			add_to_temp_variable = { igt_voices = igt_voice@var:igt_g }
+			if = {
+				limit = { check_variable = { global.ig_type@var:igt_g = token:ig_type_institutional } }
+				set_temp_variable = { igt_points@var:igt_g = { value = igt_points@var:igt_g add = igt_points_extra@var:igt_g clamp = { min = 0 max = 35 } } }
+				add_to_temp_variable = { igt_sum = igt_points@var:igt_g }
+			}
+		}
+		set_temp_variable = { igt_weight = { value = political_rigidity multiply = 0.008 add = 0.4 multiply = global.ig_position_weight@var:igt_dop min = 0.95 } }
+		if = { limit = { NOT = { check_variable = { igt_sum > 0 } } } set_temp_variable = { igt_weight = 0 } }
+		else_if = { limit = { NOT = { check_variable = { igt_voices > 0 } } } set_temp_variable = { igt_weight = 1 } }
+
+		set_temp_variable = { igt_total = 0 }
+		for_each_loop = {
+			array = ig_active
+			value = igt_g
+			set_variable = { ig_position@var:igt_g = 0 }
+			if = { limit = { check_variable = { igt_sum > 0 } } set_variable = { ig_position@var:igt_g = { value = igt_points@var:igt_g divide = igt_sum multiply = 100 } } }
+			set_temp_variable = { igt_x = 0 }
+			if = { limit = { check_variable = { igt_voices > 0 } } set_temp_variable = { igt_x = { value = igt_voice@var:igt_g divide = igt_voices multiply = 100 } } }
+			set_variable = {
+				ig_strength@var:igt_g = {
+					value = 1
+					subtract = igt_weight
+					multiply = igt_x
+					add = { value = ig_position@var:igt_g multiply = igt_weight }
+					multiply = { value = igt_power@var:igt_g add = 1 max = 0.1 }
+				}
+			}
+			add_to_temp_variable = { igt_total = ig_strength@var:igt_g }
+		}
+		if = {
+			limit = { check_variable = { igt_total > 0 } }
+			for_each_loop = {
+				array = ig_active
+				value = igt_g
+				set_variable = { ig_strength@var:igt_g = { value = ig_strength@var:igt_g divide = igt_total multiply = 100 } }
+			}
+		}
+	}
+
+	ig_opinions_monthly = {
+		# Country scope. Approval (up to 2 a month), amenability (4% of the way) and militancy (up to 3). Until build step 2 every group counts
+		# as outside the government, without the 20 militancy that will cost. Also where legitimacy would head
+		set_temp_variable = { igt_sum = 0 }
+		for_each_loop = {
+			array = ig_active
+			value = igt_g
+			set_temp_variable = { igt_now = igt_start }
+			if = { limit = { check_variable = { igt_new@var:igt_g = 1 } } set_temp_variable = { igt_now = 1 } }
+
+			set_variable = { ig_approval_target@var:igt_g = { value = ig_view_average@var:igt_g multiply = 30 add = 40 add = ig_living@var:igt_g clamp = { min = 0 max = 100 } } }
+			if = { limit = { check_variable = { igt_now = 1 } } set_variable = { ig_approval@var:igt_g = ig_approval_target@var:igt_g } }
+			else = { set_variable = { ig_approval@var:igt_g = { value = ig_approval_target@var:igt_g subtract = ig_approval@var:igt_g clamp = { min = -2 max = 2 } add = ig_approval@var:igt_g } } }
+
+			if = { limit = { check_variable = { igt_now = 1 } } set_variable = { ig_amenability@var:igt_g = { value = 50 add = igt_amenable@var:igt_g clamp = { min = 0 max = 100 } } } }
+			else = { set_variable = { ig_amenability@var:igt_g = { value = 50 add = igt_amenable@var:igt_g subtract = ig_amenability@var:igt_g multiply = 0.04 add = ig_amenability@var:igt_g clamp = { min = 0 max = 100 } } } }
+
+			set_variable = {
+				ig_militancy_target@var:igt_g = {
+					value = 50
+					subtract = political_legitimacy
+					divide = 2
+					add = 60
+					subtract = ig_approval@var:igt_g
+					add = igt_militant@var:igt_g
+					clamp = { min = 0 max = 100 }
+				}
+			}
+			if = { limit = { check_variable = { igt_now = 1 } } set_variable = { ig_militancy@var:igt_g = ig_militancy_target@var:igt_g } }
+			else = { set_variable = { ig_militancy@var:igt_g = { value = ig_militancy_target@var:igt_g subtract = ig_militancy@var:igt_g clamp = { min = -3 max = 3 } add = ig_militancy@var:igt_g } } }
+
+			add_to_temp_variable = { igt_sum = { value = ig_strength@var:igt_g multiply = ig_approval@var:igt_g divide = 100 } }
+			set_temp_variable = { igt_new@var:igt_g = 0 } # Temps outlive their country
+		}
+		set_variable = { political_legitimacy_group_target = { value = igt_sum add = 10 clamp = { min = 0 max = 100 } } }
+	}
+
+	# Wrappers for content. They have no tooltips yet, and set their temps back to 0
+	#	ig_temp - the group's token, trait_temp - the trait's. Country scope. Opposite traits go
+	ig_add_trait = {
+		if = {
+			limit = {
+				NOT = { check_variable = { trait_temp = 0 } }
+				NOT = { is_in_array = { array = ig_traits@var:ig_temp value = trait_temp } }
+			}
+			for_each_loop = {
+				array = global.trait_opposites@var:trait_temp
+				value = igt_t
+				remove_from_array = { array = ig_traits@var:ig_temp value = igt_t }
+			}
+			add_to_array = { array = ig_traits@var:ig_temp value = trait_temp }
+			set_variable = { ig_traits_changed = 1 }
+		}
+		set_temp_variable = { ig_temp = 0 }
+		set_temp_variable = { trait_temp = 0 }
+	}
+	ig_remove_trait = {
+		if = {
+			limit = { is_in_array = { array = ig_traits@var:ig_temp value = trait_temp } }
+			remove_from_array = { array = ig_traits@var:ig_temp value = trait_temp }
+			set_variable = { ig_traits_changed = 1 }
+		}
+		set_temp_variable = { ig_temp = 0 }
+		set_temp_variable = { trait_temp = 0 }
+	}
+	#	ig_temp - the group's token, x_temp - how much, up or down. Country scope. It fades again
+	ig_change_amenability = {
+		if = {
+			limit = { is_in_array = { array = ig_active value = ig_temp } }
+			set_variable = { ig_amenability@var:ig_temp = { value = ig_amenability@var:ig_temp add = x_temp clamp = { min = 0 max = 100 } } }
+		}
+		set_temp_variable = { ig_temp = 0 }
+		set_temp_variable = { x_temp = 0 }
+	}
+	#	ig_temp - the group's token, x_temp - how much, up or down. Any scope. How attractive the group is all over the world. It fades again
+	ig_change_climate = {
+		set_variable = { global.ig_climate@var:ig_temp = { value = global.ig_climate@var:ig_temp add = x_temp clamp = { min = 0.5 max = 2 } } }
+		set_temp_variable = { ig_temp = 0 }
+		set_temp_variable = { x_temp = 0 }
+	}
+	#	x_temp - how much political rigidity it costs: 20 for a revolution or coup, 15 for a lost war (political_war_lost does that), 10 for a
+	#	default, 5 for a banking crisis, 3 for a revolution in a Great Power or a neighbor. Country scope. The quiet years start again
+	political_shock = {
+		set_variable = { political_rigidity = { value = political_rigidity subtract = x_temp clamp = { min = 0 max = 100 } } }
+		set_variable = { political_quiet_months = 0 }
+		set_temp_variable = { x_temp = 0 }
+	}
+	#	Country scope. It lost a war: a shock, and five years in which Monarchists lose followers to the radicals
+	political_war_lost = {
+		set_temp_variable = { x_temp = 15 }
+		political_shock = yes
+		set_country_flag = { flag = political_lost_war days = 1825 value = 1 }
+	}
+#
+
 # Parties
 	# party_temp - <party_token> (Optional) Token for Party to be created.
 	# name_override_temp - <party_token> (Optional) Token for an override party name. Party value is still party_temp

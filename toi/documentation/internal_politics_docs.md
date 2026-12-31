@@ -905,7 +905,7 @@ Contextual groups need their tech and their context:
 
 Counts leave out Tribalists and the contextual groups.
 
-- **How it works in code:** the tech of each group is in `global.ig_tech_unlock@token:<group>`. The modifier `ig_<group>_unlocked` exists as a second way in, but nothing gives it yet, and no effect reads either of them. See the [plan for build step 1](#plan-for-build-step-1).
+- **How it works in code:** the tech of each group is in `global.ig_tech_unlock@token:<group>`. The modifier `ig_<group>_unlocked` exists as a second way in, but nothing gives it yet. See the [plan for build step 1](#plan-for-build-step-1).
 - **A group unlocked during the game** starts with no followers and grows at the normal monthly step. If a class has no unlocked group in one half of the pool, all its people follow the other half.
 - **Hand-made parties:** a group that isn't unlocked is left out of its party until it is. Only Russia's parties are affected, and those are placeholders.
 
@@ -2653,7 +2653,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 	</table>
 </div>
 
-**Fit of every pair.** This is without traits, and the numbers are rounded down. Blue pairs have 60 or more, enough to share a party. That is 249 of the 595 pairs. The groups are ordered so that similar ones sit together, which gives four blocs: nationalists and military, tradition, left with rural and minority groups, and business with liberals.
+**Fit of every pair.** This is without traits, and the numbers are rounded down. Blue pairs have 60 or more, enough to share a party. That is 250 of the 595 pairs. The groups are ordered so that similar ones sit together, which gives four blocs: nationalists and military, tradition, left with rural and minority groups, and business with liberals.
 
 <div class="tablecontainer">
 	<table class="fit-chart">
@@ -2697,11 +2697,11 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Vanguard Socialists</th>
-			<td class="fit-self"></td><td class="fit-0">57</td><td class="fit-0">55</td><td class="fit-a1">60</td><td class="fit-a2">73</td><td class="fit-a2">76</td><td class="fit-a1">63</td><td class="fit-a2">72</td><td class="fit-0">55</td><td class="fit-d1 fit-gap">33</td><td class="fit-d2">26</td><td class="fit-d1">42</td><td class="fit-0">49</td><td class="fit-0">46</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">39</td><td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">54</td><td class="fit-0">59</td><td class="fit-0">57</td><td class="fit-a1">67</td><td class="fit-a2">71</td><td class="fit-a1">62</td><td class="fit-a3">84</td><td class="fit-0">50</td><td class="fit-0">58</td><td class="fit-d1">42</td><td class="fit-d1">39</td><td class="fit-a1">60</td><td class="fit-d1">40</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">42</td><td class="fit-d1">32</td><td class="fit-d2">29</td>
+			<td class="fit-self"></td><td class="fit-0">57</td><td class="fit-0">55</td><td class="fit-a1">60</td><td class="fit-a2">73</td><td class="fit-a2">76</td><td class="fit-a1">63</td><td class="fit-a2">72</td><td class="fit-0">55</td><td class="fit-d1 fit-gap">33</td><td class="fit-d2">26</td><td class="fit-d1">42</td><td class="fit-0">48</td><td class="fit-0">46</td><td class="fit-d1">35</td><td class="fit-d1 fit-gap">39</td><td class="fit-d1">44</td><td class="fit-0">56</td><td class="fit-0">54</td><td class="fit-0">59</td><td class="fit-0">57</td><td class="fit-a1">67</td><td class="fit-a2">71</td><td class="fit-a1">62</td><td class="fit-a3">84</td><td class="fit-0">50</td><td class="fit-0">58</td><td class="fit-d1">42</td><td class="fit-d1">39</td><td class="fit-a1">60</td><td class="fit-d1">40</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">42</td><td class="fit-d1">32</td><td class="fit-d2">29</td>
 		</tr>
 		<tr>
 			<th>Patriots</th>
-			<td class="fit-0">57</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a3">85</td><td class="fit-a3">81</td><td class="fit-a2">76</td><td class="fit-a2">72</td><td class="fit-a3">83</td><td class="fit-a2">79</td><td class="fit-a3 fit-gap">82</td><td class="fit-0">56</td><td class="fit-a2">76</td><td class="fit-a2">73</td><td class="fit-a1">67</td><td class="fit-a1">62</td><td class="fit-d1 fit-gap">43</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a1">62</td><td class="fit-d1">33</td><td class="fit-d1">40</td><td class="fit-0">54</td><td class="fit-d1">36</td><td class="fit-d1">30</td><td class="fit-d1">38</td><td class="fit-d3">11</td><td class="fit-d2">23</td><td class="fit-d2">21</td><td class="fit-d1">31</td><td class="fit-d3">17</td><td class="fit-d1">33</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">45</td><td class="fit-0">45</td><td class="fit-d2">21</td>
+			<td class="fit-0">57</td><td class="fit-self"></td><td class="fit-a3">91</td><td class="fit-a3">85</td><td class="fit-a3">81</td><td class="fit-a2">76</td><td class="fit-a2">72</td><td class="fit-a3">83</td><td class="fit-a2">79</td><td class="fit-a3 fit-gap">82</td><td class="fit-0">56</td><td class="fit-a2">76</td><td class="fit-a2">72</td><td class="fit-a1">67</td><td class="fit-a1">62</td><td class="fit-d1 fit-gap">43</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a1">62</td><td class="fit-d1">33</td><td class="fit-d1">40</td><td class="fit-0">54</td><td class="fit-d1">36</td><td class="fit-d1">30</td><td class="fit-d1">38</td><td class="fit-d3">11</td><td class="fit-d2">23</td><td class="fit-d2">21</td><td class="fit-d1">31</td><td class="fit-d3">17</td><td class="fit-d1">33</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">45</td><td class="fit-0">45</td><td class="fit-d2">21</td>
 		</tr>
 		<tr>
 			<th>Chauvinists</th>
@@ -2709,7 +2709,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Supernationalists</th>
-			<td class="fit-a1">60</td><td class="fit-a3">85</td><td class="fit-a3">87</td><td class="fit-self"></td><td class="fit-a3">84</td><td class="fit-a2">78</td><td class="fit-0">53</td><td class="fit-a2">79</td><td class="fit-a1">65</td><td class="fit-a2 fit-gap">71</td><td class="fit-0">55</td><td class="fit-a2">73</td><td class="fit-a2">77</td><td class="fit-0">45</td><td class="fit-d1">44</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">34</td><td class="fit-d1">41</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">43</td><td class="fit-d1">34</td><td class="fit-d1">32</td><td class="fit-d1">42</td><td class="fit-d1">35</td><td class="fit-d2">20</td><td class="fit-d1">35</td><td class="fit-0">50</td><td class="fit-d1">37</td><td class="fit-d1">44</td><td class="fit-0 fit-gap">46</td><td class="fit-0">50</td><td class="fit-0">56</td><td class="fit-d1">36</td>
+			<td class="fit-a1">60</td><td class="fit-a3">85</td><td class="fit-a3">87</td><td class="fit-self"></td><td class="fit-a3">84</td><td class="fit-a2">78</td><td class="fit-0">53</td><td class="fit-a2">79</td><td class="fit-a1">65</td><td class="fit-a2 fit-gap">71</td><td class="fit-0">55</td><td class="fit-a2">73</td><td class="fit-a2">76</td><td class="fit-0">45</td><td class="fit-d1">44</td><td class="fit-d1 fit-gap">42</td><td class="fit-d1">34</td><td class="fit-d1">41</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">39</td><td class="fit-d1">43</td><td class="fit-d1">34</td><td class="fit-d1">32</td><td class="fit-d1">42</td><td class="fit-d1">35</td><td class="fit-d2">20</td><td class="fit-d1">35</td><td class="fit-0">50</td><td class="fit-d1">37</td><td class="fit-d1">44</td><td class="fit-0 fit-gap">46</td><td class="fit-0">50</td><td class="fit-0">56</td><td class="fit-d1">36</td>
 		</tr>
 		<tr>
 			<th>Fascists</th>
@@ -2717,7 +2717,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Securocrats</th>
-			<td class="fit-a2">76</td><td class="fit-a2">76</td><td class="fit-a3">83</td><td class="fit-a2">78</td><td class="fit-a3">88</td><td class="fit-self"></td><td class="fit-a2">70</td><td class="fit-a3">86</td><td class="fit-a2">75</td><td class="fit-a1 fit-gap">62</td><td class="fit-0">53</td><td class="fit-a2">77</td><td class="fit-a2">75</td><td class="fit-a1">67</td><td class="fit-0">53</td><td class="fit-d2 fit-gap">25</td><td class="fit-d1">36</td><td class="fit-d2">27</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">32</td><td class="fit-d2">25</td><td class="fit-d2">25</td><td class="fit-d2">20</td><td class="fit-d1">38</td><td class="fit-d1">40</td><td class="fit-d3">13</td><td class="fit-d3">5</td><td class="fit-d3">7</td><td class="fit-d3">9</td><td class="fit-d3">16</td><td class="fit-d2 fit-gap">29</td><td class="fit-d1">41</td><td class="fit-0">56</td><td class="fit-0">48</td>
+			<td class="fit-a2">76</td><td class="fit-a2">76</td><td class="fit-a3">83</td><td class="fit-a2">78</td><td class="fit-a3">88</td><td class="fit-self"></td><td class="fit-a2">70</td><td class="fit-a3">86</td><td class="fit-a2">75</td><td class="fit-a1 fit-gap">62</td><td class="fit-0">53</td><td class="fit-a2">77</td><td class="fit-a2">74</td><td class="fit-a1">67</td><td class="fit-0">53</td><td class="fit-d2 fit-gap">25</td><td class="fit-d1">36</td><td class="fit-d2">27</td><td class="fit-d1">41</td><td class="fit-d1">40</td><td class="fit-d1">32</td><td class="fit-d2">25</td><td class="fit-d2">25</td><td class="fit-d2">20</td><td class="fit-d1">38</td><td class="fit-d1">40</td><td class="fit-d3">13</td><td class="fit-d3">5</td><td class="fit-d3">7</td><td class="fit-d3">9</td><td class="fit-d3">16</td><td class="fit-d2 fit-gap">29</td><td class="fit-d1">41</td><td class="fit-0">56</td><td class="fit-0">48</td>
 		</tr>
 		<tr>
 			<th>Bureaucrats</th>
@@ -2733,11 +2733,11 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr class=fit-gap-row>
 			<th>Conservatives</th>
-			<td class="fit-d1">33</td><td class="fit-a3">82</td><td class="fit-a2">74</td><td class="fit-a2">71</td><td class="fit-0">49</td><td class="fit-a1">62</td><td class="fit-a1">60</td><td class="fit-a1">69</td><td class="fit-a1">64</td><td class="fit-self fit-gap"></td><td class="fit-a3">85</td><td class="fit-a2">76</td><td class="fit-a2">75</td><td class="fit-a3">81</td><td class="fit-a3">81</td><td class="fit-0 fit-gap">54</td><td class="fit-a1">61</td><td class="fit-0">45</td><td class="fit-a1">62</td><td class="fit-d1">42</td><td class="fit-0">52</td><td class="fit-d1">33</td><td class="fit-d2">29</td><td class="fit-d1">31</td><td class="fit-d3">18</td><td class="fit-d1">33</td><td class="fit-d1">33</td><td class="fit-d1">32</td><td class="fit-d1">39</td><td class="fit-d1">35</td><td class="fit-0">52</td><td class="fit-a2 fit-gap">70</td><td class="fit-a2">73</td><td class="fit-a3">86</td><td class="fit-a2">77</td>
+			<td class="fit-d1">33</td><td class="fit-a3">82</td><td class="fit-a2">74</td><td class="fit-a2">71</td><td class="fit-0">49</td><td class="fit-a1">62</td><td class="fit-a1">60</td><td class="fit-a1">69</td><td class="fit-a1">64</td><td class="fit-self fit-gap"></td><td class="fit-a3">85</td><td class="fit-a2">76</td><td class="fit-a2">74</td><td class="fit-a3">81</td><td class="fit-a3">81</td><td class="fit-0 fit-gap">54</td><td class="fit-a1">61</td><td class="fit-0">45</td><td class="fit-a1">62</td><td class="fit-d1">42</td><td class="fit-0">52</td><td class="fit-d1">33</td><td class="fit-d2">29</td><td class="fit-d1">31</td><td class="fit-d3">18</td><td class="fit-d1">33</td><td class="fit-d1">33</td><td class="fit-d1">32</td><td class="fit-d1">39</td><td class="fit-d1">35</td><td class="fit-0">52</td><td class="fit-a2 fit-gap">70</td><td class="fit-a2">73</td><td class="fit-a3">86</td><td class="fit-a2">77</td>
 		</tr>
 		<tr>
 			<th>Landowners</th>
-			<td class="fit-d2">26</td><td class="fit-0">56</td><td class="fit-0">59</td><td class="fit-0">55</td><td class="fit-0">47</td><td class="fit-0">53</td><td class="fit-d1">37</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a3 fit-gap">85</td><td class="fit-self"></td><td class="fit-a3">90</td><td class="fit-a3">84</td><td class="fit-a2">75</td><td class="fit-a3">83</td><td class="fit-a2 fit-gap">71</td><td class="fit-a1">64</td><td class="fit-d1">40</td><td class="fit-0">49</td><td class="fit-d2">24</td><td class="fit-d1">32</td><td class="fit-d2">22</td><td class="fit-d3">19</td><td class="fit-d2">21</td><td class="fit-d3">15</td><td class="fit-d1">38</td><td class="fit-d1">33</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-d1">35</td><td class="fit-0">51</td><td class="fit-0 fit-gap">49</td><td class="fit-0">55</td><td class="fit-a2">77</td><td class="fit-a2">74</td>
+			<td class="fit-d2">26</td><td class="fit-0">56</td><td class="fit-0">59</td><td class="fit-0">55</td><td class="fit-0">47</td><td class="fit-0">53</td><td class="fit-d1">37</td><td class="fit-0">56</td><td class="fit-0">47</td><td class="fit-a3 fit-gap">85</td><td class="fit-self"></td><td class="fit-a3">90</td><td class="fit-a3">83</td><td class="fit-a2">75</td><td class="fit-a3">83</td><td class="fit-a2 fit-gap">71</td><td class="fit-a1">64</td><td class="fit-d1">40</td><td class="fit-0">49</td><td class="fit-d2">24</td><td class="fit-d1">32</td><td class="fit-d2">22</td><td class="fit-d3">19</td><td class="fit-d2">21</td><td class="fit-d3">15</td><td class="fit-d1">38</td><td class="fit-d1">33</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-d1">35</td><td class="fit-0">51</td><td class="fit-0 fit-gap">49</td><td class="fit-0">55</td><td class="fit-a2">77</td><td class="fit-a2">74</td>
 		</tr>
 		<tr>
 			<th>Reactionaries</th>
@@ -2745,7 +2745,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Monarchists</th>
-			<td class="fit-0">49</td><td class="fit-a2">73</td><td class="fit-a2">72</td><td class="fit-a2">77</td><td class="fit-a1">65</td><td class="fit-a2">75</td><td class="fit-0">56</td><td class="fit-a2">79</td><td class="fit-a3">80</td><td class="fit-a2 fit-gap">75</td><td class="fit-a3">84</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a2">72</td><td class="fit-a2">79</td><td class="fit-0 fit-gap">59</td><td class="fit-0">48</td><td class="fit-d2">25</td><td class="fit-0">51</td><td class="fit-d2">28</td><td class="fit-d2">29</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d3">18</td><td class="fit-d2">25</td><td class="fit-d1">37</td><td class="fit-d2">22</td><td class="fit-d3">17</td><td class="fit-d2">23</td><td class="fit-d3">17</td><td class="fit-d1">31</td><td class="fit-d1 fit-gap">32</td><td class="fit-d2">28</td><td class="fit-a1">62</td><td class="fit-a1">63</td>
+			<td class="fit-0">48</td><td class="fit-a2">72</td><td class="fit-a2">72</td><td class="fit-a2">76</td><td class="fit-a1">65</td><td class="fit-a2">74</td><td class="fit-0">56</td><td class="fit-a2">79</td><td class="fit-a3">80</td><td class="fit-a2 fit-gap">74</td><td class="fit-a3">83</td><td class="fit-a3">91</td><td class="fit-self"></td><td class="fit-a2">72</td><td class="fit-a2">79</td><td class="fit-a1 fit-gap">60</td><td class="fit-0">48</td><td class="fit-d2">25</td><td class="fit-0">51</td><td class="fit-d2">28</td><td class="fit-d2">29</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d3">18</td><td class="fit-d2">24</td><td class="fit-d1">37</td><td class="fit-d2">22</td><td class="fit-d3">17</td><td class="fit-d2">23</td><td class="fit-d3">17</td><td class="fit-d1">31</td><td class="fit-d1 fit-gap">32</td><td class="fit-d2">28</td><td class="fit-a1">61</td><td class="fit-a1">63</td>
 		</tr>
 		<tr>
 			<th>Moralists</th>
@@ -2757,7 +2757,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr class=fit-gap-row>
 			<th>Tribalists</th>
-			<td class="fit-d1">39</td><td class="fit-d1">43</td><td class="fit-d1">43</td><td class="fit-d1">42</td><td class="fit-d1">36</td><td class="fit-d2">25</td><td class="fit-d2">25</td><td class="fit-d2">28</td><td class="fit-d2">22</td><td class="fit-0 fit-gap">54</td><td class="fit-a2">71</td><td class="fit-a2">70</td><td class="fit-0">59</td><td class="fit-a1">63</td><td class="fit-a2">74</td><td class="fit-self fit-gap"></td><td class="fit-a2">79</td><td class="fit-a1">60</td><td class="fit-0">53</td><td class="fit-d1">35</td><td class="fit-d1">38</td><td class="fit-0">45</td><td class="fit-d1">41</td><td class="fit-d1">44</td><td class="fit-d1">42</td><td class="fit-a1">63</td><td class="fit-a1">69</td><td class="fit-a3">86</td><td class="fit-a3">81</td><td class="fit-a2">70</td><td class="fit-0">51</td><td class="fit-0 fit-gap">47</td><td class="fit-0">45</td><td class="fit-d1">40</td><td class="fit-d1">42</td>
+			<td class="fit-d1">39</td><td class="fit-d1">43</td><td class="fit-d1">43</td><td class="fit-d1">42</td><td class="fit-d1">36</td><td class="fit-d2">25</td><td class="fit-d2">25</td><td class="fit-d2">28</td><td class="fit-d2">22</td><td class="fit-0 fit-gap">54</td><td class="fit-a2">71</td><td class="fit-a2">70</td><td class="fit-a1">60</td><td class="fit-a1">63</td><td class="fit-a2">74</td><td class="fit-self fit-gap"></td><td class="fit-a2">79</td><td class="fit-a1">60</td><td class="fit-0">53</td><td class="fit-d1">35</td><td class="fit-d1">38</td><td class="fit-0">45</td><td class="fit-d1">41</td><td class="fit-d1">44</td><td class="fit-d1">42</td><td class="fit-a1">63</td><td class="fit-a1">69</td><td class="fit-a3">86</td><td class="fit-a3">81</td><td class="fit-a2">70</td><td class="fit-0">51</td><td class="fit-0 fit-gap">47</td><td class="fit-0">45</td><td class="fit-d1">40</td><td class="fit-d1">42</td>
 		</tr>
 		<tr>
 			<th>Ruralists</th>
@@ -2793,7 +2793,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Communists</th>
-			<td class="fit-a3">84</td><td class="fit-d1">38</td><td class="fit-d1">33</td><td class="fit-d1">42</td><td class="fit-0">49</td><td class="fit-d1">38</td><td class="fit-0">59</td><td class="fit-d1">44</td><td class="fit-d1">39</td><td class="fit-d3 fit-gap">18</td><td class="fit-d3">15</td><td class="fit-d3">19</td><td class="fit-d2">25</td><td class="fit-d1">36</td><td class="fit-d2">27</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">46</td><td class="fit-a2">71</td><td class="fit-a1">62</td><td class="fit-a2">74</td><td class="fit-a2">76</td><td class="fit-a3">82</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-self"></td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a2">73</td><td class="fit-a1">69</td><td class="fit-a3">84</td><td class="fit-a1">66</td><td class="fit-0 fit-gap">52</td><td class="fit-d1">44</td><td class="fit-d2">22</td><td class="fit-d2">25</td>
+			<td class="fit-a3">84</td><td class="fit-d1">38</td><td class="fit-d1">33</td><td class="fit-d1">42</td><td class="fit-0">49</td><td class="fit-d1">38</td><td class="fit-0">59</td><td class="fit-d1">44</td><td class="fit-d1">39</td><td class="fit-d3 fit-gap">18</td><td class="fit-d3">15</td><td class="fit-d3">19</td><td class="fit-d2">24</td><td class="fit-d1">36</td><td class="fit-d2">27</td><td class="fit-d1 fit-gap">42</td><td class="fit-0">46</td><td class="fit-a2">71</td><td class="fit-a1">62</td><td class="fit-a2">74</td><td class="fit-a2">76</td><td class="fit-a3">82</td><td class="fit-a3">90</td><td class="fit-a3">87</td><td class="fit-self"></td><td class="fit-a2">79</td><td class="fit-a3">85</td><td class="fit-a2">73</td><td class="fit-a1">69</td><td class="fit-a3">84</td><td class="fit-a1">66</td><td class="fit-0 fit-gap">52</td><td class="fit-d1">44</td><td class="fit-d2">22</td><td class="fit-d2">25</td>
 		</tr>
 		<tr>
 			<th>Environmentalists</th>
@@ -2829,7 +2829,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 		</tr>
 		<tr>
 			<th>Capitalists</th>
-			<td class="fit-d1">32</td><td class="fit-0">45</td><td class="fit-0">45</td><td class="fit-0">56</td><td class="fit-d1">42</td><td class="fit-0">56</td><td class="fit-d1">44</td><td class="fit-0">46</td><td class="fit-0">55</td><td class="fit-a3 fit-gap">86</td><td class="fit-a2">77</td><td class="fit-a1">68</td><td class="fit-a1">62</td><td class="fit-0">59</td><td class="fit-a1">63</td><td class="fit-d1 fit-gap">40</td><td class="fit-0">49</td><td class="fit-d1">42</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-0">50</td><td class="fit-d2">25</td><td class="fit-d2">27</td><td class="fit-d1">33</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d1">41</td><td class="fit-d1">37</td><td class="fit-d1">40</td><td class="fit-0">47</td><td class="fit-a1">67</td><td class="fit-a3 fit-gap">80</td><td class="fit-a3">85</td><td class="fit-self"></td><td class="fit-a3">90</td>
+			<td class="fit-d1">32</td><td class="fit-0">45</td><td class="fit-0">45</td><td class="fit-0">56</td><td class="fit-d1">42</td><td class="fit-0">56</td><td class="fit-d1">44</td><td class="fit-0">46</td><td class="fit-0">55</td><td class="fit-a3 fit-gap">86</td><td class="fit-a2">77</td><td class="fit-a1">68</td><td class="fit-a1">61</td><td class="fit-0">59</td><td class="fit-a1">63</td><td class="fit-d1 fit-gap">40</td><td class="fit-0">49</td><td class="fit-d1">42</td><td class="fit-d1">44</td><td class="fit-0">45</td><td class="fit-0">50</td><td class="fit-d2">25</td><td class="fit-d2">27</td><td class="fit-d1">33</td><td class="fit-d2">22</td><td class="fit-d2">22</td><td class="fit-d1">41</td><td class="fit-d1">37</td><td class="fit-d1">40</td><td class="fit-0">47</td><td class="fit-a1">67</td><td class="fit-a3 fit-gap">80</td><td class="fit-a3">85</td><td class="fit-self"></td><td class="fit-a3">90</td>
 		</tr>
 		<tr>
 			<th>Foreign Interests</th>
@@ -4049,13 +4049,15 @@ Drafted in [Numbers behind the formulas](#numbers-behind-the-formulas) and teste
 - A group counts as unlocked when the country has its tech, the way laws already work. The `ig_<group>_unlocked` modifiers stay as a second way in, for events and national spirits. No tech gives them yet.
 - The six contextual groups appear and disappear with the conditions in [Contextual groups](#contextual-groups).
 
-#### 3. Calculate the groups
+#### 3. Calculate the groups (done)
 
 1. **At the start of a game:** every value begins at its target, so nothing drifts in the first months.
 2. **Each month:** rigidity, consciousness, popularity, strength, amenability and militancy, in that order.
 3. **When a law or trait changes:** the average view, and approval's target with it. Approval then moves toward it monthly.
 
-It uses the class figures the economy already works out each month, so it runs after them.
+It uses the class figures the economy already works out each month, so it runs after them. The effects and variables are in the [script reference](#interest-groups).
+
+Tested in the economy simulator: 332 countries at the start of 1857 match a separate calculation, and so does the first month's movement. Not tested in the game itself yet.
 
 #### 4. Show them
 
@@ -4075,7 +4077,7 @@ The Overview screen exists, with bars for legitimacy, rigidity and cohesion, but
 
 ### Open questions
 
-- None for build step 1.
+- Which peoples count as split for the Supernationalists, besides Germans and Italians.
 
 ### Left for later
 
@@ -4134,6 +4136,112 @@ With `--check` it changes nothing and only says which files are out of date.
 - The other formulas, such as institutional position and situation, are not read from here. They become part of the code that calculates the groups.
 
 ### Scripted Effects
+
+#### Interest groups
+
+The effects are at the top of *common/scripted_effects/_internal_politics_effects.txt*. `ig_monthly` works out every group of a country. It runs once at the start of a game and then each month, right after the economy. Content must not call it.
+
+Content can call these in a country's scope. `ig_temp` is the token of a group and `trait_temp` the token of a trait:
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Effect</th>
+			<th>What it does</th>
+			<th>Set first</th>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_add_trait</i></td>
+			<td>Gives a group a trait, and takes away the ones it can't be combined with</td>
+			<td><i>ig_temp</i>, <i>trait_temp</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_remove_trait</i></td>
+			<td>Takes a trait away</td>
+			<td><i>ig_temp</i>, <i>trait_temp</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_change_amenability</i></td>
+			<td>Raises or lowers amenability. It drifts back over time</td>
+			<td><i>ig_temp</i>, <i>x_temp</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_change_climate</i></td>
+			<td>Makes a group more or less attractive in the whole world, between half and double. Works in any scope and drifts back over time</td>
+			<td><i>ig_temp</i>, <i>x_temp</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>political_shock</i></td>
+			<td>Lowers rigidity at once and starts the quiet years again</td>
+			<td><i>x_temp</i>: how much rigidity it costs</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>political_war_lost</i></td>
+			<td>A shock of 15, and five years in which Monarchists lose followers to the radicals</td>
+			<td>Nothing</td>
+		</tr>
+	</table>
+</div>
+
+They have no tooltips yet, so describe what they do in the event or decision itself.
+
+**Shocks the game notices by itself:** a government default, a banking crisis, and a capitulation (as a lost war). Everything else that should count as a shock has to call `political_shock`: revolutions, coups, and wars that end without a capitulation.
+
+What each country stores. A name that ends in `@` is followed by the token of a group or a class, and most have a second variable that ends in `_target@`:
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Variable</th>
+			<th>What it is</th>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_active</i></td>
+			<td>The groups the country has (array)</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_popularity@</i>, <i>ig_strength@</i>, <i>ig_position@</i></td>
+			<td>Percentages. Popularity and strength add up to 100 over all groups, and position over the institutional ones</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_approval@</i>, <i>ig_amenability@</i>, <i>ig_militancy@</i></td>
+			<td>0 to 100</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_view_average@</i>, <i>ig_living@</i></td>
+			<td>The two parts of approval: the average view of the laws, and living conditions</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_traits@</i></td>
+			<td>The traits of a group (array)</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>pops_consciousness@</i></td>
+			<td>Consciousness of a class</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>political_rigidity</i>, <i>political_quiet_months</i></td>
+			<td>Rigidity, and the months since the last shock</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>political_legitimacy_group_target</i></td>
+			<td>The new target for legitimacy. Nothing uses it yet</td>
+		</tr>
+	</table>
+</div>
+
+#### How often each part runs
+
+- **Every month:** rigidity, consciousness, popularity, strength, approval, amenability and militancy.
+- **Every three months, or at once when a law changes:** which groups exist, the shares of minorities, and the religion of the Clergy and Moralists. A new tech can therefore take up to three months to bring its group. A third of the countries take their turn each month.
+- **When a law or trait changes:** the average views.
+
+#### Details the design left open
+
+- **Contextual groups** appear at 5% of the population and go again below 4%, so they don't flicker.
+- **The short list** of a small country goes back to the full one at 80,000 people once it has been above 100,000, for the same reason.
+- **Falling living conditions:** wealth is compared with its own level of about a year ago. A drop of less than 1% doesn't count.
+- **Supernationalists** know two split peoples: Germans and Italians. Switzerland and Luxembourg count as German, so they have the group as well.
 
 ### Scripted Triggers
 
@@ -4290,8 +4398,8 @@ This is the first full version, good enough to build with, and it will get anoth
 			<td>–</td>
 			<td>–</td>
 			<td>Feudal Levies, Professional Army</td>
-			<td>National Militia</td>
-			<td>Tribal Levies, Private Military</td>
+			<td>Tribal Levies, National Militia</td>
+			<td>Private Military</td>
 			<td>Abolished Army</td>
 			<td>–</td>
 			<td>–</td>
@@ -16883,7 +16991,7 @@ These two can be gained by the Clergy or Moralists of any faith, through events,
 		</tr>
 		<tr class="example-row">
 			<td>Land Power</td>
-			<td><p><b>Navy Model:</b> +4 Coastal Defense; +1 Merchant Fleet, No Permanent Navy; −2 Raiding Fleet; −4 Capital Fleet<br><b>Army Model:</b> +3 Professional Army; −1 National Militia; −2 Feudal Levies; −3 Abolished Army</p></td>
+			<td><p><b>Navy Model:</b> +4 Coastal Defense; +1 Merchant Fleet, No Permanent Navy; −2 Raiding Fleet; −4 Capital Fleet<br><b>Army Model:</b> +3 Professional Army; −1 National Militia; −2 Tribal Levies, Feudal Levies; −3 Abolished Army</p></td>
 			<td>Blue Water</td>
 			<td>Army</td>
 			<td>Start</td>
@@ -17367,11 +17475,15 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		</tr>
 		<tr class="example-row">
 			<td>2026-12-30</td>
-			<td><p>Tribal Levies is a new Army Model law. Tribalists want it most (+4). The views of the other 18 groups are Claude's suggestions</p></td>
+			<td><p>Tribal Levies is a new Army Model law. Tribalists want it most (+4). The views of the other 18 groups are Claude's suggestions. Monarchists don't mind it, and Land Power dislikes it as much as Feudal Levies</p></td>
 		</tr>
 		<tr class="example-row">
 			<td>2026-12-30</td>
-			<td><p>Every country that starts without Divine Right has Tribal Levies. That is 63 Chiefdoms, which had National Militia before</p></td>
+			<td><p>Every country that starts without Divine Right has Tribal Levies. That is 63 Chiefdoms, which had National Militia before. So do 15 tribal Chiefdoms that know Divine Right, such as the Sioux and Trarza</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-30</td>
+			<td><p>The game calculates the groups each month, for display only. Which peoples count as split for Supernationalists is still open. For now, Germans and Italians</p></td>
 		</tr>
 	</table>
 </div>
