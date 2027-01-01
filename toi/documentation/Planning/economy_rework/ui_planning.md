@@ -164,7 +164,7 @@ Reuse what `economy_window.gui` already uses:
 - **Industrial** has a second row: how many sectors share it, and Select Sectors, which opens a list to tick (`budget_sectors_menu_container`), the same setting as Macro → Sectors. Its cost includes grants to single companies. Laws can forbid it.
 - **The pie charts** have tooltips with the breakdown (2026-12-31). Asset tax has a slice of its own, and the expenditure slices are the same five groups as the headings, in the colors of the tooltip's text.
 - **Credit Rating** shows AAA to SD from `credit_rating_interest`, what lenders abroad add for debt.
-- **The M13 test panel is gone.** Tariffs wait for the trade tab. Bankrupt and Budget Policy stay gray until those exist.
+- **The M13 test panel is gone.** Tariffs have two rows on the Trade screen since 2027-01-01 (every good at once), until that screen is rebuilt. Bankrupt and Budget Policy stay gray until those exist.
 - Tested by `redux-eco-sim/tools/test_budget_tab.py`, which runs the buttons and the sums.
 
 The plan below is the original one.

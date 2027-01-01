@@ -306,7 +306,26 @@
 			set_variable = { global_market_price@var:r_type = p_return_temp }
 		}
 
+		market_price_index_update = yes
 		market_prices_update = yes
+	}
+	market_price_index_update = {
+		# Scope: Market Leader. Output: price_index, what the market's goods cost together against their base prices (1 = the
+		# same), each weighed by how much of it the market makes. The money supply is measured against what the market makes, not
+		# against what it sells for (currency_market_monthly), so cheap goods don't count as a shrinking economy
+		set_temp_variable = { pi_now = 0 }
+		set_temp_variable = { pi_base = 0 }
+		for_each_loop = {
+			array = global.resource_token_array
+			value = r_type
+			add_to_temp_variable = { pi_now = { value = production@var:r_type multiply = price@var:r_type } }
+			add_to_temp_variable = { pi_base = { value = production@var:r_type multiply = global.base_price@var:r_type } }
+		}
+		set_variable = { price_index = 1 }
+		if = {
+			limit = { check_variable = { pi_base > 0 } }
+			set_variable = { price_index = { value = pi_now divide = pi_base clamp = { min = 0.25 max = 4 } } }
+		}
 	}
 	market_prices_update = {
         if = { # What foreign goods cost, for trade
@@ -437,8 +456,10 @@
 		#   sector_pm_size@<sector>, sector_am_size@<sector> - the method mix: the sector's size on each PM and AM, in the same
 		#     arrays. Not needed for the goods, but this pass finds each method's place in the lists anyway
 		# Subsistence farms (not a sector) add their goods, and each state its pops' demand (pops_need@<good>, get_pop_needs),
-		# construction and retooling. Runs once a month after the country's states update, and whenever market_update asks
-		# for fresh totals
+		# construction and retooling. What industries pay for upkeep buys repairs (global.repairs_goods), and what it costs to
+		# start projects (project_start_spending, investment_monthly) buys services: services_and_repairs is that money.
+		# Runs once a month after the country's states update, and whenever market_update asks for fresh totals
+		set_variable = { repairs_spending = 0 }
 		for_each_loop = {
 			array = global.resource_token_array
 			value = r_type
@@ -475,6 +496,7 @@
 						limit = { check_variable = { output@var:g_token > 0 } }
 						add_to_variable = { PREV.output@var:g_token = output@var:g_token }
 					}
+					add_to_variable = { PREV.repairs_spending = expenses_maintenance@var:g_token }
 					set_temp_variable = { g_size_temp = size@var:g_token }
 					set_temp_variable = { g_scale_temp = input_scale@var:g_token }
 					set_temp_variable = { g_pm_temp = production_method@var:g_token }
@@ -584,6 +606,26 @@
 					add_to_variable = { PREV.states_need@var:r_type = retooling_amount@var:g_token^g_i }
 				}
 			}
+		}
+
+		for_each_loop = { # Repairs
+			array = global.repairs_goods
+			value = r_type
+			index = g_i
+			if = {
+				limit = { check_variable = { price@var:r_type > 0 } }
+				set_temp_variable = { g_amount_temp = global.repairs_goods_share^g_i }
+				multiply_temp_variable = { g_amount_temp = repairs_spending }
+				divide_temp_variable = { g_amount_temp = price@var:r_type }
+				add_to_variable = { states_need@var:r_type = g_amount_temp }
+			}
+		}
+		if = { # Planning and preparing new projects
+			limit = {
+				check_variable = { project_start_spending > 0 }
+				check_variable = { price@token:services > 0 }
+			}
+			add_to_variable = { states_need@token:services = { value = project_start_spending divide = price@token:services } }
 		}
 
 		for_each_loop = { # What each sector made and used

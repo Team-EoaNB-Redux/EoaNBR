@@ -481,7 +481,7 @@ eco_ui_refresh_sector_detail = {
 									check_variable = { o_type = 1 }
 									check_variable = { o_type = 5 }
 								}
-								check_variable = { construction@var:det_sec > 0.001 }
+								check_variable = { opportunity_taken@var:det_sec = 1 }
 							}
 							set_temp_variable = { o_funded = 1 }
 						}
@@ -539,7 +539,7 @@ eco_ui_prog_count_open = {
 			if = {
 				limit = {
 					check_variable = { ps_state:opportunity_type@var:ps_b = 1 }
-					check_variable = { ps_state:construction@var:ps_b = 0 }
+					check_variable = { ps_state:opportunity_taken@var:ps_b = 0 }
 				}
 				add_to_variable = { eco_ui_prog_open@var:ps_b = ps_state:opportunity_size@var:ps_b }
 			}
@@ -756,7 +756,7 @@ eco_ui_prog_outlook = {
 				if = {
 					limit = {
 						check_variable = { po_state:opportunity_type@var:po_b = 1 }
-						check_variable = { po_state:construction@var:po_b = 0 }
+						check_variable = { po_state:opportunity_taken@var:po_b = 0 }
 						check_variable = { po_room > global.investment_min_project }
 					}
 					add_to_variable = {
@@ -1541,30 +1541,40 @@ eco_ui_refresh_sectors = {
 				}
 				if = {
 					limit = { check_variable = { construction@var:b_tok > 0.001 } }
-					add_to_array = { ROOT.eco_ui_build_states = THIS }
-					add_to_array = { ROOT.eco_ui_build_industries = b_tok }
-					add_to_array = { ROOT.eco_ui_build_type = 1 }
-					add_to_array = { ROOT.eco_ui_build_amount = construction@var:b_tok }
-					add_to_array = { ROOT.eco_ui_build_months = construction_time_left@var:b_tok }
-					set_temp_variable = { b_fin = construction_financier@var:b_tok }
-					set_temp_variable = { b_p = 0 }
-					if = {
-						limit = {
-							check_variable = { b_fin = 0 }
-							check_variable = { ROOT.sector_construction_paused@var:b_tok = 1 }
+					set_temp_variable = { sw_b = b_tok }
+					for_loop_effect = { # Each of its two sites (industry_site_swap)
+						start = 0
+						end = 2
+						value = b_site
+						if = {
+							limit = { check_variable = { construction@var:b_tok > 0.001 } }
+							add_to_array = { ROOT.eco_ui_build_states = THIS }
+							add_to_array = { ROOT.eco_ui_build_industries = b_tok }
+							add_to_array = { ROOT.eco_ui_build_type = 1 }
+							add_to_array = { ROOT.eco_ui_build_amount = construction@var:b_tok }
+							add_to_array = { ROOT.eco_ui_build_months = construction_time_left@var:b_tok }
+							set_temp_variable = { b_fin = construction_financier@var:b_tok }
+							set_temp_variable = { b_p = 0 }
+							if = {
+								limit = {
+									check_variable = { b_fin = 0 }
+									check_variable = { ROOT.sector_construction_paused@var:b_tok = 1 }
+								}
+								set_temp_variable = { b_p = 1 }
+							}
+							else_if = {
+								limit = {
+									check_variable = { b_fin > 0 }
+									check_variable = { b_fin < 10500 }
+									check_variable = { global.company_construction_paused@var:b_fin = 1 }
+								}
+								set_temp_variable = { b_p = 1 }
+							}
+							add_to_array = { ROOT.eco_ui_build_paused = b_p }
+							add_to_array = { ROOT.eco_ui_build_financier = b_fin }
 						}
-						set_temp_variable = { b_p = 1 }
+						industry_site_swap = yes
 					}
-					else_if = {
-						limit = {
-							check_variable = { b_fin > 0 }
-							check_variable = { b_fin < 10500 }
-							check_variable = { global.company_construction_paused@var:b_fin = 1 }
-						}
-						set_temp_variable = { b_p = 1 }
-					}
-					add_to_array = { ROOT.eco_ui_build_paused = b_p }
-					add_to_array = { ROOT.eco_ui_build_financier = b_fin }
 				}
 				if = {
 					limit = { check_variable = { retooling_time_left@var:b_tok > 0 } }
@@ -3442,7 +3452,7 @@ eco_ui_refresh_company_totals = {
 			limit = {
 				OR = {
 					check_variable = { cf_debt > com_limit_2 }
-					check_variable = { global.company_unpaid@var:cf_cid > 0.001 }
+					check_variable = { global.company_failing@var:cf_cid = 1 }
 				}
 			}
 			add_to_variable = { eco_ui_com_n_bankruptcy = 1 }
@@ -3621,7 +3631,7 @@ eco_ui_refresh_company = {
 			limit = {
 				OR = {
 					check_variable = { cf_debt > cd_limit_2 }
-					check_variable = { global.company_unpaid@var:cd_cid > 0.001 }
+					check_variable = { global.company_failing@var:cd_cid = 1 }
 				}
 			}
 			set_variable = { eco_ui_cd_status = 4 }
@@ -3767,6 +3777,11 @@ eco_ui_refresh_company = {
 			set_temp_variable = { cd_b = global.company_project_industry@var:cd_cid^cd_h }
 			set_temp_variable = { cd_levels = cd_state:construction@var:cd_b }
 			set_temp_variable = { cd_months = cd_state:construction_time_left@var:cd_b }
+			if = { # Its site is the second there
+				limit = { NOT = { check_variable = { cd_state:construction_financier@var:cd_b = cd_cid } } }
+				set_temp_variable = { cd_levels = cd_state:construction_second@var:cd_b }
+				set_temp_variable = { cd_months = cd_state:construction_second_time_left@var:cd_b }
+			}
 			add_to_array = { eco_ui_cd_p_states = cd_state }
 			add_to_array = { eco_ui_cd_p_inds = cd_b }
 			add_to_array = { eco_ui_cd_p_levels = cd_levels }
@@ -3800,7 +3815,7 @@ eco_ui_refresh_company = {
 								check_variable = { cd_b = cd_focus }
 								var:cd_state = {
 									check_variable = { opportunity_type@var:cd_b = 1 }
-									check_variable = { construction@var:cd_b = 0 }
+									check_variable = { opportunity_taken@var:cd_b = 0 }
 									is_owned_by = var:cd_owner
 								}
 							}
@@ -4313,7 +4328,7 @@ eco_ui_state_figures = {
 			if = { limit = { check_variable = { construction@var:sf_b > 0 } } add_to_temp_variable = { sf_builds = 1 } }
 			if = {
 				limit = { check_variable = { global.building_rgo@var:sf_b = 1 } }
-				set_temp_variable = { sf_free = { value = known_deposits@var:sf_b subtract = size@var:sf_b subtract = construction@var:sf_b } }
+				set_temp_variable = { sf_free = { value = known_deposits@var:sf_b subtract = size@var:sf_b subtract = construction@var:sf_b subtract = construction_second@var:sf_b } }
 				if = { limit = { check_variable = { sf_free > 0.249 } NOT = { check_variable = { sf_b = token:wood } } } add_to_temp_variable = { sf_open = 1 } } # A forest is no deposit
 			}
 			if = {
@@ -4666,7 +4681,7 @@ eco_ui_state_build_check = {
 	# State scope. Inputs (temp): bc_b, an industry, and sd_own (1 if the player owns the state and no enemy occupies it). What one more
 	# level of it would cost the government, and whether it can build it
 	# Outputs (temp): bc_why (0 it can; 1 not its own state, 2 its laws forbid it, 3 a monopoly, 4 no technology, 5 the crop
-	#   doesn't grow here, 6 someone else is building it, 7 no free slot, 8 no free farmland, 9 no deposits left to work,
+	#   doesn't grow here, 6 two others are building it, 7 no free slot, 8 no free farmland, 9 no deposits left to work,
 	#   10 the treasury can't start it), bc_room (levels there is room for, up to 5), bc_now (what starting a level costs, more
 	#   the less efficient the government is), bc_cost (with its monthly bills, which are only the goods), bc_months
 	set_temp_variable = { bc_why = 0 }
@@ -4674,7 +4689,7 @@ eco_ui_state_build_check = {
 	set_temp_variable = { industry_token = bc_b }
 	if = {
 		limit = { check_variable = { global.building_rgo@var:bc_b = 1 } }
-		set_temp_variable = { bc_room = { value = known_deposits@var:bc_b subtract = size@var:bc_b subtract = construction@var:bc_b max = 0 min = 5 } }
+		set_temp_variable = { bc_room = { value = known_deposits@var:bc_b subtract = size@var:bc_b subtract = construction@var:bc_b subtract = construction_second@var:bc_b max = 0 min = 5 } }
 		if = { limit = { check_variable = { bc_room < 0.05 } } set_temp_variable = { bc_why = 9 } }
 	}
 	if = {
@@ -4690,7 +4705,7 @@ eco_ui_state_build_check = {
 					check_variable = { construction@var:bc_farm > 0 }
 					check_variable = { global.building_arable_land_use@var:bc_farm > 0 }
 				}
-				set_temp_variable = { bc_taken = { value = construction@var:bc_farm multiply = global.building_arable_land_use@var:bc_farm } }
+				set_temp_variable = { bc_taken = { value = construction@var:bc_farm add = construction_second@var:bc_farm multiply = global.building_arable_land_use@var:bc_farm } }
 				subtract_from_temp_variable = { bc_land = bc_taken }
 			}
 		}
@@ -4710,8 +4725,9 @@ eco_ui_state_build_check = {
 	}
 	if = {
 		limit = {
-			check_variable = { construction@var:bc_b > 0 }
+			check_variable = { construction_second@var:bc_b > 0 } # Both sites are others'
 			NOT = { check_variable = { construction_financier@var:bc_b = owner } }
+			NOT = { check_variable = { construction_second_financier@var:bc_b = owner } }
 		}
 		set_temp_variable = { bc_why = 6 }
 	}
@@ -5101,12 +5117,15 @@ eco_ui_refresh_state_overview = {
 			if = {
 				limit = {
 					check_variable = { construction@var:bc_b > 0 }
-					check_variable = { construction_financier@var:bc_b = sd_me }
+					OR = {
+						check_variable = { construction_financier@var:bc_b = sd_me }
+						check_variable = { construction_second_financier@var:bc_b = sd_me }
+					}
 				}
 				set_temp_variable = { sd_ours = sd_own }
 			}
 			set_variable = { PREV.eco_ui_sd_w_size^sd_w = size@var:bc_b }
-			set_variable = { PREV.eco_ui_sd_w_con^sd_w = construction@var:bc_b }
+			set_variable = { PREV.eco_ui_sd_w_con^sd_w = { value = construction@var:bc_b add = construction_second@var:bc_b } }
 			eco_ui_state_industry_facts = yes
 		}
 		set_variable = { eco_ui_sd_w_why^sd_w = bc_why }
@@ -5280,8 +5299,6 @@ eco_ui_refresh_state_deposits = {
 				round_temp_variable = sd_bar2
 				set_temp_variable = { sd_can = 0 }
 				if = { limit = { check_variable = { owner:treasury < prospecting_cost@var:r_token } } set_temp_variable = { sd_can = 7 } }
-				set_temp_variable = { sd_idle = { value = known_deposits@var:r_token subtract = size@var:r_token } }
-				if = { limit = { check_variable = { sd_idle > 0.01 } } set_temp_variable = { sd_can = 3 } }
 				if = { limit = { check_variable = { potential_deposits@var:r_token < 0.01 } } set_temp_variable = { sd_can = 2 } }
 				if = { limit = { check_variable = { owner:modifier@eco_government_investment_disabled > 0 } } set_temp_variable = { sd_can = 6 } }
 				if = {
@@ -5416,7 +5433,8 @@ eco_ui_refresh_state_industries = {
 			add_to_array = { PREV.eco_ui_sd_i_size = size@var:bc_b }
 			add_to_array = { PREV.eco_ui_sd_i_profit = sd_made }
 			add_to_array = { PREV.eco_ui_sd_i_margin = sd_margin }
-			add_to_array = { PREV.eco_ui_sd_i_con = construction@var:bc_b }
+			set_temp_variable = { sd_builds = { value = construction@var:bc_b add = construction_second@var:bc_b } }
+			add_to_array = { PREV.eco_ui_sd_i_con = sd_builds }
 			add_to_array = { PREV.eco_ui_sd_i_pm = production_method@var:bc_b }
 			add_to_array = { PREV.eco_ui_sd_i_am = automation_method@var:bc_b }
 			add_to_array = { PREV.eco_ui_sd_i_work = sd_work }
@@ -5746,6 +5764,16 @@ eco_ui_refresh_state_industry = {
 
 		# Building
 		set_temp_variable = { si_done = 0 }
+		set_temp_variable = { si_second = 0 }
+		if = { # The player's own site, if it's the second
+			limit = {
+				check_variable = { construction_second_financier@var:si_b = owner }
+				NOT = { check_variable = { construction_financier@var:si_b = owner } }
+			}
+			set_temp_variable = { si_second = 1 }
+			set_temp_variable = { sw_b = si_b }
+			industry_site_swap = yes
+		}
 		set_temp_variable = { si_togo = { value = construction_time_left@var:si_b multiply = construction@var:si_b } }
 		set_temp_variable = { si_span = { value = construction_progress@var:si_b add = si_togo } }
 		if = { limit = { check_variable = { si_span > 0 } } set_temp_variable = { si_done = { value = construction_progress@var:si_b multiply = 100 divide = si_span clamp = { min = 1 max = 100 } } } }
@@ -5755,6 +5783,7 @@ eco_ui_refresh_state_industry = {
 		set_variable = { PREV.eco_ui_si_months = construction_time_left@var:si_b }
 		set_variable = { PREV.eco_ui_si_bill = construction_cost@var:si_b }
 		set_variable = { PREV.eco_ui_si_done = si_done }
+		if = { limit = { check_variable = { si_second = 1 } } industry_site_swap = yes }
 
 		# Methods. What they would add to profit, at the share of jobs filled now
 		set_temp_variable = { inv_util = 1 }
@@ -6398,13 +6427,29 @@ eco_ui_state_cancel = {
 			if = {
 				limit = {
 					check_variable = { construction@var:bl_b > 0 }
-					check_variable = { construction_financier@var:bl_b = bl_me }
+					OR = {
+						check_variable = { construction_financier@var:bl_b = bl_me }
+						check_variable = { construction_second_financier@var:bl_b = bl_me }
+					}
+				}
+				# Its newest site first (industry_site_swap)
+				set_temp_variable = { sw_b = bl_b }
+				set_temp_variable = { bl_second = 0 }
+				if = {
+					limit = {
+						check_variable = { construction_second@var:bl_b > 0 }
+						check_variable = { construction_second_financier@var:bl_b = bl_me }
+					}
+					set_temp_variable = { bl_second = 1 }
+					industry_site_swap = yes
 				}
 				set_temp_variable = { bl_left = { value = construction@var:bl_b subtract = cancel_levels_temp } }
 				if = { limit = { check_variable = { bl_left < 0.005 } } set_temp_variable = { bl_left = 0 } }
 				set_variable = { construction_progress@var:bl_b = { value = construction_progress@var:bl_b multiply = bl_left divide = construction@var:bl_b } }
 				set_variable = { construction@var:bl_b = bl_left }
 				if = { limit = { check_variable = { bl_left = 0 } } set_variable = { construction_financier@var:bl_b = 0 } }
+				if = { limit = { check_variable = { bl_second = 1 } } industry_site_swap = yes }
+				industry_site_promote = yes
 				set_temp_variable = { iuc_industry = bl_b }
 				industry_update_construction_retooling = yes
 				reload_industries_array = yes

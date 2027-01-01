@@ -77,6 +77,9 @@ _reset = {
         sectors_update = yes
     }
 
+    # Building already under way
+    every_country = { construction_startup = yes }
+
     # Settle: incomes, what people buy, prices and dividends all depend on each other. Without these rounds the first months'
     # demand is far too low, so prices start near their floor and overshoot later
     for_loop_effect = {
@@ -99,6 +102,11 @@ _reset = {
         }
         every_country = {
             sectors_update = yes
+            if = { # Some months of people's savings already wait to be invested, which is why they now save less
+                limit = { check_variable = { settle_temp = 0 } }
+                update_country_pop_stats = yes
+                set_variable = { investment_fund = { value = pops_investment multiply = global.investment_start_months } }
+            }
         }
     }
 
@@ -128,18 +136,21 @@ _reset = {
     every_country = { government_budget_commit = yes }
     money_startup = yes
 
-    # What sectors and investors already saved for building, or construction would take most of a year to get going and the goods
-    # it needs would have no buyers
+    # What sectors already saved: the reserve they keep (investment_surplus_payout) and the bills for what they have under way.
+    # If they had to save it first, that money would be missing from demand
     every_country = {
+        sectors_update = yes
+        investment_confidence_calc = yes
         for_each_loop = {
             array = sectors
             value = s_token
-            if = {
-                limit = { check_variable = { sector_retained@var:s_token > 0 } }
-                set_variable = { sector_capital@var:s_token = { value = sector_retained@var:s_token multiply = global.investment_start_months } }
-            }
+            bank_sector_assets_update = yes
+            set_variable = { sector_capital@var:s_token = { value = sector_asset_value@var:s_token multiply = conf_reserve_temp } }
+            set_variable = { sector_construction_reserve@var:s_token = sector_construction_remaining@var:s_token }
+            # What it still costs to get new projects ready (investment_monthly), at the pace of what's being built
+            add_to_variable = { project_start_fund = { value = sector_construction_bill@var:s_token multiply = global.start_construction_cost_multiplier multiply = global.project_start_months } }
         }
-        set_variable = { investment_fund = { value = pops_investment multiply = global.investment_start_months } }
+        set_variable = { project_start_spending = { value = project_start_fund divide = global.project_start_months } }
     }
     set_temp_variable = { prices_snap_temp = 0 }
 
@@ -549,7 +560,23 @@ initialize_country = {
     global_variables = {
         set_variable = { global.month = 0 }
         set_variable = { global.years_passed = 0 }
-        set_variable = { global.eco_cycle_enabled = 0 } # Economic booms & busts (check_economic_cycle). Off: its boom ideas feed share bubbles until every exchange crashes (M14)
+        set_variable = { global.eco_cycle_enabled = 1 } # The economic cycle, booms and recessions with their modifiers (check_economic_cycle). 0 turns it off
+        set_variable = { global.cycle_trend_months = 24 } # Growth is measured against the trend of about this long
+        set_variable = { global.cycle_smooth_months = 4 }
+        set_variable = { global.cycle_growth_normal = 2 } # Percent a year: what growth starts at
+        set_variable = { global.cycle_months_up = 6 } # Months between two steps up ...
+        set_variable = { global.cycle_months_down = 3 } # ... and two steps down
+        # Growth a year, in percent, above which the economy is in depression, recession, stagnation, steady growth, fast growth and boom
+        clear_array = global.cycle_growth_from
+        add_to_array = { global.cycle_growth_from = -12 }
+        add_to_array = { global.cycle_growth_from = -7 }
+        add_to_array = { global.cycle_growth_from = -2 }
+        add_to_array = { global.cycle_growth_from = 0.5 }
+        add_to_array = { global.cycle_growth_from = 5 }
+        add_to_array = { global.cycle_growth_from = 8 }
+        set_variable = { global.cycle_crisis_stagnation = 10 } # How severe an economic crisis is when it holds the economy in stagnation at best ...
+        set_variable = { global.cycle_crisis_recession = 30 } # ... in a recession ...
+        set_variable = { global.cycle_crisis_depression = 80 } # ... and in a depression
         
         resources_global_var_setup = yes
 
@@ -558,7 +585,7 @@ initialize_country = {
         #Investment
             # Pop investment appetite is damped when the investment fund accumulates undeployed capital (it can't
             # find opportunities to spend on). Overhang = investment_fund / gdp*tolerance.
-            set_variable = { global.investment_pool_tolerance = 0.25 } # Ratio of monthly GDP at when fund is dampened to floor
+            set_variable = { global.investment_pool_tolerance = 1 } # Months of GDP idle in the general pool at which pops put in only the floor below
             set_variable = { global.investment_pool_appetite_floor = 0.1 } # Minimum contribution multiplier (pops still trickle in a little)
         #
 
@@ -836,6 +863,28 @@ initialize_country = {
             set_variable = { global.homes_density_max = 8 }
             set_variable = { global.homes_density_cost = 0.4 } # What each step of density adds to the building's cost
             set_variable = { global.homes_steel = 0.5 } # Steel for a thousand people's homes per step of density
+            clear_array = global.repairs_goods # What industries' upkeep buys, as shares of its money
+            clear_array = global.repairs_goods_share
+            add_to_array = { global.repairs_goods = token:services }
+            add_to_array = { global.repairs_goods_share = 0.4 }
+            add_to_array = { global.repairs_goods = token:textiles }
+            add_to_array = { global.repairs_goods_share = 0.1 }
+            add_to_array = { global.repairs_goods = token:copper }
+            add_to_array = { global.repairs_goods_share = 0.03 }
+            add_to_array = { global.repairs_goods = token:chemicals }
+            add_to_array = { global.repairs_goods_share = 0.1 }
+            add_to_array = { global.repairs_goods = token:machinery }
+            add_to_array = { global.repairs_goods_share = 0.1 }
+            add_to_array = { global.repairs_goods = token:steel }
+            add_to_array = { global.repairs_goods_share = 0.04 }
+            add_to_array = { global.repairs_goods = token:tools }
+            add_to_array = { global.repairs_goods_share = 0.05 }
+            add_to_array = { global.repairs_goods = token:wood }
+            add_to_array = { global.repairs_goods_share = 0.05 }
+            add_to_array = { global.repairs_goods = token:coal }
+            add_to_array = { global.repairs_goods_share = 0.05 }
+            add_to_array = { global.repairs_goods = token:consumer_goods }
+            add_to_array = { global.repairs_goods_share = 0.08 }
             clear_array = global.homes_goods # What a thousand people's homes of ordinary quality take
             clear_array = global.homes_goods_amount
             add_to_array = { global.homes_goods = token:services }
@@ -859,7 +908,7 @@ initialize_country = {
             set_variable = { global.homes_rent_speed = 0.1 } # Share of the way rent moves to its target each month
             set_variable = { global.homes_scarcity = 3 } # Rent rises by this many % for each 1% that homes are short, and falls as much for each 1% that stand empty
             set_variable = { global.homes_vacancy = 1.03 } # Homes investors build per person who needs one
-            set_variable = { global.homes_build_rate = 0.01 } # Most homes investors build a month, as a share of the people who need one
+            set_variable = { global.homes_build_rate = 0.004 } # Most homes investors build a month, as a share of the people who need one
             set_variable = { global.homes_decay = 0.001 } # Share of homes that wear out each month
             set_variable = { global.homes_own_wealth = 15 } # The middle class owns no homes at this wealth ...
             set_variable = { global.homes_own_per_wealth = 0.02 } # ... and this share more per level above it ...
@@ -937,6 +986,8 @@ initialize_country = {
             set_variable = { global.migration_land_pull = 0.1 } # Points of pull for land for a thousand more peasants; an open job is 1 a thousand
             set_variable = { global.migration_city_pull = 0.02 } # ... for a thousand workers and middle class who live there already
             set_variable = { global.migration_size_pull = 0.001 } # ... and for a thousand people of any kind
+            set_variable = { global.migration_founders = 0.2 } # Thousands of first settlers a turn at most, where hardly anyone lives yet
+            set_variable = { global.migration_founders_until = 2 } # ... which is fewer than this many thousands
             set_variable = { global.migration_room_max = 100 } # Most points for jobs, and most for land
             set_variable = { global.migration_known = 1.3 } # How much more of its own cultures' movers a state takes than its share ...
             set_variable = { global.migration_known_homeland = 1.6 } # ... and in their homeland
@@ -973,7 +1024,7 @@ initialize_country = {
         #Orders for homes, and forests
             set_variable = { global.homes_order_share = 0.05 } # Homes the government orders at a time, as a share of the people who need one
             set_variable = { global.homes_order_months = 12 }
-            set_variable = { global.forest_per_logging = 2 } # Forest a level of logging needs, in units of farmland: about 1,000 square kilometers
+            set_variable = { global.forest_per_logging = 1.6 } # Forest a level of logging needs, in units of farmland: about 800 square kilometers
             set_variable = { global.forest_min_logging = 0.5 } # Less forest than this many levels need isn't logged
             set_variable = { global.forest_clear_yield = 1.5 } # Logging a forest supports while it's being cleared ...
             set_variable = { global.forest_regrow_yield = 0.75 } # ... and while it's regrown
@@ -994,7 +1045,7 @@ initialize_country = {
             # Food - For living | 1.0
             clear_array = global.pops_spending_weight_val@token:food # How much weight to add
             clear_array = global.pops_spending_weight_wealth@token:food # What wealth level to add at
-            add_to_array = { global.pops_spending_weight_val@token:food = 1.0 }
+            add_to_array = { global.pops_spending_weight_val@token:food = 1.1 }
             add_to_array = { global.pops_spending_weight_wealth@token:food = 0 }
 
             # Luxuries - Wealthy need | 1.0
@@ -1552,7 +1603,15 @@ initialize_country = {
         set_variable = { global.industry_decay_floor = 0.1 } # Size below which it closes
         # Investment (M09, §13, _economy_investment.txt)
         set_variable = { global.investment_target_utilisation = 80 } # A sector expands while its target utilisation is above this, toward the capacity it wants (Q120)
-        set_variable = { global.investment_start_months = 4 } # Months of its profit and savings each country starts with, ready to build (_reset)
+        set_variable = { global.investment_start_months = 4 } # Months of people's investment each country's general pool starts with (_reset)
+        set_variable = { global.investment_hold_share = 0.75 } # Share of their money that investors leave for later months, so savings turn into building gradually
+        set_variable = { global.project_start_months = 6 } # Months over which what it costs to start projects is spent, on services
+        set_variable = { global.investment_hold_floor = 300 } # ... though a sector or company can always spend this much,
+        set_variable = { global.investment_hold_floor_pool = 1000 } # ... and the general pool this much
+        set_variable = { global.construction_start_chance = 0.45 } # Share of industries that start the game with a site under way (construction_startup) ...
+        set_variable = { global.construction_join_months = 3 } # New levels join a site of the same payer this many months old. Later ones start a second site (industry_site_open)
+        set_variable = { global.investment_prospect_reserve = 1.5 } # Investors prospect once the known deposits are less than this x what's worked
+        set_variable = { global.construction_start_size = 0.3 } # ... as a share of their size
         set_variable = { global.investment_min_project = 0.1 } # Smallest expansion worth starting, in levels, and the lowest a sector's minimum for a partly funded one falls to (Q126)
         set_variable = { global.investment_min_project_start = 1 } # A sector's minimum for a partly funded project, in levels, in the month after its last start (Q126)
         set_variable = { global.investment_min_project_step = 0.1 } # How much that minimum falls each month the sector starts nothing
@@ -1588,6 +1647,8 @@ initialize_country = {
         set_variable = { global.company_found_growth = 1.2 } # A seed's ROI is divided by this for each company the country has, so founding slows as companies multiply (Q137, Q151)
         set_variable = { global.company_found_industry_penalty = 0.5 } # A seed's ROI is multiplied by this for each company the country already has in its industry (Q144)
         set_variable = { global.company_insolvency_limit = 1 } # A company is insolvent when its debt is above this x its asset value. Its construction pauses at global.sector_debt_limit (Q131, Q140)
+        set_variable = { global.company_unpaid_limit = 3 } # A company is insolvent too after more than this many months with bills it can't pay or borrow for,
+        set_variable = { global.company_unpaid_share = 0.05 } # once they pass this part of what it's worth. None of it in a crisis of severity 50 or more
         set_variable = { global.company_bailout_cooldown = 60 } # Months before a bailed-out company can be bailed out again (Q141)
         set_variable = { global.company_buyout_share = 0.5 } # Share of a plant's local owners the government buys out to found a state company
         clear_array = global.company_grant_rates # A month's grant to one company, as a share of its asset value, by level (company_set_grant)
@@ -1771,6 +1832,10 @@ initialize_country = {
         # Manufacturing Base (M08): the size of a country's manufacturing industries, plus content's bonuses (manufacturing_base_update)
         set_variable = { global.manufacturing_contract_cost = 20 } # Monthly cost of each contracted factory (Q113, cut from 100 on 2026-12-31: the US's 10 cost twice its real army and navy)
         set_variable = { global.state_building_factory_cost = 100 } # What a civilian factory's work costs a month when the government builds HOI4's buildings (state_building_quote)
+        # How much workshops without machines (an industry's first production method) count for the Manufacturing Base: hand weavers can't make guns
+        set_variable = { global.manufacturing_hand_share@token:textile_mill = 0.2 }
+        set_variable = { global.manufacturing_hand_share@token:consumer_goods_factory = 0.2 }
+        set_variable = { global.manufacturing_hand_share@token:tooling_workshop = 0.2 }
         set_variable = { global.manufacturing_contract_share_default = 10 } # Civilian Economy's contracted share, %: content's factory bonuses count at it (Q111). The laws set each country's (Q114)
         # How fast HOI4's factories move to the contracts' targets (manufacturing_contracts_monthly, Q115): the % of the gap a
         # factory type closes each month when it grows, and when it shrinks. Every move is at least one factory

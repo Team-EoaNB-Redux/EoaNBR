@@ -311,7 +311,10 @@ _country_advance_time = {
 	if = {
 		limit = {
 			check_variable = { global.eco_cycle_enabled = 1 }
-			check_variable = { global.years_passed > 0 }
+			OR = {
+				check_variable = { global.years_passed > 0 }
+				check_variable = { crisis_severity > 0 }
+			}
 		}
 		check_economic_cycle = yes
 	}
@@ -463,11 +466,8 @@ r_weekly_trade = {
 }
 
 
-on_monthly_industries = {
-    for_each_loop = { # Building Construction & Retooling
-        array = industries
-        value = om_building
-
+industry_site_progress = {
+    # State scope. Input: om_building. A month's work on its first site (industry_site_swap), and what's built once it's done
         set_temp_variable = { om_financer_temp = construction_financier@var:om_building }
         if = {
             limit = {
@@ -537,7 +537,27 @@ on_monthly_industries = {
 
                 set_variable = { construction_financier@var:om_building = 0 }
                 set_variable = { construction@var:om_building = 0 }
+                set_variable = { construction_progress@var:om_building = 0 }
             }
+        }
+}
+
+on_monthly_industries = {
+    for_each_loop = { # Building Construction & Retooling
+        array = industries
+        value = om_building
+
+        if = {
+            limit = { check_variable = { construction@var:om_building > 0 } }
+            set_temp_variable = { sw_b = om_building }
+            industry_site_progress = yes
+            if = {
+                limit = { check_variable = { construction_second@var:om_building > 0 } }
+                industry_site_swap = yes
+                industry_site_progress = yes
+                industry_site_swap = yes
+            }
+            industry_site_promote = yes
         }
         if = {
             limit = {
@@ -1086,7 +1106,12 @@ migration_monthly = {
 
 	# First sweep: each state's pull and push, and who leaves
 	every_owned_state = {
-		limit = { check_variable = { pops > 0.5 } }
+		limit = {
+			OR = {
+				check_variable = { pops > 0.5 }
+				check_variable = { subsistence_capacity > 0.05 } # Nobody lives there yet, but people could
+			}
+		}
 		migration_state_leave = yes
 	}
 
@@ -1766,8 +1791,7 @@ migration_state_leave = {
 state_settlement_quote = {
 	# State scope. Encourage Settlement (Q186): the government pays for the trip of everyone who moves here, and more people come.
 	# Outputs (temp): se_room, how many more people have land or a job here (K people), se_each, what a thousand settlers cost, and
-	#   se_why, why it can't be ordered: 0 it can, 1 occupied, 2 no land and no jobs, 3 nobody can come, 4 hardly anyone lives here
-	#   (people only move to states with more than 500)
+	#   se_why, why it can't be ordered: 0 it can, 1 occupied, 2 no land and no jobs, 3 nobody can come
 	set_temp_variable = {
 		se_room = {
 			value = { value = subsistence_capacity subtract = pops_workforce@token:peasants max = 0 }
@@ -1778,7 +1802,6 @@ state_settlement_quote = {
 	}
 	set_temp_variable = { se_each = { value = global.settlement_wages multiply = base_wage } }
 	set_temp_variable = { se_why = 0 }
-	if = { limit = { NOT = { check_variable = { pops > 0.5 } } } set_temp_variable = { se_why = 4 } }
 	if = {
 		limit = { owner = { check_variable = { num_owned_states < 2 } } }
 		set_temp_variable = { se_limit = { value = global.immigration_limit add = owner:modifier@immigration_limit } }
@@ -1955,6 +1978,10 @@ migration_state_arrive = {
 		limit = { check_variable = { occupied = 0 } }
 		set_temp_variable = { mgr_got = migration_known_got }
 		set_temp_variable = { mgr_a = { value = migration_pull multiply = mgr_n divide = mgr_pull_all } }
+		if = { # The first settlers of a place where hardly anyone lives: too few people to draw others, but someone wants the land
+			limit = { check_variable = { pops < global.migration_founders_until } }
+			set_temp_variable = { mgr_a = { value = mgr_a max = { value = subsistence_capacity divide = global.pops_workforce_participation min = global.migration_founders } } }
+		}
 		if = {
 			limit = {
 				OR = {
@@ -1985,7 +2012,12 @@ migration_state_arrive = {
 					if = {
 						limit = { NOT = { is_in_array = { array = pops_culture_array value = mgr_c } } }
 						if = {
-							limit = { NOT = { check_variable = { mgr_k < global.culture_trim_people } } }
+							limit = {
+								OR = {
+									NOT = { check_variable = { mgr_k < global.culture_trim_people } }
+									check_variable = { pops_culture_array^num = 0 }
+								}
+							}
 							add_to_array = { pops_culture_array = mgr_c }
 							set_variable = { percentage@var:mgr_c = 0 }
 						}
@@ -2058,13 +2090,22 @@ migration_settle = {
 	add_to_variable = { percentage@var:mgr_as = mgr_k }
 	if = { limit = { NOT = { check_variable = { mgr_k < global.culture_trim_people } } } set_variable = { culture_newcomers@var:mgr_as = 1 } } # So they aren't trimmed this year (assimilation_yearly)
 	set_temp_variable = { mgr_r = global.main_religion@var:mgr_c }
-	if = { limit = { check_variable = { mgr_r = 0 } } set_temp_variable = { mgr_r = pops_religion_array^0 } }
+	if = { limit = { check_variable = { mgr_r = 0 } check_variable = { pops_religion_array^num > 0 } } set_temp_variable = { mgr_r = pops_religion_array^0 } }
 	else_if = {
 		limit = {
 			check_variable = { percentage@var:mgr_r = 0 }
 			NOT = { is_in_array = { array = pops_religion_array value = mgr_r } }
 		}
-		if = { limit = { check_variable = { mgr_k > global.culture_trim_people } } add_to_array = { pops_religion_array = mgr_r } }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { mgr_k > global.culture_trim_people }
+					check_variable = { pops_religion_array^num = 0 }
+				}
+				NOT = { check_variable = { mgr_r = 0 } }
+			}
+			add_to_array = { pops_religion_array = mgr_r }
+		}
 		else = { set_temp_variable = { mgr_r = pops_religion_array^0 } } # A handful of people: they'd be trimmed anyway
 	}
 	add_to_variable = { percentage@var:mgr_r = mgr_k }
@@ -3537,198 +3578,96 @@ pops_wealth_monthly = {
 	set_variable = { pops_wealth_progress@var:current_pop_token = pops_wealth_progress_temp }
 }
 # Economic Booms/Busts
+# The economic cycle. Country scope, monthly, from the second year on, or from a crisis before that.
+# It measures real growth: what the country's states make now, at constant prices (gdp_amount over the market's price_index),
+# against the trend of those same states over about global.cycle_trend_months. So neither inflation nor land won or lost counts.
+#   cycle_trend (state) - that trend. It starts as if the state had been growing at global.cycle_growth_normal
+#   economic_growth - percent a year, smoothed over global.cycle_smooth_months
+#   economic_cycle_months - months since the situation last changed, by this or by content (improve_economic_situation and so on)
+# The situation then moves one step at a time towards what the growth calls for (global.cycle_growth_from), after at least
+# global.cycle_months_up months for a step up and global.cycle_months_down for one down. An economic crisis holds it down
+# (global.cycle_crisis_stagnation, _recession and _depression: the severity from which it can't be better), one step a month
 check_economic_cycle = {
-	set_temp_variable = { total_temp = 0 }
-	set_temp_variable = { number_of_prospering_states = 0 } # >3% above average GDP over past 3 yrs
-	set_temp_variable = { number_of_growing_states = 0 } # above average
-	set_temp_variable = { number_of_declining_states = 0 } # below average
-	set_temp_variable = { number_of_falling_states = 0 } # >3% below avg
+	set_temp_variable = { cy_price = 1 }
+	var:market_leader = {
+		if = { limit = { check_variable = { price_index > 0.01 } } set_temp_variable = { cy_price = price_index } }
+	}
+	set_temp_variable = { cy_now = 0 }
+	set_temp_variable = { cy_trend = 0 }
 	every_owned_state = {
-		set_temp_variable = { ratio_temp = gdp_amount }
-		divide_temp_variable = { ratio_temp = gdp_average }
-
-		set_temp_variable = { share_temp = gdp_amount }
-		divide_temp_variable = { share_temp = 1000 }
-
-		if = { limit = { check_variable = { ratio_temp > 1.03 } }
-			add_to_temp_variable = { number_of_prospering_states = share_temp }
+		set_temp_variable = { cy_x = { value = gdp_amount divide = cy_price } }
+		if = {
+			limit = { NOT = { check_variable = { cycle_trend > 0 } } }
+			set_variable = { cycle_trend = { value = global.cycle_growth_normal multiply = global.cycle_trend_months divide = -1200 add = 1 multiply = cy_x } }
 		}
-		else_if = { limit = { check_variable = { ratio_temp < 0.97 } }
-			add_to_temp_variable = { number_of_falling_states = share_temp }
-		}
-		else_if = { limit = { check_variable = { ratio_temp < 1 } }
-			add_to_temp_variable = { number_of_declining_states = share_temp }
-		}
-		else = {
-			add_to_temp_variable = { number_of_growing_states = share_temp }
-		}
-
-		add_to_temp_variable = { total_temp = share_temp }
+		add_to_temp_variable = { cy_now = cy_x }
+		add_to_temp_variable = { cy_trend = cycle_trend }
+		add_to_variable = { cycle_trend = { value = cy_x subtract = cycle_trend divide = global.cycle_trend_months } }
 	}
+	if = {
+		limit = { check_variable = { cy_trend > 0.001 } }
+		set_temp_variable = { cy_growth = { value = cy_now divide = cy_trend subtract = 1 multiply = 1200 divide = global.cycle_trend_months clamp = { min = -50 max = 50 } } }
+		if = {
+			limit = { NOT = { has_variable = economic_growth } }
+			set_variable = { economic_growth = global.cycle_growth_normal }
+		}
+		add_to_variable = { economic_growth = { value = cy_growth subtract = economic_growth divide = global.cycle_smooth_months } }
+	}
+	add_to_variable = { economic_cycle_months = 1 }
 
-	divide_temp_variable = { number_of_prospering_states = total_temp }
-	divide_temp_variable = { number_of_growing_states = total_temp }
-	divide_temp_variable = { number_of_declining_states = total_temp }
-	divide_temp_variable = { number_of_falling_states = total_temp }
-
-	set_temp_variable = { growing_portion = number_of_growing_states }
-	add_to_temp_variable = { growing_portion = number_of_prospering_states }
-	
-	set_temp_variable = { declining_portion = number_of_declining_states }
-	add_to_temp_variable = { declining_portion = number_of_falling_states }
-
-	# Eco statuses:
-	# -2 - Recession
-	# -1 - Downturn
-	# 0 - Recovery
-	# 1 - Downturn (from Boom)
-	# 2 - Boom
-
+	# Steps: 0 free fall, 1 depression, 2 recession, 3 stagnation, 4 steady growth, 5 fast growth, 6 boom
+	set_temp_variable = { cy_step = 4 }
+	if = { limit = { has_idea = free_fall } set_temp_variable = { cy_step = 0 } }
+	else_if = { limit = { has_idea = depression } set_temp_variable = { cy_step = 1 } }
+	else_if = { limit = { has_idea = recession } set_temp_variable = { cy_step = 2 } }
+	else_if = { limit = { has_idea = stagnation } set_temp_variable = { cy_step = 3 } }
+	else_if = { limit = { has_idea = fast_growth } set_temp_variable = { cy_step = 5 } }
+	else_if = { limit = { has_idea = economic_boom } set_temp_variable = { cy_step = 6 } }
+	set_temp_variable = { cy_goal = 0 }
+	for_each_loop = {
+		array = global.cycle_growth_from
+		value = cy_from
+		if = { limit = { check_variable = { economic_growth > cy_from } } add_to_temp_variable = { cy_goal = 1 } }
+	}
+	set_temp_variable = { cy_down_temp = global.cycle_months_down }
+	set_temp_variable = { cy_most = 6 }
+	if = { limit = { check_variable = { crisis_severity > global.cycle_crisis_depression } } set_temp_variable = { cy_most = 1 } }
+	else_if = { limit = { check_variable = { crisis_severity > global.cycle_crisis_recession } } set_temp_variable = { cy_most = 2 } }
+	else_if = { limit = { check_variable = { crisis_severity > global.cycle_crisis_stagnation } } set_temp_variable = { cy_most = 3 } }
+	if = {
+		limit = { check_variable = { cy_step > cy_most } }
+		set_temp_variable = { cy_down_temp = 1 }
+	}
+	if = {
+		limit = { check_variable = { cy_goal > cy_most } }
+		set_temp_variable = { cy_goal = cy_most }
+	}
 	if = {
 		limit = {
-			NOT = { check_variable = { current_economic_status = -2 } }
-			check_variable = { number_of_falling_states > 0.5 }
+			check_variable = { cy_goal > cy_step }
+			NOT = { check_variable = { economic_cycle_months < global.cycle_months_up } }
 		}
-
-		# log = "RECESSION"
-		set_variable = { current_economic_status = -2 }
+		improve_economic_situation = yes
 		if = {
-			limit = {
-				is_ai = no
-			}
-			country_event = { id = economy.140 } # Recession
-		}
-		else = {
-			major_recession_effect = yes
+			limit = { is_ai = no }
+			if = { limit = { check_variable = { cy_step = 3 } } country_event = { id = economy.110 } } # Recovery
+			else_if = { limit = { check_variable = { cy_step = 5 } } country_event = { id = economy.120 } } # Boom
 		}
 	}
 	else_if = {
 		limit = {
-			check_variable = { current_economic_status > -1 }
-			check_variable = { declining_portion > 0.5 }
+			check_variable = { cy_goal < cy_step }
+			NOT = { check_variable = { economic_cycle_months < cy_down_temp } }
 		}
-
-		# log = "DOWNTURN - SEVERE"
-		set_variable = { current_economic_status = -1 }
+		worsen_economic_situation = yes
+		if = { limit = { check_variable = { cy_step = 3 } } decrease_ps_by_one = yes }
 		if = {
-			limit = {
-				is_ai = no
-			}
-			country_event = { id = economy.130 } # Downturn
-		}
-		else = {
-			worsen_economic_situation = yes
+			limit = { is_ai = no }
+			if = { limit = { check_variable = { cy_step = 4 } } country_event = { id = economy.130 } } # Downturn
+			else_if = { limit = { check_variable = { cy_step = 3 } } country_event = { id = economy.140 } } # Recession
 		}
 	}
-	else_if = {
-		limit = {
-			check_variable = { current_economic_status < 0 }
-			check_variable = { growing_portion > declining_portion }
-		}
-
-		# log = "RECOVERY"
-		set_variable = { current_economic_status = 0 }
-		if = {
-			limit = {
-				is_ai = no
-			}
-			country_event = { id = economy.110 } # Recovery
-		}
-		else = {
-			improve_economic_situation = yes
-		}
-	}
-	else_if = {
-		limit = {
-			check_variable = { current_economic_status = 2 }
-			check_variable = { number_of_prospering_states < declining_portion }
-		}
-
-		# log = "DOWNTURN - MODERATE"
-		set_variable = { current_economic_status = 1 }
-		if = {
-			limit = {
-				is_ai = no
-			}
-			country_event = { id = economy.130 } # Downturn
-		}
-		else = {
-			worsen_economic_situation = yes
-		}
-	}
-	else_if = {
-		limit = {
-			NOT = { check_variable = { current_economic_status = -2 } }
-			NOT = { check_variable = { current_economic_status = 2 } }
-			check_variable = { number_of_prospering_states > 0.5 }
-		}
-
-		# log = "ECONOMIC BOOM"
-		set_variable = { current_economic_status = 2 }
-		if = {
-			limit = {
-				is_ai = no
-			}
-			country_event = { id = economy.120 } # Boom
-		}
-		else = {
-			major_economic_boom_effect = yes
-		}
-	}
-
-	# log = "Prospering/Growing | Declining/Falling: [?number_of_prospering_states]/[?number_of_growing_states] | [?number_of_declining_states]/[?number_of_falling_states]"
 }
-major_recession_effect = {
-	if = {
-		limit = {
-			has_idea = depression
-		}
-		set_temp_variable = { situation_temp = token:free_fall }
-	}
-	else_if = {
-		limit = {
-			OR = {
-				has_idea = recession
-				has_idea = stagnation
-			}
-		}
-		set_temp_variable = { situation_temp = token:depression }
-	}
-	else = {
-		set_temp_variable = { situation_temp = token:recession }
-	}
-
-	set_economic_situation = yes
-
-	add_stability = -0.05
-	decrease_ps_by_one = yes
-}
-major_economic_boom_effect = {
-	if = {
-		limit = {
-			OR = {
-				has_idea = steady_growth
-				has_idea = fast_growth
-				has_idea = economic_boom
-			}
-		}
-		set_temp_variable = { situation_temp = token:economic_boom }
-	}
-	else_if = {
-		limit = {
-			has_idea = stagnation
-		}
-		set_temp_variable = { situation_temp = token:fast_growth }
-	}
-	else = {
-		set_temp_variable = { situation_temp = token:steady_growth }
-	}
-
-	set_economic_situation = yes
-
-	add_stability = 0.05
-}
-
 
 # AI
 

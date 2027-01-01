@@ -2049,3 +2049,19 @@ First stage: the UK, the USA and Britain's empire. Q209 to Q232, with Strat's an
 - **Factories:** hand trades would have given China, Austria and Russia far more factories than the old map. They get a penalty, as others get a bonus (Q229).
 - **Shares** can't make a bubble in the first two years, because companies' profits are still settling.
 - **Open: the economic cycle** (Q225). It stays off, because it now makes things worse: `milestones/M14_startup_balance.md`, third stage. My recommendation is to let it only name what's happening (boom, downturn, recession) from real growth and the crisis system, without confidence effects of its own. The other way is to delete it.
+
+**After the first playtests of the 1857 map (Strat, 2027-01-01):**
+
+- **The economic cycle goes on, with its modifiers.** My recommendation to make it a label only was turned down. It can be tuned.
+- **Tariffs** get controls on the Trade screen for now.
+- **No yellow text in events.** It can't be read on their paper. Tooltips keep it.
+- **Known deposits don't stop prospecting,** and construction shouldn't block more construction.
+
+**What was wrong, and how it was fixed** (the numbers are my defaults):
+
+- **Prices fell at once and GDP with them.** Building work stopped after the start, and demand for its goods with it. Investors now spend what they have over some months, work starts out under way, upkeep of plants buys goods, and some farms and forests were resized.
+- **Inflation** had three causes. Money was compared with GDP at current prices, so falling prices looked like too much money: it's compared with output at constant prices now. Countries started with no loans, and now start with some. A country that lost land kept all its money.
+- **Foreign debts grew 16 times** within a month, which made Spain and Latin America bankrupt. Script read the lender's exchange rate through two scopes (`country:market_leader:exchange_rate`), which is silently 0 in HOI4. All such reads are gone.
+- **US companies failed before the Panic** because one unpaid bill made a company insolvent.
+- **Manufacturing bases:** the penalties from M14 never worked, because a temp doesn't outlive its line in a history file. They're gone: workshops without machines count for a fifth instead.
+- **Wood:** about a sixth more forest in use, and forests feed more logging.

@@ -29,6 +29,14 @@ These figures are from before the rest of the world was built. The third stage h
 - **Gone:** the ideas `Panic_of_1857_1` to `_4` and `USA_1857Panic0` to `5`, the events `usa_panic.1` to `.6` and `na_b_monthly_economic_panic_report`, and the monthly countdown decision.
 - **Tests:** `test_crisis.py` (7 cases) and `test_m15.py`'s crash case.
 
+## Fixes after the first playtests (2027-01-01)
+What was wrong is at the end of `decisions.md`, how it works now in `economy_overview.md`. Runs `f0` and `f1` in `redux-eco-sim/runs` (60 months, without and with the Panic):
+- **GDP** dips by 3 to 7% in the first year while the new map settles (12% in France, where prices fall the most), and is back where it started after one and a half to two and a half years. In the Panic the USA's real GDP falls by about 9%. Real growth after that is 2 to 6% a year, highest in Prussia and Austria, which may be too fast.
+- **Money:** price levels end between 0.86 and 1.1. World production is within about 10% of need for most goods after five years.
+- **The cycle** after five years: 203 countries in steady growth, 43 in fast growth, 28 in a boom, 37 in stagnation and 19 in a recession or worse. The Panic puts the USA in a recession, and about 85 countries feel it.
+- **Factories:** the manufacturing base is 88 in China (441 before), 102 in Austria, 99 in Russia, 173 in Prussia, 240 in France and 410 in Britain.
+- **To watch:** small exchanges (Piedmont, Denmark) can still have a share bubble and a deep crisis around 1860.
+
 ## Third stage (2026-12-31): the rest of the world
 - **The map:** 1,019 states in 168 countries, from the documents in this folder and further research, replace the rough fill. 1,210 states have industries now and no `(rough)` block is left. Large and middling countries were planned state by state, small ones from what they were known for. Sub-Saharan Africa, Native Americans and islanders stay close to nothing except the large or advanced ones (Q209).
 - **How it was solved:** each country got a target GDP and the industries it was known for. Food, wood and the rest were then sized so that each market makes what it needs, apart from what the country really bought or sold abroad. Railways follow what each state carries. The scripts are in `redux-eco-sim/runs/m14_plan` (see its `CLAUDE.md`).

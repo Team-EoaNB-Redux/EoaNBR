@@ -835,6 +835,17 @@
 							set_temp_variable = { s_bill_temp = { value = construction_cost@var:bu_token multiply = construction_time_left@var:bu_token } }
 							add_to_variable = { PREV.sector_construction_remaining@var:bu_token = s_bill_temp }
 						}
+						if = { # A second site (industry_site_swap)
+							limit = { check_variable = { construction_second@var:bu_token > 0 } }
+							add_to_variable = { PREV.sector_construction@var:bu_token = construction_second@var:bu_token }
+							if = {
+								limit = { check_variable = { construction_second_financier@var:bu_token = 0 } }
+								add_to_variable = { PREV.sector_generic_construction@var:bu_token = construction_second@var:bu_token }
+								add_to_variable = { PREV.sector_construction_bill@var:bu_token = construction_second_cost@var:bu_token }
+								set_temp_variable = { s_bill_temp = { value = construction_second_cost@var:bu_token multiply = construction_second_time_left@var:bu_token } }
+								add_to_variable = { PREV.sector_construction_remaining@var:bu_token = s_bill_temp }
+							}
+						}
 					}
 					if = {
 						limit = {
@@ -918,7 +929,8 @@
 	}
 	manufacturing_base_update = {
 		# Country scope. The Manufacturing Base (M08, §12): the size of the country's manufacturing industries (sector_size@ of
-		# the Factories category, global.building_type 5, Q113), plus content's bonuses (add_manufacturing_base): those are kept
+		# the Factories category, global.building_type 5, Q113), where workshops without machines (the first method of the
+		# industries in global.manufacturing_hand_share@) count that share, plus content's bonuses (add_manufacturing_base): those are kept
 		# in factories in use at the default contracted share (manufacturing_base_bonus), so each is worth
 		# 100 / global.manufacturing_contract_share_default of base (Q111). The state contracts its economic mobilisation law's
 		# share of it (the manufacturing_contract_share modifier, Q114), split by manufacturing_split@<factory type> (Q107). A
@@ -933,6 +945,14 @@
 			if = {
 				limit = { check_variable = { global.building_type@var:s_token = 5 } }
 				add_to_variable = { manufacturing_base = sector_size@var:s_token }
+				if = {
+					limit = {
+						check_variable = { global.manufacturing_hand_share@var:s_token > 0 }
+						check_variable = { sector_pm_size@var:s_token^num > 0 }
+					}
+					set_temp_variable = { mb_hand_temp = sector_pm_size@var:s_token^0 }
+					add_to_variable = { manufacturing_base = { value = global.manufacturing_hand_share@var:s_token subtract = 1 multiply = mb_hand_temp } }
+				}
 			}
 		}
 		clamp_variable = { var = manufacturing_base min = 0 }
@@ -1494,6 +1514,73 @@
 		}
 	}
 
+	# Two building sites can be under way in each industry of a state, each with its own payer, so that work that takes years
+	# doesn't keep others from building. The second one's figures are construction_second@, construction_second_progress@ and so
+	# on. There's only a second one while there's a first
+	industry_site_swap = {
+		# State scope. Input: sw_b. The two sites change places, so that effects written for the first can work on the second
+		set_temp_variable = { sw_temp = construction@var:sw_b }
+		set_variable = { construction@var:sw_b = construction_second@var:sw_b }
+		set_variable = { construction_second@var:sw_b = sw_temp }
+		set_temp_variable = { sw_temp = construction_progress@var:sw_b }
+		set_variable = { construction_progress@var:sw_b = construction_second_progress@var:sw_b }
+		set_variable = { construction_second_progress@var:sw_b = sw_temp }
+		set_temp_variable = { sw_temp = construction_time_left@var:sw_b }
+		set_variable = { construction_time_left@var:sw_b = construction_second_time_left@var:sw_b }
+		set_variable = { construction_second_time_left@var:sw_b = sw_temp }
+		set_temp_variable = { sw_temp = construction_financier@var:sw_b }
+		set_variable = { construction_financier@var:sw_b = construction_second_financier@var:sw_b }
+		set_variable = { construction_second_financier@var:sw_b = sw_temp }
+		set_temp_variable = { sw_temp = construction_cost@var:sw_b }
+		set_variable = { construction_cost@var:sw_b = construction_second_cost@var:sw_b }
+		set_variable = { construction_second_cost@var:sw_b = sw_temp }
+		set_temp_variable = { sw_temp = construction_credit_paused@var:sw_b }
+		set_variable = { construction_credit_paused@var:sw_b = construction_second_paused@var:sw_b }
+		set_variable = { construction_second_paused@var:sw_b = sw_temp }
+	}
+	industry_site_promote = {
+		# State scope. Input: sw_b. If the first site is done or stopped, the second takes its place
+		if = {
+			limit = { check_variable = { construction@var:sw_b = 0 } }
+			set_variable = { construction_progress@var:sw_b = 0 }
+			set_variable = { construction_time_left@var:sw_b = 0 }
+			set_variable = { construction_cost@var:sw_b = 0 }
+			set_variable = { construction_financier@var:sw_b = 0 }
+			if = { limit = { check_variable = { construction_second@var:sw_b > 0 } } industry_site_swap = yes }
+		}
+	}
+	industry_site_open = {
+		# State scope. Inputs: sw_b, site_payer (a financier). Which site new levels join: site_second_temp, 1 for the second. They
+		# join the payer's own if it has just started, and otherwise start the second if it's free
+		set_temp_variable = { site_second_temp = 0 }
+		if = {
+			limit = { check_variable = { construction@var:sw_b > 0 } }
+			if = {
+				limit = { check_variable = { construction_second@var:sw_b > 0 } }
+				set_temp_variable = { site_second_temp = 1 }
+				if = {
+					limit = {
+						NOT = { check_variable = { construction_second_financier@var:sw_b = site_payer } }
+						check_variable = { construction_financier@var:sw_b = site_payer }
+					}
+					set_temp_variable = { site_second_temp = 0 }
+				}
+			}
+			else = {
+				set_temp_variable = { site_young_temp = { value = construction@var:sw_b multiply = global.construction_join_months } }
+				if = {
+					limit = {
+						OR = {
+							NOT = { check_variable = { construction_financier@var:sw_b = site_payer } }
+							check_variable = { construction_progress@var:sw_b > site_young_temp }
+						}
+					}
+					set_temp_variable = { site_second_temp = 1 }
+				}
+			}
+		}
+	}
+
 	industry_update_construction_retooling = {
 		# iuc_industry
 		# The goods bills of its construction and retooling. A sector over its borrowing limit buys no goods for what it pays
@@ -1572,6 +1659,20 @@
 			set_variable = { retooling_progress@var:iuc_industry = 0 }
 			set_variable = { retooling_investment@var:iuc_industry = 0 }
 		}
+		industry_site_update = yes
+		if = {
+			limit = { check_variable = { construction_second@var:iuc_industry > 0 } }
+			set_temp_variable = { sw_b = iuc_industry }
+			industry_site_swap = yes
+			set_variable = { construction_cost@var:iuc_industry = 0 }
+			industry_site_update = yes
+			industry_site_swap = yes
+		}
+	}
+
+	industry_site_update = {
+		# State scope, in industry_update_construction_retooling. Input: iuc_industry. The time its first site has left and its
+		# goods bill for the month
 		if = {
 			limit = {
 				NOT = { check_variable = { construction@var:iuc_industry = 0 } }
@@ -1643,7 +1744,6 @@
 		else = {
 			set_variable = { construction_time_left@var:iuc_industry = 0 }
 			set_variable = { construction_progress@var:iuc_industry = 0 }
-			set_variable = { construction_investment@var:iuc_industry = 0 }
 		}
 	}
 
@@ -2337,6 +2437,10 @@
 			}
 
 			#Financer
+			set_temp_variable = { sw_b = industry_token }
+			set_temp_variable = { site_payer = financer_temp }
+			industry_site_open = yes
+			if = { limit = { check_variable = { site_second_temp = 1 } } industry_site_swap = yes }
 			if = {
 				limit = {
 					check_variable = { construction@var:industry_token = 0 }
@@ -2348,6 +2452,7 @@
 			}
 
 			add_to_variable = { construction@var:industry_token = x_temp }
+			if = { limit = { check_variable = { site_second_temp = 1 } } industry_site_swap = yes }
 
 			#Add building to array if it doesn't exist yet
 			if = {
@@ -2392,7 +2497,6 @@
 				else = { #Local (0; negative = legacy state ref, treated as local)
 					subtract_from_variable = { owner:investment_fund = initial_cost_temp }
 				}
-				add_to_variable = { construction_investment@var:industry_token = initial_cost_temp }
 			}
 			reload_industries_array = yes
 		}

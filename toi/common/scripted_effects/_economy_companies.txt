@@ -661,6 +661,8 @@
 		set_variable = { global.company_debt@var:cid = 0 }
 		set_variable = { global.company_interest@var:cid = 0 }
 		set_variable = { global.company_unpaid@var:cid = 0 }
+		set_variable = { global.company_unpaid_months@var:cid = 0 }
+		set_variable = { global.company_failing@var:cid = 0 }
 		set_variable = { global.company_total_size@var:cid = 0 }
 		set_variable = { global.company_revenue@var:cid = 0 }
 		set_variable = { global.company_expenses@var:cid = 0 }
@@ -1007,7 +1009,8 @@
 			set_temp_variable = { cs_token = global.company_project_industry@var:cl_cid^cl_h }
 			var:cl_state = {
 				if = {
-					limit = { check_variable = { construction_financier@var:cs_token = cl_cid } }
+					limit = { OR = { check_variable = { construction_financier@var:cs_token = cl_cid } check_variable = { construction_second_financier@var:cs_token = cl_cid } } }
+					set_temp_variable = { cs_cid = cl_cid }
 					company_stop_construction = yes
 				}
 			}
@@ -1081,6 +1084,8 @@
 		clear_variable = global.company_treasury_held@var:cl_cid
 		clear_variable = global.company_debt@var:cl_cid
 		clear_variable = global.company_unpaid@var:cl_cid
+		clear_variable = global.company_unpaid_months@var:cl_cid
+		clear_variable = global.company_failing@var:cl_cid
 		clear_variable = global.company_interest@var:cl_cid
 		clear_variable = global.company_total_size@var:cl_cid
 		clear_variable = global.company_revenue@var:cl_cid
@@ -1196,6 +1201,8 @@
 		set_temp_variable = { bank_payment = x_temp }
 		bank_repay = yes
 		set_variable = { global.company_unpaid@var:cb_cid = 0 }
+		set_variable = { global.company_unpaid_months@var:cb_cid = 0 }
+		set_variable = { global.company_failing@var:cb_cid = 0 }
 		set_temp_variable = { x_temp = { value = cb_cost_temp multiply = -1 } }
 		add_treasury = yes
 		if = {
@@ -1216,10 +1223,21 @@
 		set_temp_variable = { company_temp = 0 }
 	}
 
-	# Stops construction a company was paying for: what was spent is lost (Q141). State scope. Input: cs_token
+	# Stops construction a company was paying for: what was spent is lost (Q141). State scope. Inputs: cs_token, cs_cid
 	company_stop_construction = {
-		set_variable = { construction@var:cs_token = 0 }
-		set_variable = { construction_financier@var:cs_token = 0 }
+		set_temp_variable = { sw_b = cs_token }
+		if = {
+			limit = { check_variable = { construction_financier@var:cs_token = cs_cid } }
+			set_variable = { construction@var:cs_token = 0 }
+			industry_site_promote = yes
+		}
+		if = {
+			limit = { check_variable = { construction_second_financier@var:cs_token = cs_cid } }
+			set_variable = { construction_second@var:cs_token = 0 }
+			set_variable = { construction_second_financier@var:cs_token = 0 }
+			set_variable = { construction_second_progress@var:cs_token = 0 }
+			set_variable = { construction_second_cost@var:cs_token = 0 }
+		}
 		set_temp_variable = { iuc_industry = cs_token }
 		industry_update_construction_retooling = yes
 	}
@@ -1388,7 +1406,7 @@
 				OR = {
 					check_variable = { global.company_type@var:cx_cid = token:company_type_soe }
 					check_variable = { global.company_debt@var:cx_cid > cx_limit_temp }
-					check_variable = { global.company_unpaid@var:cx_cid > 0.001 }
+					check_variable = { global.company_failing@var:cx_cid = 1 }
 				}
 			}
 			set_temp_variable = { cx_ok_temp = 1 }
@@ -2424,6 +2442,8 @@
 			set_temp_variable = { bank_loss = ro_excess_temp }
 			bank_write_off = yes
 			set_variable = { global.company_unpaid@var:ro_cid = 0 }
+			set_variable = { global.company_unpaid_months@var:ro_cid = 0 }
+			set_variable = { global.company_failing@var:ro_cid = 0 }
 			set_temp_variable = { ce_cid = ro_cid }
 			company_book_equity_calc = yes
 			set_temp_variable = {
@@ -3284,7 +3304,10 @@
 			value = mg_state
 			index = mg_h
 			set_temp_variable = { mg_b = global.company_project_industry@var:mg_from^mg_h }
-			var:mg_state = { set_variable = { construction_financier@var:mg_b = mg_into } }
+			var:mg_state = {
+				if = { limit = { check_variable = { construction_second_financier@var:mg_b = mg_from } } set_variable = { construction_second_financier@var:mg_b = mg_into } }
+				else = { set_variable = { construction_financier@var:mg_b = mg_into } }
+			}
 			add_to_array = { global.company_project_state@var:mg_into = mg_state }
 			add_to_array = { global.company_project_industry@var:mg_into = mg_b }
 		}
@@ -3425,11 +3448,13 @@
 				country_exists = var:ex_from
 				country_exists = var:ex_to
 			}
+			var:ex_from = { set_temp_variable = { ex_from_temp = market_leader:exchange_rate } }
+			var:ex_to = { set_temp_variable = { ex_to_temp = market_leader:exchange_rate } }
 			set_temp_variable = {
 				ex_rate_temp = {
-					value = ex_from:market_leader:exchange_rate
+					value = ex_from_temp
 					max = 0.25
-					divide = { value = ex_to:market_leader:exchange_rate max = 0.25 }
+					divide = { value = ex_to_temp max = 0.25 }
 				}
 			}
 		}
@@ -4739,11 +4764,17 @@
 							OR = {
 								NOT = { is_owned_by = var:cm_country }
 								check_variable = { construction@var:cs_token = 0 }
-								NOT = { check_variable = { construction_financier@var:cs_token = cm_cid } }
+								NOT = {
+									OR = {
+										check_variable = { construction_financier@var:cs_token = cm_cid }
+										check_variable = { construction_second_financier@var:cs_token = cm_cid }
+									}
+								}
 							}
 						}
 						if = {
-							limit = { check_variable = { construction_financier@var:cs_token = cm_cid } }
+							limit = { OR = { check_variable = { construction_financier@var:cs_token = cm_cid } check_variable = { construction_second_financier@var:cs_token = cm_cid } } }
+							set_temp_variable = { cs_cid = cm_cid }
 							company_stop_construction = yes
 						}
 						add_to_temp_array = { cm_states_temp = THIS }
@@ -4830,7 +4861,7 @@
 					}
 					set_temp_variable = { cm_limit_temp = { value = global.company_asset_value@var:cm_cid multiply = global.company_insolvency_limit } }
 					if = {
-						limit = { OR = { check_variable = { global.company_debt@var:cm_cid > cm_limit_temp } check_variable = { global.company_unpaid@var:cm_cid > 0.001 } } }
+						limit = { OR = { check_variable = { global.company_debt@var:cm_cid > cm_limit_temp } check_variable = { global.company_failing@var:cm_cid = 1 } } }
 						set_temp_variable = { cb_cid = cm_cid }
 						company_bailout_quote = yes
 						set_temp_variable = { cm_bailout_temp = cb_cost_temp }
@@ -4868,6 +4899,11 @@
 							limit = { check_variable = { insolvent_company = 0 } }
 							set_variable = { insolvent_company = cm_cid }
 							set_variable = { insolvent_company_bailout = cm_bailout_temp }
+							set_variable = { insolvent_company_owes = 0 } # 1: it owes more than its plants are worth, not just its bills
+							if = {
+								limit = { check_variable = { global.company_debt@var:cm_cid > cm_limit_temp } }
+								set_variable = { insolvent_company_owes = 1 }
+							}
 							set_variable = { insolvent_company_bailout_ok = 0 }
 							if = {
 								limit = { NOT = { check_variable = { cm_now < global.company_bailout_until@var:cm_cid } } }
@@ -5072,6 +5108,18 @@
 				value = cu_state
 				index = cu_h
 				set_temp_variable = { cu_b = global.company_project_industry@var:cid^cu_h }
+				var:cu_state = { # Its site may be the second (industry_site_swap)
+					set_temp_variable = { cu_second = 0 }
+					if = {
+						limit = {
+							check_variable = { construction_second_financier@var:cu_b = cid }
+							NOT = { check_variable = { construction_financier@var:cu_b = cid } }
+						}
+						set_temp_variable = { cu_second = 1 }
+						set_temp_variable = { sw_b = cu_b }
+						industry_site_swap = yes
+					}
+				}
 				if = {
 					limit = { check_variable = { cu_parent > 0 } }
 					set_temp_variable = { cu_building_temp = cu_state:construction@var:cu_b }
@@ -5097,6 +5145,7 @@
 							}
 						}
 					}
+					if = { limit = { check_variable = { cu_second = 1 } } industry_site_swap = yes }
 				}
 			}
 
@@ -5199,6 +5248,7 @@
 	# its treasury; a loss comes out of the treasury, then becomes debt; and its construction bills (company_construction_bill@)
 	# are paid before progress by bank_construction_monthly (M11). Interest is already in retained earnings
 	companies_cash_monthly = {
+		set_temp_variable = { cc_patience_temp = { value = crisis_severity divide = -50 add = 1 max = 0 multiply = global.company_unpaid_share } }
 		for_each_loop = {
 			array = companies
 			value = cc_cid
@@ -5206,6 +5256,13 @@
 			set_temp_variable = { cc_unpaid = 0 }
 			if = {
 				limit = { check_variable = { cc_money_temp > 0 } }
+				if = { # Bills it couldn't pay before come first
+					limit = { check_variable = { global.company_unpaid@var:cc_cid > 0 } }
+					set_temp_variable = { cc_paid_temp = { value = global.company_unpaid@var:cc_cid min = cc_money_temp } }
+					subtract_from_variable = { global.company_unpaid@var:cc_cid = cc_paid_temp }
+					subtract_from_temp_variable = { cc_money_temp = cc_paid_temp }
+					add_to_variable = { bank_interest_received = cc_paid_temp }
+				}
 				if = {
 					limit = { check_variable = { global.company_debt@var:cc_cid > 0 } }
 					set_temp_variable = { cc_paid_temp = { value = global.company_debt@var:cc_cid min = cc_money_temp } }
@@ -5226,6 +5283,25 @@
 				add_to_variable = { global.company_debt@var:cc_cid = bank_borrowed }
 				subtract_from_temp_variable = { cc_unpaid = bank_borrowed }
 				add_to_variable = { global.company_unpaid@var:cc_cid = cc_unpaid }
+			}
+			if = { # Its creditors give up on it after a few months, once it owes them enough (company_failing@). In a crisis they want their money whatever it is
+				limit = { check_variable = { global.company_unpaid@var:cc_cid > 0.001 } }
+				add_to_variable = { global.company_unpaid_months@var:cc_cid = 1 }
+				set_variable = { global.company_failing@var:cc_cid = 0 }
+				set_temp_variable = { cc_limit_temp = { value = global.company_asset_value@var:cc_cid multiply = cc_patience_temp } }
+				if = {
+					limit = {
+						check_variable = { global.company_unpaid_months@var:cc_cid > global.company_unpaid_limit }
+						check_variable = { global.company_unpaid@var:cc_cid > cc_limit_temp }
+					}
+					set_variable = { global.company_failing@var:cc_cid = 1 }
+				}
+			}
+			else_if = {
+				limit = { check_variable = { global.company_unpaid_months@var:cc_cid > 0 } }
+				set_variable = { global.company_unpaid@var:cc_cid = 0 }
+				set_variable = { global.company_unpaid_months@var:cc_cid = 0 }
+				set_variable = { global.company_failing@var:cc_cid = 0 }
 			}
 			add_to_variable = { bank_interest_received = { value = global.company_interest@var:cc_cid subtract = cc_unpaid max = 0 } }
 		}
@@ -5329,11 +5405,13 @@
 							min = global.company_treasury@var:ch_cid
 						}
 					}
+					set_temp_variable = { ch_free_temp = { value = 1 subtract = conf_held_temp multiply = global.company_treasury@var:ch_cid min = global.investment_hold_floor } }
 					set_temp_variable = {
 						ch_held_temp = {
 							value = global.company_treasury@var:ch_cid
 							subtract = ch_bills_temp
-							multiply = conf_held_temp
+							multiply = inv_hold_temp
+							min = { value = global.company_treasury@var:ch_cid subtract = ch_bills_temp subtract = ch_free_temp max = 0 }
 							add = ch_bills_temp
 						}
 					}
@@ -5442,7 +5520,7 @@
 							check_variable = { global.company_treasury@var:ft_cid > ft_open_cost } # An expansion this month may have spent it
 							check_variable = { inv_t < 3 }
 							check_variable = { inv_state:opportunity_type@var:inv_b = 1 }
-							check_variable = { inv_state:construction@var:inv_b = 0 }
+							check_variable = { inv_state:opportunity_taken@var:inv_b = 0 }
 							check_variable = { sector_headroom@var:inv_b > global.investment_min_project }
 							NOT = { check_variable = { global.building_type@var:inv_b = 2 } }
 							check_variable = { sector_monopoly@var:inv_b = 0 }
@@ -5476,8 +5554,8 @@
 							if = {
 								limit = {
 									is_owned_by = var:inv_country
-									check_variable = { construction@var:inv_b = 0 }
-									check_variable = { prospecting@var:inv_b = 0 }
+									check_variable = { opportunity_taken@var:inv_b = 0 }
+									NOT = { check_variable = { construction_financier@var:inv_b = ft_cid } } # One site at a time of its own
 								}
 								set_temp_variable = { ft_open_temp = 1 }
 							}
@@ -5547,6 +5625,7 @@
 								var:inv_state = {
 									set_variable = { prospecting@var:inv_b = 1 }
 									set_variable = { prospecting_financier@var:inv_b = ft_cid }
+									set_variable = { opportunity_taken@var:inv_b = 1 }
 								}
 								add_to_variable = { investment_projects_started = 1 }
 							}

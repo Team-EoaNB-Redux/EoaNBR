@@ -21,6 +21,8 @@ banking_global_setup = {
     set_variable = { global.bank_retained_share = 0.5 }
     set_variable = { global.bank_crisis_confidence_loss = 40 }
     set_variable = { global.bank_pop_debt_months = 24 }
+    set_variable = { global.bank_start_household_debt = 0.4 }
+    set_variable = { global.bank_start_household_debt_max = 6 } # Most debt households start with, in months of their income (crises_startup)
     set_variable = { global.bank_pool_debt_months = 6 } # Most debt the general pool can carry, in months of its income. Investor confidence sets how much of it is used
     set_variable = { global.bank_sector_insolvency_limit = 1 }
     set_variable = { global.bank_pool_repayment_share = 0.25 }
@@ -90,7 +92,11 @@ money_startup = {
     money_shares_update = yes
     every_country = { bank_init = yes }
     crises_startup = yes # Debts and other weaknesses from history
-    every_state = { pops_update = yes }
+    every_state = { # They live within what their debts leave them
+        pops_update = yes
+        calculate_starting_wealth = yes
+        pops_update = yes
+    }
     every_country = { update_country_pop_stats = yes national_market_states_update = yes bank_update = yes }
     currency_inputs_update = yes
     every_country = {
@@ -100,6 +106,7 @@ money_startup = {
     currency_flows_update = yes
     money_shares_update = yes
     every_country = { limit = { check_variable = { market_leader = THIS } } currency_reserves_update = yes }
+    every_state = { set_variable = { money_owner = owner } } # Whose money it uses (money_states_move)
     every_country = { crisis_stress_update = yes crisis_effects_update = yes }
 }
 
@@ -171,11 +178,105 @@ money_transfer_market = {
     }
 }
 
+money_states_move = {
+    # Global. A state that changed hands takes its part of its old owner's money, gold and banks along, by its part of the GDP:
+    # otherwise the money of a country that loses land stays behind for fewer goods, and prices shoot up. Each state remembers
+    # whose money it uses (money_owner). GDPs move too, since the country tick only adds them up later
+    every_state = {
+        limit = { NOT = { check_variable = { money_owner = owner } } }
+        if = {
+            limit = {
+                has_variable = money_owner
+                owner = { is_non_player_tag = no }
+            }
+            set_temp_variable = { ms_old = money_owner }
+            set_temp_variable = { ms_new = owner }
+            owner = { if = { limit = { NOT = { check_variable = { bank_initialized = 1 } } } money_country_setup = yes } }
+            set_temp_variable = { ms_gdp = { value = gdp_amount max = 0 } }
+            set_temp_variable = { ms_old_market = ms_old:currency_market }
+            set_temp_variable = { ms_new_market = ms_new:currency_market }
+            set_temp_variable = { ms_money = 0 }
+            set_temp_variable = { ms_gold = 0 }
+            set_temp_variable = { ms_capital = 0 }
+            set_temp_variable = { ms_reserves = 0 }
+            set_temp_variable = { ms_price = 1 }
+            var:ms_old = {
+                set_temp_variable = { ms_part = 0 }
+                if = {
+                    limit = { check_variable = { gdp_amount > 0 } }
+                    set_temp_variable = { ms_part = { value = ms_gdp divide = gdp_amount min = 1 } }
+                }
+                set_temp_variable = { ms_money = { value = base_money_share multiply = ms_part max = 0 } }
+                set_temp_variable = { ms_gold = { value = currency_reserves_share multiply = ms_part max = 0 } }
+                set_temp_variable = { ms_capital = { value = bank_capital multiply = ms_part max = 0 } }
+                set_temp_variable = { ms_reserves = { value = bank_reserves multiply = ms_part max = 0 } }
+                set_temp_variable = { ms_price = { value = currency_price_level max = 0.01 } }
+                subtract_from_variable = { base_money_share = ms_money }
+                subtract_from_variable = { currency_reserves_share = ms_gold }
+                subtract_from_variable = { bank_capital = ms_capital }
+                subtract_from_variable = { bank_reserves = ms_reserves }
+                set_variable = { gdp_amount = { value = gdp_amount subtract = ms_gdp max = 0 } }
+            }
+            if = {
+                limit = { NOT = { check_variable = { ms_old_market = ms_new_market } } }
+                subtract_from_variable = { ms_old_market:base_money = ms_money }
+                subtract_from_variable = { ms_old_market:currency_reserves = ms_gold }
+                set_temp_variable = { ms_money = { value = ms_money divide = ms_price multiply = { value = ms_new_market:price_level max = 0.01 } } }
+                add_to_variable = { ms_new_market:base_money = ms_money }
+                add_to_variable = { ms_new_market:currency_reserves = ms_gold }
+                set_variable = { ms_old_market:currency_membership_dirty = 1 }
+                set_variable = { ms_new_market:currency_membership_dirty = 1 }
+            }
+            owner = {
+                add_to_variable = { base_money_share = ms_money }
+                add_to_variable = { currency_reserves_share = ms_gold }
+                add_to_variable = { bank_capital = ms_capital }
+                add_to_variable = { bank_reserves = ms_reserves }
+                add_to_variable = { gdp_amount = ms_gdp }
+            }
+        }
+        set_variable = { money_owner = owner }
+    }
+}
+
+money_country_setup = {
+    # Country, one that just came to be. Input: ms_old, the country its land belonged to. It starts with that country's money and
+    # prices. Without them its currency would be worthless and its goods free in its first months
+    bank_init = yes
+    set_variable = { currency_market = market_leader }
+    set_temp_variable = { nc_market = ms_old:currency_market }
+    set_variable = { currency_price_level = { value = market_leader:price_level max = 0 } }
+    if = {
+        limit = { NOT = { check_variable = { currency_price_level > 0 } } }
+        set_variable = { market_leader:price_level = { value = nc_market:price_level max = 0.01 } }
+        set_variable = { market_leader:exchange_rate = { value = nc_market:exchange_rate max = 0.25 } }
+        set_variable = { market_leader:price_index = nc_market:price_index }
+        set_variable = { market_leader:currency_erosion = 1 }
+        set_variable = { currency_price_level = market_leader:price_level }
+        var:market_leader = {
+            if = {
+                limit = { NOT = { check_variable = { price@token:food > 0 } } }
+                for_each_loop = {
+                    array = global.resource_token_array
+                    value = nc_good
+                    set_variable = { price@var:nc_good = nc_market:price@var:nc_good }
+                    set_variable = { target_price@var:nc_good = nc_market:target_price@var:nc_good }
+                    set_variable = { global_market_price@var:nc_good = nc_market:global_market_price@var:nc_good }
+                    set_variable = { global_market_target_price@var:nc_good = nc_market:global_market_target_price@var:nc_good }
+                }
+            }
+        }
+    }
+    set_variable = { currency_exchange_rate = market_leader:exchange_rate }
+    set_variable = { currency_previous_ratio = nc_market:currency_target_ratio }
+}
+
 money_markets_monthly = {
     every_country = {
         market_leader_check = yes
         money_transfer_market = yes
     }
+    money_states_move = yes
     currency_membership_update = yes
     money_shares_update = yes
 }
@@ -399,7 +500,8 @@ bank_foreign_interest_update = {
                 set_variable = { foreign_interest_rate@var:fi_creditor = { value = fi_creditor:bank_interest_rate add = credit_rating_interest add = modifier@foreign_interest_rate_modifier multiply = { value = 1 add = modifier@foreign_interest_rate_factor max = 0 } max = 0 } }
             }
             set_variable = { foreign_interest@var:fi_creditor = { value = debt_to_bank_k@var:fi_creditor multiply = foreign_interest_rate@var:fi_creditor divide = 1.2 } }
-            set_variable = { foreign_interest_creditor@var:fi_creditor = { value = foreign_interest@var:fi_creditor multiply = { value = market_leader:exchange_rate max = 0.25 } divide = { value = fi_creditor:market_leader:exchange_rate max = 0.25 } } }
+            var:fi_creditor = { set_temp_variable = { fi_rate_temp = market_leader:exchange_rate } } # a:b:x reads 0 in HOI4, so never chain two scope variables
+            set_variable = { foreign_interest_creditor@var:fi_creditor = { value = foreign_interest@var:fi_creditor multiply = { value = market_leader:exchange_rate max = 0.25 } divide = { value = fi_rate_temp max = 0.25 } } }
             add_to_variable = { foreign_debt_interest = foreign_interest@var:fi_creditor }
         }
     }
@@ -468,6 +570,27 @@ bank_project_pay = {
     }
 }
 
+bank_site_pay = {
+    # State, in bank_construction_monthly. Input: bc_building. The month's bill of its first site (industry_site_swap)
+    set_temp_variable = { bc_financer = construction_financier@var:bc_building }
+    if = {
+        limit = {
+            check_variable = { construction@var:bc_building > 0 }
+            NOT = { check_variable = { bc_financer > 10500 } }
+        }
+        set_temp_variable = { bc_cost = construction_cost@var:bc_building }
+        owner = {
+            bank_project_quote = yes
+            if = {
+                limit = { check_variable = { bc_shortfall > bank_credit_available } }
+                set_temp_variable = { bc_ok = 0 }
+            }
+            if = { limit = { check_variable = { bc_ok = 1 } } bank_project_pay = yes }
+        }
+        if = { limit = { check_variable = { bc_ok = 0 } } set_variable = { construction_credit_paused@var:bc_building = 1 } }
+    }
+}
+
 bank_construction_monthly = {
     # State, before on_monthly_industries. Prices have moved; price the bill before deciding whether to buy its goods.
     for_each_loop = {
@@ -482,6 +605,7 @@ bank_construction_monthly = {
             }
             # Nothing gets built in an occupied state. Its projects wait, without bills, until the owner has it back (Q155)
             set_variable = { construction_credit_paused@var:bc_building = occupied }
+            set_variable = { construction_second_paused@var:bc_building = occupied }
             set_variable = { retooling_credit_paused@var:bc_building = occupied }
         }
         if = {
@@ -496,22 +620,13 @@ bank_construction_monthly = {
             set_temp_variable = { iuc_industry = bc_building }
             industry_update_construction_retooling = yes
             set_temp_variable = { bank_quote_construction = 0 }
-            set_temp_variable = { bc_financer = construction_financier@var:bc_building }
+            bank_site_pay = yes
             if = {
-                limit = {
-                    check_variable = { construction@var:bc_building > 0 }
-                    NOT = { check_variable = { bc_financer > 10500 } }
-                }
-                set_temp_variable = { bc_cost = construction_cost@var:bc_building }
-                owner = {
-                    bank_project_quote = yes
-                    if = {
-                        limit = { check_variable = { bc_shortfall > bank_credit_available } }
-                        set_temp_variable = { bc_ok = 0 }
-                    }
-                    if = { limit = { check_variable = { bc_ok = 1 } } bank_project_pay = yes }
-                }
-                if = { limit = { check_variable = { bc_ok = 0 } } set_variable = { construction_credit_paused@var:bc_building = 1 } }
+                limit = { check_variable = { construction_second@var:bc_building > 0 } }
+                set_temp_variable = { sw_b = bc_building }
+                industry_site_swap = yes
+                bank_site_pay = yes
+                industry_site_swap = yes
             }
             if = {
                 limit = {
@@ -621,13 +736,13 @@ bank_pool_credit = {
         limit = {
             check_variable = { conf_borrow_temp > 0 }
             NOT = { check_variable = { inv_t > global.bank_credit_max_tier } }
-            NOT = { check_variable = { inv_pool_held_temp > 0.01 } }
+            NOT = { check_variable = { inv_pool_declined_temp > 0.01 } }
         }
         set_temp_variable = { pool_roi = global.investment_tier_roi^inv_ti }
         set_temp_variable = { pool_rate = { value = bank_interest_rate divide = 100 } }
         if = {
             limit = { check_variable = { pool_roi > pool_rate } }
-            set_temp_variable = { bank_request = { value = inv_pool_need_temp multiply = inv_full_temp subtract = investment_fund max = 0 min = { value = investment_fund_income multiply = global.bank_pool_debt_months multiply = conf_borrow_temp subtract = investment_fund_debt max = 0 } } }
+            set_temp_variable = { bank_request = { value = inv_pool_need_temp multiply = inv_full_temp subtract = investment_fund max = 0 min = { value = investment_fund_income multiply = global.bank_pool_debt_months multiply = conf_borrow_temp subtract = investment_fund_debt max = 0 } min = { value = investment_fund_income multiply = conf_borrow_temp } } }
             bank_borrow = yes
             add_to_variable = { investment_fund_debt = bank_borrowed }
             add_to_variable = { investment_fund = bank_borrowed }
@@ -809,13 +924,24 @@ currency_inputs_update = {
     }
 }
 
+currency_output_update = {
+    # Market leader. Output: currency_output, what its market makes in a month, at base prices: its GDP over price_index
+    # (market_price_index_update). Money loses value when it grows faster than this, not when goods get cheaper
+    set_variable = { currency_output = money_market_gdp }
+    if = {
+        limit = { check_variable = { price_index > 0 } }
+        set_variable = { currency_output = { value = money_market_gdp divide = price_index } }
+    }
+}
+
 currency_demand_calibrate = {
     # Market leader. Preserve target_ratio when membership changes; startup sets it to 1.
     set_variable = { currency_real_money = { value = base_money divide = { value = price_level max = 0.01 } add = currency_bank_money } }
     set_variable = { currency_demand_multiplier = global.base_money_gdp_months }
+    currency_output_update = yes
     if = {
-        limit = { check_variable = { money_market_gdp > 0 } check_variable = { price_level > 0 } }
-        set_variable = { currency_demand_multiplier = { value = base_money divide = price_level divide = money_market_gdp add = { value = currency_bank_money divide = money_market_gdp } divide = { value = currency_target_ratio max = 0.00001 } max = 0.00001 } }
+        limit = { check_variable = { currency_output > 0 } check_variable = { price_level > 0 } }
+        set_variable = { currency_demand_multiplier = { value = base_money divide = price_level divide = currency_output add = { value = currency_bank_money divide = currency_output } divide = { value = currency_target_ratio max = 0.00001 } max = 0.00001 } }
     }
 }
 
@@ -878,10 +1004,11 @@ currency_market_monthly = {
     set_variable = { currency_target_ratio = 1 }
     set_variable = { currency_monthly_inflation = 0 }
     set_variable = { currency_erosion = 1 }
+    currency_output_update = yes
     if = {
-        limit = { check_variable = { money_market_gdp > 0 } }
+        limit = { check_variable = { currency_output > 0 } }
         if = { limit = { NOT = { check_variable = { currency_demand_multiplier > 0 } } } currency_demand_calibrate = yes }
-        set_variable = { currency_target_ratio = { value = base_money divide = { value = price_level max = 0.01 } divide = money_market_gdp add = { value = currency_bank_money divide = money_market_gdp } divide = currency_demand_multiplier } }
+        set_variable = { currency_target_ratio = { value = base_money divide = { value = price_level max = 0.01 } divide = currency_output add = { value = currency_bank_money divide = currency_output } divide = currency_demand_multiplier } }
         set_temp_variable = { currency_gap = { value = currency_target_ratio subtract = 1 } }
         set_temp_variable = { currency_gap_abs = currency_gap }
         if = { limit = { check_variable = { currency_gap_abs < 0 } } multiply_temp_variable = { currency_gap_abs = -1 } }
@@ -906,7 +1033,8 @@ currency_foreign_update = {
             value = currency_debtor
             if = {
                 limit = { NOT = { check_variable = { currency_debtor = THIS } } }
-                set_variable = { currency_debtor:debt_to_bank_k@THIS = { value = money_lent_k@var:currency_debtor multiply = { value = market_leader:exchange_rate max = 0.25 } divide = { value = currency_debtor:market_leader:exchange_rate max = 0.25 } } }
+                var:currency_debtor = { set_temp_variable = { cf_rate_temp = market_leader:exchange_rate } }
+                set_variable = { currency_debtor:debt_to_bank_k@THIS = { value = money_lent_k@var:currency_debtor multiply = { value = market_leader:exchange_rate max = 0.25 } divide = { value = cf_rate_temp max = 0.25 } } }
             }
         }
     }
@@ -1015,27 +1143,29 @@ currency_country_revalue = {
         if = {
             limit = { NOT = { check_variable = { currency_creditor = THIS } } }
             set_temp_variable = { currency_quote = foreign_interest@var:currency_creditor }
-            set_variable = { foreign_interest@var:currency_creditor = { value = foreign_interest_creditor@var:currency_creditor multiply = currency_creditor:market_leader:currency_erosion multiply = { value = currency_creditor:market_leader:exchange_rate max = 0.25 } divide = { value = market_leader:exchange_rate max = 0.25 } } }
+            var:currency_creditor = {
+                set_temp_variable = { cr_rate_temp = market_leader:exchange_rate }
+                set_temp_variable = { cr_erosion_temp = market_leader:currency_erosion }
+            }
+            set_variable = { foreign_interest@var:currency_creditor = { value = foreign_interest_creditor@var:currency_creditor multiply = cr_erosion_temp multiply = { value = cr_rate_temp max = 0.25 } divide = { value = market_leader:exchange_rate max = 0.25 } } }
             # net_budget was eroded domestically; substitute the creditor-denominated charge.
             add_to_variable = { net_budget = { value = currency_quote multiply = currency_factor subtract = foreign_interest@var:currency_creditor } }
-            multiply_variable = { foreign_interest_creditor@var:currency_creditor = currency_creditor:market_leader:currency_erosion }
+            multiply_variable = { foreign_interest_creditor@var:currency_creditor = cr_erosion_temp }
         }
     }
     set_variable = { currency_stability_penalty = market_leader:currency_stability_penalty }
 }
 
 currency_state_revalue = {
+    set_temp_variable = { currency_factor = 0 }
+    owner = { set_temp_variable = { currency_factor = market_leader:currency_erosion } }
     if = {
-        limit = { check_variable = { owner:market_leader:currency_erosion > 0 } }
-        multiply_variable = { base_wage = owner:market_leader:currency_erosion }
-        multiply_variable = { homes_rent = owner:market_leader:currency_erosion }
-        multiply_variable = { slaves_upkeep = owner:market_leader:currency_erosion }
-        multiply_variable = { slaves_land_upkeep = owner:market_leader:currency_erosion }
-        multiply_variable = { slave_income = owner:market_leader:currency_erosion }
-    }
-    if = {
-        limit = { check_variable = { owner:market_leader:currency_erosion > 0 } NOT = { check_variable = { owner:market_leader:currency_erosion = 1 } } }
-        set_temp_variable = { currency_factor = owner:market_leader:currency_erosion }
+        limit = { check_variable = { currency_factor > 0 } NOT = { check_variable = { currency_factor = 1 } } }
+        multiply_variable = { base_wage = currency_factor }
+        multiply_variable = { homes_rent = currency_factor }
+        multiply_variable = { slaves_upkeep = currency_factor }
+        multiply_variable = { slaves_land_upkeep = currency_factor }
+        multiply_variable = { slave_income = currency_factor }
         for_each_loop = {
             array = global.pops_array
             value = currency_pop
@@ -1480,17 +1610,36 @@ crises_startup = {
                 array = companies
                 value = cid
                 set_variable = { global.company_debt@var:cid = { value = global.company_asset_value@var:cid multiply = starting_company_debt } }
+                set_variable = { global.company_last_issue@var:cid = 0 } # They've just sold shares, so they can't get out of debt that way
             }
         }
     }
+    # Everyone else starts with a good part (global.bank_start_household_debt) of the debt their consumer confidence sustains: where paying it off takes what confidence makes them
+    # spend beyond their income (pops_update_confidence). Otherwise they'd borrow for years until they got there, and all that
+    # new bank money would drive up prices
     every_state = {
-        limit = { check_variable = { starting_household_debt > 0 } }
-        for_each_loop = {
-            array = global.pops_array
-            value = current_pop_token
-            if = {
-                limit = { check_variable = { global.pops_borrows@var:current_pop_token = 1 } }
-                set_variable = { pops_debt@var:current_pop_token = { value = pops_earnings@var:current_pop_token multiply = starting_household_debt } }
+        limit = { check_variable = { owner:bank_initialized = 1 } }
+        set_temp_variable = {
+            hd_months = {
+                value = owner:modifier@consumer_confidence_modifier
+                divide = 100
+                subtract = 1
+                clamp = { min = 0 max = 1 }
+                divide = { value = owner:bank_interest_rate divide = 1200 add = global.pops_debt_repayment_rate max = 0.001 }
+                multiply = global.bank_start_household_debt
+                min = global.bank_start_household_debt_max
+            }
+        }
+        if = { limit = { check_variable = { starting_household_debt > hd_months } } set_temp_variable = { hd_months = starting_household_debt } }
+        if = {
+            limit = { check_variable = { hd_months > 0 } }
+            for_each_loop = {
+                array = global.pops_array
+                value = current_pop_token
+                if = {
+                    limit = { check_variable = { global.pops_borrows@var:current_pop_token = 1 } }
+                    set_variable = { pops_debt@var:current_pop_token = { value = pops_earnings@var:current_pop_token multiply = hd_months max = 0 } }
+                }
             }
         }
     }

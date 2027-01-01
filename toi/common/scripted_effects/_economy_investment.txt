@@ -116,7 +116,7 @@
 			value = owner:investment_fund
 			if = { limit = { value = owner:gdp_amount greater_than = 0 }
 				divide = owner:gdp_amount
-				multiply = global.investment_pool_tolerance
+				divide = global.investment_pool_tolerance
 				multiply = -1
 				add = 1
 			}
@@ -134,6 +134,8 @@
 		#   conf_save_temp - 0 to 1, how cautious they are: 0 at normal confidence or above, 1 from
 		#     global.investment_confidence_save_range below it
 		#   conf_held_temp - the share of their money they hold back
+		#   inv_hold_temp - the share of their money they leave for later months anyway (global.investment_hold_share), so what
+		#     they saved up is spent over some months, not all at once. Less the more they borrow
 		#   conf_bills_temp - the share of a project's construction bills a sector or company must have in hand to start it
 		#   conf_own_share_temp - so what it must have in hand per unit of capital cost, with the investment cost
 		#   conf_reserve_temp - the share of its plants' value it keeps back from dividends
@@ -155,6 +157,7 @@
 		}
 		set_temp_variable = { conf_held_temp = { value = conf_save_temp multiply = global.investment_confidence_save_max } }
 		set_temp_variable = { conf_bills_temp = { value = 1 subtract = conf_borrow_temp } }
+		set_temp_variable = { inv_hold_temp = { value = conf_bills_temp multiply = global.investment_hold_share max = conf_held_temp } }
 		set_temp_variable = { conf_own_share_temp = { value = conf_bills_temp add = global.start_construction_cost_multiplier } }
 		set_temp_variable = {
 			conf_reserve_temp = {
@@ -182,14 +185,20 @@
 # Market headroom (Q147, Q148)
 	investment_headroom_update = {
 		# Market leader scope. Runs once a month, after prices move (_advance_time). investment_headroom@<good>: how much more of
-		# each good the market can take before its price falls below base: demand less supply, trade included (get_price), less
+		# each good the market can take before its price falls below base, or below what the market's goods cost on average
+		# against base where that's less (price_index), since building has to go on in cheap times too: demand less supply, trade included (get_price), less
 		# what the construction under way in every member's sectors will make, a level at its sector's newest PM at full
 		# production (investment_level_bundles). Each member's expansions and new plants use it up when they're funded, in rank
 		# order (investment_monthly)
+		set_temp_variable = { hr_cheap = 1 } # How far supply can outrun demand before the price is down to price_index: about 1 over its square root
+		if = {
+			limit = { check_variable = { price_index > 0 } }
+			set_temp_variable = { hr_cheap = { value = price_index clamp = { min = 0.5 max = 1 } multiply = -0.5 add = 1.5 } }
+		}
 		for_each_loop = {
 			array = global.resource_token_array
 			value = r_type
-			set_variable = { investment_headroom@var:r_type = { value = demand@var:r_type subtract = supply@var:r_type } }
+			set_variable = { investment_headroom@var:r_type = { value = demand@var:r_type multiply = hr_cheap subtract = supply@var:r_type } }
 		}
 		set_temp_variable = { hr_leader = THIS }
 		for_each_scope_loop = {
@@ -503,6 +512,78 @@
 			array = investment_search
 			value = inv_sector
 			investment_search_level = yes
+		}
+	}
+	construction_startup = {
+		# Country scope, in _reset, once its market has supply and demand. Starts the game with building under way, as a normal
+		# year would have: nearly half of its industries (global.construction_start_chance), more in sectors whose goods are short,
+		# has a site of global.construction_start_size of its size, at a random point of its work. Without them nobody would buy
+		# the goods that construction needs for the first years. _reset puts the money for the bills aside
+		set_temp_variable = { cs_leader = market_leader }
+		for_each_loop = {
+			array = sectors
+			value = s_token
+			# How short the sector's goods are, by value at base prices
+			set_temp_variable = { cs_supply = 0 }
+			set_temp_variable = { cs_demand = 0 }
+			for_each_loop = {
+				array = global.building_base_production@var:s_token
+				value = r_type
+				index = hr_i
+				set_temp_variable = { cs_amount = global.building_base_production_amount@var:s_token^hr_i }
+				multiply_temp_variable = { cs_amount = global.base_price@var:r_type }
+				if = {
+					limit = { check_variable = { cs_leader:supply@var:r_type > 0 } }
+					add_to_temp_variable = { cs_supply = cs_amount }
+					add_to_temp_variable = { cs_demand = { value = cs_leader:demand@var:r_type divide = cs_leader:supply@var:r_type multiply = cs_amount } }
+				}
+			}
+			set_variable = { sector_start_chance@var:s_token = global.construction_start_chance }
+			if = {
+				limit = { check_variable = { cs_supply > 0 } }
+				set_temp_variable = { cs_ratio = { value = cs_demand divide = cs_supply min = 2 } }
+				multiply_variable = { sector_start_chance@var:s_token = cs_ratio }
+				if = { limit = { check_variable = { cs_ratio < 0.75 } } set_variable = { sector_start_chance@var:s_token = 0 } }
+			}
+		}
+		every_owned_state = {
+			for_each_loop = {
+				array = industries
+				value = iuc_industry
+				set_temp_variable = { bu_token = iuc_industry }
+				set_temp_variable = { cs_roll = random }
+				set_temp_variable = { cs_chance = owner:sector_start_chance@var:iuc_industry }
+				set_temp_variable = { cs_size = { value = owner_sizes_local@var:iuc_industry multiply = global.construction_start_size } }
+				if = {
+					limit = { check_variable = { global.building_rgo@var:iuc_industry > 0 } }
+					set_temp_variable = { cs_size = { value = known_deposits@var:iuc_industry subtract = size@var:iuc_industry max = 0 min = cs_size } }
+				}
+				if = {
+					limit = { check_variable = { global.building_arable_land_use@var:iuc_industry > 0 } }
+					set_temp_variable = { cs_size = { value = arable_land_available divide = global.building_arable_land_use@var:iuc_industry max = 0 min = cs_size } }
+				}
+				if = {
+					limit = {
+						is_sector = yes
+						check_variable = { cs_roll < cs_chance }
+						check_variable = { cs_size > global.investment_min_project }
+						check_variable = { construction@var:iuc_industry = 0 }
+					}
+					set_variable = { construction@var:iuc_industry = cs_size }
+					set_variable = { construction_financier@var:iuc_industry = 0 }
+					set_temp_variable = { cs_pm = production_method@var:iuc_industry }
+					set_temp_variable = { cs_am = automation_method@var:iuc_industry }
+					set_temp_variable = { cs_roll = random }
+					set_variable = { construction_progress@var:iuc_industry = { value = global.pm_construction_duration@var:cs_pm add = global.pm_construction_duration@var:cs_am multiply = cs_size multiply = cs_roll } }
+				}
+			}
+			industries_update_construction_retooling = yes
+			set_variable = { homes_goods = { value = homes_need multiply = global.homes_build_rate multiply = homes_quality } } # A month's homes
+		}
+		for_each_loop = {
+			array = sectors
+			value = s_token
+			clear_variable = sector_start_chance@var:s_token
 		}
 	}
 	investment_startup = {
@@ -825,7 +906,7 @@
 						}
 					}
 					is_sector = yes
-					check_variable = { construction@var:bu_token = 0 }
+					check_variable = { construction_second@var:bu_token = 0 } # Room for another site (industry_site_swap)
 					check_variable = { retooling_pm@var:bu_token = 0 }
 					check_variable = { owner:sector_construction_paused@var:bu_token = 0 }
 					NOT = { check_variable = { margin@var:bu_token = 0 } } # No accounts yet
@@ -858,7 +939,7 @@
 			if = {
 				limit = {
 					check_variable = { infrastructure_efficiency < 1 }
-					check_variable = { construction@token:railway = 0 }
+					check_variable = { construction_second@token:railway = 0 }
 					check_variable = { opportunity_tier@token:railway = 0 }
 				}
 				set_temp_variable = { bu_token = token:railway }
@@ -868,7 +949,7 @@
 				limit = {
 					is_coastal = yes
 					check_variable = { owner:price_shipping_capacity > global.base_price_shipping_capacity }
-					check_variable = { construction@token:port = 0 }
+					check_variable = { construction_second@token:port = 0 }
 					check_variable = { opportunity_tier@token:port = 0 }
 				}
 				set_temp_variable = { bu_token = token:port }
@@ -998,6 +1079,7 @@
 		if = {
 			limit = {
 				check_variable = { inv_upgrade_month = 1 }
+				check_variable = { construction@var:bu_token = 0 } # Not while it's growing
 			}
 			set_temp_variable = { inv_pm = production_method@var:bu_token }
 			set_temp_variable = { inv_am = automation_method@var:bu_token }
@@ -1079,11 +1161,13 @@
 					divide = global.investment_target_utilisation
 					subtract = 1
 					multiply = size@var:bu_token
+					subtract = construction@var:bu_token
+					max = 0
 				}
 			}
 			if = {
 				limit = { check_variable = { global.building_rgo@var:bu_token > 0 } }
-				set_temp_variable = { inv_free_temp = { value = known_deposits@var:bu_token subtract = size@var:bu_token max = 0 } }
+				set_temp_variable = { inv_free_temp = { value = known_deposits@var:bu_token subtract = size@var:bu_token subtract = construction@var:bu_token max = 0 } }
 				set_temp_variable = { inv_size_temp = { value = inv_free_temp min = inv_size_temp } }
 			}
 			if = {
@@ -1120,6 +1204,7 @@
 			investment_roi_calc = yes
 			subtract_from_temp_variable = { inv_level_cost = inv_land_temp }
 
+			set_temp_variable = { inv_soon_temp = { value = size@var:bu_token multiply = global.investment_prospect_reserve add = construction@var:bu_token } }
 			if = {
 				limit = {
 					check_variable = { inv_tier_temp > 0 }
@@ -1134,14 +1219,14 @@
 				investment_record = yes
 				subtract_from_temp_variable = { inv_labour_temp = { value = inv_per_level_temp multiply = inv_size_temp } }
 			}
-			# An RGO that works all it knows of prospects for more, at the tier the expansion would have had
+			# An RGO that soon works all it knows of prospects for more, at the tier the expansion would have had
 			else_if = {
 				limit = {
 					check_variable = { inv_tier_temp > 0 }
 					check_variable = { global.building_rgo@var:bu_token > 0 }
 					check_variable = { potential_deposits@var:bu_token > 0 }
 					check_variable = { prospecting@var:bu_token = 0 }
-					NOT = { check_variable = { known_deposits@var:bu_token > size@var:bu_token } }
+					NOT = { check_variable = { known_deposits@var:bu_token > inv_soon_temp } }
 					OR = {
 						check_variable = { inv_up_tier = 0 }
 						check_variable = { inv_roi_temp > inv_up_roi }
@@ -1266,6 +1351,7 @@
 		set_variable = { opportunity_size@var:bu_token = inv_size_temp }
 		set_variable = { opportunity_cost@var:bu_token = inv_cost_temp }
 		set_variable = { opportunity_roi@var:bu_token = inv_roi_temp }
+		set_variable = { opportunity_taken@var:bu_token = 0 } # 1 once someone starts it
 		if = {
 			limit = {
 				check_variable = { inv_type_temp = 1 }
@@ -1388,7 +1474,9 @@
 		set_temp_variable = { inv_financer_temp = 0 } # Who owns what's started: the generic owner unless a company pays (companies_fund_tier)
 		set_temp_variable = { inv_full_temp = { value = 1 add = global.start_construction_cost_multiplier } }
 		set_temp_variable = { inv_now_temp = { value = global.years_passed multiply = 12 add = global.month } }
-		set_temp_variable = { inv_pool_held_temp = { value = investment_fund max = 0 multiply = conf_held_temp } } # Pool money that waits for next month: what investors hold back, and what a better tier declined
+		set_temp_variable = { inv_pool_declined_temp = 0 } # What a better tier declined
+		set_temp_variable = { inv_pool_free_temp = { value = 1 subtract = conf_held_temp multiply = investment_fund max = 0 min = global.investment_hold_floor_pool } } # Always theirs to spend, or a small country would never pay for a whole project
+		set_temp_variable = { inv_pool_held_temp = { value = investment_fund max = 0 multiply = inv_hold_temp min = { value = investment_fund subtract = inv_pool_free_temp max = 0 } } } # Pool money that waits for next month: what investors hold back, and what a better tier declined
 		set_temp_variable = { inv_second_walk = 0 }
 		set_temp_variable = { inv_leader = market_leader }
 		for_each_loop = {
@@ -1403,6 +1491,7 @@
 					check_variable = { sector_capital@var:s_token > 0 }
 					check_variable = { conf_bills_temp > 0 }
 				}
+				set_temp_variable = { inv_free_temp = { value = 1 subtract = conf_held_temp multiply = sector_capital@var:s_token min = global.investment_hold_floor } }
 				set_temp_variable = {
 					inv_bills_temp = {
 						value = sector_construction_remaining@var:s_token
@@ -1416,7 +1505,8 @@
 					inv_paid_temp = {
 						value = sector_capital@var:s_token
 						subtract = inv_bills_temp
-						multiply = conf_held_temp
+						multiply = inv_hold_temp
+						min = { value = sector_capital@var:s_token subtract = inv_bills_temp subtract = inv_free_temp max = 0 }
 						add = inv_bills_temp
 					}
 				}
@@ -1455,9 +1545,7 @@
 				set_temp_variable = { inv_b = investment_industries@var:inv_t^inv_k }
 				set_temp_variable = { inv_cost_temp = inv_state:opportunity_cost@var:inv_b }
 				set_temp_variable = { inv_type_temp = inv_state:opportunity_type@var:inv_b }
-				set_temp_variable = { inv_taken_temp = inv_state:construction@var:inv_b }
-				set_temp_variable = { inv_prospecting_temp = inv_state:prospecting@var:inv_b }
-				add_to_temp_variable = { inv_taken_temp = inv_prospecting_temp }
+				set_temp_variable = { inv_taken_temp = inv_state:opportunity_taken@var:inv_b }
 				if = { # Someone has the monopoly (M17). It may still be upgraded
 					limit = {
 						check_variable = { sector_monopoly@var:inv_b > 0 }
@@ -1570,7 +1658,7 @@
 				index = inv_k
 				set_temp_variable = { inv_b = investment_industries@var:inv_t^inv_k }
 				set_temp_variable = { inv_type_temp = inv_state:opportunity_type@var:inv_b }
-				set_temp_variable = { inv_built_temp = inv_state:construction@var:inv_b }
+				set_temp_variable = { inv_built_temp = inv_state:opportunity_taken@var:inv_b }
 				if = {
 					limit = {
 						check_variable = { inv_type_temp = 1 }
@@ -1598,7 +1686,7 @@
 					index = inv_k
 					set_temp_variable = { inv_b = investment_industries@var:inv_t^inv_k }
 					set_temp_variable = { inv_type_temp = inv_state:opportunity_type@var:inv_b }
-					set_temp_variable = { inv_built_temp = inv_state:construction@var:inv_b }
+					set_temp_variable = { inv_built_temp = inv_state:opportunity_taken@var:inv_b }
 					if = {
 						limit = {
 							check_variable = { inv_type_temp = 1 }
@@ -1610,6 +1698,7 @@
 				}
 				set_temp_variable = { inv_second_walk = 0 }
 				add_to_temp_variable = { inv_pool_held_temp = inv_pool_left_temp }
+				add_to_temp_variable = { inv_pool_declined_temp = inv_pool_left_temp }
 			}
 
 			# The first expansion or new plant nobody started in each industry is open to foreign companies (M17)
@@ -1622,8 +1711,7 @@
 					limit = {
 						check_variable = { open_tier@var:inv_b = 0 }
 						check_variable = { inv_state:opportunity_type@var:inv_b = 1 }
-						check_variable = { inv_state:construction@var:inv_b = 0 }
-						check_variable = { inv_state:prospecting@var:inv_b = 0 }
+						check_variable = { inv_state:opportunity_taken@var:inv_b = 0 }
 					}
 					set_variable = { open_tier@var:inv_b = inv_t }
 					set_variable = { open_state@var:inv_b = inv_state }
@@ -1632,6 +1720,23 @@
 		}
 
 		bank_pool_return_unused = yes
+
+		# What starting projects cost goes to those who plan them and prepare the ground, over the months after
+		# (project_start_fund, national_market_states_update): all of what sectors and companies paid, and that part of what the
+		# pool paid, which covers the bills too
+		add_to_variable = {
+			project_start_fund = {
+				value = investment_funded_pool
+				subtract = homes_private_spending
+				max = 0
+				multiply = global.start_construction_cost_multiplier
+				divide = inv_full_temp
+				add = investment_funded_retained
+				add = investment_funded_companies
+			}
+		}
+		set_variable = { project_start_spending = { value = project_start_fund divide = global.project_start_months } }
+		subtract_from_variable = { project_start_fund = project_start_spending }
 
 		# Infrastructure, whole, in the order found
 		set_temp_variable = { inv_t = 5 }
@@ -1642,7 +1747,7 @@
 			set_temp_variable = { inv_b = investment_industries@var:inv_t^inv_k }
 			set_temp_variable = { inv_cost_temp = inv_state:opportunity_cost@var:inv_b }
 			set_temp_variable = { inv_need_temp = { value = inv_cost_temp multiply = inv_full_temp } }
-			set_temp_variable = { inv_built_temp = inv_state:construction@var:inv_b }
+			set_temp_variable = { inv_built_temp = inv_state:opportunity_taken@var:inv_b }
 			if = {
 				limit = {
 					check_variable = { infrastructure_fund > inv_need_temp }
@@ -1786,6 +1891,7 @@
 				var:inv_state = {
 					set_variable = { prospecting@var:inv_b = 1 }
 					set_variable = { prospecting_financier@var:inv_b = 0 }
+					set_variable = { opportunity_taken@var:inv_b = 1 }
 				}
 				add_to_variable = { investment_projects_started = 1 }
 			}
@@ -1849,8 +1955,14 @@
 			set_variable = { production_method@var:industry_token = owner:latest_production_method@var:industry_token }
 			set_variable = { automation_method@var:industry_token = owner:latest_automation_method@var:industry_token }
 		}
+		set_variable = { opportunity_taken@var:industry_token = 1 }
+		set_temp_variable = { sw_b = industry_token }
+		set_temp_variable = { site_payer = inv_financer_temp }
+		industry_site_open = yes
+		if = { limit = { check_variable = { site_second_temp = 1 } } industry_site_swap = yes }
 		add_to_variable = { construction@var:industry_token = x_temp }
 		set_variable = { construction_financier@var:industry_token = inv_financer_temp }
+		if = { limit = { check_variable = { site_second_temp = 1 } } industry_site_swap = yes }
 
 		if = { # A new farm's investors buy its land (Q171). The money reaches whoever owned it next month (land_and_homes_monthly)
 			limit = { check_variable = { global.building_arable_land_use@var:industry_token > 0 } }
@@ -2365,12 +2477,18 @@
 				if = {
 					limit = {
 						check_variable = { investment_industries@var:pg_t^pg_k = pg_b }
-						check_variable = { pg_state:construction@var:pg_b = 0 }
-						check_variable = { pg_state:prospecting@var:pg_b = 0 }
+						check_variable = { pg_state:opportunity_taken@var:pg_b = 0 }
 						check_variable = { pg_state:retooling_pm@var:pg_b = 0 }
 						var:pg_state = { is_owned_by = var:pg_here }
 					}
 					program_opportunity_calc = yes
+					if = { # A company has one site at a time in an industry of a state
+						limit = {
+							check_variable = { pg_cid > 0 }
+							check_variable = { pg_state:construction_financier@var:pg_b = pg_cid }
+						}
+						set_temp_variable = { pg_ok = 0 }
+					}
 					if = { # Someone else's monopoly: only upgrades (M17)
 						limit = {
 							check_variable = { pg_monopoly_temp > 0 }
@@ -2606,6 +2724,7 @@
 			var:pg_state = {
 				set_variable = { prospecting@var:pg_b = 1 }
 				set_variable = { prospecting_financier@var:pg_b = pg_cid }
+				set_variable = { opportunity_taken@var:pg_b = 1 }
 			}
 		}
 		else_if = {

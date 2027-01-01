@@ -115,6 +115,8 @@ Run them all from the repo. Simulator details are in `redux-eco-sim/CLAUDE.md`.
 - **Tech links set startup PMs.** A state with no starting PM begins on `latest_production_method`.
 - **Strat prefers math expressions,** and temps only when a value is reused. Array reads and trigger blocks are the exceptions.
 - **A load error zeroes every later math expression in its file.** M02 first loaded with everyone a peasant because `_economy_main_rework.txt` had a `log = ""` at line 124 and `_economy_setup.txt` called two effects that don't exist. Both were harmless until M02 put math expressions after them. Check `error.log` for "Errors occurred while reading math expression" after loading. The simulator has reported these as `load_error` since 2026-11-12.
+- **Never read through two scope variables.** `a:b:x` (`owner:market_leader:price_level`) is silently 0 in HOI4. Stage it: `var:a = { set_temp_variable = { t = market_leader:x } }`. `a:x` is fine. This multiplied foreign debts by 16.
+- **Temps don't outlive their line in a history file.** Every effect there runs on its own, so set variables directly: `set_variable = { manufacturing_base_bonus = 3 }`, not a temp and an effect that reads it.
 
 ## M11 verification (2026-11-17)
 
