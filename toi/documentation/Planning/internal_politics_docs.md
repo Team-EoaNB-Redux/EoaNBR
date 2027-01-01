@@ -3127,6 +3127,7 @@ These are starting numbers to adjust in playtests. Under strict laws the ruler d
 
 - The country's setup can mark any group, whatever the law says. The limits are for marks added during a game.
 - When the law changes, a group that can no longer be marginalized loses its mark, unless the setup gave it. Only events remove those.
+- The strength column is the modifier `marginalized_parties_strength_factor` of each law, so it shows in the law's tooltip. It adds to a group's other [modifiers](#modifiers). Party treasury growth comes with the treasuries.
 - The strength a marginalized group loses is shared out among the others. Its popularity doesn't change, so a popular group can be shut out but not made to disappear, and it can still start a [revolution](#6-revolutions).
 - Without elections, seats equal strength, so the strength penalty lowers its seats too.
 
@@ -4570,13 +4571,45 @@ Laws, spirits and anything else that takes country modifiers can change the stre
 	</table>
 </div>
 
+The coalitions have the same four. They count for every group in the coalition, independent ones included:
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Ruling coalition</th>
+			<th>Opposition</th>
+			<th>Marginalized groups</th>
+		</tr>
+		<tr class="example-row">
+			<td><i>ruling_coalition_strength_modifier</i></td>
+			<td><i>opposition_coalition_strength_modifier</i></td>
+			<td><i>marginalized_parties_strength_modifier</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ruling_coalition_strength_factor</i></td>
+			<td><i>opposition_coalition_strength_factor</i></td>
+			<td><i>marginalized_parties_strength_factor</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ruling_coalition_popularity_modifier</i></td>
+			<td><i>opposition_coalition_popularity_modifier</i></td>
+			<td><i>marginalized_parties_popularity_modifier</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ruling_coalition_popularity_factor</i></td>
+			<td><i>opposition_coalition_popularity_factor</i></td>
+			<td><i>marginalized_parties_popularity_factor</i></td>
+		</tr>
+	</table>
+</div>
+
 ```
 result = (value + all its points) × (1 + all its percentages)      (at least 0, and the percentages at least × 0.1)
 ```
 
 - Afterwards all groups are scaled to add up to 100% again, so a group gains a little less than the modifier says.
 - **Strength** changes with the next monthly update. **Popularity** changes where the group is heading, and it moves there by 2% to 8% of the gap a month.
-- **A type's modifier counts for each of its groups in full.** With 10 institutional groups, `ig_institutional_strength_modifier = 2` adds 20 points before scaling, 2 for each. Contextual groups count as ideological, except Foreign Interests.
+- **A type's or coalition's modifier counts for each of its groups in full.** With 10 institutional groups, `ig_institutional_strength_modifier = 2` adds 20 points before scaling, 2 for each. Contextual groups count as ideological, except Foreign Interests.
 - **Company lobbying** isn't one of these. It adds to a group's points of [institutional position](#institutional-position).
 
 ## Appendix A: Views of each group
@@ -17906,6 +17939,10 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		<tr class="example-row">
 			<td>2026-12-31</td>
 			<td><p>Britain has hand-made parties: Whigs, Conservatives, the Independent Irish Party, Chartists and the Tribal Council. Its Monarchists and Landowners are Conservatives, and its Patriots are Whigs. Whigs and Conservatives are rivals, the Irish party is marginalized, and the first election is the one of 1859</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>The ruling coalition, the opposition and marginalized groups have strength and popularity modifiers too. What Political Parties costs marginalized groups is one of them, shown in the law, and adds to their other modifiers (replaced: a hidden cut on top of them)</p></td>
 		</tr>
 	</table>
 </div>

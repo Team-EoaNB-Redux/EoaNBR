@@ -190,11 +190,12 @@
 			ig_consciousness_monthly = yes
 			ig_popularity_monthly = yes
 			ig_strength_update = yes
-			if = { limit = { check_variable = { igt_start = 0 } } parties_shut_out = yes }
 			parties_monthly = yes
-			if = { # Only now is it known who is shut out
+			if = { # Only now is it known who governs and who is marginalized, for the modifiers of each coalition
 				limit = { check_variable = { igt_start = 1 } }
-				parties_shut_out = yes
+				ig_modifiers_look = yes
+				ig_popularity_monthly = yes
+				ig_strength_update = yes
 				parties_figures_update = yes
 			}
 			ig_opinions_monthly = yes
@@ -527,7 +528,7 @@
 	ig_modifiers_look = {
 		# Country scope. Each group's modifiers from laws, spirits and the economy, as temps: igt_attraction@ (added to 1), igt_strength_add@ and
 		# igt_pop_add@ (points), igt_power@ and igt_pop_power@ (added to 1), igt_amenable@ and igt_militant@ (added to where they head).
-		# Those of strength and popularity include the modifiers of the group's type
+		# Those of strength and popularity include the modifiers of the group's type and of its coalition
 		set_temp_variable = { igt_attraction@token:ig_monarchists = modifier@ig_monarchists_attractiveness_factor }
 		set_temp_variable = { igt_strength_add@token:ig_monarchists = modifier@ig_monarchists_strength_modifier }
 		set_temp_variable = { igt_power@token:ig_monarchists = modifier@ig_monarchists_strength_factor }
@@ -799,6 +800,53 @@
 				add_to_temp_variable = { igt_pop_add@var:igt_g = igt_pop_add_institutional }
 				add_to_temp_variable = { igt_pop_power@var:igt_g = igt_pop_power_institutional }
 			}
+		}
+
+		# So do those of its coalition. They are also kept apart for the Overview screen, as igt_side_strength_add@ and so on
+		set_temp_variable = { igt_strength_add_ruling = modifier@ruling_coalition_strength_modifier }
+		set_temp_variable = { igt_power_ruling = modifier@ruling_coalition_strength_factor }
+		set_temp_variable = { igt_pop_add_ruling = modifier@ruling_coalition_popularity_modifier }
+		set_temp_variable = { igt_pop_power_ruling = modifier@ruling_coalition_popularity_factor }
+		set_temp_variable = { igt_strength_add_opposition = modifier@opposition_coalition_strength_modifier }
+		set_temp_variable = { igt_power_opposition = modifier@opposition_coalition_strength_factor }
+		set_temp_variable = { igt_pop_add_opposition = modifier@opposition_coalition_popularity_modifier }
+		set_temp_variable = { igt_pop_power_opposition = modifier@opposition_coalition_popularity_factor }
+		set_temp_variable = { igt_strength_add_marginalized = modifier@marginalized_parties_strength_modifier }
+		set_temp_variable = { igt_power_marginalized = modifier@marginalized_parties_strength_factor }
+		set_temp_variable = { igt_pop_add_marginalized = modifier@marginalized_parties_popularity_modifier }
+		set_temp_variable = { igt_pop_power_marginalized = modifier@marginalized_parties_popularity_factor }
+		for_each_loop = {
+			array = ig_active
+			value = igt_g
+			set_temp_variable = { igt_side_strength_add@var:igt_g = 0 }
+			set_temp_variable = { igt_side_power@var:igt_g = 0 }
+			set_temp_variable = { igt_side_pop_add@var:igt_g = 0 }
+			set_temp_variable = { igt_side_pop_power@var:igt_g = 0 }
+			if = {
+				limit = { check_variable = { ig_coalition@var:igt_g = 1 } }
+				set_temp_variable = { igt_side_strength_add@var:igt_g = igt_strength_add_ruling }
+				set_temp_variable = { igt_side_power@var:igt_g = igt_power_ruling }
+				set_temp_variable = { igt_side_pop_add@var:igt_g = igt_pop_add_ruling }
+				set_temp_variable = { igt_side_pop_power@var:igt_g = igt_pop_power_ruling }
+			}
+			else_if = {
+				limit = { check_variable = { ig_coalition@var:igt_g = 2 } }
+				set_temp_variable = { igt_side_strength_add@var:igt_g = igt_strength_add_opposition }
+				set_temp_variable = { igt_side_power@var:igt_g = igt_power_opposition }
+				set_temp_variable = { igt_side_pop_add@var:igt_g = igt_pop_add_opposition }
+				set_temp_variable = { igt_side_pop_power@var:igt_g = igt_pop_power_opposition }
+			}
+			else_if = {
+				limit = { check_variable = { ig_coalition@var:igt_g = 3 } }
+				set_temp_variable = { igt_side_strength_add@var:igt_g = igt_strength_add_marginalized }
+				set_temp_variable = { igt_side_power@var:igt_g = igt_power_marginalized }
+				set_temp_variable = { igt_side_pop_add@var:igt_g = igt_pop_add_marginalized }
+				set_temp_variable = { igt_side_pop_power@var:igt_g = igt_pop_power_marginalized }
+			}
+			add_to_temp_variable = { igt_strength_add@var:igt_g = igt_side_strength_add@var:igt_g }
+			add_to_temp_variable = { igt_power@var:igt_g = igt_side_power@var:igt_g }
+			add_to_temp_variable = { igt_pop_add@var:igt_g = igt_side_pop_add@var:igt_g }
+			add_to_temp_variable = { igt_pop_power@var:igt_g = igt_side_pop_power@var:igt_g }
 		}
 	}
 
@@ -2735,34 +2783,6 @@
 		}
 	}
 
-	parties_shut_out = {
-		# Country scope, after ig_strength_update. What Political Parties costs the marginalized groups in strength. The others share it
-		set_temp_variable = { plt_x = 1 }
-		set_temp_variable = { plt_law = current_law@token:political_parties_tokens }
-		if = { limit = { check_variable = { plt_law = token:law_only_underground } } set_temp_variable = { plt_x = 0.5 } }
-		else_if = { limit = { check_variable = { plt_law = token:law_harassment } } set_temp_variable = { plt_x = 0.75 } }
-		else_if = { limit = { OR = { check_variable = { plt_law = token:law_patronage_politics } check_variable = { plt_law = token:law_non_secret_ballots } } } set_temp_variable = { plt_x = 0.9 } }
-		set_variable = { party_shut_out = { value = plt_x subtract = 1 multiply = 100 } }
-		if = {
-			limit = { check_variable = { plt_x < 1 } }
-			set_temp_variable = { igt_total = 0 }
-			for_each_loop = {
-				array = ig_active
-				value = igt_g
-				if = { limit = { check_variable = { ig_coalition@var:igt_g = 3 } } multiply_variable = { ig_strength@var:igt_g = plt_x } }
-				add_to_temp_variable = { igt_total = ig_strength@var:igt_g }
-			}
-			if = {
-				limit = { check_variable = { igt_total > 0 } }
-				for_each_loop = {
-					array = ig_active
-					value = igt_g
-					set_variable = { ig_strength@var:igt_g = { value = ig_strength@var:igt_g divide = igt_total multiply = 100 } }
-				}
-			}
-		}
-	}
-
 	# Wrappers for content, like those below: no tooltips yet, and they set their temps back to 0
 	#	party_temp, party_temp2 - two parties' tokens. Country scope. They never share a government until party_remove_rivals
 	party_add_rivals = {
@@ -2904,10 +2924,14 @@
 			set_variable = { ig_ui_chip@var:igt_g = { value = global.ig_slot@var:igt_g add = 1 } }
 			set_variable = { ig_ui_from_position@var:igt_g = { value = ig_position@var:igt_g multiply = ig_position_weight } }
 			set_variable = { ig_ui_from_voice@var:igt_g = { value = 1 subtract = ig_position_weight multiply = ig_voice@var:igt_g } }
-			set_variable = { ig_ui_from_add@var:igt_g = igt_strength_add@var:igt_g }
-			set_variable = { ig_ui_from_power@var:igt_g = { value = igt_power@var:igt_g multiply = 100 max = -90 } }
-			set_variable = { ig_ui_pop_add@var:igt_g = igt_pop_add@var:igt_g }
-			set_variable = { ig_ui_pop_power@var:igt_g = { value = igt_pop_power@var:igt_g multiply = 100 max = -90 } }
+			set_variable = { ig_ui_from_add@var:igt_g = { value = igt_strength_add@var:igt_g subtract = igt_side_strength_add@var:igt_g } }
+			set_variable = { ig_ui_from_power@var:igt_g = { value = igt_power@var:igt_g subtract = igt_side_power@var:igt_g multiply = 100 max = -90 } }
+			set_variable = { ig_ui_pop_add@var:igt_g = { value = igt_pop_add@var:igt_g subtract = igt_side_pop_add@var:igt_g } }
+			set_variable = { ig_ui_pop_power@var:igt_g = { value = igt_pop_power@var:igt_g subtract = igt_side_pop_power@var:igt_g multiply = 100 max = -90 } }
+			set_variable = { ig_ui_side_add@var:igt_g = igt_side_strength_add@var:igt_g }
+			set_variable = { ig_ui_side_power@var:igt_g = { value = igt_side_power@var:igt_g multiply = 100 } }
+			set_variable = { ig_ui_side_pop_add@var:igt_g = igt_side_pop_add@var:igt_g }
+			set_variable = { ig_ui_side_pop_power@var:igt_g = { value = igt_side_pop_power@var:igt_g multiply = 100 } }
 			set_variable = { ig_ui_from_laws@var:igt_g = { value = ig_view_average@var:igt_g multiply = 30 } }
 			set_variable = { ig_ui_amenable@var:igt_g = igt_amenable@var:igt_g }
 			set_variable = { ig_ui_militant@var:igt_g = igt_militant@var:igt_g }
