@@ -200,3 +200,165 @@ FRA_SE_Minister_clamp_and_update_ui_effect = {
 		max = 9
 	}
 }
+
+#### The campaign against Futa Toro ####
+# Started by the decision FRA_futa_toro_campaign or the event french_senega_futa_toro_war.1. The mission afr_senegal_war_phase_one_invasion
+# times it: 150 days, then France sends reinforcements for 150 more or makes peace (french_senega_futa_toro_war.2).
+# Every ending goes through FRA_futa_toro_war_end or FRA_futa_toro_war_cleanup.
+
+# From France
+FRA_futa_toro_war_start = {
+	custom_effect_tooltip = FRA_futa_toro_aims_tt
+	hidden_effect = {
+		save_event_target_as = FRA_futa_toro_france
+		set_country_flag = FRA_futa_toro_war
+		every_country = { # Futa Toro's friends who are at war with France already: that war isn't ours to end
+			limit = {
+				has_war_with = event_target:FRA_futa_toro_france
+				OR = {
+					is_subject_of = FTT
+					is_in_faction_with = FTT
+				}
+			}
+			set_country_flag = FRA_futa_toro_other_war
+		}
+		activate_mission = afr_senegal_war_phase_one_invasion
+		FTT = {
+			activate_mission = afr_senegal_war_phase_one_hold_out
+			country_event = { id = french_senega_futa_toro_war.4 }
+		}
+	}
+	declare_war_on = {
+		target = FTT
+		type = take_claimed_state
+		generator = { 864 866 }
+	}
+}
+# From France, when the first 150 days are over
+FRA_futa_toro_war_reinforce = {
+	set_country_flag = FRA_futa_toro_reinforced
+	activate_mission = afr_senegal_war_phase_one_invasion
+	FTT = {
+		if = {
+			limit = { has_active_mission = afr_senegal_war_phase_one_hold_out }
+			remove_mission = afr_senegal_war_phase_one_hold_out
+		}
+		activate_mission = afr_senegal_war_phase_one_hold_out
+		country_event = { id = french_senega_futa_toro_war.4 }
+	}
+}
+# From France. Its capital is taken: Futa Toro gives up its land on the Senegal River
+FRA_futa_toro_war_won = {
+	set_temp_variable = { keeps_864 = 1 }
+	set_temp_variable = { keeps_866 = 1 }
+	FRA_futa_toro_war_end = yes
+	FRA_futa_toro_take_land = yes
+	add_war_support = 0.02
+}
+# From France. Peace without a winner: France keeps the land it holds
+FRA_futa_toro_war_stalemate = {
+	set_temp_variable = { keeps_864 = 0 }
+	set_temp_variable = { keeps_866 = 0 }
+	if = {
+		limit = {
+			OR = {
+				controls_state = 864
+				any_subject_country = { controls_state = 864 }
+			}
+		}
+		set_temp_variable = { keeps_864 = 1 }
+	}
+	if = {
+		limit = {
+			OR = {
+				controls_state = 866
+				any_subject_country = { controls_state = 866 }
+			}
+		}
+		set_temp_variable = { keeps_866 = 1 }
+	}
+	FRA_futa_toro_war_end = yes
+	FRA_futa_toro_take_land = yes
+	if = {
+		limit = { country_exists = FTT }
+		add_war_support = -0.02
+		FTT = {
+			if = {
+				limit = { has_idea = FTT_futa_toro_jihad }
+				swap_ideas = {
+					remove_idea = FTT_futa_toro_jihad
+					add_idea = FTT_futa_toro_jihad_holdout
+				}
+			}
+			country_event = { id = french_senega_futa_toro_war.3 }
+		}
+	}
+}
+# From France, with keeps_864 and keeps_866. Only takes what Futa Toro owns
+FRA_futa_toro_take_land = {
+	if = {
+		limit = {
+			check_variable = { keeps_864 = 1 }
+			864 = { is_owned_by = FTT }
+		}
+		transfer_state = 864
+		864 = { state_event = { id = afr_rrp_racial_tension_increase.1 } }
+	}
+	if = {
+		limit = {
+			check_variable = { keeps_866 = 1 }
+			866 = { is_owned_by = FTT }
+		}
+		transfer_state = 866
+		866 = { state_event = { id = afr_rrp_racial_tension_increase.1 } }
+	}
+}
+# From France. Peace for everyone who joined, on both sides, then the cleanup
+FRA_futa_toro_war_end = {
+	save_event_target_as = FRA_futa_toro_france
+	every_country = {
+		limit = {
+			OR = {
+				tag = event_target:FRA_futa_toro_france
+				is_subject_of = event_target:FRA_futa_toro_france
+				is_in_faction_with = event_target:FRA_futa_toro_france
+			}
+		}
+		every_enemy_country = {
+			limit = {
+				OR = {
+					tag = FTT
+					is_subject_of = FTT
+					is_in_faction_with = FTT
+				}
+				NOT = { has_country_flag = FRA_futa_toro_other_war }
+			}
+			white_peace = PREV
+		}
+	}
+	if = {
+		limit = { country_exists = FTT }
+		set_truce = { target = FTT days = 1095 }
+	}
+	FRA_futa_toro_war_cleanup = yes
+}
+# From France. Also when the war ended some other way
+FRA_futa_toro_war_cleanup = {
+	set_country_flag = { flag = FRA_futa_toro_recent_peace value = 1 days = 1095 }
+	clr_country_flag = FRA_futa_toro_war
+	clr_country_flag = FRA_futa_toro_reinforced
+	every_country = {
+		limit = { has_country_flag = FRA_futa_toro_other_war }
+		clr_country_flag = FRA_futa_toro_other_war
+	}
+	if = {
+		limit = { has_active_mission = afr_senegal_war_phase_one_invasion }
+		remove_mission = afr_senegal_war_phase_one_invasion
+	}
+	FTT = {
+		if = {
+			limit = { has_active_mission = afr_senegal_war_phase_one_hold_out }
+			remove_mission = afr_senegal_war_phase_one_hold_out
+		}
+	}
+}

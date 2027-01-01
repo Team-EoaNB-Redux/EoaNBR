@@ -5091,10 +5091,19 @@ KOG_add_50_own_guns = {
 
 #### Kong: the Wattara clans' revolt ####
 
+# From Kong. At 100% the clans rise on their own, without the focus kog_focus_make_the_clans_submit
+KOG_clans_look_to_revolt = {
+	if = {
+		limit = { KOG_clans_can_revolt = yes }
+		set_country_flag = { flag = KOG_clans_rising value = 1 days = 25 }
+		country_event = { id = kong_empire.6 days = 1 }
+	}
+}
 # From Kong. Odienne (1101) rises under Soukoulou Mori
 KOG_start_clan_revolt = {
 	save_event_target_as = KOG_the_king
 	set_country_flag = KOG_clan_war
+	clr_country_flag = KOG_clan_revolt_over # They can rise more than once
 	start_civil_war = {
 		ruling_party = autocracy
 		ideology = traditional_conservatism
@@ -5173,16 +5182,23 @@ KOG_clan_revolt_clans_win = {
 			promote_character = KOG_Soukoulou_Mori
 		}
 		if = {
-			limit = { has_character = KOG_Karamokho_Oule }
+			limit = {
+				has_character = KOG_Karamokho_Oule
+				has_character = KOG_Soukoulou_Mori
+			}
 			retire_character = KOG_Karamokho_Oule
 		}
-		set_country_flag = KOG_tyrant_gone
+		if = {
+			limit = { NOT = { has_country_leader = { character = KOG_Karamokho_Oule ruling_only = yes } } }
+			set_country_flag = KOG_tyrant_gone
+		}
 		hidden_effect = { country_event = { id = kong_empire.9 days = 1 } }
 	}
 }
 KOG_clan_revolt_cleanup = {
 	clr_country_flag = KOG_clan_war
 	clr_country_flag = KOG_clan_rebels
+	set_country_flag = { flag = KOG_clans_beaten value = 1 days = 1095 } # Three years before they rise again
 	if = {
 		limit = { has_active_mission = KOG_mission_clan_war }
 		remove_mission = KOG_mission_clan_war
@@ -5220,6 +5236,10 @@ KOG_end_war = {
 			}
 			white_peace = PREV
 		}
+		if = {
+			limit = { has_country_flag = KOG_war_helper }
+			set_country_flag = { flag = KOG_war_helped value = 1 days = 30 }
+		}
 		clr_country_flag = KOG_war_helper
 	}
 	set_truce = { target = event_target:KOG_peace_enemy days = 1095 }
@@ -5237,6 +5257,36 @@ KOG_end_war = {
 	if = {
 		limit = { has_active_mission = KOG_mission_french_war event_target:KOG_peace_enemy = { original_tag = FRA } }
 		remove_mission = KOG_mission_french_war
+	}
+}
+
+# From Kong. When a country capitulates, the game hands its land to the winner after KOG_end_war has made peace,
+# so the winner would go on garrisoning a country that is its tributary by then. Gives all such land back to its
+# owner, both ways. Leaves land alone whose owner and controller are at war.
+KOG_return_occupied_land = {
+	save_event_target_as = KOG_land_kong
+	every_country = {
+		limit = {
+			OR = {
+				tag = event_target:KOG_land_kong
+				has_country_flag = KOG_war_helped
+			}
+		}
+		save_event_target_as = KOG_land_holder
+		every_controlled_state = {
+			limit = {
+				NOT = { is_owned_by = event_target:KOG_land_holder }
+				OWNER = { NOT = { has_war_with = event_target:KOG_land_holder } }
+			}
+			OWNER = { set_state_controller = PREV }
+		}
+	}
+	every_owned_state = {
+		limit = {
+			NOT = { is_controlled_by = event_target:KOG_land_kong }
+			CONTROLLER = { NOT = { has_war_with = event_target:KOG_land_kong } }
+		}
+		event_target:KOG_land_kong = { set_state_controller = PREV }
 	}
 }
 
@@ -5470,6 +5520,9 @@ KOG_monthly_country_pulse = {
 	}
 	if = {
 		limit = { KOG_is_kong = yes }
+
+		KOG_return_occupied_land = yes
+		KOG_clans_look_to_revolt = yes
 
 		# Every war of Kong's has an end
 		if = {
