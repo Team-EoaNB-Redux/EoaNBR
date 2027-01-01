@@ -253,6 +253,7 @@ This page is the design of the internal politics system: how interest groups, pa
 - [7. Build plan](#7-build-plan)
 	- [Build order](#build-order)
 	- [Plan for build step 1](#plan-for-build-step-1)
+	- [Plan for build step 2](#plan-for-build-step-2)
 	- [Open questions](#open-questions)
 	- [Left for later](#left-for-later)
 - [8. Script reference](#8-script-reference)
@@ -2253,6 +2254,12 @@ The countries tested first, plus a few others. Every Clergy and Moralists group 
 		</tr>
 		<tr class="example-row">
 			<td>Britain</td>
+			<td>Monarchists</td>
+			<td>Free Trade</td>
+			<td>Victoria and Albert backed Peel's repeal of the Corn Laws</td>
+		</tr>
+		<tr class="example-row">
+			<td>Britain</td>
 			<td>Capitalists</td>
 			<td>Free Trade, Hard Money</td>
 			<td>The Manchester School and the gold standard</td>
@@ -2604,7 +2611,7 @@ This is the list of parties that may appear in a country's legislature if no cus
 
 ### How groups choose a party
 
-**One group, one party.** A group belongs to one party at a time. It is an abstraction, but it keeps the system simple to read. All the hand-made parties already work this way: none of the 17 countries that have them splits a group between two parties.
+**One group, one party.** A group belongs to one party at a time. It is an abstraction, but it keeps the system simple to read. All the hand-made parties already work this way: none of the 18 countries that have them splits a group between two parties.
 
 #### Fit
 
@@ -2896,7 +2903,7 @@ fit = 50 + 50 × how alike their views are      (from −1, opposite, to +1, the
 - [interest_group_fit.html](interest_group_fit.html) has a clickable map of the groups and this chart in two color versions: the spectrum, and plain blue or red for eligible or not. Open it in a browser.
 - The chart is calculated from [Appendix A](#appendix-a-views-of-each-group) as it was on 2026-12-31. Both the chart and the page have to be recalculated when views change.
 
-The root groups of every default party fit together at 63 or more. The hand-made parties are looser: 37 of the 59 with more than one group have a pair under the limit (60, or 45 in a Big Tent), 151 of 625 pairs in all. They keep their starting groups, but couldn't form that way during a game.
+The root groups of every default party fit together at 63 or more. The hand-made parties are looser: 39 of the 63 with more than one group have a pair under the limit (60, or 45 in a Big Tent), 159 of 689 pairs in all. They keep their starting groups, but couldn't form that way during a game.
 
 *In code:* the base views are the same in every country, so the fit of every pair is a stored table. The similarity is the cosine of the two lists of views.
 
@@ -3028,7 +3035,7 @@ votes = followers × right to vote × turnout × campaign × Political Parties l
 ```
 
 - *Right to vote* comes from Distribution of Power, for each pop class.
-- *Turnout* rises with the class's consciousness.
+- *Turnout* rises with the class's consciousness, from 10% to 90%. It stays low until consciousness is high.
 - *Campaign* is between 0.9 and 1.1, set by how much of its treasury the party spends compared with the others.
 - Seats are shared out in proportion to votes. They are held by each group, and a party's seats are the sum of its groups'.
 
@@ -4040,8 +4047,8 @@ If the player's side loses a civil war, it is a normal HOI4 defeat. Otherwise ch
 
 Design is finished first. Then:
 
-1. Interest groups, calculated for display only.
-2. Parties, coalitions and elections. The link to HOI4's own ideologies is decided at this step, and ignored until then.
+1. Interest groups, calculated for display only. Built, except for the last check.
+2. Parties, coalitions and elections, also for display only. Built, except for the player's choices. The link to HOI4's own ideologies still has to be decided.
 3. Opinions on laws, and debates.
 4. National values, executive orders and revolutions.
 5. The AI, then every country.
@@ -4078,12 +4085,8 @@ Tested in the economy simulator: 332 countries at the start of 1857 match a sepa
 
 The Overview screen has an Interest Groups view: a bar with every group by strength or popularity, a list that can be sorted and filtered, and the open group with its traits, the laws it likes and dislikes, and what each of its numbers is made of. [How the screen works](#the-overview-screen) is in the script reference.
 
-- The Parties view, and the bar split into ruling coalition, opposition and marginalized, come with build step 2. The game has no such parties before that.
-- Coalition Cohesion stays on the screen, but isn't calculated yet, so its bar has no marker.
 - Hovering over a group shows its type, all its numbers and its **stances**: up to three laws in force it likes most, then up to three it dislikes most. Hovering over a trait lists every law it changes the view of.
-- **Build step 2 adds the same kind of tooltip for parties and coalitions:**
-	- *Party:* its type, leader, strength, popularity and the interest groups in it.
-	- *Coalition* (also the opposition and the marginalized groups): its strength, popularity, parties and independent groups. The ruling coalition also shows its cohesion.
+- The Parties view, the three coalition sections and Coalition Cohesion came with [build step 2](#plan-for-build-step-2).
 
 Tested in the economy simulator and in a preview, and looked at in the game once (2026-12-31). The fixes from that check still need another look in the game.
 
@@ -4095,12 +4098,101 @@ Tested in the economy simulator and in a preview, and looked at in the game once
 
 #### Left out until later steps
 
-- **No parties or government yet**, so every group counts as outside the government: no +10 approval. The +20 militancy for being outside is left out as well, or every group would look angry.
+- **No parties or government**, so no group got approval or militancy from them. Since build step 2 they count.
 - **Legitimacy stays as it is now.** It already changes stability, corruption and tax efficiency, and moves toward 60 for almost everyone. The new target is only shown next to it until step 4.
 - **The old party code is not touched**, and neither are focuses, events and decisions.
 
+### Plan for build step 2
+
+The game gives every country its parties, holds elections and forms governments, and the Overview screen shows them. It is still for display only. HOI4's own parties, elections and ideologies don't know about it.
+
+#### 1. Parties (done)
+
+- A country starts with the parties from its setup, or else with every [default party](#default-parties) that has a group. The rest of the groups join by the rules in [Parties](#3-parties), and those that fit nowhere are independent.
+- Groups only change parties when there is a vote: an election, or 1 January in countries without elections. A group that is new goes to the party it is a root group of, or is independent until then.
+- [Marginalized groups](#marginalized-groups) come from the country's setup, and from Only Underground, which bans by itself. The rest waits for its events.
+
+#### 2. Elections and seats (done)
+
+- Seats come from the votes that were cast, so turnout matters, and from the Election Integrity law. Without elections they equal strength and change on 1 January.
+- The first elections are in May 1859 in Britain, November 1858 in Prussia and November 1860 in the USA. Their setups choose the month, counted from the start of the game. Britain's real election began on 28 April 1859, and votes are held on the first of a month. Its seats at the start stand for the election of April 1857. In other countries the first election comes after two, three or four years, so that they don't all come at once.
+
+#### 3. Governments and cohesion (done)
+
+- Governments form, lose partners and fall as described in [How a coalition forms](#how-a-coalition-forms) and [Coalition Cohesion](#coalition-cohesion).
+- **For now players get the same government the AI would take**, the one with the highest base cohesion.
+- Approval and militancy now count who governs, who doesn't and who is banned.
+
+#### 4. The Parties view (done)
+
+- It is the view the Overview screen opens with. A button switches to the Interest Groups view.
+- The bar has a section for the ruling coalition, the opposition and the marginalized groups, with the parties on top and their groups below.
+- Parties and coalitions have tooltips like those of the groups, and a click on a party opens its panel. [How the screen works](#the-overview-screen) is in the script reference.
+
+#### What came out
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Country</th>
+			<th>Government in 1857</th>
+			<th>Seats</th>
+			<th>Cohesion</th>
+			<th>Others</th>
+		</tr>
+		<tr class="example-row">
+			<td>USA</td>
+			<td>Democrats, a minority government</td>
+			<td>35.9%</td>
+			<td>80</td>
+			<td>The Republicans are their rivals. The American and Anti-Federal parties are marginalized by the country's setup</td>
+		</tr>
+		<tr class="example-row">
+			<td>Britain</td>
+			<td>Whigs alone</td>
+			<td>50.9%</td>
+			<td>100</td>
+			<td>The Conservatives are their rivals, and the Independent Irish Party is marginalized by the country's setup. To look at again after the economy is rebalanced</td>
+		</tr>
+		<tr class="example-row">
+			<td>Prussia</td>
+			<td>Monarchists, with the National, Reactionary and Fundamentalist parties and the Military Junta</td>
+			<td>51.3%</td>
+			<td>40</td>
+			<td></td>
+		</tr>
+		<tr class="example-row">
+			<td>Russia</td>
+			<td>House of Romanov, with the Conservatives</td>
+			<td>99.6%</td>
+			<td>44</td>
+			<td>Liberals, Peasants' Party and Tribalists are banned</td>
+		</tr>
+		<tr class="example-row">
+			<td>Brazil</td>
+			<td>House of Braganza alone</td>
+			<td>56%</td>
+			<td>100</td>
+			<td></td>
+		</tr>
+	</table>
+</div>
+
+Of all countries, 120 start with one party in government, 123 with two and 87 with more. The USA, Denmark, the Cape Colony and Oromo have a minority government.
+
+Tested in the economy simulator: at the start of 1857, the parties, bans and governments of 330 countries match a separate calculation. It ran for 24 months, and for 7 months with forced elections, collapses and law changes. The screen was checked in a preview. **Nothing in this step has been tested in the game itself yet.** It needs a full restart and a new game.
+
+#### Left for a later part
+
+- **The player's choices:** the event with up to three coalitions, the three-month alert before an election, and calling a snap election.
+- **Party treasuries and campaigns.** The design has no numbers for them yet.
+- **Events that marginalize a group**, or lift the mark.
+- **Legitimacy from a coalition** and from elections. It comes with step 4, like the rest of legitimacy.
+- **HOI4's own ideologies:** how a government sets the ruling party and ideology that the rest of the game sees. On hold for now.
+
 ### Open questions
 
+- How a government of this system should set HOI4's own ruling party and ideology. On hold for now.
 - Which other countries should start with Supernationalists. On hold for now.
 
 ### Left for later
@@ -4147,16 +4239,20 @@ With `--check` it changes nothing and only says which files are out of date.
 			<td>The end of <i>eoanbr_history_1857</i></td>
 		</tr>
 		<tr class="example-row">
+			<td><a href="#default-parties">Default parties</a> and the <a href="#policies">policies</a></td>
+			<td><i>_internal_politics_ig_data.txt</i>, with the color and the length of the name of each party for the Overview screen</td>
+		</tr>
+		<tr class="example-row">
 			<td>Names of traits, and what each one changes (for its tooltip)</td>
 			<td><i>eoanbr_tokens.txt</i>, <i>internal_politics_l_english.yml</i> and <i>internal_politics_scripted_localisation.txt</i></td>
 		</tr>
 	</table>
 </div>
 
-- In the last three rows it only changes the lines between `BEGIN GENERATED INTEREST GROUPS` and `END GENERATED INTEREST GROUPS`. Don't edit those by hand.
+- In the rows for laws, starting traits and names it only changes the lines between `BEGIN GENERATED INTEREST GROUPS` and `END GENERATED INTEREST GROUPS`. Don't edit those by hand.
 - If something doesn't add up, such as a misspelled law, a law listed twice or two opposite traits on one group, it lists every problem and writes nothing.
 - Laws, groups and techs are matched by the names the game shows, so rename them in both places.
-- It skips the four [policies](#policies), because the game doesn't have them yet.
+- The views of the four [policies](#policies) only count for how well groups fit together, because the game doesn't have the policies yet.
 - The other formulas, such as institutional position and situation, are not read from here. They become part of the code that calculates the groups.
 
 ### Scripted Effects
@@ -4264,6 +4360,100 @@ What each country stores. A name that ends in `@` is followed by the token of a 
 	</table>
 </div>
 
+#### Parties and governments
+
+They are in the same file, under *PARTIES AND GOVERNMENTS*. `parties_monthly` does everything for a country, as part of `ig_monthly`. Content must not call it.
+
+Content can call these in a country's scope:
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Effect</th>
+			<th>What it does</th>
+			<th>Set first</th>
+		</tr>
+		<tr class="example-row">
+			<td><i>party_add_rivals</i></td>
+			<td>Makes two parties rivals, which never share a government. It counts from the next government on</td>
+			<td><i>party_temp</i>, <i>party_temp2</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>party_remove_rivals</i></td>
+			<td>Takes that back</td>
+			<td><i>party_temp</i>, <i>party_temp2</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>politics_set_election</i></td>
+			<td>Moves the next election. Only where there are elections</td>
+			<td><i>months_temp</i>: in how many months</td>
+		</tr>
+	</table>
+</div>
+
+What each country stores. An *actor* is a party or an independent group, which uses the group's own token:
+
+<div>
+	<table >
+		<tr class="example-header">
+			<th>Variable</th>
+			<th>What it is</th>
+		</tr>
+		<tr class="example-row">
+			<td><i>parties_array</i></td>
+			<td>The parties (array)</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>interest_groups@&lt;party&gt;</i>, <i>party_roots@&lt;party&gt;</i></td>
+			<td>Its groups, and those that never leave it (arrays)</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>party_lead@&lt;party&gt;</i></td>
+			<td>The group that leads it</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>popularity@</i>, <i>strength@</i>, <i>seats@&lt;actor&gt;</i></td>
+			<td>Percentages</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>party_fit@&lt;actor&gt;</i></td>
+			<td>Its fit with the leading party, 0 to 100</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>party_coalition@&lt;actor&gt;</i></td>
+			<td>1 ruling coalition, 2 opposition, 3 marginalized</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>parties@token:ruling_coalition</i>, <i>oppositional_parties</i>, <i>marginalized_parties</i></td>
+			<td>The actors in each (arrays)</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>marginalized@&lt;actor&gt;</i></td>
+			<td>1 if the setup or an event marked it, 2 if Only Underground bans it</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_party@</i>, <i>ig_seats@</i>, <i>ig_coalition@&lt;group&gt;</i></td>
+			<td>The party, seats and coalition of a group</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ruler_group</i></td>
+			<td>The group the head of state belongs to. The country's setup can choose it</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>government_leader</i>, <i>government_seats</i>, <i>government_minority</i></td>
+			<td>The actor that leads, the government's seats, and 1 if it has no majority</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>political_cohesion</i>, <i>political_cohesion_target</i></td>
+			<td>Coalition Cohesion, 0 to 100</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>politics_next_vote</i></td>
+			<td>Months until the next election, or until January without elections. The setup can choose the first one</td>
+		</tr>
+	</table>
+</div>
+
 #### The Overview screen
 
 It only works for human players, and only while the internal politics tab is open. `ig_ui_refresh` works out everything it shows when the tab opens, and again each month after `ig_monthly`. Clicks only redo their own part. Content must not call any of these.
@@ -4281,19 +4471,29 @@ It only works for human players, and only while the internal politics tab is ope
 			<td><i>ig_ui_rows_update</i>. The column headers use <i>ig_ui_set_sort</i>, which does both</td>
 		</tr>
 		<tr class="example-row">
-			<td><i>ig_ui_filter</i></td>
-			<td>0 all groups, 1 institutional, 2 ideological</td>
-			<td><i>ig_ui_rows_update</i></td>
+			<td><i>ig_ui_mode</i></td>
+			<td>0 Parties, 1 Interest Groups</td>
+			<td>Set it with <i>ig_ui_set_mode</i></td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_ui_filter</i>, <i>ig_ui_filter_party</i></td>
+			<td>0 everyone, 1 ruling coalition, 2 opposition, 3 marginalized. The second is the token of a party or independent group, or 0</td>
+			<td>The cards use <i>ig_ui_open_card</i>, which does everything</td>
 		</tr>
 		<tr class="example-row">
 			<td><i>ig_ui_bar</i></td>
-			<td>What the bar shows: 0 strength, 1 popularity</td>
-			<td><i>ig_ui_bar_update</i></td>
+			<td>What the bar and the cards show: 0 strength, 1 popularity</td>
+			<td>Set it with <i>ig_ui_set_bar</i></td>
 		</tr>
 		<tr class="example-row">
 			<td><i>ig_ui_group</i></td>
 			<td>The token of the open group</td>
 			<td>Set it with <i>ig_ui_open_group</i>, which redoes the bar and the panel</td>
+		</tr>
+		<tr class="example-row">
+			<td><i>ig_ui_party</i></td>
+			<td>The token of the open party, 0 while a group is open</td>
+			<td>Set it with <i>ig_ui_open_party</i></td>
 		</tr>
 	</table>
 </div>
@@ -4301,12 +4501,17 @@ It only works for human players, and only while the internal politics tab is ope
 - **Redrawing:** the game only redraws the screen when `ig_ui_dirty` changes. Otherwise it would redraw about a thousand parts every hour. The effects above already change it. Anything else that changes what the screen shows must add 1 to it too.
 - **What a trait changes** comes from the texts `it_<trait>_views`, which the [script](#turning-this-document-into-game-data) writes from Appendix B.
 - **What the numbers are made of** is only stored for human players (`ig_class_followers@`, `ig_voice@`). A country taken over during a game shows the classes behind popularity, and the parts of strength, from the next month on.
-- **Colors** are pictures: *ig_colors_bar.dds* and *ig_colors_chip.dds* in *gfx/interface/country_interface/internal_politics*, one color for each group in the order of `global.ig_array`. A new group needs a color in both.
-- **Names on the bar** only show where they fit. `global.ig_label_slots@` in `ig_constants_setup` says how much room each name needs, in steps of 5 pixels, so change it when a group is renamed.
+- **Colors** are pictures: *ig_colors_bar.dds* and *ig_colors_chip.dds* in *gfx/interface/country_interface/internal_politics*, one color for each group in the order of `global.ig_array`, and after them the 32 party colors. A new group needs a color in both.
+- **Icons of the groups** are in *ig_icons_small.dds* (18 pixels) and *ig_icons_big.dds* (30 pixels) in the same folder, in the same order as the colors. A new group needs one in both. On the bar an icon shows where the group has at least 4 steps of 5 pixels.
+- **Names of parties on the bar** only show where they fit. The script writes `global.party_label_slots@`, which says how many steps each name needs. For independent groups it is `global.ig_label_slots@` in `ig_constants_setup`, so change that when a group is renamed.
+- **Hiding parts:** the game ignores the `_visible` triggers of containers. They only work on icons, buttons and texts. The boxes of the open panel are therefore lists with one entry or none (`ig_ui_group_boxes` and `ig_ui_party_boxes`).
 
 #### How often each part runs
 
-- **Every month:** rigidity, consciousness, popularity, strength, approval, amenability and militancy.
+- **Every month:** rigidity, consciousness, popularity, strength, approval, amenability and militancy. Also cohesion, and the popularity and strength of parties.
+- **At an election, or on 1 January without elections:** which party each group is in, seats, and a new government.
+- **When Governance Principles, Role of Legislature, Political Parties or Election Cycles change:** a new government. A country that starts to hold elections has its first one three months later.
+- **Every three months, or each month for players:** how well the partners in a government fit together.
 - **Every three months, or at once when a law changes:** which groups exist, the shares of minorities, and the religion of the Clergy and Moralists. A new tech can therefore take up to three months to bring its group. A third of the countries take their turn each month.
 - **When a law or trait changes:** the average views.
 
@@ -4316,6 +4521,11 @@ It only works for human players, and only while the internal politics tab is ope
 - **The short list** of a small country goes back to the full one at 80,000 people once it has been above 100,000, for the same reason.
 - **Falling living conditions:** wealth is compared with its own level of about a year ago. A drop of less than 1% doesn't count.
 - **Supernationalists** start in 30 countries: those with a German or Italian primary culture, Monaco included, and Schleswig-Holstein, whose people are mostly German. The list is near the end of <i>eoanbr_history_1857</i>. Countries with the short list have the group too.
+- **Turnout** is the part of those who may vote that does: 10% + 80% × (consciousness ÷ 100)². That is 10% at a consciousness of 0, 30% at 50 and 90% at 100, so few people vote in the early game. In 1857 about half of the American workers vote, and a fifth of the Prussian ones.
+- **Fit between parties** uses the views of their groups without traits. Views of the four policies count.
+- **Root groups** of a party made by a country's setup are the groups it starts with, unless the setup fills `party_roots@` itself, as Britain's does.
+- **The first elections** of countries whose setup doesn't choose a month come after 24, 36 or 48 months.
+- **A partner that left a government** can't come back before the next vote.
 
 ### Scripted Triggers
 
@@ -17655,7 +17865,7 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		</tr>
 		<tr class="example-row">
 			<td>2026-12-31</td>
-			<td><p>Hovering over a trait shows every law it changes the view of. Hovering over a group shows its numbers and strongest stances. Parties and coalitions get tooltips like these in build step 2</p></td>
+			<td><p>Hovering over a trait shows every law it changes the view of. Hovering over a group shows its numbers and strongest stances. Parties and coalitions got tooltips like these in build step 2</p></td>
 		</tr>
 		<tr class="example-row">
 			<td>2026-12-31</td>
@@ -17676,6 +17886,26 @@ The old view traits acted on the axes. Nationalist, Internationalist, Federalist
 		<tr class="example-row">
 			<td>2026-12-31</td>
 			<td><p>Strength and popularity have additive (<i>_modifier</i>) and percentage (<i>_factor</i>) modifiers, for single groups and for all institutional or ideological ones</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>In the early game few people vote. Turnout only gets high with high consciousness</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>The first elections of countries without a date of their own come after two, three or four years</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>The link to HOI4's own ideologies waits</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>The list of the Overview screen shows Strength before Popularity. The bar shows an icon for each group instead of its name, and the cards follow the switch between Strength and Popularity</p></td>
+		</tr>
+		<tr class="example-row">
+			<td>2026-12-31</td>
+			<td><p>Britain has hand-made parties: Whigs, Conservatives, the Independent Irish Party, Chartists and the Tribal Council. Its Monarchists and Landowners are Conservatives, and its Patriots are Whigs. Whigs and Conservatives are rivals, the Irish party is marginalized, and the first election is the one of 1859</p></td>
 		</tr>
 	</table>
 </div>

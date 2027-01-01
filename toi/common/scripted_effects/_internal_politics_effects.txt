@@ -1003,7 +1003,7 @@
 				set_temp_variable = { igt_despair = 1 }
 				if = { limit = { check_variable = { igt_richer < -0.01 } } set_temp_variable = { igt_despair = 1.25 } }
 				set_temp_variable = { igt_vote = global.ig_votes@var:igt_dop^igt_k }
-				set_temp_variable = { igt_turnout = { value = pops_consciousness@var:igt_c divide = 200 add = 0.4 multiply = igt_vote } } # 40% to 90% of those who may vote do
+				set_temp_variable = { igt_turnout = { value = pops_consciousness@var:igt_c multiply = pops_consciousness@var:igt_c divide = 12500 add = 0.1 multiply = igt_vote } } # Of those who may vote 10% do at a consciousness of 0, 30% at 50 and 90% at 100
 				set_temp_variable = { igt_vote = { value = igt_vote multiply = 0.75 add = 0.25 } } # Without the vote, a quarter of the voice
 
 				# How strongly each group attracts it
@@ -1614,9 +1614,9 @@
 		# Country scope. An actor is gone. Output: plt_form = 1 if it was in the government
 		#	plt_gone - the actor's token
 		if = { limit = { check_variable = { party_coalition@var:plt_gone = 1 } } set_temp_variable = { plt_form = 1 } }
-		remove_from_array = { array = parties@token:ruling_coalition value = plt_gone }
-		remove_from_array = { array = parties@token:oppositional_parties value = plt_gone }
-		remove_from_array = { array = parties@token:marginalized_parties value = plt_gone }
+		if = { limit = { is_in_array = { array = parties@token:ruling_coalition value = plt_gone } } remove_from_array = { array = parties@token:ruling_coalition value = plt_gone } }
+		if = { limit = { is_in_array = { array = parties@token:oppositional_parties value = plt_gone } } remove_from_array = { array = parties@token:oppositional_parties value = plt_gone } }
+		if = { limit = { is_in_array = { array = parties@token:marginalized_parties value = plt_gone } } remove_from_array = { array = parties@token:marginalized_parties value = plt_gone } }
 		clear_variable = party_coalition@var:plt_gone
 		clear_variable = party_fit@var:plt_gone
 		clear_variable = seats@var:plt_gone
@@ -2629,7 +2629,7 @@
 
 	government_monthly = {
 		# Country scope. Cohesion moves up to 3 a month. Under 20 the partner with the worst fit leaves
-		if = { # Fits change slowly with strength, so three times a year is enough unless a player is looking
+		if = { # Fits change slowly with strength, so every three months is enough unless a player is looking
 			limit = { OR = { check_variable = { ig_turn = global.ig_turn } check_variable = { igt_ui = 1 } } }
 			party_actors_look = yes
 			party_views_look = yes
@@ -2857,17 +2857,20 @@
 	# opens and once a month while it's open, and works out everything the screen shows. Clicks only redo their own part
 	# The game only redraws the screen when ig_ui_dirty changes, instead of every hour. ig_ui_rows_update, ig_ui_bar_update and ig_ui_cards_update
 	# change it, so anything else that changes what the screen shows must add 1 to it too
-	#	ig_ui_mode (0 Parties, 1 Interest Groups), ig_ui_bar (0 strength, 1 popularity)
+	#	ig_ui_mode (0 Parties, 1 Interest Groups), ig_ui_bar (what the bar and the cards show: 0 strength, 1 popularity)
 	#	ig_ui_sort (1 kind of group, 2 popularity, 3 strength, 4 approval, 5 militancy, 6 amenability), ig_ui_sort_asc (1 = lowest first)
 	#	ig_ui_filter (0 everyone, 1 ruling coalition, 2 opposition, 3 marginalized), ig_ui_filter_party (one actor's token, 0 = none)
 	#	ig_ui_group (the open group's token), ig_ui_party (the open party's token, 0 = a group is open)
 	#	The list: ig_ui_rows (a group's or party's token, or 1 to 3 for a coalition's header), ig_ui_row_kinds (0 a group, 1 a header, 2 a party,
 	#	3 a group under its party), ig_ui_row_pops, _powers, _approvals, _militancies, _amenables, _loads (its bar, 0 to 100), _chips (its picture)
 	#	The cards: ig_ui_cards (0, a coalition's number or an actor's token), ig_ui_card_kinds (0 nothing, as a large card takes two places,
-	#	1 everyone, 2 a coalition, 3 an actor), ig_ui_card_chips and ig_ui_card_loads
-	#	The bar: 216 slots of 5 pixels. Interest Groups: ig_ui_bar_groups (whose it is), _frames (its picture, 0 = a gap), _names (1 where a name goes).
-	#	Parties: the same with ig_ui_pbar_parties, _frames, _names on top and ig_ui_sbar_groups, _frames, _names below. Only one view's are filled
+	#	1 everyone, 2 a coalition, 3 an actor), ig_ui_card_chips, _loads, _mains (its large number), _others (its small one), _counts (parties or
+	#	groups in it)
+	#	The bar: 216 slots of 5 pixels. Interest Groups: ig_ui_bar_groups (whose it is), _frames (its picture, 0 = a gap), _bigs
+	#	and _smalls (where the group's icon starts, in pixels from the slot that carries it, 0 = no icon there).
+	#	Parties: the same with ig_ui_pbar_parties, _frames, _names (1 where a name goes) on top and ig_ui_sbar_groups, _frames, _smalls below. Only one view's are filled
 	#	ig_ui_bar_labels: 54 slots of 20 pixels above it, 1 to 3 where a coalition's name goes
+	#	ig_ui_group_boxes and ig_ui_party_boxes: 1 entry for whichever is open and none for the other, as the game can't hide a container
 	#	ig_ui_likes and ig_ui_dislikes (the open group's or party's laws, with _views and _cats), ig_ui_party_groups (the open party's groups)
 	#	For each coalition, _1 to _3: ig_ui_power_, ig_ui_people_, ig_ui_seats_, ig_ui_count_ (groups), ig_ui_parties_, ig_ui_alone_ (independent groups)
 	#	For each party: ig_ui_party_approval@, ig_ui_party_militancy@, ig_ui_party_amenable@ (averages by popularity), ig_ui_party_chip@, ig_ui_name@
@@ -3053,12 +3056,16 @@
 		ig_ui_group_update = yes
 	}
 	ig_ui_cards_update = {
-		# The cards on the left: everyone, the three coalitions, and in the Parties view each coalition's parties and independent groups
+		# The cards on the left, by ig_ui_mode and ig_ui_bar: everyone, the three coalitions, and in the Parties view each coalition's parties
+		# and independent groups
 		add_to_variable = { ig_ui_dirty = 1 }
 		clear_array = ig_ui_cards
 		clear_array = ig_ui_card_kinds
 		clear_array = ig_ui_card_chips
 		clear_array = ig_ui_card_loads
+		clear_array = ig_ui_card_mains
+		clear_array = ig_ui_card_others
+		clear_array = ig_ui_card_counts
 		for_loop_effect = {
 			start = 0
 			end = 4
@@ -3069,13 +3076,45 @@
 			add_to_array = { ig_ui_card_kinds = igu_kind }
 			add_to_array = { ig_ui_card_chips = 1 }
 			set_temp_variable = { igu_load = 100 }
-			if = { limit = { check_variable = { igu_k = 1 } } set_temp_variable = { igu_load = ig_ui_power_1 } }
-			else_if = { limit = { check_variable = { igu_k = 2 } } set_temp_variable = { igu_load = ig_ui_power_2 } }
-			else_if = { limit = { check_variable = { igu_k = 3 } } set_temp_variable = { igu_load = ig_ui_power_3 } }
+			set_temp_variable = { igu_other = 100 }
+			set_temp_variable = { igu_count = 0 }
+			if = {
+				limit = { check_variable = { igu_k = 1 } }
+				set_temp_variable = { igu_load = ig_ui_power_1 }
+				set_temp_variable = { igu_other = ig_ui_people_1 }
+				set_temp_variable = { igu_count = ig_ui_parties_1 }
+				if = { limit = { check_variable = { ig_ui_mode = 1 } } set_temp_variable = { igu_count = ig_ui_count_1 } }
+			}
+			else_if = {
+				limit = { check_variable = { igu_k = 2 } }
+				set_temp_variable = { igu_load = ig_ui_power_2 }
+				set_temp_variable = { igu_other = ig_ui_people_2 }
+				set_temp_variable = { igu_count = ig_ui_parties_2 }
+				if = { limit = { check_variable = { ig_ui_mode = 1 } } set_temp_variable = { igu_count = ig_ui_count_2 } }
+			}
+			else_if = {
+				limit = { check_variable = { igu_k = 3 } }
+				set_temp_variable = { igu_load = ig_ui_power_3 }
+				set_temp_variable = { igu_other = ig_ui_people_3 }
+				set_temp_variable = { igu_count = ig_ui_parties_3 }
+				if = { limit = { check_variable = { ig_ui_mode = 1 } } set_temp_variable = { igu_count = ig_ui_count_3 } }
+			}
+			if = {
+				limit = { check_variable = { ig_ui_bar = 1 } }
+				set_temp_variable = { igu_key = igu_load }
+				set_temp_variable = { igu_load = igu_other }
+				set_temp_variable = { igu_other = igu_key }
+			}
+			add_to_array = { ig_ui_card_mains = igu_load }
+			add_to_array = { ig_ui_card_others = igu_other }
+			add_to_array = { ig_ui_card_counts = igu_count }
 			round_temp_variable = igu_load
 			add_to_array = { ig_ui_card_loads = igu_load }
 			add_to_array = { ig_ui_cards = 0 }
 			add_to_array = { ig_ui_card_kinds = 0 }
+			add_to_array = { ig_ui_card_mains = 0 }
+			add_to_array = { ig_ui_card_others = 0 }
+			add_to_array = { ig_ui_card_counts = 0 }
 			add_to_array = { ig_ui_card_chips = 1 }
 			add_to_array = { ig_ui_card_loads = 0 }
 			if = {
@@ -3087,7 +3126,9 @@
 					array = parties@var:igu_list
 					value = igu_actor
 					add_to_temp_array = { igu_in = igu_actor }
-					add_to_temp_array = { igu_keys = strength@var:igu_actor }
+					set_temp_variable = { igu_key = strength@var:igu_actor }
+					if = { limit = { check_variable = { ig_ui_bar = 1 } } set_temp_variable = { igu_key = popularity@var:igu_actor } }
+					add_to_temp_array = { igu_keys = igu_key }
 				}
 				while_loop_effect = {
 					limit = { check_variable = { igu_in^num > 0 } }
@@ -3097,6 +3138,9 @@
 					remove_from_temp_array = { array = igu_keys index = igu_idx }
 					add_to_array = { ig_ui_cards = igu_actor }
 					add_to_array = { ig_ui_card_kinds = 3 }
+					add_to_array = { ig_ui_card_mains = igu_key }
+					add_to_array = { ig_ui_card_others = 0 }
+					add_to_array = { ig_ui_card_counts = 0 }
 					set_temp_variable = { igu_chip = ig_ui_chip@var:igu_actor }
 					if = { limit = { is_in_array = { array = parties_array value = igu_actor } } set_temp_variable = { igu_chip = ig_ui_party_chip@var:igu_actor } }
 					add_to_array = { ig_ui_card_chips = igu_chip }
@@ -3354,10 +3398,25 @@
 				value = igu_j
 				set_temp_variable = { igu_pic = igu_frame }
 				set_temp_variable = { igu_named = 0 }
+				set_temp_variable = { igu_big = 0 }
+				set_temp_variable = { igu_small = 0 }
 				if = {
 					limit = { check_variable = { igu_j = igu_last } }
 					add_to_temp_variable = { igu_pic = 1 }
-					if = { limit = { NOT = { check_variable = { igu_long < igu_need } } } set_temp_variable = { igu_named = 1 } }
+					if = {
+						limit = { check_variable = { igu_row = 2 } }
+						if = { limit = { NOT = { check_variable = { igu_long < igu_need } } } set_temp_variable = { igu_named = 1 } }
+					}
+					else_if = { # An icon in the middle of the group's slots: 30 pixels wide, or 18
+						limit = { check_variable = { igu_row = 1 } check_variable = { igu_long > 6 } }
+						set_temp_variable = { igu_big = { value = igu_long multiply = -2.5 subtract = 10 } }
+						round_temp_variable = igu_big
+					}
+					else_if = {
+						limit = { check_variable = { igu_long > 3 } }
+						set_temp_variable = { igu_small = { value = igu_long multiply = -2.5 subtract = 4 } }
+						round_temp_variable = igu_small
+					}
 				}
 				ig_ui_bar_slot = yes
 			}
@@ -3370,12 +3429,13 @@
 		}
 	}
 	ig_ui_bar_slot = {
-		#	igu_row, igt_g, igu_pic, igu_named
+		#	igu_row, igt_g, igu_pic, igu_named (row 2), igu_big and igu_small (rows 1 and 3: where the icon starts, 0 = none)
 		if = {
 			limit = { check_variable = { igu_row = 1 } }
 			add_to_array = { ig_ui_bar_groups = igt_g }
 			add_to_array = { ig_ui_bar_frames = igu_pic }
-			add_to_array = { ig_ui_bar_names = igu_named }
+			add_to_array = { ig_ui_bar_bigs = igu_big }
+			add_to_array = { ig_ui_bar_smalls = igu_small }
 		}
 		else_if = {
 			limit = { check_variable = { igu_row = 2 } }
@@ -3386,7 +3446,7 @@
 		else = {
 			add_to_array = { ig_ui_sbar_groups = igt_g }
 			add_to_array = { ig_ui_sbar_frames = igu_pic }
-			add_to_array = { ig_ui_sbar_names = igu_named }
+			add_to_array = { ig_ui_sbar_smalls = igu_small }
 		}
 	}
 	ig_ui_bar_gap = {
@@ -3394,6 +3454,8 @@
 		set_temp_variable = { igt_g = 0 }
 		set_temp_variable = { igu_pic = 0 }
 		set_temp_variable = { igu_named = 0 }
+		set_temp_variable = { igu_big = 0 }
+		set_temp_variable = { igu_small = 0 }
 		for_loop_effect = {
 			start = 0
 			end = 2
@@ -3416,13 +3478,14 @@
 		add_to_variable = { ig_ui_dirty = 1 }
 		clear_array = ig_ui_bar_groups
 		clear_array = ig_ui_bar_frames
-		clear_array = ig_ui_bar_names
+		clear_array = ig_ui_bar_bigs
+		clear_array = ig_ui_bar_smalls
 		clear_array = ig_ui_pbar_parties
 		clear_array = ig_ui_pbar_frames
 		clear_array = ig_ui_pbar_names
 		clear_array = ig_ui_sbar_groups
 		clear_array = ig_ui_sbar_frames
-		clear_array = ig_ui_sbar_names
+		clear_array = ig_ui_sbar_smalls
 		clear_array = ig_ui_bar_labels
 		clear_temp_array = igu_sizes
 		clear_temp_array = igu_starts
@@ -3673,6 +3736,10 @@
 		set_variable = { ig_ui_cares = 0 }
 		clear_temp_array = igu_in
 		clear_temp_array = igu_keys
+		clear_array = ig_ui_group_boxes
+		clear_array = ig_ui_party_boxes
+		if = { limit = { check_variable = { ig_ui_party = 0 } } add_to_array = { ig_ui_group_boxes = 1 } }
+		else = { add_to_array = { ig_ui_party_boxes = 1 } }
 		if = {
 			limit = { NOT = { check_variable = { ig_ui_party = 0 } } }
 			ig_ui_party_look = yes
@@ -3803,6 +3870,15 @@
 			set_variable = { ig_ui_sort_asc = 0 }
 		}
 		ig_ui_rows_update = yes
+	}
+	#	igu_temp - ig_ui_bar
+	ig_ui_set_bar = {
+		if = {
+			limit = { NOT = { check_variable = { ig_ui_bar = igu_temp } } }
+			set_variable = { ig_ui_bar = igu_temp }
+			ig_ui_cards_update = yes
+			ig_ui_bar_update = yes
+		}
 	}
 	#	igu_temp - the group's token
 	ig_ui_open_group = {
