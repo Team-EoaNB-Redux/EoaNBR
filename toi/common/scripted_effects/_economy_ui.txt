@@ -8386,6 +8386,273 @@ eco_ui_glo_show_company = {
 
 # ---- /Global ----
 
+# ---- Budget ----
+
+eco_ui_refresh_budget = {
+	# Country scope (player). What every level of every tax and spending line would bring in or cost a month and do, for the
+	# tooltips of the Budget tab's level buttons. Runs the budget itself with all lines at each level in turn, then puts the
+	# country's own levels back, so the figures can't drift from what a click does. A line's figures don't depend on the other
+	# lines' levels, so a click on a level needs no refresh. Call after anything else that changes them while the tab is open.
+	# Administration and Construction are estimates: their cost follows with next month's hiring and building.
+	# Output: arrays eco_ui_bl_<line> (money a month) and eco_ui_bl_<line>_<figure>, one element for each level, 0-4
+	hidden_effect = {
+		budget_clamp = yes # Sets levels that are missing
+		set_temp_variable = { bl_keep_personal = income_tax_level }
+		set_temp_variable = { bl_keep_asset = asset_tax_level }
+		set_temp_variable = { bl_keep_corporate = corporate_tax_level }
+		set_temp_variable = { bl_keep_sales = sales_tax_level }
+		set_temp_variable = { bl_keep_operations = operations_level }
+		set_temp_variable = { bl_keep_procurement = procurement_level }
+		set_temp_variable = { bl_keep_maintenance = maintenance_level }
+		set_temp_variable = { bl_keep_personnel = personnel_level }
+		set_temp_variable = { bl_keep_patronage = patronage_level }
+		set_temp_variable = { bl_keep_intelligence = intelligence_level }
+		set_temp_variable = { bl_keep_administration = bureaucracy_level }
+		set_temp_variable = { bl_keep_construction = construction_level }
+		set_temp_variable = { bl_keep_order = order_level }
+		set_temp_variable = { bl_keep_education = education_level }
+		set_temp_variable = { bl_keep_healthcare = healthcare_level }
+		set_temp_variable = { bl_keep_welfare = welfare_level }
+		set_temp_variable = { bl_keep_public_works = public_works_level }
+		set_temp_variable = { bl_keep_housing = housing_level }
+		set_temp_variable = { bl_keep_research = research_level }
+		set_temp_variable = { bl_keep_infrastructure = infrastructure_budget_level }
+		set_temp_variable = { bl_keep_industrial = industrial_level }
+
+		clear_array = eco_ui_bl_personal
+		clear_array = eco_ui_bl_personal_peasants
+		clear_array = eco_ui_bl_personal_working_class
+		clear_array = eco_ui_bl_personal_middle_class
+		clear_array = eco_ui_bl_personal_upper_class
+		clear_array = eco_ui_bl_asset
+		clear_array = eco_ui_bl_asset_peasants
+		clear_array = eco_ui_bl_asset_working_class
+		clear_array = eco_ui_bl_asset_middle_class
+		clear_array = eco_ui_bl_asset_upper_class
+		clear_array = eco_ui_bl_corporate
+		clear_array = eco_ui_bl_corporate_rate
+		clear_array = eco_ui_bl_sales
+		clear_array = eco_ui_bl_sales_rate
+		clear_array = eco_ui_bl_operations
+		clear_array = eco_ui_bl_operations_units
+		clear_array = eco_ui_bl_operations_org
+		clear_array = eco_ui_bl_procurement
+		clear_array = eco_ui_bl_procurement_materials
+		clear_array = eco_ui_bl_procurement_max
+		clear_array = eco_ui_bl_procurement_growth
+		clear_array = eco_ui_bl_procurement_dockyard
+		clear_array = eco_ui_bl_maintenance
+		clear_array = eco_ui_bl_maintenance_attrition
+		clear_array = eco_ui_bl_maintenance_accidents
+		clear_array = eco_ui_bl_personnel
+		clear_array = eco_ui_bl_personnel_pay
+		clear_array = eco_ui_bl_personnel_army
+		clear_array = eco_ui_bl_personnel_navy
+		clear_array = eco_ui_bl_personnel_recruits
+		clear_array = eco_ui_bl_patronage
+		clear_array = eco_ui_bl_patronage_power
+		clear_array = eco_ui_bl_patronage_net
+		clear_array = eco_ui_bl_intelligence
+		clear_array = eco_ui_bl_intelligence_intel
+		clear_array = eco_ui_bl_administration
+		clear_array = eco_ui_bl_administration_hired
+		clear_array = eco_ui_bl_administration_capacity
+		clear_array = eco_ui_bl_construction
+		clear_array = eco_ui_bl_construction_speed
+		clear_array = eco_ui_bl_order
+		clear_array = eco_ui_bl_order_stability
+		clear_array = eco_ui_bl_order_resistance
+		clear_array = eco_ui_bl_education
+		clear_array = eco_ui_bl_education_literacy
+		clear_array = eco_ui_bl_education_schooling
+		clear_array = eco_ui_bl_education_higher
+		clear_array = eco_ui_bl_education_gains
+		clear_array = eco_ui_bl_healthcare
+		clear_array = eco_ui_bl_healthcare_deaths
+		clear_array = eco_ui_bl_welfare
+		clear_array = eco_ui_bl_welfare_share
+		clear_array = eco_ui_bl_public_works
+		clear_array = eco_ui_bl_public_works_building
+		clear_array = eco_ui_bl_public_works_industry
+		clear_array = eco_ui_bl_housing
+		clear_array = eco_ui_bl_housing_build
+		clear_array = eco_ui_bl_housing_aid
+		clear_array = eco_ui_bl_housing_aid_share
+		clear_array = eco_ui_bl_research
+		clear_array = eco_ui_bl_research_speed
+		clear_array = eco_ui_bl_infrastructure
+		clear_array = eco_ui_bl_infrastructure_capacity
+		clear_array = eco_ui_bl_industrial
+
+		# This month's pay and bills came from the levels in force at the last tick
+		set_temp_variable = { bl_hired = { value = bureaucracy_effect_hired max = 0 } }
+		if = { limit = { check_variable = { bl_hired < 0.1 } } set_temp_variable = { bl_hired = { value = bureaucracy_effect max = 0.1 } } }
+		set_temp_variable = { bl_built = { value = construction_effect_billed max = 0 } }
+		if = { limit = { check_variable = { bl_built < 0.01 } } set_temp_variable = { bl_built = { value = construction_effect max = 0.01 } } }
+		set_temp_variable = { budget_preview = 1 } # No pie charts meanwhile
+
+		for_loop_effect = {
+			start = 0
+			end = 5
+			value = bl_level
+
+			set_variable = { income_tax_level = bl_level }
+			set_variable = { asset_tax_level = bl_level }
+			set_variable = { corporate_tax_level = bl_level }
+			set_variable = { sales_tax_level = bl_level }
+			set_variable = { operations_level = bl_level }
+			set_variable = { procurement_level = bl_level }
+			set_variable = { maintenance_level = bl_level }
+			set_variable = { personnel_level = bl_level }
+			set_variable = { patronage_level = bl_level }
+			set_variable = { intelligence_level = bl_level }
+			set_variable = { bureaucracy_level = bl_level }
+			set_variable = { construction_level = bl_level }
+			set_variable = { order_level = bl_level }
+			set_variable = { education_level = bl_level }
+			set_variable = { healthcare_level = bl_level }
+			set_variable = { welfare_level = bl_level }
+			set_variable = { public_works_level = bl_level }
+			set_variable = { housing_level = bl_level }
+			set_variable = { research_level = bl_level }
+			set_variable = { infrastructure_budget_level = bl_level }
+			set_variable = { industrial_level = bl_level }
+			budget_clamp = yes
+			taxes_update = yes
+			spending_update = yes
+			spending_effects_apply = yes
+
+			# The political power a spending level costs a day, as in budget_clamp
+			set_temp_variable = { bl_pp = 0 }
+			if = { limit = { check_variable = { bl_level = 0 } } set_temp_variable = { bl_pp = -0.02 } }
+			if = { limit = { check_variable = { bl_level = 1 } } set_temp_variable = { bl_pp = -0.01 } }
+			if = { limit = { check_variable = { bl_level = 3 } } set_temp_variable = { bl_pp = 0.02 } }
+			if = { limit = { check_variable = { bl_level = 4 } } set_temp_variable = { bl_pp = 0.05 } }
+			# Bureaucrats: the same part of the posts filled, with more or fewer posts
+			set_temp_variable = { bl_ratio = { value = bureaucracy_effect max = 0.1 divide = bl_hired } }
+			set_temp_variable = { bl_capacity = 1 }
+			if = {
+				limit = { check_variable = { bureaucratic_jobs_required > 0 } }
+				set_temp_variable = { bl_capacity = { value = bureaucrats_employed divide = bureaucratic_jobs_required multiply = bl_ratio clamp = { min = 0 max = 1 } } }
+			}
+			# What the government has ordered is billed by how fast it's built
+			set_temp_variable = { bl_construction = { value = construction_effect divide = bl_built subtract = 1 multiply = government_construction_cost add = construction_spending } }
+			set_temp_variable = { bl_welfare = 0 }
+			if = { limit = { check_variable = { pops_earnings_avg > 0 } } set_temp_variable = { bl_welfare = { value = welfare_per_head divide = pops_earnings_avg } } }
+
+			add_to_array = { eco_ui_bl_personal = income_tax_revenue }
+			add_to_array = { eco_ui_bl_asset = asset_tax_revenue }
+			add_to_array = { eco_ui_bl_corporate = corporate_tax_revenue }
+			add_to_array = { eco_ui_bl_corporate_rate = corporate_tax_percentage_actual }
+			add_to_array = { eco_ui_bl_sales = sales_tax_revenue }
+			add_to_array = { eco_ui_bl_sales_rate = sales_tax_percentage_actual }
+			add_to_array = { eco_ui_bl_operations = military_spending }
+			add_to_array = { eco_ui_bl_operations_units = operations_cost_multiplier }
+			add_to_array = { eco_ui_bl_operations_org = military_spending_army_org_factor_actual }
+			add_to_array = { eco_ui_bl_procurement = military_production_resources_spending }
+			add_to_array = { eco_ui_bl_procurement_materials = procurement_spending_production_cost_multiplier }
+			add_to_array = { eco_ui_bl_procurement_max = procurement_spending_production_factory_max_efficiency_factor_actual }
+			add_to_array = { eco_ui_bl_procurement_growth = procurement_spending_production_factory_efficiency_gain_factor_actual }
+			add_to_array = { eco_ui_bl_procurement_dockyard = procurement_spending_industrial_capacity_dockyard_actual }
+			add_to_array = { eco_ui_bl_maintenance = maintenance_programme_spending }
+			add_to_array = { eco_ui_bl_maintenance_attrition = military_spending_attrition_actual }
+			add_to_array = { eco_ui_bl_maintenance_accidents = military_spending_air_accidents_factor_actual }
+			add_to_array = { eco_ui_bl_personnel = military_payroll_spending }
+			add_to_array = { eco_ui_bl_personnel_pay = personnel_cost_multiplier }
+			add_to_array = { eco_ui_bl_personnel_army = military_spending_army_morale_factor_actual }
+			add_to_array = { eco_ui_bl_personnel_navy = military_spending_naval_morale_factor_actual }
+			add_to_array = { eco_ui_bl_personnel_recruits = budget_manpower }
+			add_to_array = { eco_ui_bl_patronage = patronage_programme_spending }
+			set_temp_variable = { bl_figure = { value = patronage_effect multiply = government_effectiveness } }
+			add_to_array = { eco_ui_bl_patronage_power = bl_figure }
+			set_temp_variable = { bl_figure = { value = patronage_effect multiply = government_effectiveness subtract = bl_pp } }
+			add_to_array = { eco_ui_bl_patronage_net = bl_figure }
+			add_to_array = { eco_ui_bl_intelligence = intelligence_programme_spending }
+			add_to_array = { eco_ui_bl_intelligence_intel = budget_intelligence }
+			set_temp_variable = { bl_figure = { value = bureaucrats_payroll multiply = bl_ratio add = bureaucracy_programme_spending multiply = { value = 1 add = modifier@administration_cost_factor max = 0 } } }
+			add_to_array = { eco_ui_bl_administration = bl_figure }
+			add_to_array = { eco_ui_bl_administration_hired = bureaucracy_effect }
+			add_to_array = { eco_ui_bl_administration_capacity = bl_capacity }
+			add_to_array = { eco_ui_bl_construction = bl_construction }
+			add_to_array = { eco_ui_bl_construction_speed = construction_effect }
+			add_to_array = { eco_ui_bl_order = order_programme_spending }
+			add_to_array = { eco_ui_bl_order_stability = tax_stability_factor_actual }
+			add_to_array = { eco_ui_bl_order_resistance = budget_resistance }
+			add_to_array = { eco_ui_bl_education = education_spending }
+			add_to_array = { eco_ui_bl_education_literacy = access_literacy }
+			add_to_array = { eco_ui_bl_education_schooling = access_schooling }
+			add_to_array = { eco_ui_bl_education_higher = access_education }
+			add_to_array = { eco_ui_bl_education_gains = budget_qualification_gain }
+			add_to_array = { eco_ui_bl_healthcare = healthcare_spending }
+			add_to_array = { eco_ui_bl_healthcare_deaths = healthcare_deaths_factor }
+			add_to_array = { eco_ui_bl_welfare = welfare_programme_spending }
+			add_to_array = { eco_ui_bl_welfare_share = bl_welfare }
+			add_to_array = { eco_ui_bl_public_works = public_works_programme_spending }
+			add_to_array = { eco_ui_bl_public_works_building = budget_construction }
+			add_to_array = { eco_ui_bl_public_works_industry = budget_industry_construction }
+			add_to_array = { eco_ui_bl_housing = housing_programme_spending }
+			add_to_array = { eco_ui_bl_housing_build = housing_build_spending }
+			add_to_array = { eco_ui_bl_housing_aid = housing_aid_spending }
+			add_to_array = { eco_ui_bl_housing_aid_share = housing_aid_share }
+			add_to_array = { eco_ui_bl_research = research_spending }
+			add_to_array = { eco_ui_bl_research_speed = research_spending_research_speed_factor_actual }
+			add_to_array = { eco_ui_bl_infrastructure = infrastructure_programme_spending }
+			set_temp_variable = { bl_figure = { value = infrastructure_effect multiply = government_effectiveness } }
+			add_to_array = { eco_ui_bl_infrastructure_capacity = bl_figure }
+			set_temp_variable = { bl_figure = { value = industrial_programme_spending add = company_grants_spending } }
+			add_to_array = { eco_ui_bl_industrial = bl_figure }
+			set_temp_variable = { bl_figure = 0 }
+			if = { limit = { check_variable = { tax_income_base@token:peasants > 0 } } set_temp_variable = { bl_figure = { value = income_tax_revenue@token:peasants divide = tax_income_base@token:peasants } } }
+			add_to_array = { eco_ui_bl_personal_peasants = bl_figure }
+			set_temp_variable = { bl_figure = 0 }
+			if = { limit = { check_variable = { tax_income_base@token:working_class > 0 } } set_temp_variable = { bl_figure = { value = income_tax_revenue@token:working_class divide = tax_income_base@token:working_class } } }
+			add_to_array = { eco_ui_bl_personal_working_class = bl_figure }
+			set_temp_variable = { bl_figure = 0 }
+			if = { limit = { check_variable = { tax_income_base@token:middle_class > 0 } } set_temp_variable = { bl_figure = { value = income_tax_revenue@token:middle_class divide = tax_income_base@token:middle_class } } }
+			add_to_array = { eco_ui_bl_personal_middle_class = bl_figure }
+			set_temp_variable = { bl_figure = 0 }
+			if = { limit = { check_variable = { tax_income_base@token:upper_class > 0 } } set_temp_variable = { bl_figure = { value = income_tax_revenue@token:upper_class divide = tax_income_base@token:upper_class } } }
+			add_to_array = { eco_ui_bl_personal_upper_class = bl_figure }
+			set_temp_variable = { bl_figure = 0 }
+			if = { limit = { check_variable = { tax_income_base@token:peasants > 0 } } set_temp_variable = { bl_figure = { value = asset_tax_revenue@token:peasants divide = tax_income_base@token:peasants } } }
+			add_to_array = { eco_ui_bl_asset_peasants = bl_figure }
+			set_temp_variable = { bl_figure = 0 }
+			if = { limit = { check_variable = { tax_income_base@token:working_class > 0 } } set_temp_variable = { bl_figure = { value = asset_tax_revenue@token:working_class divide = tax_income_base@token:working_class } } }
+			add_to_array = { eco_ui_bl_asset_working_class = bl_figure }
+			set_temp_variable = { bl_figure = 0 }
+			if = { limit = { check_variable = { tax_income_base@token:middle_class > 0 } } set_temp_variable = { bl_figure = { value = asset_tax_revenue@token:middle_class divide = tax_income_base@token:middle_class } } }
+			add_to_array = { eco_ui_bl_asset_middle_class = bl_figure }
+			set_temp_variable = { bl_figure = 0 }
+			if = { limit = { check_variable = { tax_income_base@token:upper_class > 0 } } set_temp_variable = { bl_figure = { value = asset_tax_revenue@token:upper_class divide = tax_income_base@token:upper_class } } }
+			add_to_array = { eco_ui_bl_asset_upper_class = bl_figure }
+		}
+
+		set_variable = { income_tax_level = bl_keep_personal }
+		set_variable = { asset_tax_level = bl_keep_asset }
+		set_variable = { corporate_tax_level = bl_keep_corporate }
+		set_variable = { sales_tax_level = bl_keep_sales }
+		set_variable = { operations_level = bl_keep_operations }
+		set_variable = { procurement_level = bl_keep_procurement }
+		set_variable = { maintenance_level = bl_keep_maintenance }
+		set_variable = { personnel_level = bl_keep_personnel }
+		set_variable = { patronage_level = bl_keep_patronage }
+		set_variable = { intelligence_level = bl_keep_intelligence }
+		set_variable = { bureaucracy_level = bl_keep_administration }
+		set_variable = { construction_level = bl_keep_construction }
+		set_variable = { order_level = bl_keep_order }
+		set_variable = { education_level = bl_keep_education }
+		set_variable = { healthcare_level = bl_keep_healthcare }
+		set_variable = { welfare_level = bl_keep_welfare }
+		set_variable = { public_works_level = bl_keep_public_works }
+		set_variable = { housing_level = bl_keep_housing }
+		set_variable = { research_level = bl_keep_research }
+		set_variable = { infrastructure_budget_level = bl_keep_infrastructure }
+		set_variable = { industrial_level = bl_keep_industrial }
+		set_temp_variable = { budget_preview = 0 }
+		budget_update = yes
+	}
+}
+
 eco_ui_refresh_open_tab = {
 	# Country scope (player). Refreshes whichever tab is showing: monthly, and when the window or a tab opens
 	if = {
@@ -8412,6 +8679,7 @@ eco_ui_refresh_open_tab = {
 		limit = { has_country_flag = economy_global_view_open }
 		eco_ui_refresh_global = yes
 	}
+	else = { eco_ui_refresh_budget = yes }
 }
 
 eco_ui_open_sectors = {

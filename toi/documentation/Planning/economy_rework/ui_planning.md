@@ -160,8 +160,9 @@ Reuse what `economy_window.gui` already uses:
 **Done when:** every tab and subtab opens and closes without another showing; each tab comes back on the subtab it was left on; the side panel opens and closes; the footer shows live values; `error.log` has nothing new from the GUI files.
 
 ## 4. Budget tab (U1)
-**Spending works since 2026-12-28** (simulator-tested and previewed, in-game check pending). Every spending line has five level buttons, its real cost, and a tooltip with what it does now. A level's tooltip gives its political power a day, on taxes too. The groups add up to the total: Maintenance and Operations are separate lines, Law & Order no longer includes Intelligence, and Other Spending no longer includes Patronage.
+**Spending works since 2026-12-28** (simulator-tested and previewed, in-game check pending). Every spending line has five level buttons, its real cost, and a tooltip with what it does now. A level's tooltip gives its money a month, the change from now, its effects and its political power a day, on taxes too (since 2026-12-31, `eco_ui_refresh_budget`). The groups add up to the total: Maintenance and Operations are separate lines, Law & Order no longer includes Intelligence, and Other Spending no longer includes Patronage.
 - **Industrial** has a second row: how many sectors share it, and Select Sectors, which opens a list to tick (`budget_sectors_menu_container`), the same setting as Macro → Sectors. Its cost includes grants to single companies. Laws can forbid it.
+- **The pie charts** have tooltips with the breakdown (2026-12-31). Asset tax has a slice of its own, and the expenditure slices are the same five groups as the headings, in the colors of the tooltip's text.
 - **Credit Rating** shows AAA to SD from `credit_rating_interest`, what lenders abroad add for debt.
 - **The M13 test panel is gone.** Tariffs wait for the trade tab. Bankrupt and Budget Policy stay gray until those exist.
 - Tested by `redux-eco-sim/tools/test_budget_tab.py`, which runs the buttons and the sums.

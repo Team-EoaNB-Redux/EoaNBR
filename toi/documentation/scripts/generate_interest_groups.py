@@ -7,6 +7,7 @@ Turns the interest group design in internal_politics_docs.md into game data.
 
 Source of truth: documentation/Planning/internal_politics_docs.md. It reads
     Appendix A (views of each group), Appendix B (traits), Unlocking groups, Example starting traits, Class appeal,
+    Default parties,
     Strength (Distribution of Power's weight and voting rights) and Strength modifiers from laws.
 
 It writes
@@ -26,6 +27,8 @@ Only the standard library is used.
 """
 import argparse
 import html
+import itertools
+import math
 import pathlib
 import re
 import sys
@@ -37,6 +40,8 @@ HISTORY = TOI / "common/scripted_effects/_eoanbr_history_1857.txt"
 IDEAS = TOI / "common/ideas/_internal_politics_tokens.txt"
 TOKENS = TOI / "common/synchronized_dynamic_tokens/eoanbr_tokens.txt"
 CONSTANTS = TOI / "common/scripted_effects/_global_constants.txt"
+MODIFIERS = TOI / "common/modifier_definitions/internal_politics_modifiers.txt"
+PARTY_TOKENS = TOI / "common/synchronized_dynamic_tokens/parties_tokens.txt"
 LOC = TOI / "localisation/english/eoanbr/internal_politics_l_english.yml"
 SCRIPTED_LOC = TOI / "common/scripted_localisation/internal_politics_scripted_localisation.txt"
 
@@ -65,6 +70,12 @@ RELIGIONS = {
     "Sikh": "sikh",
     "Jewish": "jewish",
 }
+
+# The modifiers every group and every type of group has, and how their names on screen start.
+GROUP_MODIFIERS = {"_strength_factor": "Strength", "_strength_modifier": "Strength", "_popularity_factor": "Popularity", "_popularity_modifier": "Popularity"}
+PARTY_TYPES = {"Big Tent": "pr_big_tent", "Ideological": "pr_ideological", "Institutional": "pr_institutional",
+               "Single Issue": "pr_single_issue", "Establishment": "pr_establishment", "Oppositional": "pr_oppositional"}
+GROUP_TYPES = {"ig_institutional": "ig_type_institutional", "ig_ideological": "ig_type_ideological"}
 
 errors = []
 
@@ -123,11 +134,11 @@ def names(cell):
 
 
 def load_loc():
-    """token -> name, for laws, law categories, interest groups, techs and traits. The last file wins, as in the game."""
+    """token -> name, for laws, law categories, interest groups, techs, traits and parties. The last file wins, as in the game."""
     loc = {}
     for path in sorted((TOI / "localisation/english").rglob("*.yml")):
         text = re.sub(rf"# {BEGIN}.*?# {END}", "", path.read_text(encoding="utf-8-sig", errors="replace"), flags=re.S)
-        for k, v in re.findall(r'^\s*((?:law|tech|ig|it)_\w+|\w+_tokens):\d*\s*"(.*)"', text, re.M):
+        for k, v in re.findall(r'^\s*((?:law|tech|ig|it|party)_\w+|\w+_tokens):\d*\s*"(.*)"', text, re.M):
             loc[k] = v
     return loc
 
@@ -186,8 +197,8 @@ class Game:
 # ---------------------------------------------------------------- the document
 
 def load_views(doc, game):
-    """group -> category -> law -> view, for every category the group cares about."""
-    views, kinds = {}, {}
+    """group -> category -> law -> view, for every category the group cares about. The same for the policies, which the game doesn't have yet."""
+    views, kinds, policies = {}, {}, {}
     everything = {key(c) for c in (game.loc[c] for c in game.categories)}
     for title in ("Institutional", "Ideological", "Contextual"):
         for name, count, body in re.findall(r"<summary><b>(.*?)</b>.*?\((\d+) of \d+ law categories\)</summary>(.*?)</details>",
@@ -198,12 +209,14 @@ def load_views(doc, game):
             if g in views:
                 error(f"Appendix A: {name} is listed twice")
             kinds[g] = title
-            views[g] = {}
+            views[g], policies[g] = {}, {}
             (head, rows), = tables(body)
             seen = set()
             for row in rows:
                 cat_name = plain(row[0])
                 if cat_name.removesuffix(" (policy)") in DOCTRINES:
+                    policies[g][cat_name.removesuffix(" (policy)")] = {
+                        x: number(column) for column, cell in zip(head[1:], row[1:]) for x in names(cell)}
                     continue
                 where = f"{name}, {cat_name}"
                 c = game.category(cat_name, name)
@@ -235,7 +248,7 @@ def load_views(doc, game):
                 error(f"{name}: '{x}' has a row and is in the list of indifferent ones")
             for x in idle - everything:
                 error(f"{name}: unknown category '{x}' in the list of indifferent ones")
-    return views, kinds
+    return views, kinds, policies
 
 
 class Trait:
@@ -392,11 +405,43 @@ def load_starting_traits(doc, game, traits):
 
 # ---------------------------------------------------------------- writing
 
+def load_parties(doc, game):
+    """(token, type, color, root groups) of every default party."""
+    known = set()
+    for path in TOKENS.parent.glob("*.txt"):
+        known |= set(re.findall(r"\b(?:party|color)_\w+", read(path)[0]))
+    out, founder = [], {}
+    (head, rows), = tables(section(doc, "Default parties"))
+    for name, token, kind, color, roots, _ in rows:
+        name, token = plain(name), plain(token)
+        color = "color_" + plain(color).lower().replace(" ", "_").replace("gray", "grey")
+        if plain(kind) not in PARTY_TYPES:
+            error(f"Default parties, {name}: unknown type '{plain(kind)}'")
+        for x in (token, color):
+            if x not in known:
+                error(f"Default parties, {name}: {x} isn't a token")
+        groups = [game.group(x, f"Default parties, {name}") for x in names(roots) if x != "Leader"]  # "Leader" isn't a group
+        for g in groups:
+            if g in founder:
+                error(f"Default parties: {g} is a root of {founder[g]} and {name}")
+            founder[g] = name
+        out.append((token, PARTY_TYPES.get(plain(kind)), color, groups))
+    return out
+
+
+def fit(a, b):
+    """How well two groups get along, 0 to 100, without traits. a and b are their views by category (see "Fit")."""
+    both = set(a) & set(b)
+    dot = sum(v * b[c].get(l, 0) for c in both for l, v in a[c].items())
+    size = math.sqrt(sum(v * v for c in both for v in a[c].values()) * sum(v * v for c in both for v in b[c].values()))
+    return 50 + 50 * (dot / size if size else 0) * min(1, len(both) / 6)
+
+
 def fmt(x):
     return f"{x:.2f}".rstrip("0").rstrip(".")
 
 
-def emit_data(game, order, kinds, views, traits, unlocks, appeal, power):
+def emit_data(game, order, kinds, views, traits, unlocks, appeal, power, policies, parties):
     out = [f"# GENERATED by {SOURCE} from documentation/Planning/internal_politics_docs.md",
            "# Do not edit by hand: change the document and run the script again.",
            "#",
@@ -421,6 +466,13 @@ def emit_data(game, order, kinds, views, traits, unlocks, appeal, power):
            "#                                          trait covers, so go through trait_categories first",
            "#   global.trait_factor@token:<trait>      what it multiplies the group's own views by, 1 for most",
            "#   global.religion_trait_clergy@token:<religion>, global.religion_trait_moralists@token:<religion>",
+           "#   global.ig_fit@token:<group>^slot       how well it gets along with another group, 0 to 100, before traits",
+           "#   global.ig_fit_categories@token:<group> what it is compared on: its law categories, and 1 to 4 for the four policies",
+           "#   global.ig_dot@<1 to 4>^k               how alike two groups see a policy: their views multiplied and added up, with",
+           "#                                          k = slot * 35 + slot. party_constants_setup adds the same for the law categories",
+           "#   global.party_array                     the default parties",
+           "#   global.party_type@token:<party>, global.party_color@token:<party>, global.party_roots@token:<party> (array)",
+           "#   global.ig_root_party@token:<group>     the default party it is a root group of, 0 = none",
            "ig_data_setup = {"]
 
     def add(depth, text):
@@ -473,6 +525,35 @@ def emit_data(game, order, kinds, views, traits, unlocks, appeal, power):
         if any(c in t.views for t in every):
             for l in laws:
                 filled(f"global.trait_view@token:{l}", len(every), [(i, t.views.get(c, {}).get(l, 0)) for i, t in enumerate(every)])
+    add(1, "# Fit")
+    everything = {g: {**views[g], **policies[g]} for g in order}
+    doctrines = sorted(DOCTRINES)
+    for g in order:
+        filled(f"global.ig_fit@token:{g}", len(order), [(slot[h], round(fit(everything[g], everything[h]), 2)) for h in order])
+        add(1, f"clear_array = global.ig_fit_categories@token:{g}")
+        for i, d in enumerate(doctrines, 1):
+            if d in policies[g]:
+                add(1, f"add_to_array = {{ global.ig_fit_categories@token:{g} = {i} }}")
+    for i, d in enumerate(doctrines, 1):
+        have = [g for g in order if d in policies[g]]
+        filled(f"global.ig_dot@{i}", len(order) ** 2, [
+            (slot[a] * len(order) + slot[b], sum(v * policies[b][d].get(x, 0) for x, v in policies[a][d].items()))
+            for a, b in itertools.product(have, have)])
+    add(1, "# Default parties")
+    array("global.party_array", [p[0] for p in parties])
+    for token, kind, color, roots in parties:
+        add(1, f"set_variable = {{ global.party_type@token:{token} = token:{kind} }}")
+        add(1, f"set_variable = {{ global.party_color@token:{token} = token:{color} }}")
+        array(f"global.party_roots@token:{token}", roots)
+    for g in order:
+        add(1, f"set_variable = {{ global.ig_root_party@token:{g} = {next(('token:' + p[0] for p in parties if g in p[3]), 0)} }}")
+    add(1, "# The Overview screen: each party color's place in ig_colors_bar.dds and ig_colors_chip.dds, after the groups, and how many slots of")
+    add(1, "# the bar the English name of each party needs")
+    for i, path in enumerate(sorted((TOI / "gfx/interface/country_interface/internal_politics/strength_bar").glob("strength_bar_color_*.dds")), 1):
+        add(1, f"set_variable = {{ global.party_color_slot@token:{path.stem.removeprefix('strength_bar_')} = {i} }}")
+    for token in dict.fromkeys(re.findall(r"(?m)^\s*(party_\w+)", PARTY_TOKENS.read_text(encoding="utf-8-sig"))):
+        if token in game.loc:
+            add(1, f"set_variable = {{ global.party_label_slots@token:{token} = {math.ceil(len(game.loc[token]) * 1.4) + 2} }}")
     add(1, "# Religion traits")
     for faith, religions in RELIGIONS.items():
         for r in religions.split():
@@ -530,7 +611,8 @@ def main():
     check = ap.parse_args().check
 
     doc, game = read(DOC)[0], Game()
-    views, kinds = load_views(doc, game)
+    views, kinds, policies = load_views(doc, game)
+    parties = load_parties(doc, game)
     traits = load_traits(doc, game)
     unlocks = load_unlocks(doc, game)
     appeal = load_appeal(doc, game)
@@ -541,11 +623,16 @@ def main():
     order = list(views)
     tokens = read(TOKENS)[0]
     known = set(re.findall(r"^\s*(\w+)", re.sub(rf"# {BEGIN}.*?# {END}", "", tokens, flags=re.S), re.M))
+    defined = set(re.findall(r"^(\w+) = \{", read(MODIFIERS)[0], re.M))
     for g in order:
         if g not in unlocks and g not in ("ig_tribalists", "ig_supernationalists"):
             error(f"Unlocking groups: {g} has no tech")
-        if f"{g}_strength_factor" not in known or g not in known:
-            error(f"{TOKENS.name}: {g} or {g}_strength_factor isn't listed")
+        if g not in known:
+            error(f"{TOKENS.name}: {g} isn't listed")
+    for name in [*order, *GROUP_TYPES]:
+        for m in GROUP_MODIFIERS:
+            if name + m not in known or name + m not in defined:
+                error(f"{name}{m} isn't listed in {TOKENS.name} or not defined in {MODIFIERS.name}")
     for faith, religions in RELIGIONS.items():
         if faith not in traits and f"{faith} (Clergy)" not in traits:
             error(f"RELIGIONS: no trait called {faith}")
@@ -557,7 +644,7 @@ def main():
 
     files = {}  # path -> new text
     if not errors:
-        files[DATA] = emit_data(game, order, kinds, views, traits, unlocks, appeal, power)
+        files[DATA] = emit_data(game, order, kinds, views, traits, unlocks, appeal, power, policies, parties)
         body = ""
         for tag, groups in starting.items():
             body += f"\t{tag} = {{\n"
@@ -569,7 +656,9 @@ def main():
         files[IDEAS] = emit_ideas(read(IDEAS)[0], law_strength, order)
         files[TOKENS] = marked(tokens, "".join(f"{t.token}\n" for t in traits.values() if t.token not in known), "", TOKENS)
         body = "".join(f' {t.token}: "{t.name}"\n' for t in traits.values() if t.token not in game.loc)
-        body += "".join(f' {g}_strength_factor: "Strength of ${g}$"\n' for g in order)
+        for m, name in GROUP_MODIFIERS.items():
+            body += "".join(f' {g}{m}: "{name} of ${g}$"\n' for g in order)
+            body += "".join(f' {t}{m}: "{name} of each ${token}$ group"\n' for t, token in GROUP_TYPES.items())
         body += "".join(f' {t.token}_views: "{trait_text(game, t)}"\n' for t in traits.values())
         files[LOC] = marked(read(LOC)[0], body, "", LOC)
         body = "\tdefined_text = { # v is the trait\n\t\tname = GetIgOvTraitViews\n"
