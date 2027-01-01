@@ -1,6 +1,6 @@
 # M14: Startup balance
 
-**Spec:** all of it, as built. **Depends on:** everything before it. **Status:** built (2026-12-31). The second stage and the Panic of 1857 wait for Strat's in-game check, and the method values for the sheet.
+**Spec:** all of it, as built. **Depends on:** everything before it. **Status:** built (2026-12-31), the whole world. The second and third stages and the Panic of 1857 wait for Strat's in-game check, the method values for the sheet, and the economic cycle for a decision.
 
 ## Goal
 Rebuild the 1857 map on the finished systems, so world supply and demand start roughly in balance for every good. Then turn debt back on with real starting values. This is the old segment 03, moved to the end.
@@ -16,6 +16,8 @@ Rebuild the 1857 map on the finished systems, so world supply and demand start r
 - **The event** `eco_crash.1` gives a shock of 70 on 5 September 1857, between the September and October updates.
 - **Result** (`runs/pan_b` against `runs/pan_n` without a panic, 60 months):
 
+These figures are from before the rest of the world was built. The third stage has the new ones.
+
 | | Severity | GDP at worst | GDP after 2 years | Unemployed at worst |
 |---|---|---|---|---|
 | USA | 69 | -10.7% (July 1858) | -5% | 9.6% |
@@ -26,6 +28,47 @@ Rebuild the 1857 map on the finished systems, so world supply and demand start r
 - **States:** incomes fall most in New York City and Long Island (-21%), Iowa, Illinois, Indiana and Wisconsin (-16 to -17%), and by 7 to 14% in the South, which loses far fewer jobs. Those were measured with a shock of 80.
 - **Gone:** the ideas `Panic_of_1857_1` to `_4` and `USA_1857Panic0` to `5`, the events `usa_panic.1` to `.6` and `na_b_monthly_economic_panic_report`, and the monthly countdown decision.
 - **Tests:** `test_crisis.py` (7 cases) and `test_m15.py`'s crash case.
+
+## Third stage (2026-12-31): the rest of the world
+- **The map:** 1,019 states in 168 countries, from the documents in this folder and further research, replace the rough fill. 1,210 states have industries now and no `(rough)` block is left. Large and middling countries were planned state by state, small ones from what they were known for. Sub-Saharan Africa, Native Americans and islanders stay close to nothing except the large or advanced ones (Q209).
+- **How it was solved:** each country got a target GDP and the industries it was known for. Food, wood and the rest were then sized so that each market makes what it needs, apart from what the country really bought or sold abroad. Railways follow what each state carries. The scripts are in `redux-eco-sim/runs/m14_plan` (see its `CLAUDE.md`).
+- **Great cities:** the capitals and other crowded cities (Paris, Vienna, Berlin, Moscow, St Petersburg, Constantinople, Madrid, Warsaw, Trieste, Rio) keep about 30% of their workforce for urban centers, so their industries are limited to a share of the workforce and the rest went to other states of the same country. Each has a unit of farmland for every 500,000 people, or its homes would run out of land.
+- **Forests:** 90 states without any had `forest_land` added, and 65 in Austria, Germany, the Danube, Italy, France, Japan, Switzerland and Belgium have more, because a level of logging needs 2 units.
+- **Starting methods:** old `starting_pm@` and `starting_am@` lines further down the country files overrode the 1857 ones. 2,145 of them are gone from the planned countries and the rest from 26 finished ones. That gives Canada, Australia and New Zealand the steam engines and British farming the second stage meant for them, and costs most of them about 3% of GDP, because they buy more coal and machines. Britain and the USA had no lines that differed.
+- **Factories:** the `# >>> 1857 factories` blocks are made again for the new industries. China (-37), Austria (-13) and Russia (-8) lose some, since their many hand trades would give them over one and a half times the old map's.
+- **Stock exchanges:** German and Scandinavian shares doubled in the first months while companies' profits settled, which counted as a bubble and burst without any cause. In the first two years rising prices now only follow results (`stock_market_monthly`).
+- **Result** (`runs/v1_60`, 60 months, debt on, no Panic, no techs researched). GDP a year, in the base currency:
+
+| | At start | After 5 years | Estimate for 1857 | Budget after 5 years, share of revenue |
+|---|---|---|---|---|
+| Britain | £732M | £774M | £727M | +12% |
+| USA | £771M | £871M | £812M | -3% |
+| British India | £352M | £349M | £346M | +4% |
+| China (Qing) | £844M | £814M | £765M | +2% |
+| France | £541M | £553M | £600M | +10% |
+| Austria | £316M | £352M | £320M | +9% |
+| Russia | £297M | £288M | £375M | +5% |
+| Prussia | £283M | £309M | £275M | +9% |
+| Spain | £138M | £141M | £180M | -13% |
+| Ottomans | £116M | £119M | £110M | -9% |
+| Belgium | £100M | £127M | £85M | +5% |
+| Japan (Shogunate) | £90M | £107M | £60M | +4% |
+| Two Sicilies | £89M | £82M | £80M | -12% |
+| Netherlands | £69M | £68M | £62M | +10% |
+| Sardinia-Piedmont | £49M | £46M | £50M | -18% |
+| Sweden | £43M | £50M | £43M | +7% |
+| Brazil | £43M | £51M | £57M | +7% |
+| Mexico | £38M | £39M | £57M | -70% |
+
+- **Goods:** after five years the world makes up to 27% more of most goods than it needs, and a little too little coal (9%), entertainment (7%) and wood (2%). Average prices are 0.72 to 1.36 of base, except copper (0.65).
+- **Jobs:** nowhere has over 5% unemployed after five years. Victoria starts with about 6%.
+- **Eight years** (`runs/v1_b96`): still steady. The USA reaches £912M, Britain £804M and France £644M.
+- **With the Panic** (`runs/v1_p`): the USA's GDP is 9.8% lower at worst (after eleven months, with 9.5% unemployed), Britain's 3.7%, Prussia's 3.6% and France's 3.9%. All are back within about 1% after five years.
+- **Crises without the Panic:** the Papal States' and Luxembourg's shares in 1861 (70 and 46 of 100), San Marino's through Rome's, Utah's banks, and bad debts in Liechtenstein. An exchange with one or two companies can double in price within a year and then crash.
+- **Companies:** 32 of the 329 are gone after five years, some of them bought by others. 10 of 37 railways lose money.
+- **Economic cycle:** stays **off**, although Q225 wanted it on now. From the second year (`runs/t1_c`) it takes the first months' settling for a recession, and by 1860 the USA's GDP is 28% lower than without it. Turned on after four years (`runs/t2_c96`), it puts nearly every country in a boom at once. The boom ideas give +30 investor confidence, which feeds share bubbles, and almost every exchange crashes in 1861 and 1862 at the worst severity. It was made before the stock exchanges and the crisis system, which now make booms and busts from real causes. It needs a decision (`decisions.md`).
+- **To watch:** Spain, Russia, Mexico, Brazil and Denmark stay below their estimates, and Japan, Belgium and the small German states above. Mexico, the Ottomans, Spain, Romania, Sardinia-Piedmont, Venezuela and Ecuador run deficits. Ecuador goes bankrupt in the sixth to eighth year. The money of several Indian princes, the Sepoys' included, falls to about half its value. Oldenburg, Perak, Johor, Kedah and the Date, Shonai, Tsu, Choshu and Tosa domains have no ports, because none of their states has a province the game counts as coastal.
+- **Tests:** crisis, pops, homes, population, occupation, assimilation, migration, slavery, slave trade, States, Global, budget, M15, M17 and M18 pass. The migration, slavery and slave trade suites were rerun for the first time since M14. Some of their cases, and one each in the M17 and States suites, were changed because they assumed the stripped map: idle slaves everywhere, food above its base price, empty land in the South, no crowded homes. `eligible_exchange_weights` in `test_m12.py` passes again: its setup was older than the market's stored `market_can_trade`. Still failing, and already failing before this stage: `currency` and `retooling` in `test_m11.py`, `equilibrium_mint_deflation` and `law_coefficients` in `test_m12.py`, `marginal_and_assets`, `pp_upkeep` and `controls` in `test_m13.py`.
 
 ## Second stage (2026-12-31): the USA, India, other colonies, debt, money and companies
 - **The map:** 1,027 states have industries. The USA follows the 1860 census scaled back to 1857, British India `raj_economy.md`'s state targets, and the other colonies researched estimates. South Australia has its copper (Burra and Moonta's field, quality 1.6). Misplaced mines elsewhere moved: Chile's and the Urals' copper up, Mexico's silver, France's and Cornwall's copper down.

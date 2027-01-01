@@ -2041,3 +2041,11 @@ First stage: the UK, the USA and Britain's empire. Q209 to Q232, with Strat's an
 - **Q241.** The panic is part of a **generic system** that content can use to cause an economic crisis, above all for 1873 and the Great Depression.
 
 **As built** (numbers are my defaults, constants in `crisis_global_setup`): `economy_overview.md`, section 5, and the recipe for content in `Vision/world_systems_design.md`, section 10. The two decisions are open to every country in a crisis. Buchanan's government seldom takes them, but can. The South's incomes fall about as much as the North's, because cotton sells less abroad, but it loses far fewer jobs.
+
+**The rest of the world (2026-12-31, my calls while building it):**
+
+- **Every country** is built to the same rules as the first two stages: Q209, Q211, Q219, Q222 and Q224 hold for all of them.
+- **Trade** isn't modelled by hand. Each market makes what it needs, apart from what the country really bought or sold abroad in the 1850s.
+- **Factories:** hand trades would have given China, Austria and Russia far more factories than the old map. They get a penalty, as others get a bonus (Q229).
+- **Shares** can't make a bubble in the first two years, because companies' profits are still settling.
+- **Open: the economic cycle** (Q225). It stays off, because it now makes things worse: `milestones/M14_startup_balance.md`, third stage. My recommendation is to let it only name what's happening (boom, downturn, recession) from real growth and the crisis system, without confidence effects of its own. The other way is to delete it.

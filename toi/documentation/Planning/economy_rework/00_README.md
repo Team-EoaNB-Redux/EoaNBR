@@ -28,7 +28,7 @@ Each one is a self-contained piece of work for a fresh session. Do them in order
 | M16 | [Company strategy](milestones/M16_company_strategy.md) | §19 | Q127, Q128; decisions.md, 2026-12-22 | Done in the simulator; in-game check to do |
 | M17 | [Branches and influence](milestones/M17_branches_and_influence.md) | §19, §21.3 | Q127, Q128; decisions.md, 2026-12-23 | Done in the simulator; in-game check to do |
 | M18 | [Development fund](milestones/M18_development_fund.md) | §13, §21 | Q51, Q122, UQ27, UQ30; decisions.md, 2026-12-23 | Done in the simulator; in-game check to do |
-| M14 | [Startup balance](milestones/M14_startup_balance.md) | all | — | Not started |
+| M14 | [Startup balance](milestones/M14_startup_balance.md) | all | Q209–Q241 | Done in the simulator; in-game check to do |
 | — | [Backlog](milestones/backlog.md) | — | — | Small items, any time |
 
 Q52 to Q54 apply across milestones.
