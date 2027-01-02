@@ -265,7 +265,7 @@ The header shows `spending` and the pie (`create_pie_chart_spending`, remapped t
 | Interest rates | `domestic_interest_rate`, `foreign_interest_rate` | Stored |
 | Interest a month | `national_debt_interest` | Stored |
 | Debt level | `debt_level` against the bankruptcy threshold (above 49.9, about 200% of a year's GDP) | Stored |
-| Borrow, Repay | open the existing `country_borrow_money_window` and `country_repay_debt_window` | Exists |
+| Borrow, Repay | open the Government Debt side panel (`economy_debt_container`, 2027-01-01): a list of lenders, an amount, and what it does to interest, debt and the treasury. It replaced `country_borrow_money_window` and `country_repay_debt_window` | Built |
 | Declare bankruptcy | a voluntary default (spec §21.12) | M13 |
 
 While debt is switched off, a one-line note says so, and the interest figures read 0.

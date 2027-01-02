@@ -121,7 +121,8 @@ eco_ui_refresh_sector_detail = {
 		# Accounts & Debt diagnostics
 		set_variable = { eco_ui_det_goods_rev = { value = sector_revenue@var:det_sec subtract = sector_transport_revenue@var:det_sec } }
 		set_variable = { eco_ui_det_expenses = { value = sector_inputs@var:det_sec add = sector_payroll@var:det_sec add = sector_maintenance@var:det_sec } }
-		set_variable = { eco_ui_det_debt_limit = { value = sector_asset_value@var:det_sec multiply = global.sector_debt_limit } }
+		set_variable = { eco_ui_det_debt = { value = sector_debt@var:det_sec add = sector_bonds@var:det_sec } }
+		set_variable = { eco_ui_det_debt_limit = { value = sector_asset_value@var:det_sec multiply = global.bond_debt_limit min = sector_bonds@var:det_sec add = { value = sector_asset_value@var:det_sec multiply = global.sector_debt_limit } } }
 
 		# Stacked Income Statement bar frames (0..100; layered bottom-to-top: Profit bg -> Maint -> Payroll -> Inputs)
 		set_temp_variable = { bar_den = sector_revenue@var:det_sec }
@@ -168,11 +169,11 @@ eco_ui_refresh_sector_detail = {
 		# Debt bar: how close it is to the most it can owe before it stops building, in %
 		set_variable = { eco_ui_det_debt_pct = 0 }
 		if = {
-			limit = { check_variable = { sector_debt@var:det_sec > 0.001 } }
+			limit = { check_variable = { eco_ui_det_debt > 0.001 } }
 			set_variable = { eco_ui_det_debt_pct = 100 }
 			if = {
-				limit = { check_variable = { eco_ui_det_debt_limit > sector_debt@var:det_sec } }
-				set_variable = { eco_ui_det_debt_pct = { value = sector_debt@var:det_sec divide = eco_ui_det_debt_limit multiply = 100 } }
+				limit = { check_variable = { eco_ui_det_debt_limit > eco_ui_det_debt } }
+				set_variable = { eco_ui_det_debt_pct = { value = eco_ui_det_debt divide = eco_ui_det_debt_limit multiply = 100 } }
 				round_variable = eco_ui_det_debt_pct
 			}
 		}
@@ -1371,7 +1372,7 @@ eco_ui_refresh_sectors = {
 		add_to_variable = { eco_ui_sec_total_profit = sector_profit@var:sec_tok }
 		add_to_variable = { eco_ui_sec_total_capital = sector_capital@var:sec_tok }
 		add_to_variable = { eco_ui_sec_total_reserve = sector_construction_reserve@var:sec_tok }
-		add_to_variable = { eco_ui_sec_total_debt = sector_debt@var:sec_tok }
+		add_to_variable = { eco_ui_sec_total_debt = { value = sector_debt@var:sec_tok add = sector_bonds@var:sec_tok } }
 		add_to_variable = { eco_ui_sec_total_emp = sector_working_employed@var:sec_tok }
 		add_to_variable = { eco_ui_sec_total_emp = sector_middle_employed@var:sec_tok }
 		add_to_variable = { eco_ui_sec_total_build = sector_construction@var:sec_tok }
@@ -3167,14 +3168,15 @@ eco_ui_company_figures = {
 		limit = { check_variable = { global.company_revenue@var:cf_cid > 0 } }
 		set_temp_variable = { cf_margin = { value = global.company_profit@var:cf_cid divide = global.company_revenue@var:cf_cid multiply = 100 max = -999 } }
 	}
-	set_temp_variable = { cf_debt = 0 }
+	set_temp_variable = { cf_debt = 0 } # Bonds included
+	set_temp_variable = { cf_owed = { value = global.company_debt@var:cf_cid add = global.company_bonds@var:cf_cid } }
 	if = {
-		limit = { check_variable = { global.company_debt@var:cf_cid > 0.01 } }
-		set_temp_variable = { cf_debt = { value = global.company_debt@var:cf_cid divide = { value = global.company_asset_value@var:cf_cid max = 0.01 } multiply = 100 min = 999 } }
+		limit = { check_variable = { cf_owed > 0.01 } }
+		set_temp_variable = { cf_debt = { value = cf_owed divide = { value = global.company_asset_value@var:cf_cid max = 0.01 } multiply = 100 min = 999 } }
 	}
 	set_temp_variable = { cf_projects = global.company_project_state@var:cf_cid^num }
 	set_temp_variable = { cf_problem = 0 }
-	set_temp_variable = { cf_limit = { value = global.sector_debt_limit multiply = 100 } }
+	set_temp_variable = { cf_limit = { value = global.company_bonds@var:cf_cid divide = { value = global.company_asset_value@var:cf_cid max = 0.01 } min = global.bond_debt_limit add = global.sector_debt_limit multiply = 100 } }
 	if = {
 		limit = {
 			OR = {
@@ -3881,7 +3883,7 @@ eco_ui_refresh_company = {
 		set_variable = { eco_ui_cd_bail_stake = 0 }
 		if = {
 			limit = { check_variable = { eco_ui_cd_state = 0 } check_variable = { cb_cost_temp > 0.01 } }
-			set_temp_variable = { cd_after = { value = cb_cost_temp add = global.company_asset_value@var:cd_cid add = eco_ui_cd_treasury subtract = global.company_debt@var:cd_cid subtract = global.company_unpaid@var:cd_cid subtract = global.company_construction_remaining@var:cd_cid max = 0 multiply = cv_mult_temp max = 0.01 } }
+			set_temp_variable = { cd_after = { value = cb_cost_temp add = global.company_asset_value@var:cd_cid add = eco_ui_cd_treasury subtract = global.company_debt@var:cd_cid subtract = global.company_bonds@var:cd_cid subtract = global.company_unpaid@var:cd_cid subtract = global.company_construction_remaining@var:cd_cid max = 0 multiply = cv_mult_temp max = 0.01 } }
 			set_variable = { eco_ui_cd_bail_stake = { value = cb_cost_temp divide = cd_after min = global.company_bailout_stake multiply = 100 } }
 		}
 		set_temp_variable = { cx_cid = cd_cid }
@@ -8394,7 +8396,7 @@ eco_ui_glo_panel_company = {
 	set_variable = { eco_ui_gp_v_2 = { value = global.company_profit@var:gp_x multiply = gp_r } }
 	set_variable = { eco_ui_gp_v_3 = 99999 }
 	set_variable = { eco_ui_gp_revenue = { value = global.company_revenue@var:gp_x multiply = gp_r } }
-	set_variable = { eco_ui_gp_debt = { value = global.company_debt@var:gp_x multiply = gp_r } }
+	set_variable = { eco_ui_gp_debt = { value = global.company_debt@var:gp_x add = global.company_bonds@var:gp_x multiply = gp_r } }
 	set_variable = { eco_ui_gp_share = { value = global.company_market_share@var:gp_x multiply = 100 } }
 	set_variable = { eco_ui_gp_co_branches = global.company_branches@var:gp_x^num }
 	for_each_loop = {
@@ -8698,6 +8700,184 @@ eco_ui_refresh_budget = {
 	}
 }
 
+# The government's debt, the side panel of the Budget tab (economy_debt_container)
+#   eco_ui_debt: 0 closed, 1 borrowing, 2 repaying. gov_debt_pick: the lender chosen, a country (itself = investors at home), or 0 for
+#   all of them when repaying. gov_debt_amount: how much, as money. gov_debt_sort: 1 by money, 2 by interest
+#   Lists: gov_debt_who, gov_debt_rates (% a year), gov_debt_rooms (what it can still borrow there, or owes there, as money)
+
+eco_ui_refresh_debt = {
+	# Country scope (player). Lists the lenders and works out what the chosen amount does. Outputs: gov_debt_max, gov_debt_rate,
+	# gov_debt_interest (what it adds to or saves of each month's interest), gov_debt_after, gov_debt_level_after
+	national_debt_update = yes
+	clear_array = gov_debt_who
+	clear_array = gov_debt_rates
+	clear_array = gov_debt_rooms
+	clear_temp_array = goods_in
+	clear_temp_array = goods_key
+	set_temp_variable = { gd_me = THIS }
+	set_temp_variable = { gd_home_rate = { value = market_leader:exchange_rate max = 0.25 } }
+	if = {
+		limit = { check_variable = { eco_ui_debt = 1 } }
+		add_to_array = { gov_debt_who = THIS }
+		add_to_array = { gov_debt_rates = domestic_interest_rate }
+		set_temp_variable = { gd_room = { value = national_bank_amount_left_k max = 0 multiply = 1000 } }
+		add_to_array = { gov_debt_rooms = gd_room }
+		every_other_country = {
+			limit = {
+				check_variable = { bank_initialized = 1 }
+				check_variable = { bank_credit_available > 100 }
+				NOT = { has_war_with = PREV }
+			}
+			set_temp_variable = { gd_who = THIS }
+			set_temp_variable = { gd_key = { value = market_leader:exchange_rate max = 0.25 multiply = bank_credit_available divide = gd_home_rate } }
+			if = {
+				limit = { check_variable = { PREV.gov_debt_sort = 2 } }
+				set_temp_variable = { gd_key = { value = 100 subtract = bank_interest_rate } }
+			}
+			add_to_temp_array = { goods_in = gd_who }
+			add_to_temp_array = { goods_key = gd_key }
+		}
+	}
+	else = {
+		add_to_array = { gov_debt_who = 0 }
+		add_to_array = { gov_debt_rates = national_debt_interest_rate }
+		set_temp_variable = { gd_room = { value = national_debt_k multiply = 1000 } }
+		add_to_array = { gov_debt_rooms = gd_room }
+		for_each_loop = {
+			array = debt_to_bank_country
+			value = gd_who
+			set_temp_variable = { gd_key = debt_to_bank_k@var:gd_who }
+			if = {
+				limit = { check_variable = { gov_debt_sort = 2 } }
+				set_temp_variable = { gd_key = foreign_interest_rate@var:gd_who }
+				if = { limit = { check_variable = { gd_who = THIS } } set_temp_variable = { gd_key = domestic_interest_rate } }
+			}
+			add_to_temp_array = { goods_in = gd_who }
+			add_to_temp_array = { goods_key = gd_key }
+		}
+	}
+	set_temp_variable = { pick_num = 40 }
+	eco_ui_pick_goods = yes
+	for_each_loop = {
+		array = goods_high
+		value = gd_who
+		if = {
+			limit = { check_variable = { eco_ui_debt = 1 } }
+			var:gd_who = {
+				set_temp_variable = { gd_room = { value = market_leader:exchange_rate max = 0.25 multiply = bank_credit_available divide = gd_home_rate } }
+				set_temp_variable = { gd_bank_rate = bank_interest_rate }
+			}
+			# As in bank_foreign_interest_update
+			set_temp_variable = { gd_rate = { value = gd_bank_rate add = credit_rating_interest add = modifier@foreign_interest_rate_modifier multiply = { value = 1 add = modifier@foreign_interest_rate_factor max = 0 } max = 0 } }
+		}
+		else = {
+			set_temp_variable = { gd_room = { value = debt_to_bank_k@var:gd_who multiply = 1000 } }
+			set_temp_variable = { gd_rate = foreign_interest_rate@var:gd_who }
+			if = { limit = { check_variable = { gd_who = THIS } } set_temp_variable = { gd_rate = domestic_interest_rate } }
+		}
+		add_to_array = { gov_debt_who = gd_who }
+		add_to_array = { gov_debt_rates = gd_rate }
+		add_to_array = { gov_debt_rooms = gd_room }
+	}
+	if = { # Its first line if the one chosen is gone
+		limit = { NOT = { is_in_array = { gov_debt_who = gov_debt_pick } } }
+		set_variable = { gov_debt_pick = gov_debt_who^0 }
+	}
+	eco_ui_debt_quote = yes
+}
+
+eco_ui_debt_quote = {
+	# Country scope (player). What the chosen amount from the chosen lender does
+	set_variable = { gov_debt_max = 0 }
+	set_variable = { gov_debt_rate = 0 }
+	for_each_loop = {
+		array = gov_debt_who
+		value = gd_who
+		index = gd_i
+		if = {
+			limit = { check_variable = { gd_who = gov_debt_pick } }
+			set_variable = { gov_debt_max = gov_debt_rooms^gd_i }
+			set_variable = { gov_debt_rate = gov_debt_rates^gd_i }
+		}
+	}
+	if = {
+		limit = { check_variable = { eco_ui_debt = 2 } }
+		set_variable = { gov_debt_max = { value = gov_debt_max min = treasury max = 0 } }
+	}
+	else = { # Nobody lends past the debt limit, two years of GDP (debt_level 50)
+		set_variable = { gov_debt_max = { value = gov_debt_max min = { value = gdp_amount multiply = 24 subtract = { value = national_debt_k multiply = 1000 } } max = 0 } }
+	}
+	set_variable = { gov_debt_amount = { value = gov_debt_amount max = 0 min = gov_debt_max } }
+	set_variable = { gov_debt_interest = { value = gov_debt_amount multiply = gov_debt_rate divide = 1200 } }
+	if = {
+		limit = {
+			check_variable = { eco_ui_debt = 2 }
+			check_variable = { gov_debt_pick = 0 }
+			check_variable = { gov_debt_amount > 0 }
+		}
+		# All lenders: those that cost most first (remove_debt)
+		set_variable = { gov_debt_interest = 0 }
+		set_temp_variable = { gd_left = gov_debt_amount }
+		clear_temp_array = dc_done
+		for_loop_effect = {
+			start = 0
+			end = debt_to_bank_country^num
+			debt_costliest_find = yes
+			if = {
+				limit = { check_variable = { gd_left > 0 } NOT = { check_variable = { dc_who = 0 } } }
+				set_temp_variable = { gd_part = { value = debt_to_bank_k@var:dc_who multiply = 1000 min = gd_left } }
+				add_to_variable = { gov_debt_interest = { value = gd_part multiply = dc_rate divide = 1200 } }
+				subtract_from_temp_variable = { gd_left = gd_part }
+				add_to_temp_array = { dc_done = dc_who }
+			}
+		}
+		set_variable = { gov_debt_rate = { value = gov_debt_interest multiply = 1200 divide = gov_debt_amount } }
+	}
+	set_temp_variable = { gd_sign = 1 }
+	if = { limit = { check_variable = { eco_ui_debt = 2 } } set_temp_variable = { gd_sign = -1 } }
+	set_variable = { gov_debt_after = { value = national_debt_k multiply = 1000 add = { value = gov_debt_amount multiply = gd_sign } max = 0 } }
+	set_variable = { gov_debt_treasury_after = { value = treasury add = { value = gov_debt_amount multiply = gd_sign } } }
+	set_variable = { gov_debt_level_after = { value = gov_debt_after divide = { value = gdp_amount max = 0.01 } divide = 0.48 } } # As debt_level in national_debt_update
+}
+
+eco_ui_debt_open = {
+	# Input (temp): gd_mode, 1 to borrow or 2 to repay. Again closes it
+	if = {
+		limit = { check_variable = { eco_ui_debt = gd_mode } }
+		set_variable = { eco_ui_debt = 0 }
+	}
+	else = {
+		set_variable = { eco_ui_debt = gd_mode }
+		set_variable = { gov_debt_amount = 0 }
+		set_variable = { gov_debt_pick = 0 }
+		if = { limit = { check_variable = { gd_mode = 1 } } set_variable = { gov_debt_pick = THIS } }
+		eco_ui_refresh_debt = yes
+	}
+}
+
+eco_ui_debt_step = {
+	# Input (temp): gd_step, money to add to the amount
+	add_to_variable = { gov_debt_amount = gd_step }
+	eco_ui_debt_quote = yes
+}
+
+eco_ui_debt_confirm = {
+	# Borrows or repays the chosen amount
+	if = {
+		limit = { check_variable = { gov_debt_amount > 0 } }
+		set_temp_variable = { x_temp = { value = gov_debt_amount divide = 1000 } } # Millions of pounds
+		set_temp_variable = { country_temp = gov_debt_pick }
+		if = {
+			limit = { check_variable = { eco_ui_debt = 1 } }
+			borrow_money = yes
+		}
+		else = { repay_debt = yes }
+		set_variable = { gov_debt_amount = 0 }
+		eco_ui_refresh_debt = yes
+		eco_ui_refresh_budget = yes
+	}
+}
+
 eco_ui_refresh_open_tab = {
 	# Country scope (player). Refreshes whichever tab is showing: monthly, and when the window or a tab opens
 	if = {
@@ -8724,7 +8904,10 @@ eco_ui_refresh_open_tab = {
 		limit = { has_country_flag = economy_global_view_open }
 		eco_ui_refresh_global = yes
 	}
-	else = { eco_ui_refresh_budget = yes }
+	else = {
+		eco_ui_refresh_budget = yes
+		if = { limit = { check_variable = { eco_ui_debt > 0 } } eco_ui_refresh_debt = yes }
+	}
 }
 
 eco_ui_open_sectors = {

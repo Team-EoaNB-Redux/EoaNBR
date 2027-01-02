@@ -1786,8 +1786,9 @@ pops_calculate_taxation = {
     # spread across the country's upper-class households. The government's and the banks' shares aren't theirs.
     set_temp_variable = { private_capital = 0 }
     for_each_loop = { array = sectors value = asset_sector index = asset_sector_index
-        add_to_temp_variable = { private_capital = { value = sector_asset_value@var:asset_sector add = sector_capital@var:asset_sector subtract = sector_debt@var:asset_sector max = 0 } }
+        add_to_temp_variable = { private_capital = { value = sector_asset_value@var:asset_sector add = sector_capital@var:asset_sector subtract = sector_debt@var:asset_sector subtract = sector_bonds@var:asset_sector max = 0 } }
     }
+    add_to_temp_variable = { private_capital = bonds_total } # Theirs too
     for_each_loop = { array = companies value = asset_company index = asset_company_index
         set_temp_variable = { ce_cid = asset_company }
         company_book_equity_calc = yes
@@ -2110,11 +2111,12 @@ pops_calculate_taxation = {
 		set_temp_variable = { local_debt_payment_temp = debt_to_national_bank_k }
 		multiply_temp_variable = { local_debt_payment_temp = domestic_interest_rate }
 		divide_temp_variable = { local_debt_payment_temp = 1.2 }
-		# The interest on what it borrowed at home goes to its bondholders, the upper class (industries_update)
+		# The interest on what it borrowed at home goes to its bondholders, the upper class (industries_update), and so does what
+		# companies and railways paid on their bonds (bond_interest_income, investment_monthly)
 		set_variable = { bond_interest_per_upper = 0 }
 		if = {
 			limit = { check_variable = { pops@token:upper_class > 0 } }
-			set_variable = { bond_interest_per_upper = { value = local_debt_payment_temp divide = pops@token:upper_class } }
+			set_variable = { bond_interest_per_upper = { value = local_debt_payment_temp add = bond_interest_income divide = pops@token:upper_class } }
 		}
 		bank_foreign_interest_update = yes
 		set_temp_variable = { foreign_debt_payment_temp = foreign_debt_interest }
@@ -2162,13 +2164,36 @@ pops_calculate_taxation = {
 	}
 
 	
+	debt_costliest_find = {
+		# Country scope. Which of its debts has the highest interest rate. Input: the temp array dc_done, creditors to skip
+		# Outputs: dc_who (0 if there's none left), dc_rate (% a year)
+		set_temp_variable = { dc_who = 0 }
+		set_temp_variable = { dc_rate = -1 }
+		for_each_loop = {
+			array = debt_to_bank_country
+			value = dc_creditor
+			set_temp_variable = { dc_this_rate = foreign_interest_rate@var:dc_creditor }
+			if = { limit = { check_variable = { dc_creditor = THIS } } set_temp_variable = { dc_this_rate = domestic_interest_rate } }
+			if = {
+				limit = {
+					check_variable = { dc_this_rate > dc_rate }
+					NOT = { is_in_array = { dc_done = dc_creditor } }
+				}
+				set_temp_variable = { dc_who = dc_creditor }
+				set_temp_variable = { dc_rate = dc_this_rate }
+			}
+		}
+	}
+
 	remove_debt_internal = {
 		# Takes in repay_temp_k and country_temp and removes that amount of money from that.
 		# Outputs repay_temp_k which is the amount of debt actually repaid
 
+		# All of it, if what's left would be less than 1,000 pounds
+		set_temp_variable = { repay_all_temp = { value = debt_to_bank_k@var:country_temp subtract = 0.001 } }
 		if = {
 			limit = {
-				check_variable = { repay_temp_k > debt_to_bank_k@var:country_temp }
+				check_variable = { repay_temp_k > repay_all_temp }
 			}
 			set_temp_variable = { repay_temp_k = debt_to_bank_k@var:country_temp }
 		}
@@ -2190,7 +2215,8 @@ pops_calculate_taxation = {
 				subtract_from_variable = { debt_to_bank_k@var:country_temp = repay_temp_k }
 				subtract_from_variable = { country_temp:money_lent_k@THIS = repay_creditor_k }
 			}
-			else = {
+			else_if = {
+				limit = { is_in_array = { debt_to_bank_country = country_temp } }
 				remove_from_array = { array = debt_to_bank_country value = country_temp }
 				remove_from_array = { array = country_temp:money_lent_country value = THIS }
 				clear_variable = debt_to_bank_k@var:country_temp
@@ -4563,7 +4589,7 @@ pops_calculate_taxation = {
 				add_to_variable = { global.world_company_revenue = { value = global.company_revenue@var:wu_c multiply = wu_rate } }
 				add_to_variable = { global.world_company_profit = { value = global.company_profit@var:wu_c multiply = wu_rate } }
 				add_to_variable = { global.world_company_employees = global.company_employees@var:wu_c }
-				add_to_variable = { global.world_company_debt = { value = global.company_debt@var:wu_c multiply = wu_rate } }
+				add_to_variable = { global.world_company_debt = { value = global.company_debt@var:wu_c add = global.company_bonds@var:wu_c multiply = wu_rate } }
 				set_temp_variable = { wu_inv = { value = global.company_construction_bill@var:wu_c multiply = wu_rate } }
 				add_to_variable = { global.world_sector_inv@var:wu_focus = wu_inv }
 				add_to_variable = { global.world_investment = wu_inv }

@@ -3528,9 +3528,10 @@ pops_debt_monthly = {
             bank_repay = yes
         }
         # An income collapse makes debt beyond two years' income unserviceable (provisional M11 coefficient).
-        set_temp_variable = { p_debt_limit = { value = pops_earnings@var:current_pop_token subtract = pops_income_tax_spending@var:current_pop_token max = 0 multiply = global.bank_pop_debt_months } }
+        set_temp_variable = { p_debt_limit = { value = pops_earnings@var:current_pop_token subtract = pops_income_tax_spending@var:current_pop_token max = 0 multiply = global.bank_pop_debt_months multiply = { value = 1 add = owner:modifier@household_debt_limit_factor max = 0.1 } } }
         if = {
             limit = { check_variable = { pops_debt@var:current_pop_token > p_debt_limit } }
+            multiply_temp_variable = { p_debt_limit = { value = 1 subtract = owner:modifier@household_debt_relief clamp = { min = 0 max = 1 } } } # What bankruptcy law lets them off
             set_temp_variable = { bank_loss = { value = pops_debt@var:current_pop_token subtract = p_debt_limit } }
             set_variable = { pops_debt@var:current_pop_token = p_debt_limit }
             owner = { bank_write_off = yes }
@@ -3680,6 +3681,18 @@ ai_budget = {
     set_temp_variable = { ai_hold_floor_temp = { value = ai_ease_floor_temp multiply = -1 } }
     set_temp_variable = { ai_reserve_temp = { value = net_budget multiply = 12 add = treasury } }
     set_temp_variable = { ai_rich_floor_temp = { value = revenue multiply = 12 } }
+    # Savings beyond half a year of revenue slowly pay off its debts, those that cost most first
+    set_temp_variable = { x_temp = { value = revenue multiply = -6 add = treasury multiply = 0.1 divide = 1000 } }
+    if = {
+        limit = {
+            check_variable = { x_temp > 0.01 }
+            check_variable = { net_budget > 0 }
+            check_variable = { national_debt_k > 0 }
+        }
+        set_temp_variable = { country_temp = 0 }
+        repay_debt = yes
+    }
+    set_temp_variable = { x_temp = 0 }
     if = {
         limit = {
             check_variable = { net_budget < 0 }

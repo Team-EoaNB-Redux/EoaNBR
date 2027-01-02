@@ -532,11 +532,13 @@ bank_project_quote = {
     if = {
         limit = { check_variable = { bc_financer = 0 } }
         set_temp_variable = { bc_cash = { value = sector_capital@var:bc_building max = 0 add = sector_construction_reserve@var:bc_building } }
-        set_temp_variable = { bc_room = { value = sector_asset_value@var:bc_building multiply = global.sector_debt_limit subtract = sector_debt@var:bc_building max = 0 } }
+        set_temp_variable = { bc_room = { value = sector_asset_value@var:bc_building multiply = global.bond_debt_limit min = sector_bonds@var:bc_building add = { value = sector_asset_value@var:bc_building multiply = global.sector_debt_limit } subtract = sector_debt@var:bc_building subtract = sector_bonds@var:bc_building max = 0 } }
     }
     else = {
         set_temp_variable = { bc_cash = { value = global.company_treasury@var:bc_financer max = 0 } }
-        set_temp_variable = { bc_room = { value = global.company_asset_value@var:bc_financer multiply = global.sector_debt_limit subtract = global.company_debt@var:bc_financer max = 0 } }
+        set_temp_variable = { dr_cid = bc_financer }
+        company_debt_room_calc = yes
+        set_temp_variable = { bc_room = dr_room_temp }
     }
     set_temp_variable = { bc_shortfall = { value = bc_cost subtract = bc_cash max = 0 } }
     set_temp_variable = { bc_ok = 1 }
@@ -785,6 +787,11 @@ bank_sector_cash = {
         }
     }
     add_to_variable = { bank_interest_received = sector_interest@var:s_token }
+    if = { # Its bondholders' part isn't the banks'
+        limit = { check_variable = { sector_bonds@var:s_token > 0 } }
+        subtract_from_variable = { bank_interest_received = sector_bond_interest@var:s_token }
+        add_to_variable = { bond_interest_income = sector_bond_interest@var:s_token }
+    }
 }
 
 pops_credit_spending_update = {
@@ -799,7 +806,7 @@ pops_credit_spending_update = {
             check_variable = { owner:bank_initialized = 1 }
         }
         set_temp_variable = { p_credit_wanted = { value = p_pops_spending add = p_pops_investment subtract = p_pops_earnings max = 0 } }
-        set_temp_variable = { p_credit_room = { value = p_pops_earnings subtract = p_pops_income_tax_spending subtract = p_pops_asset_tax_spending max = 0 multiply = global.bank_pop_debt_months subtract = pops_debt@var:current_pop_token max = 0 } }
+        set_temp_variable = { p_credit_room = { value = p_pops_earnings subtract = p_pops_income_tax_spending subtract = p_pops_asset_tax_spending max = 0 multiply = global.bank_pop_debt_months multiply = { value = 1 add = owner:modifier@household_debt_limit_factor max = 0.1 } subtract = pops_debt@var:current_pop_token max = 0 } }
         set_temp_variable = { p_new_credit = { value = owner:bank_credit_available add = p_old_credit max = 0 min = p_credit_wanted min = p_credit_room } }
         set_temp_variable = { p_unfunded = { value = p_credit_wanted subtract = p_new_credit max = 0 } }
         set_temp_variable = { p_goods_cost = { value = p_pops_needs_spending add = p_pops_sales_tax_spending } }
@@ -842,14 +849,223 @@ bank_sector_assets_update = {
 
 bank_sector_default_monthly = {
     # Country, s_token. Restructure an insolvent generic sector to its collateral's borrowing limit.
-    # Capacity and employment stay with the generic owner; the unrecoverable principal hits its bank.
+    # Capacity and employment stay with the generic owner; the unrecoverable principal hits its bank and its bondholders alike.
     set_temp_variable = { bs_limit = { value = sector_asset_value@var:s_token multiply = global.bank_sector_insolvency_limit } }
+    set_temp_variable = { bs_owed = { value = sector_debt@var:s_token add = sector_bonds@var:s_token } }
     if = {
-        limit = { check_variable = { sector_debt@var:s_token > bs_limit } }
-        set_temp_variable = { bs_principal = { value = sector_asset_value@var:s_token multiply = global.sector_debt_limit } }
-        set_temp_variable = { bank_loss = { value = sector_debt@var:s_token subtract = bs_principal max = 0 } }
-        set_variable = { sector_debt@var:s_token = bs_principal }
+        limit = { check_variable = { bs_owed > bs_limit } check_variable = { bs_owed > 0 } }
+        set_temp_variable = { bs_lost = { value = 1 subtract = { value = sector_asset_value@var:s_token multiply = global.sector_debt_limit divide = bs_owed } max = 0 } }
+        set_temp_variable = { bank_loss = { value = sector_debt@var:s_token multiply = bs_lost } }
+        subtract_from_variable = { sector_debt@var:s_token = bank_loss }
         bank_write_off = yes
+        if = {
+            limit = { check_variable = { sector_bonds@var:s_token > 0 } }
+            set_temp_variable = { bnd_loss = { value = sector_bonds@var:s_token multiply = bs_lost } }
+            subtract_from_variable = { sector_bonds@var:s_token = bnd_loss }
+            add_to_variable = { bond_losses = bnd_loss }
+        }
+    }
+}
+
+# BONDS ------------------------------------------------------------------------
+# Long loans from investors instead of a bank. Each company, and the local owners of railways and of ports (sectors with
+# global.building_type@ 2), has one total and one rate, and no bond is kept track of by itself.
+#   Country variables: sector_bonds@ and sector_bond_rate@ (% a year), sector_bond_interest@, bonds_total, bond_market_room (what
+#     investors would still buy this month), bond_appetite (0 to 1.5: 0 means nobody buys), bond_rate (% a year, for a borrower without
+#     other debts), bonds_sold, bond_interest_income, bond_losses, bond_losses_year
+#   Global: company_bonds@, company_bond_rate@, company_bond_interest@
+# The general pool (investment_fund) buys them, so what goes into bonds isn't there for other investment. Interest goes to the
+# upper class with the government bonds' (bond_interest_per_upper), and what's paid back to the general pool.
+# They pay for construction, replace bank loans and cover bills and interest their seller can't pay, for as long as investors
+# keep buying. In a crisis, or after losses, they don't.
+
+company_debt_room_calc = {
+    # Any scope. Input: dr_cid. Outputs: dr_owed_temp (bank loans and bonds), dr_limit_temp (what it can owe before it must stop
+    # building: global.sector_debt_limit of its plants' value, and global.bond_debt_limit more if it owes that in bonds), dr_room_temp
+    set_temp_variable = { dr_owed_temp = { value = global.company_debt@var:dr_cid add = global.company_bonds@var:dr_cid } }
+    set_temp_variable = { dr_limit_temp = { value = global.company_asset_value@var:dr_cid multiply = global.bond_debt_limit min = global.company_bonds@var:dr_cid add = { value = global.company_asset_value@var:dr_cid multiply = global.sector_debt_limit } } }
+    set_temp_variable = { dr_room_temp = { value = dr_limit_temp subtract = dr_owed_temp max = 0 } }
+}
+
+bond_market_update = {
+    # Country, after investment_confidence_calc. bond_sell takes from bond_market_room
+    set_variable = { bond_appetite = { value = crisis_severity divide = global.bond_crisis_severity multiply = -1 add = 1 add = { value = mania_strength divide = 200 } } }
+    if = {
+        limit = { check_variable = { bond_losses_year > 0.01 } }
+        subtract_from_variable = { bond_appetite = { value = bond_losses_year divide = { value = bonds_total add = bond_losses_year } multiply = global.bond_loss_memory } }
+    }
+    clamp_variable = { var = bond_appetite min = 0 max = 1.5 }
+    set_variable = { bond_rate = { value = central_bank_interest_rate add = global.bond_spread add = modifier@interest_rate_modifier multiply = { value = 1 add = modifier@interest_rate_factor max = 0 } clamp = { min = 1 max = 30 } } }
+    set_variable = { bond_market_room = { value = 1 subtract = conf_held_temp max = 0 multiply = investment_fund max = 0 multiply = global.bond_fund_share multiply = bond_appetite } }
+}
+
+bond_quote = {
+    # Country. Inputs: bnd_assets, bnd_debt, bnd_bonds, bnd_need (bills it can't pay), bnd_build (what it wants for building),
+    # bnd_earned (its profit before interest). Investors leave one that loses money even before interest alone, except in a mania.
+    # Outputs: bnd_new_rate, and what it sells bonds for: bnd_need, bnd_build and bnd_refund (bank loans replaced, if bonds cost less
+    # or the banks have nothing left to lend), with their sum in bnd_sum
+    set_temp_variable = { bnd_top = { value = global.sector_debt_limit add = global.bond_debt_limit multiply = bnd_assets } } # Most it can owe
+    set_temp_variable = { bnd_new_rate = { value = bnd_debt add = bnd_bonds divide = bnd_assets multiply = global.bond_risk add = bond_rate } }
+    set_temp_variable = { bnd_room = { value = bnd_top subtract = bnd_debt subtract = bnd_bonds max = 0 min = bond_market_room } }
+    set_temp_variable = { bnd_need = { value = bnd_need max = 0 min = bnd_room } }
+    set_temp_variable = { bnd_build = { value = bnd_build max = 0 min = { value = bnd_room subtract = bnd_need } } }
+    set_temp_variable = { bnd_refund = 0 }
+    if = {
+        limit = {
+            check_variable = { bnd_debt > 0 }
+            OR = {
+                check_variable = { bnd_new_rate < bank_interest_rate }
+                check_variable = { bank_status < 2 }
+            }
+        }
+        set_temp_variable = { bnd_refund = { value = bnd_assets multiply = global.bond_refund_share min = bnd_debt min = { value = bond_market_room subtract = bnd_need subtract = bnd_build } max = 0 } }
+    }
+    set_temp_variable = { bnd_sum = { value = bnd_need add = bnd_build add = bnd_refund } }
+    set_temp_variable = { bnd_least = { value = bnd_assets multiply = global.bond_min_issue } }
+    if = { # Too small a sale to be worth it
+        limit = { check_variable = { bnd_sum < bnd_least } check_variable = { bnd_need < 0.001 } }
+        set_temp_variable = { bnd_sum = 0 }
+    }
+    if = {
+        limit = {
+            NOT = { check_variable = { bnd_earned > 0 } }
+            NOT = { check_variable = { bond_appetite > 1 } }
+        }
+        set_temp_variable = { bnd_sum = 0 }
+    }
+}
+
+bond_sell = {
+    # Country, after bond_quote. Inputs: bnd_sum, bnd_bonds, bnd_rate (what its bonds pay now). Output: bnd_rate
+    set_temp_variable = { bnd_rate = { value = bnd_rate multiply = bnd_bonds add = { value = bnd_new_rate multiply = bnd_sum } divide = { value = bnd_bonds add = bnd_sum } } }
+    subtract_from_variable = { investment_fund = bnd_sum }
+    subtract_from_variable = { bond_market_room = bnd_sum }
+    add_to_variable = { bonds_sold = bnd_sum }
+}
+
+bonds_monthly = {
+    # Country, in investment_monthly, after companies_capital_monthly. This month's bond sales: railways and ports first, then
+    # companies, oldest first. One in the courts' hands sells none
+    set_variable = { bonds_sold = 0 }
+    bond_market_update = yes
+    set_variable = { bonds_total = 0 }
+    for_each_loop = {
+        array = sectors
+        value = s_token
+        if = {
+            limit = {
+                check_variable = { global.building_type@var:s_token = 2 }
+                check_variable = { sector_asset_value@var:s_token > global.bond_min_assets }
+                check_variable = { bond_market_room > 0.01 }
+            }
+            set_temp_variable = { bnd_assets = sector_asset_value@var:s_token }
+            set_temp_variable = { bnd_debt = sector_debt@var:s_token }
+            set_temp_variable = { bnd_bonds = sector_bonds@var:s_token }
+            set_temp_variable = { bnd_rate = sector_bond_rate@var:s_token }
+            set_temp_variable = { bnd_need = 0 }
+            set_temp_variable = { bnd_build = { value = sector_construction_remaining@var:s_token subtract = sector_construction_reserve@var:s_token subtract = sector_capital@var:s_token } } # The bills for what's being built
+            set_temp_variable = { bnd_earned = { value = sector_profit@var:s_token add = sector_interest@var:s_token } }
+            bond_quote = yes
+            if = {
+                limit = { check_variable = { bnd_sum > 0 } }
+                bond_sell = yes
+                add_to_variable = { sector_bonds@var:s_token = bnd_sum }
+                set_variable = { sector_bond_rate@var:s_token = bnd_rate }
+                subtract_from_variable = { sector_debt@var:s_token = bnd_refund }
+                set_temp_variable = { bank_payment = bnd_refund }
+                bank_repay = yes
+                add_to_variable = { sector_capital@var:s_token = bnd_build }
+            }
+        }
+        if = { limit = { check_variable = { sector_bonds@var:s_token > 0 } } add_to_variable = { bonds_total = sector_bonds@var:s_token } }
+    }
+    for_each_loop = {
+        array = companies
+        value = bnd_cid
+        if = {
+            limit = {
+                check_variable = { bond_market_room > 0.01 }
+                check_variable = { global.company_asset_value@var:bnd_cid > global.bond_min_assets }
+                check_variable = { global.company_reorg_until@var:bnd_cid = 0 }
+            }
+            set_temp_variable = { bnd_assets = global.company_asset_value@var:bnd_cid }
+            set_temp_variable = { bnd_debt = global.company_debt@var:bnd_cid }
+            set_temp_variable = { bnd_bonds = global.company_bonds@var:bnd_cid }
+            set_temp_variable = { bnd_rate = global.company_bond_rate@var:bnd_cid }
+            set_temp_variable = { bnd_need = global.company_unpaid@var:bnd_cid }
+            set_temp_variable = { bnd_build = 0 }
+            if = {
+                limit = { check_variable = { global.company_construction_paused@var:bnd_cid = 0 } }
+                # The next months' bills for what it's building
+                set_temp_variable = { bnd_build = { value = global.company_construction_bill@var:bnd_cid multiply = global.bond_build_months min = global.company_construction_remaining@var:bnd_cid subtract = global.company_treasury@var:bnd_cid max = 0 } }
+                # Or money to grow with, if its plants earn more than bonds cost
+                set_temp_variable = { bnd_earn = { value = global.company_profit@var:bnd_cid multiply = 1200 divide = bnd_assets } }
+                set_temp_variable = { bnd_ask = { value = bond_rate add = global.bond_risk } }
+                set_temp_variable = { bnd_focus = global.company_focus@var:bnd_cid }
+                if = {
+                    limit = {
+                        check_variable = { global.company_behavior@var:bnd_cid < 4 }
+                        check_variable = { sector_headroom@var:bnd_focus > 1 }
+                        check_variable = { bnd_earn > bnd_ask }
+                    }
+                    set_temp_variable = { bnd_build = { value = bnd_assets multiply = global.capital_reserve_share subtract = global.company_treasury@var:bnd_cid max = bnd_build } }
+                }
+            }
+            set_temp_variable = { bnd_earned = { value = global.company_profit@var:bnd_cid add = global.company_interest@var:bnd_cid } }
+            bond_quote = yes
+            if = {
+                limit = { check_variable = { bnd_sum > 0 } }
+                bond_sell = yes
+                add_to_variable = { global.company_bonds@var:bnd_cid = bnd_sum }
+                set_variable = { global.company_bond_rate@var:bnd_cid = bnd_rate }
+                subtract_from_variable = { global.company_debt@var:bnd_cid = bnd_refund }
+                set_temp_variable = { bank_payment = bnd_refund }
+                bank_repay = yes
+                add_to_variable = { global.company_treasury@var:bnd_cid = bnd_build }
+                if = {
+                    limit = { check_variable = { bnd_need > 0 } }
+                    set_temp_variable = { ub_cid = bnd_cid }
+                    set_temp_variable = { ub_pay = bnd_need }
+                    company_unpaid_pay = yes
+                }
+            }
+        }
+        add_to_variable = { bonds_total = global.company_bonds@var:bnd_cid }
+    }
+}
+
+bonds_startup = {
+    # Country, in crises_startup. Railways and ports were built with bonds long before the first bookmark
+    set_temp_variable = { bst_share = global.bond_start_transport }
+    if = { limit = { has_variable = starting_transport_bonds } set_temp_variable = { bst_share = starting_transport_bonds } }
+    set_variable = { bonds_total = 0 }
+    for_each_loop = {
+        array = sectors
+        value = s_token
+        if = {
+            limit = { check_variable = { global.building_type@var:s_token = 2 } }
+            bank_sector_assets_update = yes
+            if = {
+                limit = { check_variable = { sector_asset_value@var:s_token > global.bond_min_assets } }
+                set_variable = { sector_bonds@var:s_token = { value = sector_asset_value@var:s_token multiply = bst_share } }
+                set_variable = { sector_bond_rate@var:s_token = global.bond_start_rate }
+                add_to_variable = { bonds_total = sector_bonds@var:s_token }
+            }
+        }
+    }
+    for_each_loop = {
+        array = companies
+        value = cid
+        set_temp_variable = { bst_focus = global.company_focus@var:cid }
+        if = {
+            limit = {
+                check_variable = { global.building_type@var:bst_focus = 2 }
+                check_variable = { global.company_asset_value@var:cid > global.bond_min_assets }
+            }
+            set_variable = { global.company_bonds@var:cid = { value = global.company_asset_value@var:cid multiply = bst_share } }
+            set_variable = { global.company_bond_rate@var:cid = global.bond_start_rate }
+            add_to_variable = { bonds_total = global.company_bonds@var:cid }
+        }
     }
 }
 
@@ -1075,6 +1291,10 @@ currency_country_revalue = {
     multiply_variable = { bank_central_bank_loan = currency_factor }
     multiply_variable = { bank_interest_received = currency_factor }
     multiply_variable = { bank_dividends = currency_factor }
+    multiply_variable = { bond_interest_income = currency_factor }
+    multiply_variable = { bond_losses = currency_factor }
+    multiply_variable = { bond_losses_year = currency_factor }
+    multiply_variable = { bonds_total = currency_factor }
     multiply_variable = { net_budget = currency_factor }
     multiply_variable = { government_primary_balance_due = currency_factor }
     multiply_variable = { development_fund_due = currency_factor }
@@ -1111,6 +1331,7 @@ currency_country_revalue = {
         multiply_variable = { sector_government_grant_due@var:currency_sector = currency_factor }
         multiply_variable = { sector_construction_reserve@var:currency_sector = currency_factor }
         multiply_variable = { sector_debt@var:currency_sector = currency_factor }
+        if = { limit = { check_variable = { sector_bonds@var:currency_sector > 0 } } multiply_variable = { sector_bonds@var:currency_sector = currency_factor } }
         multiply_variable = { sector_dividend_per_size@var:currency_sector = currency_factor }
     }
     for_each_loop = {
@@ -1118,6 +1339,7 @@ currency_country_revalue = {
         value = currency_company
         multiply_variable = { global.company_treasury@var:currency_company = currency_factor }
         multiply_variable = { global.company_debt@var:currency_company = currency_factor }
+        multiply_variable = { global.company_bonds@var:currency_company = currency_factor }
         multiply_variable = { global.company_unpaid@var:currency_company = currency_factor }
         multiply_variable = { company_government_grant_due@var:currency_company = currency_factor }
         multiply_variable = { global.company_dividends@var:currency_company = currency_factor }
@@ -1291,11 +1513,12 @@ crisis_stress_update = {
         set_variable = { crisis_stress_banks = { value = bank_loans add = bank_credit_committed divide = bank_credit_capacity subtract = 0.5 multiply = 200 clamp = { min = 0 max = 100 } } }
     }
 
-    # Bad debts: what banks lost in a year, up to 100 at a third of their capital
+    # Bad debts: what banks lost in a year, and half of what bondholders did, up to 100 at a third of the banks' capital
     set_variable = { crisis_stress_losses = 0 }
+    set_temp_variable = { cs_lost_temp = { value = bond_losses_year multiply = 0.5 add = bank_losses_year } }
     if = {
-        limit = { check_variable = { bank_losses_year > 0.01 } }
-        set_variable = { crisis_stress_losses = { value = bank_losses_year divide = { value = bank_capital max = 0 add = bank_losses_year } multiply = 300 min = 100 } }
+        limit = { check_variable = { cs_lost_temp > 0.01 } }
+        set_variable = { crisis_stress_losses = { value = cs_lost_temp divide = { value = bank_capital max = 0 add = cs_lost_temp } multiply = 300 min = 100 } }
     }
 
     # Money and the state: too little gold behind a currency that needs it, gold payments suspended, or a government near default
@@ -1523,6 +1746,8 @@ crises_monthly = {
 crisis_monthly = {
     # Country, from last month's figures
     set_variable = { bank_losses_year = { value = 11 divide = 12 multiply = bank_losses_year add = bank_defaults } }
+    set_variable = { bond_losses_year = { value = 11 divide = 12 multiply = bond_losses_year add = bond_losses } }
+    set_variable = { bond_losses = 0 }
 
     # A mania lasts its months and then fades
     if = {
@@ -1613,6 +1838,7 @@ crises_startup = {
                 set_variable = { global.company_last_issue@var:cid = 0 } # They've just sold shares, so they can't get out of debt that way
             }
         }
+        bonds_startup = yes
     }
     # Everyone else starts with a good part (global.bank_start_household_debt) of the debt their consumer confidence sustains: where paying it off takes what confidence makes them
     # spend beyond their income (pops_update_confidence). Otherwise they'd borrow for years until they got there, and all that

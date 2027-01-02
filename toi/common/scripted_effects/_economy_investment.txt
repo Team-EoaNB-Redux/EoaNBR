@@ -360,9 +360,10 @@
 			bank_sector_assets_update = yes
 			set_variable = { sector_construction_paused@var:s_token = 0 }
 			if = { # The limit is a share of what its plants, built and being built, would cost at its newest methods
-				limit = { check_variable = { sector_debt@var:s_token > 0 } }
+				limit = { OR = { check_variable = { sector_debt@var:s_token > 0 } check_variable = { sector_bonds@var:s_token > 0 } } }
 				bank_sector_default_monthly = yes
-				set_temp_variable = { inv_limit_temp = { value = sector_asset_value@var:s_token multiply = global.sector_debt_limit } }
+				# Bonds allow global.bond_debt_limit more (as in company_debt_room_calc)
+				set_temp_variable = { inv_limit_temp = { value = sector_asset_value@var:s_token multiply = global.bond_debt_limit min = sector_bonds@var:s_token add = { value = sector_asset_value@var:s_token multiply = global.sector_debt_limit } subtract = sector_bonds@var:s_token } }
 				if = {
 					limit = { check_variable = { sector_debt@var:s_token > inv_limit_temp } }
 					set_variable = { sector_construction_paused@var:s_token = 1 }
@@ -1413,6 +1414,7 @@
 		set_temp_variable = { inv_country = THIS }
 		set_temp_variable = { inv_mobility_temp = { value = global.sector_capital_mobility_base add = modifier@sector_capital_mobility clamp = { min = 0 max = 1 } } }
 		set_variable = { investment_retained_transfer = 0 }
+		set_variable = { bond_interest_income = 0 } # Interest on railways' and companies' bonds (bank_sector_cash, companies_cash_monthly)
 		for_each_loop = {
 			array = sectors
 			value = s_token
@@ -1425,6 +1427,13 @@
 					subtract_from_variable = { sector_debt@var:s_token = inv_paid_temp }
 					set_temp_variable = { bank_payment = inv_paid_temp }
 					bank_repay = yes
+					subtract_from_temp_variable = { inv_money_temp = inv_paid_temp }
+				}
+				if = { # The bonds due this month
+					limit = { check_variable = { sector_bonds@var:s_token > 0 } }
+					set_temp_variable = { inv_paid_temp = { value = sector_bonds@var:s_token divide = global.bond_term max = 1 min = sector_bonds@var:s_token min = inv_money_temp } }
+					subtract_from_variable = { sector_bonds@var:s_token = inv_paid_temp }
+					add_to_variable = { investment_fund = inv_paid_temp }
 					subtract_from_temp_variable = { inv_money_temp = inv_paid_temp }
 				}
 				set_temp_variable = { inv_paid_temp = { value = inv_money_temp multiply = inv_mobility_temp } }
@@ -1454,6 +1463,7 @@
 		companies_cash_monthly = yes # Companies' retained earnings, losses and bills (M10)
 		companies_restructure_monthly = yes # Plants that reorganizing and optimizing companies sell (M15, M16)
 		companies_capital_monthly = yes # Shares sold (M15)
+		bonds_monthly = yes # Bonds sold (BONDS, _economy_banking.txt)
 
 		# Each searching sector's best new state
 		for_each_loop = {

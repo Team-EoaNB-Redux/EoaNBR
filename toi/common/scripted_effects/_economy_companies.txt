@@ -36,7 +36,8 @@
 #     interest group it funds), company_law@ (the law it backs) and company_next_petition@
 #   Bonuses (Q130), which history and content set: global.company_throughput_factor@, company_output_factor@,
 #     company_input_factor@
-#   Money: company_treasury@ (its retained earnings), company_debt@ (bank principal, with interest in company_interest@, M11)
+#   Money: company_treasury@ (its retained earnings), company_debt@ (bank principal, with interest in company_interest@, M11),
+#     company_bonds@, company_bond_rate@ and company_bond_interest@ (BONDS, _economy_banking.txt; company_interest@ includes it)
 #     company_treasury_held@ is what it won't spend this month (companies_hold_monthly), 0 outside investment_monthly
 #   Accounts (companies_update): company_revenue@, company_expenses@, company_profit@, company_profit_tax@,
 #     company_retained@ (negative for a loss), company_dividends@, company_employees@, company_asset_value@,
@@ -659,6 +660,9 @@
 		set_variable = { global.company_treasury@var:cid = 0 }
 		set_variable = { global.company_treasury_held@var:cid = 0 }
 		set_variable = { global.company_debt@var:cid = 0 }
+		set_variable = { global.company_bonds@var:cid = 0 }
+		set_variable = { global.company_bond_rate@var:cid = 0 }
+		set_variable = { global.company_bond_interest@var:cid = 0 }
 		set_variable = { global.company_interest@var:cid = 0 }
 		set_variable = { global.company_unpaid@var:cid = 0 }
 		set_variable = { global.company_unpaid_months@var:cid = 0 }
@@ -951,10 +955,12 @@
 	}
 
 	# Liquidates a company (Q141). Any scope. Input: company_temp
-	# Its holdings go to the generic owner at no charge (Q40), construction it was paying for stops and what was spent is lost,
-	# its debt is written off against bank capital (M11), what's left in its treasury goes to its owners (the government by its
-	# shares, a branch's parent, and the country's general pool for the rest), and its record and id are freed. Its branches are
-	# sold to their countries' investors first, and become independent (company_branch_sell), and that pays its debt. A monopoly ends
+	# Its holdings go to the generic owner (Q40), who pays what its lenders are owed, up to global.company_liquidation_price of their
+	# value, which the law moves (bankruptcy_recovery_factor): in cash from the general pool, then by taking over its bank loans.
+	# With that and its treasury the company pays its banks and bondholders alike (company_debts_settle), who lose the rest.
+	# What's left in its treasury goes to its owners (the government by its shares, a branch's parent, and the country's general
+	# pool for the rest), and its record and id are freed. Construction it was paying for stops and what was spent is lost. Its
+	# branches are sold to their countries' investors first, and become independent (company_branch_sell). A monopoly ends
 	company_liquidate = {
 		set_temp_variable = { cl_cid = company_temp }
 		clear_temp_array = cl_branches_temp
@@ -976,6 +982,7 @@
 		}
 		set_temp_variable = { company_temp = cl_cid }
 		company_revoke_monopoly = yes
+		set_temp_variable = { cl_plants_temp = 0 }
 		for_each_loop = {
 			array = global.company_holding_state@var:cl_cid
 			value = cl_state
@@ -997,6 +1004,13 @@
 				}
 				if = {
 					limit = { check_variable = { cl_idx > -1 } }
+					if = {
+						limit = { check_variable = { size@var:cl_b > 0 } }
+						set_temp_variable = { bu_token = cl_b }
+						industry_asset_value_calc = yes
+						set_temp_variable = { cl_size = owner_sizes@var:cl_b^cl_idx }
+						add_to_temp_variable = { cl_plants_temp = { value = cl_size divide = size@var:cl_b multiply = asset_value_temp } }
+					}
 					remove_from_array = { array = owner_companies@var:cl_b index = cl_idx }
 					remove_from_array = { array = owner_sizes@var:cl_b index = cl_idx }
 				}
@@ -1020,15 +1034,7 @@
 		if = {
 			limit = { country_exists = var:cl_owner }
 			var:cl_owner = {
-				if = { # What its branches sold for
-					limit = { check_variable = { cl_branches_temp^num > 0 } }
-					set_temp_variable = { bank_payment = { value = global.company_debt@var:cl_cid min = global.company_treasury@var:cl_cid max = 0 } }
-					subtract_from_variable = { global.company_treasury@var:cl_cid = bank_payment }
-					subtract_from_variable = { global.company_debt@var:cl_cid = bank_payment }
-					bank_repay = yes
-				}
-				set_temp_variable = { bank_loss = global.company_debt@var:cl_cid }
-				bank_write_off = yes
+				company_debts_settle = yes
 				remove_from_array = { companies = cl_cid }
 				if = {
 					limit = { check_variable = { insolvent_company = cl_cid } }
@@ -1083,6 +1089,9 @@
 		clear_variable = global.company_treasury@var:cl_cid
 		clear_variable = global.company_treasury_held@var:cl_cid
 		clear_variable = global.company_debt@var:cl_cid
+		clear_variable = global.company_bonds@var:cl_cid
+		clear_variable = global.company_bond_rate@var:cl_cid
+		clear_variable = global.company_bond_interest@var:cl_cid
 		clear_variable = global.company_unpaid@var:cl_cid
 		clear_variable = global.company_unpaid_months@var:cl_cid
 		clear_variable = global.company_failing@var:cl_cid
@@ -1174,35 +1183,102 @@
 		set_temp_variable = { company_temp = 0 }
 	}
 
-	# What bailing out a company costs: its debt above the pause limit (global.sector_debt_limit x its asset value) and its unpaid
-	# bills. Any scope. Input: cb_cid. Output: cb_cost_temp
-	company_bailout_quote = {
-		set_temp_variable = {
-			cb_cost_temp = {
-				value = global.company_asset_value@var:cb_cid
-				multiply = global.sector_debt_limit
-				multiply = -1
-				add = global.company_debt@var:cb_cid
-				max = 0
-				add = global.company_unpaid@var:cb_cid
+	# Pays a closing company's lenders. Country scope: its country. Inputs: cl_cid, cl_plants_temp (what its plants are worth)
+	# Banks and bondholders get the same part of what they're owed. What they don't get is written off
+	company_debts_settle = {
+		set_temp_variable = { cl_owed_temp = { value = global.company_debt@var:cl_cid add = global.company_bonds@var:cl_cid } }
+		if = {
+			limit = { check_variable = { cl_owed_temp > 0 } }
+			set_temp_variable = { cl_own_temp = { value = global.company_treasury@var:cl_cid max = 0 min = cl_owed_temp } }
+			set_temp_variable = { cl_price_temp = { value = 1 add = modifier@bankruptcy_recovery_factor max = 0 multiply = global.company_liquidation_price min = 1 multiply = cl_plants_temp min = { value = cl_owed_temp subtract = cl_own_temp } } }
+			set_temp_variable = { cl_cash_temp = { value = investment_fund max = 0 multiply = 0.5 min = cl_price_temp } }
+			subtract_from_variable = { global.company_treasury@var:cl_cid = cl_own_temp }
+			subtract_from_variable = { investment_fund = cl_cash_temp }
+			set_temp_variable = { cl_part_temp = { value = cl_own_temp add = cl_cash_temp divide = cl_owed_temp min = 1 } }
+
+			if = {
+				limit = { check_variable = { global.company_bonds@var:cl_cid > 0 } }
+				set_temp_variable = { bnd_loss = { value = 1 subtract = cl_part_temp multiply = global.company_bonds@var:cl_cid } }
+				add_to_variable = { bond_losses = bnd_loss }
+				add_to_variable = { investment_fund = { value = global.company_bonds@var:cl_cid subtract = bnd_loss } }
+				set_variable = { global.company_bonds@var:cl_cid = 0 }
 			}
+
+			set_temp_variable = { bank_payment = { value = global.company_debt@var:cl_cid multiply = cl_part_temp } }
+			subtract_from_variable = { global.company_debt@var:cl_cid = bank_payment }
+			bank_repay = yes
+			# The new owners take over loans for what they couldn't pay at once, as far as their plants can carry them
+			set_temp_variable = { cl_b = global.company_focus@var:cl_cid }
+			if = {
+				limit = { is_in_array = { sectors = cl_b } }
+				set_temp_variable = {
+					cl_loan_temp = {
+						value = sector_asset_value@var:cl_b
+						add = cl_plants_temp
+						multiply = global.sector_debt_limit
+						subtract = sector_debt@var:cl_b
+						subtract = sector_bonds@var:cl_b
+						min = { value = cl_price_temp subtract = cl_cash_temp }
+						min = global.company_debt@var:cl_cid
+						max = 0
+					}
+				}
+				add_to_variable = { sector_debt@var:cl_b = cl_loan_temp }
+				subtract_from_variable = { global.company_debt@var:cl_cid = cl_loan_temp }
+			}
+			set_temp_variable = { bank_loss = global.company_debt@var:cl_cid }
+			bank_write_off = yes
 		}
 	}
 
+	# Country scope: the company's country. Inputs: ub_cid, ub_pay. Pays bills it couldn't pay before: interest to its banks and its
+	# bondholders
+	company_unpaid_pay = {
+		set_temp_variable = { ub_pay = { value = ub_pay min = global.company_unpaid@var:ub_cid } }
+		subtract_from_variable = { global.company_unpaid@var:ub_cid = ub_pay }
+		if = {
+			limit = {
+				check_variable = { global.company_bond_interest@var:ub_cid > 0 }
+				check_variable = { global.company_interest@var:ub_cid > 0 }
+			}
+			set_temp_variable = { ub_bonds = { value = global.company_bond_interest@var:ub_cid divide = global.company_interest@var:ub_cid multiply = ub_pay } }
+			add_to_variable = { bond_interest_income = ub_bonds }
+			subtract_from_temp_variable = { ub_pay = ub_bonds }
+		}
+		add_to_variable = { bank_interest_received = ub_pay }
+		if = {
+			limit = { check_variable = { global.company_unpaid@var:ub_cid < 0.001 } }
+			set_variable = { global.company_unpaid@var:ub_cid = 0 }
+			set_variable = { global.company_unpaid_months@var:ub_cid = 0 }
+			set_variable = { global.company_failing@var:ub_cid = 0 }
+		}
+	}
+
+	# What bailing out a company costs: what it owes above the pause limit (company_debt_room_calc) and its unpaid bills. Any scope.
+	# Input: cb_cid. Output: cb_cost_temp
+	company_bailout_quote = {
+		set_temp_variable = { dr_cid = cb_cid }
+		company_debt_room_calc = yes
+		set_temp_variable = { cb_cost_temp = { value = dr_owed_temp subtract = dr_limit_temp max = 0 add = global.company_unpaid@var:cb_cid } }
+	}
+
 	# The player's bailout of a company in too much debt (Q141). Country scope: the company's country. Input: company_temp
-	# The treasury pays its debt down to the pause limit (global.sector_debt_limit x its asset value) and its unpaid bills, and gets
+	# The treasury pays its debt down to the pause limit, the banks first and then bondholders, and its unpaid bills, and gets
 	# new shares for it (M15): what it paid over what the company is worth afterwards, up to global.company_bailout_stake of it. A
 	# reorganization ends there. It can't be bailed out again for global.company_bailout_cooldown months
 	company_bailout = {
 		set_temp_variable = { cb_cid = company_temp }
 		company_bailout_quote = yes
 		set_temp_variable = { x_temp = { value = cb_cost_temp subtract = global.company_unpaid@var:cb_cid } }
-		subtract_from_variable = { global.company_debt@var:cb_cid = x_temp }
-		set_temp_variable = { bank_payment = x_temp }
+		set_temp_variable = { bank_payment = { value = x_temp min = global.company_debt@var:cb_cid } }
+		subtract_from_variable = { global.company_debt@var:cb_cid = bank_payment }
 		bank_repay = yes
-		set_variable = { global.company_unpaid@var:cb_cid = 0 }
-		set_variable = { global.company_unpaid_months@var:cb_cid = 0 }
-		set_variable = { global.company_failing@var:cb_cid = 0 }
+		set_temp_variable = { x_temp = { value = x_temp subtract = bank_payment min = global.company_bonds@var:cb_cid max = 0 } }
+		subtract_from_variable = { global.company_bonds@var:cb_cid = x_temp }
+		add_to_variable = { investment_fund = x_temp }
+		set_temp_variable = { ub_cid = cb_cid }
+		set_temp_variable = { ub_pay = global.company_unpaid@var:cb_cid }
+		company_unpaid_pay = yes
 		set_temp_variable = { x_temp = { value = cb_cost_temp multiply = -1 } }
 		add_treasury = yes
 		if = {
@@ -1283,6 +1359,7 @@
 				add = global.company_treasury@var:ce_cid
 				add = global.company_treasury_held@var:ce_cid
 				subtract = global.company_debt@var:ce_cid
+				subtract = global.company_bonds@var:ce_cid
 				subtract = global.company_unpaid@var:ce_cid
 				subtract = global.company_construction_remaining@var:ce_cid # Its asset value counts what it's building in full
 				max = 0
@@ -1400,7 +1477,7 @@
 	# Input: cx_cid. Output: cx_ok_temp
 	company_close_check = {
 		set_temp_variable = { cx_ok_temp = 0 }
-		set_temp_variable = { cx_limit_temp = { value = global.company_asset_value@var:cx_cid multiply = global.company_insolvency_limit } }
+		set_temp_variable = { cx_limit_temp = { value = global.company_asset_value@var:cx_cid multiply = global.company_insolvency_limit subtract = global.company_bonds@var:cx_cid } }
 		if = {
 			limit = {
 				OR = {
@@ -1655,7 +1732,7 @@
 	}
 
 	# What the country's companies add up to, from their accounts (companies_update). Country scope. Idempotent
-	# Outputs: companies_revenue, companies_profit, companies_employees, companies_debt, companies_assets, companies_investment
+	# Outputs: companies_revenue, companies_profit, companies_employees, companies_debt (bank loans and bonds), companies_bonds, companies_assets, companies_investment
 	# (this month's construction bills), companies_research, companies_value, and how many of each type: companies_private_num,
 	# companies_public_num, companies_state_num and companies_foreign_num (other countries' branches here)
 	companies_totals_update = {
@@ -1663,6 +1740,7 @@
 		set_variable = { companies_profit = 0 }
 		set_variable = { companies_employees = 0 }
 		set_variable = { companies_debt = 0 }
+		set_variable = { companies_bonds = 0 }
 		set_variable = { companies_assets = 0 }
 		set_variable = { companies_investment = 0 }
 		set_variable = { companies_research = 0 }
@@ -1677,7 +1755,8 @@
 			add_to_variable = { companies_revenue = global.company_revenue@var:ct_cid }
 			add_to_variable = { companies_profit = global.company_profit@var:ct_cid }
 			add_to_variable = { companies_employees = global.company_employees@var:ct_cid }
-			add_to_variable = { companies_debt = global.company_debt@var:ct_cid }
+			add_to_variable = { companies_debt = { value = global.company_debt@var:ct_cid add = global.company_bonds@var:ct_cid } }
+			add_to_variable = { companies_bonds = global.company_bonds@var:ct_cid }
 			add_to_variable = { companies_assets = global.company_asset_value@var:ct_cid }
 			add_to_variable = { companies_investment = global.company_construction_bill@var:ct_cid }
 			add_to_variable = { companies_research = global.company_research@var:ct_cid }
@@ -2362,15 +2441,15 @@
 
 
 # REORGANIZATION (M15, Q66) ----------------------------------------------------
-	# Whether a bankrupt company can reorganize instead of closing: the law allows it (company_reorganization_allowed, from
-	# law_debt_restructuring), it isn't state-owned, and its last one began at least global.company_reorg_wait months ago
+	# Whether a bankrupt company can reorganize instead of closing: it isn't state-owned, and its last one began at least
+	# global.company_reorg_wait months ago. Courts did this for railways long before any law said so, by putting a receiver in
+	# charge. Where the law provides for it (company_reorganization_allowed, from law_debt_restructuring), it's faster and hurts less
 	# Country scope: its country. Input: rz_cid. Outputs: rz_ok_temp, rz_now
 	company_reorganize_check = {
 		set_temp_variable = { rz_ok_temp = 0 }
 		set_temp_variable = { rz_now = { value = global.years_passed multiply = 12 add = global.month } }
 		if = {
 			limit = {
-				check_variable = { modifier@company_reorganization_allowed > 0 }
 				NOT = { check_variable = { global.company_type@var:rz_cid = token:company_type_soe } }
 				check_variable = { global.company_reorg_until@var:rz_cid = 0 }
 				NOT = { check_variable = { rz_now < global.company_reorg_again@var:rz_cid } }
@@ -2380,7 +2459,7 @@
 	}
 
 	# Puts a company under the courts' protection. Country scope: its country. Input: company_temp
-	# For 6 to 24 months, longer the more it owes, it pays no dividends, does no research, starts and buys nothing, pays half its
+	# For 6 to 24 months, longer the more it owes (and global.company_receivership_time as long without a law for it), it pays no dividends, does no research, starts and buys nothing, pays half its
 	# interest and has half its bonuses (company_bonus_calc), while it sells plants to local owners (companies_restructure_monthly).
 	# Its value takes a 35-60% hit, which fades once it's out. A company that had bought its own shares back loses them, and is
 	# hit harder
@@ -2393,6 +2472,7 @@
 			set_temp_variable = {
 				rz_depth_temp = {
 					value = global.company_debt@var:rz_cid
+					add = global.company_bonds@var:rz_cid
 					add = global.company_unpaid@var:rz_cid
 					divide = rz_assets_temp
 					subtract = 1
@@ -2404,12 +2484,19 @@
 				set_temp_variable = { rz_depth_temp = { value = rz_depth_temp add = 0.25 min = 1 } }
 				set_variable = { global.company_shares_treasury@var:rz_cid = 0 }
 			}
-			set_variable = { global.company_reorg_until@var:rz_cid = { value = rz_depth_temp multiply = 18 add = 6 add = rz_now } }
+			set_temp_variable = { rz_time_temp = 1 }
+			set_temp_variable = { rz_hit_temp = 0 }
+			if = {
+				limit = { NOT = { check_variable = { modifier@company_reorganization_allowed > 0 } } }
+				set_temp_variable = { rz_time_temp = global.company_receivership_time }
+				set_temp_variable = { rz_hit_temp = global.company_receivership_hit }
+			}
+			set_variable = { global.company_reorg_until@var:rz_cid = { value = rz_depth_temp multiply = 18 add = 6 multiply = rz_time_temp add = rz_now } }
 			round_variable = global.company_reorg_until@var:rz_cid
 			set_variable = { global.company_reorg_again@var:rz_cid = { value = global.company_reorg_wait add = rz_now } }
 			# What the courts let it sell: 15-40% of its plants, by value
 			set_variable = { global.company_reorg_sales@var:rz_cid = { value = rz_depth_temp multiply = 0.25 add = 0.15 multiply = rz_assets_temp } }
-			set_variable = { global.company_reputation_hit@var:rz_cid = { value = rz_depth_temp multiply = 0.25 add = 0.35 add = global.company_reputation_hit@var:rz_cid min = 0.8 } }
+			set_variable = { global.company_reputation_hit@var:rz_cid = { value = rz_depth_temp multiply = 0.25 add = 0.35 add = rz_hit_temp add = global.company_reputation_hit@var:rz_cid min = 0.8 } }
 			set_variable = { global.company_construction_paused@var:rz_cid = 1 }
 			set_variable = { global.company_behavior@var:rz_cid = 5 }
 			set_variable = { global.company_behavior_since@var:rz_cid = rz_now }
@@ -2422,9 +2509,9 @@
 	}
 
 	# Ends a reorganization. Country scope: its country. Input: ro_cid. What it still owes above global.company_reorg_debt x its
-	# plants' value is written off, against the banks' capital, and the banks get 20-50% of its shares for it (Q128), which they
-	# sell to investors over global.company_creditor_sale_months (companies_capital_monthly). It comes out optimizing, and no
-	# longer complacent
+	# plants' value is written off, bank loans and bonds alike, and its lenders get 20-50% of its shares for it (Q128). The banks sell
+	# theirs to investors over global.company_creditor_sale_months (companies_capital_monthly), and the bondholders are investors
+	# already. Its bonds pay global.bond_reorganized_rate at most from then on. It comes out optimizing, and no longer complacent
 	company_reorganize_end = {
 		set_temp_variable = {
 			ro_excess_temp = {
@@ -2432,14 +2519,19 @@
 				multiply = global.company_reorg_debt
 				multiply = -1
 				add = global.company_debt@var:ro_cid
+				add = global.company_bonds@var:ro_cid
 				max = 0
 			}
 		}
+		set_temp_variable = { ro_bonds_temp = { value = global.company_bonds@var:ro_cid divide = { value = global.company_debt@var:ro_cid add = global.company_bonds@var:ro_cid max = 0.01 } } } # The bondholders' part of it
 		set_temp_variable = { ro_claim_temp = { value = ro_excess_temp add = global.company_unpaid@var:ro_cid } }
 		if = {
 			limit = { check_variable = { ro_claim_temp > 0.01 } }
-			subtract_from_variable = { global.company_debt@var:ro_cid = ro_excess_temp }
-			set_temp_variable = { bank_loss = ro_excess_temp }
+			set_temp_variable = { bnd_loss = { value = ro_excess_temp multiply = ro_bonds_temp } }
+			subtract_from_variable = { global.company_bonds@var:ro_cid = bnd_loss }
+			add_to_variable = { bond_losses = bnd_loss }
+			set_temp_variable = { bank_loss = { value = ro_excess_temp subtract = bnd_loss } }
+			subtract_from_variable = { global.company_debt@var:ro_cid = bank_loss }
 			bank_write_off = yes
 			set_variable = { global.company_unpaid@var:ro_cid = 0 }
 			set_variable = { global.company_unpaid_months@var:ro_cid = 0 }
@@ -2456,9 +2548,13 @@
 			set_temp_variable = { ss_cid = ro_cid }
 			company_shares_split = yes
 			set_temp_variable = { ro_shares_temp = { value = ro_part_temp divide = { value = 1 subtract = ro_part_temp } multiply = ss_out_temp } }
-			add_to_variable = { global.company_shares_creditor@var:ro_cid = ro_shares_temp }
+			set_temp_variable = { ro_held_temp = { value = ro_shares_temp multiply = ro_bonds_temp } }
+			add_to_variable = { global.company_shares_private@var:ro_cid = ro_held_temp }
+			add_to_variable = { global.company_shares_fund@var:ro_cid = ro_held_temp }
+			add_to_variable = { global.company_shares_creditor@var:ro_cid = { value = ro_shares_temp subtract = ro_held_temp } }
 			set_variable = { global.company_creditor_sale@var:ro_cid = { value = global.company_shares_creditor@var:ro_cid divide = global.company_creditor_sale_months } }
 		}
+		set_variable = { global.company_bond_rate@var:ro_cid = { value = global.company_bond_rate@var:ro_cid min = global.bond_reorganized_rate } }
 		set_variable = { global.company_reorg_until@var:ro_cid = 0 }
 		set_variable = { global.company_construction_paused@var:ro_cid = 0 }
 		set_variable = { global.company_behavior@var:ro_cid = 4 }
@@ -2471,7 +2567,7 @@
 	# Country scope, in investment_monthly, after companies_cash_monthly. Companies sell plants to local owners, who pay from the
 	# investment fund: a reorganizing one its worst plants, those outside its primary industry first, up to what the courts allow
 	# (company_reorg_sales@), and an optimizing one or one in crisis those that lose money (global.company_sell_margin). One
-	# plant a month each, and never the last. The money pays off its debt first. One in crisis with debt sells a foreign branch
+	# plant a month each, and never the last. The money pays off its bank loans and then its bonds first. One in crisis with debt sells a foreign branch
 	# instead, if the investors there can pay for it (company_branch_sell, M17). Output: companies_plants_sold
 	companies_restructure_monthly = {
 		set_variable = { companies_plants_sold = 0 }
@@ -2571,7 +2667,10 @@
 						set_temp_variable = { bank_payment = { value = global.company_debt@var:cr_cid min = cr_price_temp } }
 						subtract_from_variable = { global.company_debt@var:cr_cid = bank_payment }
 						bank_repay = yes
-						add_to_variable = { global.company_treasury@var:cr_cid = { value = cr_price_temp subtract = bank_payment } }
+						set_temp_variable = { cr_bonds_temp = { value = cr_price_temp subtract = bank_payment min = global.company_bonds@var:cr_cid } } # Then its bondholders
+						subtract_from_variable = { global.company_bonds@var:cr_cid = cr_bonds_temp }
+						add_to_variable = { investment_fund = cr_bonds_temp }
+						add_to_variable = { global.company_treasury@var:cr_cid = { value = cr_price_temp subtract = bank_payment subtract = cr_bonds_temp } }
 						set_variable = { global.company_asset_value@var:cr_cid = { value = global.company_asset_value@var:cr_cid subtract = cr_value_temp max = 0 } }
 						add_to_variable = { companies_plants_sold = 1 }
 						set_temp_variable = { company_temp = cr_cid }
@@ -2936,15 +3035,18 @@
 		set_temp_variable = { bv_stay_temp = { value = cm_now subtract = global.company_behavior_since@var:cm_cid } }
 		set_temp_variable = { bv_margin_temp = global.company_margin@var:cm_cid }
 		set_temp_variable = { bv_lazy_temp = global.company_complacency@var:cm_cid }
-		set_temp_variable = { bv_limit_temp = { value = global.company_asset_value@var:cm_cid multiply = global.sector_debt_limit } }
-		set_temp_variable = { bv_safe_temp = { value = bv_limit_temp multiply = 0.6 } }
+		set_temp_variable = { dr_cid = cm_cid }
+		company_debt_room_calc = yes
+		set_temp_variable = { bv_owed_temp = dr_owed_temp }
+		set_temp_variable = { bv_limit_temp = dr_limit_temp }
+		set_temp_variable = { bv_safe_temp = { value = bv_limit_temp multiply = 0.8 } }
 		set_temp_variable = { bv_focus = global.company_focus@var:cm_cid }
 
 		if = {
 			limit = {
 				OR = {
 					check_variable = { global.company_reorg_until@var:cm_cid > 0 }
-					check_variable = { global.company_debt@var:cm_cid > bv_limit_temp }
+					check_variable = { bv_owed_temp > bv_limit_temp }
 					check_variable = { global.company_unpaid@var:cm_cid > 0.001 }
 					AND = {
 						check_variable = { global.company_profit_months@var:cm_cid < -5 }
@@ -2958,7 +3060,7 @@
 			limit = { check_variable = { bv_old = 5 } }
 			if = {
 				limit = {
-					NOT = { check_variable = { global.company_debt@var:cm_cid > bv_safe_temp } }
+					NOT = { check_variable = { bv_owed_temp > bv_safe_temp } }
 					check_variable = { global.company_profit_months@var:cm_cid > 2 }
 				}
 				set_temp_variable = { bv_new = 4 }
@@ -3197,6 +3299,8 @@
 				multiply = global.company_takeover_debt
 				subtract = global.company_debt@var:aq_cid
 				subtract = global.company_debt@var:aq_target
+				subtract = global.company_bonds@var:aq_cid
+				subtract = global.company_bonds@var:aq_target
 				min = aq_rest_temp
 				min = bank_credit_available
 				max = 0
@@ -3341,6 +3445,15 @@
 		add_to_variable = { global.company_treasury@var:mg_into = global.company_treasury@var:mg_from }
 		add_to_variable = { global.company_treasury_held@var:mg_into = global.company_treasury_held@var:mg_from }
 		add_to_variable = { global.company_debt@var:mg_into = global.company_debt@var:mg_from }
+		add_to_variable = { global.company_interest@var:mg_into = global.company_interest@var:mg_from }
+		if = {
+			limit = { check_variable = { global.company_bonds@var:mg_from > 0 } }
+			set_temp_variable = { mg_bonds_temp = { value = global.company_bonds@var:mg_into add = global.company_bonds@var:mg_from } }
+			set_variable = { global.company_bond_rate@var:mg_into = { value = global.company_bond_rate@var:mg_into multiply = global.company_bonds@var:mg_into add = { value = global.company_bond_rate@var:mg_from multiply = global.company_bonds@var:mg_from } divide = mg_bonds_temp } }
+			set_variable = { global.company_bonds@var:mg_into = mg_bonds_temp }
+			add_to_variable = { global.company_bond_interest@var:mg_into = global.company_bond_interest@var:mg_from }
+			set_variable = { global.company_bonds@var:mg_from = 0 }
+		}
 		add_to_variable = { global.company_unpaid@var:mg_into = global.company_unpaid@var:mg_from }
 		add_to_variable = { global.company_asset_value@var:mg_into = global.company_asset_value@var:mg_from }
 		add_to_variable = { global.company_construction_bill@var:mg_into = global.company_construction_bill@var:mg_from }
@@ -4853,15 +4966,17 @@
 					}
 				}
 				else_if = {
-					limit = { OR = { check_variable = { global.company_debt@var:cm_cid > 0 } check_variable = { global.company_unpaid@var:cm_cid > 0.001 } } }
-					set_temp_variable = { cm_limit_temp = { value = global.company_asset_value@var:cm_cid multiply = global.sector_debt_limit } }
+					limit = { OR = { check_variable = { global.company_debt@var:cm_cid > 0 } check_variable = { global.company_bonds@var:cm_cid > 0 } check_variable = { global.company_unpaid@var:cm_cid > 0.001 } } }
+					set_temp_variable = { dr_cid = cm_cid }
+					company_debt_room_calc = yes
+					set_temp_variable = { cm_owed_temp = dr_owed_temp }
 					if = {
-						limit = { check_variable = { global.company_debt@var:cm_cid > cm_limit_temp } }
+						limit = { check_variable = { dr_owed_temp > dr_limit_temp } }
 						set_variable = { global.company_construction_paused@var:cm_cid = 1 }
 					}
 					set_temp_variable = { cm_limit_temp = { value = global.company_asset_value@var:cm_cid multiply = global.company_insolvency_limit } }
 					if = {
-						limit = { OR = { check_variable = { global.company_debt@var:cm_cid > cm_limit_temp } check_variable = { global.company_failing@var:cm_cid = 1 } } }
+						limit = { OR = { check_variable = { cm_owed_temp > cm_limit_temp } check_variable = { global.company_failing@var:cm_cid = 1 } } }
 						set_temp_variable = { cb_cid = cm_cid }
 						company_bailout_quote = yes
 						set_temp_variable = { cm_bailout_temp = cb_cost_temp }
@@ -4901,7 +5016,7 @@
 							set_variable = { insolvent_company_bailout = cm_bailout_temp }
 							set_variable = { insolvent_company_owes = 0 } # 1: it owes more than its plants are worth, not just its bills
 							if = {
-								limit = { check_variable = { global.company_debt@var:cm_cid > cm_limit_temp } }
+								limit = { check_variable = { cm_owed_temp > cm_limit_temp } }
 								set_variable = { insolvent_company_owes = 1 }
 							}
 							set_variable = { insolvent_company_bailout_ok = 0 }
@@ -5149,10 +5264,12 @@
 				}
 			}
 
-			set_variable = { global.company_interest@var:cid = { value = global.company_debt@var:cid multiply = bank_interest_rate divide = 1200 } }
+			set_variable = { global.company_bond_interest@var:cid = { value = global.company_bonds@var:cid multiply = global.company_bond_rate@var:cid divide = 1200 } }
+			set_variable = { global.company_interest@var:cid = { value = global.company_debt@var:cid multiply = bank_interest_rate divide = 1200 add = global.company_bond_interest@var:cid } }
 			if = {
 				limit = { check_variable = { global.company_reorg_until@var:cid > 0 } }
 				multiply_variable = { global.company_interest@var:cid = 0.5 }
+				multiply_variable = { global.company_bond_interest@var:cid = 0.5 }
 			}
 			add_to_variable = { global.company_expenses@var:cid = global.company_interest@var:cid }
 			add_to_variable = { global.company_expenses@var:cid = global.company_royalty@var:cid }
@@ -5244,11 +5361,12 @@
 
 
 # INVESTMENT (in investment_monthly) -------------------------------------------
-	# Country scope, in investment_monthly. Each company's month in cash (Q131): retained earnings repay its debt, then go to
-	# its treasury; a loss comes out of the treasury, then becomes debt; and its construction bills (company_construction_bill@)
+	# Country scope, in investment_monthly. Each company's month in cash (Q131): retained earnings pay late bills, its bank loans,
+	# and the part of its bonds that's due (global.bond_term), then go to its treasury; a loss comes out of the treasury, then becomes
+	# debt, and what banks won't lend is late (company_unpaid@), until it earns it or sells bonds (bonds_monthly); and its construction bills (company_construction_bill@)
 	# are paid before progress by bank_construction_monthly (M11). Interest is already in retained earnings
 	companies_cash_monthly = {
-		set_temp_variable = { cc_patience_temp = { value = crisis_severity divide = -50 add = 1 max = 0 multiply = global.company_unpaid_share } }
+		set_temp_variable = { cc_patience_temp = { value = crisis_severity divide = -100 multiply = global.company_unpaid_crisis add = 1 max = 0 multiply = global.company_unpaid_share } }
 		for_each_loop = {
 			array = companies
 			value = cc_cid
@@ -5258,10 +5376,10 @@
 				limit = { check_variable = { cc_money_temp > 0 } }
 				if = { # Bills it couldn't pay before come first
 					limit = { check_variable = { global.company_unpaid@var:cc_cid > 0 } }
-					set_temp_variable = { cc_paid_temp = { value = global.company_unpaid@var:cc_cid min = cc_money_temp } }
-					subtract_from_variable = { global.company_unpaid@var:cc_cid = cc_paid_temp }
-					subtract_from_temp_variable = { cc_money_temp = cc_paid_temp }
-					add_to_variable = { bank_interest_received = cc_paid_temp }
+					set_temp_variable = { ub_cid = cc_cid }
+					set_temp_variable = { ub_pay = cc_money_temp }
+					subtract_from_temp_variable = { cc_money_temp = { value = global.company_unpaid@var:cc_cid min = cc_money_temp } }
+					company_unpaid_pay = yes
 				}
 				if = {
 					limit = { check_variable = { global.company_debt@var:cc_cid > 0 } }
@@ -5272,19 +5390,31 @@
 					subtract_from_temp_variable = { cc_money_temp = cc_paid_temp }
 				}
 				add_to_variable = { global.company_treasury@var:cc_cid = cc_money_temp }
+				if = { # The bonds due this month
+					limit = {
+						check_variable = { global.company_bonds@var:cc_cid > 0 }
+						check_variable = { global.company_reorg_until@var:cc_cid = 0 }
+					}
+					set_temp_variable = { cc_paid_temp = { value = global.company_bonds@var:cc_cid divide = global.bond_term max = 1 min = global.company_bonds@var:cc_cid min = { value = global.company_treasury@var:cc_cid max = 0 } } }
+					subtract_from_variable = { global.company_treasury@var:cc_cid = cc_paid_temp }
+					subtract_from_variable = { global.company_bonds@var:cc_cid = cc_paid_temp }
+					add_to_variable = { investment_fund = cc_paid_temp }
+				}
 			}
 			else = {
 				multiply_temp_variable = { cc_money_temp = -1 } # The shortfall
 				set_temp_variable = { cc_paid_temp = { value = global.company_treasury@var:cc_cid max = 0 min = cc_money_temp } }
 				subtract_from_variable = { global.company_treasury@var:cc_cid = cc_paid_temp }
 				set_temp_variable = { cc_unpaid = { value = cc_money_temp subtract = cc_paid_temp } }
-				set_temp_variable = { bank_request = { value = global.company_asset_value@var:cc_cid multiply = global.sector_debt_limit subtract = global.company_debt@var:cc_cid max = 0 min = cc_unpaid } }
+				set_temp_variable = { dr_cid = cc_cid }
+				company_debt_room_calc = yes
+				set_temp_variable = { bank_request = { value = dr_room_temp min = cc_unpaid } }
 				bank_borrow = yes
 				add_to_variable = { global.company_debt@var:cc_cid = bank_borrowed }
 				subtract_from_temp_variable = { cc_unpaid = bank_borrowed }
 				add_to_variable = { global.company_unpaid@var:cc_cid = cc_unpaid }
 			}
-			if = { # Its creditors give up on it after a few months, once it owes them enough (company_failing@). In a crisis they want their money whatever it is
+			if = { # Its creditors give up on it after a few months, once it owes them enough (company_failing@). In a crisis they wait for less
 				limit = { check_variable = { global.company_unpaid@var:cc_cid > 0.001 } }
 				add_to_variable = { global.company_unpaid_months@var:cc_cid = 1 }
 				set_variable = { global.company_failing@var:cc_cid = 0 }
@@ -5303,7 +5433,13 @@
 				set_variable = { global.company_unpaid_months@var:cc_cid = 0 }
 				set_variable = { global.company_failing@var:cc_cid = 0 }
 			}
-			add_to_variable = { bank_interest_received = { value = global.company_interest@var:cc_cid subtract = cc_unpaid max = 0 } }
+			if = {
+				limit = { check_variable = { global.company_interest@var:cc_cid > 0 } }
+				set_temp_variable = { cc_paid_temp = { value = global.company_interest@var:cc_cid subtract = cc_unpaid max = 0 } }
+				set_temp_variable = { cc_part_temp = { value = cc_paid_temp divide = global.company_interest@var:cc_cid multiply = global.company_bond_interest@var:cc_cid } }
+				add_to_variable = { bond_interest_income = cc_part_temp }
+				add_to_variable = { bank_interest_received = { value = cc_paid_temp subtract = cc_part_temp } }
+			}
 		}
 	}
 
@@ -5728,6 +5864,7 @@
 			limit = { check_variable = { found_n_temp > 0 } }
 			set_temp_variable = { inv_profit_temp = { value = global.company_found_industry_penalty pow = found_n_temp multiply = inv_profit_temp } }
 		}
+		multiply_temp_variable = { inv_profit_temp = { value = 1 add = owner:modifier@company_founding_factor max = 0 } } # Bankruptcy laws scare founders off or reassure them
 		investment_roi_calc = yes
 		set_temp_variable = { found_best_temp = inv_country:company_found_roi }
 		if = {

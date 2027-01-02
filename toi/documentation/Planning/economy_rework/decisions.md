@@ -2065,3 +2065,30 @@ First stage: the UK, the USA and Britain's empire. Q209 to Q232, with Strat's an
 - **US companies failed before the Panic** because one unpaid bill made a company insolvent.
 - **Manufacturing bases:** the penalties from M14 never worked, because a temp doesn't outlive its line in a history file. They're gone: workshops without machines count for a fifth instead.
 - **Wood:** about a sixth more forest in use, and forests feed more logging.
+
+**Bonds, insolvency and government debt (Strat, 2027-01-01):**
+
+- **Light bonds:** one total and one rate for each company, railway sector and port sector. No bond is tracked by itself.
+- **Reorganization is open to every country for now.** Before, only the Debt Restructuring law allowed it.
+- **Railway booms, captured regulators and overbuilding** are written down in `milestones/backlog.md`, not built.
+- **Government borrowing and repaying** had to work, abroad and to the last pound, in a fresher menu.
+- **Labels are titles:** "Severity:", not "How bad it is". Descriptions are as short as they can be.
+
+**What the research says about bankruptcy laws** (sources: the economic history encyclopedia at eh.net on US bankruptcy law, Wikipedia on US bankruptcy history, debtors' prisons and peonage, and Daggett's *Railroad Reorganization* of 1908. The dates marked (?) rest on one source or a summary):
+
+| What | When |
+|---|---|
+| Liquidation and discharge in one law | US 1800, 1841 and 1867, each repealed within a few years, and 1898 for good |
+| Courts run an insolvent railway and its debts are rearranged | US from 1846 (?), the Erie in 1859–62, routine by the 1870s. Britain 1867 for railways and 1870 for other companies (?) |
+| A general law for reorganizing companies | US 1933–34 and 1938 |
+| Payment plans for households (Chapter 13) | US 1933–38 as wage-earner plans, in today's form since 1978 |
+| Debtors' prison ends | US states 1821–49, France 1867, Northern Germany 1868, Britain 1869 in most cases |
+| Peonage ends | US 1867 by law. In Latin America it lasted into the 20th century |
+
+**What follows from it** (my calls, Strat can change them):
+
+- **Creditor Liquidation and Bankruptcy Discharge stay two laws.** Real laws often did both, but the two favor different people. One recovers more for lenders. The other frees debtors and brings more new companies, and makes loans a little dearer.
+- **Reorganization isn't tied to a law.** Courts did it case by case decades before any statute. Debt Restructuring (from Horizontal Integration, 1875) makes it a third shorter and easier on the company's value, and gives households payment plans. Chapter 13 needs no law of its own.
+- **What the laws do:** Peonage and Debtors' Prison let households borrow more, because lenders can force them to pay, and discourage new companies. Discharge frees households of half of what they can't pay.
+
+**As built** (numbers are my defaults, constants in `_economy_setup.txt`): `economy_overview.md`, sections 4 and 5.

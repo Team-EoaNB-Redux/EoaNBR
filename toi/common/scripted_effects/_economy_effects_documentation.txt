@@ -873,7 +873,7 @@
 			#Scope: Country
 			#INPUT:
 				#x_temp - Amount of debt to repay. Non-integer amounts are accepted but integers are preferable
-				#country_temp - Which country to specifically repay to, set to 0 to repay debts owed to any country
+				#country_temp - Which country to specifically repay to, set to 0 to repay debts owed to any country, those that cost most first
 				#			  - If the repay amount is higher than the owed amount, only the owed amount is payed. The excess is not payed out further
 
 			set_temp_variable = { debt_repayed_k = 0 }
@@ -895,11 +895,7 @@
 					limit = {
 						check_variable = { country_temp = 0 }
 					}
-					set_temp_variable = { country_temp = THIS }
-					remove_debt_internal = yes
-					add_to_temp_variable = { debt_repayed_k = repay_temp_k }
-
-					set_temp_variable = { bank_temp = 0 }
+					clear_temp_array = dc_done
 					while_loop_effect = {
 						limit = {
 							check_variable = { debt_repayed_k < x_temp }
@@ -907,7 +903,8 @@
 						}
 						set_temp_variable = { repay_temp_k = x_temp }
 						subtract_from_temp_variable = { repay_temp_k = debt_repayed_k }
-						set_temp_variable = { country_temp = debt_to_bank_country^0 }
+						debt_costliest_find = yes
+						set_temp_variable = { country_temp = dc_who }
 						remove_debt_internal = yes
 						add_to_temp_variable = { debt_repayed_k = repay_temp_k }
 					}
@@ -960,8 +957,6 @@
 					check_variable = { x_temp > treasury }
 				}
 				set_temp_variable = { x_temp = treasury }
-				subtract_from_temp_variable = { x_temp = 0.5 }
-				round_temp_variable = x_temp
 			}
 			divide_temp_variable = { x_temp = 1000 }
 			if = {
@@ -973,6 +968,7 @@
 					limit = {
 						check_variable = { repay_temp > 0 }
 					}
+					set_temp_variable = { repay_temp = { value = repay_temp min = treasury } } # Never a rounding error below 0
 					subtract_from_variable = { treasury = repay_temp }
 					subtract_from_temp_variable = { 
 						var = nonsense_var
